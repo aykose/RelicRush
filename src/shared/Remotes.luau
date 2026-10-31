@@ -15,8 +15,9 @@ local Remotes = {}
 Remotes.Names = {
 	-- Client -> serveur
 	BuyRelic = "BuyRelic", -- (relicId: string) intention d'achat d'une relique du tapis
+	RequestSnapshot = "RequestSnapshot", -- () le client est prêt et demande l'état du tapis (un push à l'arrivée serait perdu)
 	-- Serveur -> client
-	ConveyorSnapshot = "ConveyorSnapshot", -- ({ {id, itemId, mutationId, spawnTime} }) au joueur qui arrive
+	ConveyorSnapshot = "ConveyorSnapshot", -- ({ {id, itemId, mutationId, spawnTime} }) réponse à RequestSnapshot
 	RelicSpawned = "RelicSpawned", -- ({id, itemId, mutationId, spawnTime}) à tous
 	RelicTaken = "RelicTaken", -- (relicId: string, takerUserId: number) à tous
 	Notify = "Notify", -- (key: string) clé de traduction, au joueur concerné
