@@ -14,6 +14,7 @@ export type Context = {
 	thiefStealTimes: { number }, -- horodatages (os.time) des vols réussis de ce voleur
 	thiefIsVictim: boolean,
 	thiefIsCarrying: boolean,
+	thiefStunned: boolean, -- étourdi par un filet
 	relicLocked: boolean, -- déjà visée ou déjà volée par quelqu'un
 	slotOpen: boolean, -- vitrine ouverte (les coffres ne sont jamais volables)
 	distance: number, -- voleur - socle, en studs (NaN refuse)
@@ -48,6 +49,9 @@ end
 function StealRules.check(ctx: Context): string?
 	if ctx.thiefIsVictim then
 		return "err.steal.own"
+	end
+	if ctx.thiefStunned then
+		return "err.steal.stunned"
 	end
 	if ctx.thiefIsCarrying or ctx.relicLocked then
 		return "err.steal.busy"
