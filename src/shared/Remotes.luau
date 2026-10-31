@@ -1,0 +1,44 @@
+--!strict
+
+-- Contrat client/serveur : la liste exacte des RemoteEvents. Aucun nom en dur ailleurs.
+-- Le client n'envoie que des intentions ; tout ce qu'il envoie est validé par le serveur.
+-- Pièces et revenu ne passent pas par un Remote : le serveur les écrit en attributs du joueur
+-- (Player:GetAttribute("Coins") / ("IncomePerSecond")).
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local FOLDER_NAME = "Remotes"
+
+local Remotes = {}
+
+Remotes.Names = {
+	-- Client -> serveur
+	BuyRelic = "BuyRelic", -- (relicId: string) intention d'achat d'une relique du tapis
+	-- Serveur -> client
+	ConveyorSnapshot = "ConveyorSnapshot", -- ({ {id, itemId, mutationId, spawnTime} }) au joueur qui arrive
+	RelicSpawned = "RelicSpawned", -- ({id, itemId, mutationId, spawnTime}) à tous
+	RelicTaken = "RelicTaken", -- (relicId: string, takerUserId: number) à tous
+	Notify = "Notify", -- (key: string) clé de traduction, au joueur concerné
+}
+
+-- Serveur uniquement : crée les RemoteEvents au démarrage.
+function Remotes.create()
+	assert(RunService:IsServer(), "Remotes.create ne s'appelle que côté serveur")
+	local folder = Instance.new("Folder")
+	folder.Name = FOLDER_NAME
+	for _, name in Remotes.Names do
+		local remote = Instance.new("RemoteEvent")
+		remote.Name = name
+		remote.Parent = folder
+	end
+	folder.Parent = ReplicatedStorage
+end
+
+-- Serveur et client : récupère un RemoteEvent (attend sa création côté client).
+function Remotes.get(name: string): RemoteEvent
+	local folder = ReplicatedStorage:WaitForChild(FOLDER_NAME)
+	return folder:WaitForChild(name) :: RemoteEvent
+end
+
+return Remotes
