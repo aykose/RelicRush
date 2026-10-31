@@ -12,6 +12,7 @@ local MovementService = {}
 
 local factors: { [Player]: { [string]: number } } = {}
 local stunEnds: { [Player]: number } = {} -- os.clock() de fin de l'étourdissement le plus long en cours
+local stunAnchoredRoot: { [Player]: BasePart } = {} -- la racine que CE service a ancrée (pour la libérer à la fin)
 
 -- Fonction pure (testable) : vitesse de base multipliée par tous les facteurs. Un facteur invalide compte pour 1.
 function MovementService.computeSpeed(base: number, active: { [string]: number }): number
@@ -47,9 +48,20 @@ local function apply(player: Player)
 	humanoid.JumpHeight = if stunned then 0 else StarterPlayer.CharacterJumpHeight
 	-- Étourdi : racine ANCRÉE par le serveur. Une pièce ancrée n'a plus de propriétaire réseau : le client ne peut plus la
 	-- déplacer, même s'il ignore la correction de position.
+	-- On n'agit qu'aux TRANSITIONS (ancrage au début, libération à la fin, ou nouvelle racine après un respawn) : un autre
+	-- système qui ancrerait un joueur ne serait pas désancré à chaque contrôle.
 	local root = if player.Character then player.Character:FindFirstChild("HumanoidRootPart") else nil
-	if root ~= nil and root:IsA("BasePart") then
-		root.Anchored = stunned
+	local anchoredRoot = stunAnchoredRoot[player]
+	if stunned then
+		if root ~= nil and root:IsA("BasePart") and anchoredRoot ~= root then
+			root.Anchored = true
+			stunAnchoredRoot[player] = root
+		end
+	elseif anchoredRoot ~= nil then
+		if anchoredRoot.Parent ~= nil then
+			anchoredRoot.Anchored = false
+		end
+		stunAnchoredRoot[player] = nil
 	end
 end
 
@@ -103,6 +115,7 @@ function MovementService.init()
 	Players.PlayerRemoving:Connect(function(player)
 		factors[player] = nil
 		stunEnds[player] = nil
+		stunAnchoredRoot[player] = nil
 	end)
 end
 
