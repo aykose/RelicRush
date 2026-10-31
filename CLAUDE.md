@@ -93,3 +93,6 @@ Crée l'arborescence du projet (ServerScriptService, ReplicatedStorage/Config, S
 - Le MCP Studio sert à lire l'état, lire la console, placer des objets et construire dans Workspace.
 - Blender (MCP) sert aux modèles ; exporter en FBX ou GLB, puis importer dans Studio.
 - Commits git petits et fréquents, un par fonctionnalité.
+
+## Décisions
+Avant toute décision structurante (nouveau système, changement d'économie ou de prix, choix d'architecture, nouvel achat Robux), lance le skill /conseil et attends mon choix. Pas pour les détails mineurs.
