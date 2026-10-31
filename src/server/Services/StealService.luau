@@ -18,6 +18,7 @@ local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
 local AlarmService = require(script.Parent.AlarmService)
+local MovementGuard = require(script.Parent.MovementGuard)
 local MovementService = require(script.Parent.MovementService)
 local MuseumService = require(script.Parent.MuseumService)
 local StealRules = require(script.Parent.StealRules)
@@ -147,6 +148,7 @@ local function evaluate(thief: Player, victimUserId: any, slot: any, ignoredLock
 		thiefIsCarrying = carries[thief] ~= nil,
 		thiefStunned = MovementService.isStunned(thief),
 		thiefShielded = AlarmService.isShielded(thief.UserId),
+		thiefSuspicious = MovementGuard.recentViolation(thief, Settings.Guard.suspiciousSeconds),
 		victimBeingRobbed = isBeingRobbed(victim),
 		relicLocked = MuseumService.isLocked(relicId) and relicId ~= ignoredLock,
 		slotOpen = true, -- les vitrines verrouillées (coffres) arrivent avec la tranche 2c
@@ -420,6 +422,15 @@ local function handleNet(victim: Player)
 	if carry == nil then
 		return -- pas de vol en cours contre ce joueur : rien à faire, pas de réponse
 	end
+	-- Un joueur qui vient d'être ramené par le garde de mouvement (téléport, vitesse) ne peut pas utiliser le filet : sa
+	-- position n'est pas fiable. Un voleur fautif a déjà vu son port annulé.
+	if
+		MovementGuard.recentViolation(victim, Settings.Guard.suspiciousSeconds)
+		or MovementGuard.recentViolation(carry.thief, Settings.Guard.suspiciousSeconds)
+	then
+		notify(victim, "err.steal.suspicious")
+		return
+	end
 
 	local thiefRoot, victimRoot = getRoot(carry.thief), getRoot(victim)
 	if thiefRoot == nil or victimRoot == nil or not isAlive(victim) then
@@ -444,6 +455,33 @@ function StealService.init()
 	Remotes.get(Remotes.Names.StealCommit).OnServerEvent:Connect(handleCommit)
 	Remotes.get(Remotes.Names.StealCancel).OnServerEvent:Connect(cancelAttempt)
 	Remotes.get(Remotes.Names.UseNet).OnServerEvent:Connect(handleNet)
+
+	-- Garde de mouvement : on lui indique qui surveiller, et on annule le vol de quiconque est pris en faute.
+	MovementGuard.setProvider(function()
+		local watched: { Player } = {}
+		for thief in attempts do
+			table.insert(watched, thief)
+		end
+		for thief, carry in carries do
+			table.insert(watched, thief)
+			table.insert(watched, carry.victim)
+		end
+		return watched
+	end)
+	MovementGuard.onViolation(function(player)
+		local carry = carries[player]
+		if carry ~= nil then
+			endCarry(carry, "err.steal.suspicious") -- la relique n'avait jamais quitté la victime : elle reste chez elle
+		end
+		if attempts[player] ~= nil then
+			cancelAttempt(player)
+			notify(player, "err.steal.suspicious")
+		end
+	end)
+	-- Un voleur ne peut pas se téléporter dans son musée avec « Maison » pour livrer instantanément.
+	MuseumService.addHomeBlocker(function(player)
+		return attempts[player] ~= nil or carries[player] ~= nil
+	end)
 
 	-- Quand une alarme s'active, les maintiens en cours contre ce joueur sont annulés. Un port déjà commencé continue :
 	-- l'alarme ne doit pas devenir un moyen de reprendre la relique (c'est le rôle du filet).
@@ -479,6 +517,7 @@ function StealService.start()
 		return
 	end
 	started = true
+	MovementGuard.start()
 	local elapsed = 0
 	RunService.Heartbeat:Connect(function(dt)
 		elapsed += dt

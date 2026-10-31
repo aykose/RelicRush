@@ -15,6 +15,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local DataService = require(script.Parent.DataService)
+local MovementGuard = require(script.Parent.MovementGuard)
 
 local SPAWN_LIFT = Vector3.new(0, 4, 0) -- le personnage apparaît un peu au-dessus du point d'apparition
 
@@ -29,6 +30,9 @@ local displaySlots: number = math.huge
 local leaving: { [Player]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local lastHome: { [Player]: number } = {}
 local lockedRelics: { [string]: boolean } = {}
+-- Raisons de refuser « Maison » (ex. un voleur qui porte une relique ne peut pas se téléporter dans son musée pour la livrer).
+local homeBlockers: { (Player) -> boolean } = {}
+local notifyRemote: RemoteEvent
 
 local function usableSlots(data: DataService.PlayerData): number
 	return math.min(data.slots, displaySlots)
@@ -310,7 +314,19 @@ local function goHome(player: Player)
 	if character == nil or humanoid == nil or humanoid.Health <= 0 or spawn == nil or not spawn:IsA("BasePart") then
 		return
 	end
+	for _, blocked in homeBlockers do
+		if blocked(player) then
+			notifyRemote:FireClient(player, "err.home.carrying")
+			return
+		end
+	end
 	character:PivotTo(spawn.CFrame + SPAWN_LIFT)
+	MovementGuard.noteTeleport(player) -- téléportation voulue par le serveur, pas une violation
+end
+
+-- Un autre système peut interdire « Maison » à un joueur (voleur en maintien ou en port).
+function MuseumService.addHomeBlocker(callback: (Player) -> boolean)
+	table.insert(homeBlockers, callback)
 end
 
 -- À appeler avant DataService.start() : affiche le musée dès que le profil est chargé, le libère à la fin de session
@@ -321,6 +337,7 @@ function MuseumService.init()
 		MuseumService.refreshDisplay(player)
 	end)
 	DataService.onRemoving(release)
+	notifyRemote = Remotes.get(Remotes.Names.Notify)
 	Remotes.get(Remotes.Names.GoHome).OnServerEvent:Connect(goHome)
 end
 
