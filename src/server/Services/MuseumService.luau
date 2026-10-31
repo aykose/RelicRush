@@ -172,6 +172,23 @@ function MuseumService.refreshDisplay(player: Player)
 	end
 end
 
+-- La vitrine est débloquée ET dispose d'un socle affichable.
+function MuseumService.canUseSlot(data: DataService.PlayerData, slot: number): boolean
+	return slot >= 1 and slot <= usableSlots(data)
+end
+
+-- Seule fonction qui retire une relique de la sauvegarde (vente aujourd'hui, vol et échange demain), pour que les
+-- invariants (affichage mis à jour, une seule voie) ne soient pas dispersés. Rend true si la relique existait.
+function MuseumService.removeRelic(player: Player, relicId: string): boolean
+	local data = DataService.get(player)
+	if data == nil or data.relics[relicId] == nil then
+		return false
+	end
+	data.relics[relicId] = nil
+	MuseumService.refreshDisplay(player)
+	return true
+end
+
 -- Pose une nouvelle relique dans la première vitrine libre. Rend son identifiant, ou nil et une clé d'erreur.
 function MuseumService.addRelic(player: Player, itemId: string, mutationId: string?): (string?, string?)
 	local data = DataService.get(player)

@@ -24,9 +24,13 @@ local function notify(player: Player, key: string)
 	notifyRemote:FireClient(player, key)
 end
 
-local function handleSell(player: Player, slot: any)
-	-- Argument : un numéro de vitrine entier, sinon on ignore sans répondre.
+local function handleSell(player: Player, slot: any, itemId: any)
+	-- Arguments : un numéro de vitrine entier et l'item que le joueur croit y voir, sinon on ignore sans répondre.
+	-- L'item évite qu'une demande en retard vende une AUTRE relique arrivée entre-temps dans la même vitrine.
 	if type(slot) ~= "number" or slot ~= math.floor(slot) or slot < 1 or slot > 1000 then
+		return
+	end
+	if type(itemId) ~= "string" or #itemId == 0 or #itemId > 64 then
 		return
 	end
 
@@ -46,13 +50,15 @@ local function handleSell(player: Player, slot: any)
 	-- La relique est cherchée dans la sauvegarde du joueur lui-même, jamais dans l'état d'un socle.
 	local relicId: string? = nil
 	local record: DataService.RelicRecord? = nil
-	for id, candidate in data.relics do
-		if candidate.slot == slot then
-			relicId, record = id, candidate
-			break
+	if MuseumService.canUseSlot(data, slot) then
+		for id, candidate in data.relics do
+			if candidate.slot == slot then
+				relicId, record = id, candidate
+				break
+			end
 		end
 	end
-	if relicId == nil or record == nil then
+	if relicId == nil or record == nil or record.item ~= itemId then
 		notify(player, "err.cannotSell")
 		return
 	end
@@ -69,8 +75,11 @@ local function handleSell(player: Player, slot: any)
 		notify(player, "err.tryAgain")
 		return
 	end
-	data.relics[relicId] = nil
-	MuseumService.refreshDisplay(player)
+	if not MuseumService.removeRelic(player, relicId) then
+		EconomyService.spend(player, price) -- ne devrait pas arriver (aucun yield) : on annule le crédit
+		notify(player, "err.tryAgain")
+		return
+	end
 	EconomyService.refreshIncome(player)
 	notify(player, "ok.sold")
 end

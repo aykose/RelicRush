@@ -68,8 +68,9 @@ local function createModel(): BasePart
 	prompt.Parent = part
 	prompt.Triggered:Connect(function()
 		local slot = part:GetAttribute("Slot")
-		if type(slot) == "number" then
-			Remotes.get(Remotes.Names.SellRelic):FireServer(slot)
+		local itemId = part:GetAttribute("ItemId")
+		if type(slot) == "number" and type(itemId) == "string" then
+			Remotes.get(Remotes.Names.SellRelic):FireServer(slot, itemId)
 		end
 	end)
 	return part
@@ -117,6 +118,7 @@ local function update(pedestal: Instance)
 	-- L'invite de vente n'existe que sur mes propres reliques vendables (règle de prix partagée avec le serveur).
 	local prompt = model:FindFirstChild("SellPrompt") :: ProximityPrompt
 	model:SetAttribute("Slot", pedestal:GetAttribute("Slot"))
+	model:SetAttribute("ItemId", itemId)
 	local sellPrice = RelicInfo.getSellPrice(itemId, if type(mutationId) == "string" then mutationId else nil)
 	if sellPrice ~= nil and pedestal:GetAttribute("OwnerUserId") == Players.LocalPlayer.UserId then
 		prompt.ObjectText = description.name
