@@ -3,6 +3,7 @@
 -- Sauvegarde : une table par joueur, verrou de session via ProfileStore, autosave 60 s et à la sortie.
 -- Règle d'or : un joueur dont le profil ne se charge pas est expulsé, jamais lancé avec un profil vide.
 -- Les autres services lisent/modifient les données via DataService.get ; ProfileStore sauvegarde la table.
+-- DataService.get rend la table par référence : chaque service qui écrit doit valider ses valeurs.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -27,7 +28,7 @@ export type PlayerData = {
 	lastSeen: number, -- os.time() de la dernière sauvegarde
 }
 
-type LoadedCallback = (player: Player, data: PlayerData) -> ()
+type PlayerCallback = (player: Player, data: PlayerData) -> ()
 
 local DataService = {}
 
@@ -47,38 +48,76 @@ local store = ProfileStore.New(storeName, TEMPLATE)
 
 local profiles: { [Player]: any } = {}
 local sessionStart: { [Player]: number } = {}
-local loadedCallbacks: { LoadedCallback } = {}
-local removingCallbacks: { LoadedCallback } = {}
+local loadedCallbacks: { PlayerCallback } = {}
+local removingCallbacks: { PlayerCallback } = {}
 
-local function fire(callbacks: { LoadedCallback }, player: Player, data: PlayerData)
-	for _, callback in callbacks do
+local function kick(player: Player, key: string)
+	if player.Parent == Players then
+		player:Kick(Locale.get(player.LocaleId, key))
+	end
+end
+
+-- Appelé dès que le profil est prêt ; une erreur dans un callback n'affecte ni les autres ni la sauvegarde.
+local function fireLoaded(player: Player, data: PlayerData)
+	for _, callback in loadedCallbacks do
 		task.spawn(callback, player, data)
 	end
 end
 
+-- Appelé avant la fin de session. Exécuté de façon synchrone et protégé : si un callback yield, on attend
+-- sa fin avant EndSession, pour que ses modifications soient dans la sauvegarde finale.
+local function fireRemoving(player: Player, data: PlayerData)
+	for _, callback in removingCallbacks do
+		local ok, err = pcall(callback, player, data)
+		if not ok then
+			warn(`[DataService] onRemoving a échoué pour {player.Name} : {err}`)
+		end
+	end
+end
+
+-- Fin de session d'un joueur, quelle qu'en soit la cause. Sans effet si déjà faite.
+-- endSession = false quand ProfileStore a déjà terminé la session (session volée, arrêt du serveur).
+local function releasePlayer(player: Player, endSession: boolean)
+	local profile = profiles[player]
+	if profile == nil then
+		return
+	end
+	fireRemoving(player, profile.Data :: PlayerData)
+	profiles[player] = nil
+	sessionStart[player] = nil
+	if endSession then
+		profile:EndSession()
+	end
+end
+
 local function loadPlayer(player: Player)
-	local profile = store:StartSessionAsync(tostring(player.UserId), {
-		Cancel = function()
-			return player.Parent ~= Players
-		end,
-	})
+	local startOk, profile = pcall(function()
+		return store:StartSessionAsync(tostring(player.UserId), {
+			Cancel = function()
+				return player.Parent ~= Players
+			end,
+		})
+	end)
+	if not startOk then
+		warn(`[DataService] chargement impossible pour {player.Name} : {profile}`)
+		profile = nil
+	end
 
 	if profile == nil then
-		if player.Parent == Players then
-			player:Kick(Locale.get(player.LocaleId, "err.dataLoad"))
-		end
+		kick(player, "err.dataLoad")
 		return
 	end
 
-	profile:AddUserId(player.UserId)
-	profile:Reconcile()
-
-	profile.OnSessionEnd:Connect(function()
-		profiles[player] = nil
-		if player.Parent == Players then
-			player:Kick(Locale.get(player.LocaleId, "err.dataLoad"))
-		end
+	local setupOk, setupErr = pcall(function()
+		profile:AddUserId(player.UserId)
+		profile:Reconcile()
 	end)
+	if not setupOk then
+		warn(`[DataService] initialisation du profil échouée pour {player.Name} : {setupErr}`)
+		profile:EndSession()
+		kick(player, "err.dataLoad")
+		return
+	end
 
 	if player.Parent ~= Players then
 		profile:EndSession()
@@ -88,7 +127,16 @@ local function loadPlayer(player: Player)
 	local data = profile.Data :: PlayerData
 	sessionStart[player] = os.time()
 
-	-- Juste avant chaque sauvegarde : horodatage et temps de jeu à jour.
+	-- Session terminée par ProfileStore (session volée, arrêt du serveur) : on nettoie et on expulse.
+	profile.OnSessionEnd:Connect(function()
+		if profiles[player] == profile then
+			releasePlayer(player, false)
+			kick(player, "err.sessionEnded")
+		end
+	end)
+
+	-- Juste avant chaque sauvegarde : horodatage et temps de jeu à jour. Doit rester trivial :
+	-- une erreur ici interromprait la sauvegarde.
 	profile.OnSave:Connect(function()
 		local now = os.time()
 		data.playTime += now - (sessionStart[player] or now)
@@ -97,17 +145,7 @@ local function loadPlayer(player: Player)
 	end)
 
 	profiles[player] = profile
-	fire(loadedCallbacks, player, data)
-end
-
-local function releasePlayer(player: Player)
-	local profile = profiles[player]
-	if profile ~= nil then
-		fire(removingCallbacks, player, profile.Data :: PlayerData)
-		profile:EndSession()
-	end
-	profiles[player] = nil
-	sessionStart[player] = nil
+	fireLoaded(player, data)
 end
 
 -- Données du joueur si son profil est chargé et actif, sinon nil.
@@ -120,18 +158,22 @@ function DataService.get(player: Player): PlayerData?
 end
 
 -- À enregistrer avant start(). Appelé une fois que le profil du joueur est chargé.
-function DataService.onLoaded(callback: LoadedCallback)
+function DataService.onLoaded(callback: PlayerCallback)
 	table.insert(loadedCallbacks, callback)
 end
 
--- Appelé juste avant la fin de session du joueur (les données sont encore modifiables).
-function DataService.onRemoving(callback: LoadedCallback)
+-- Appelé juste avant la fin de session du joueur, de façon synchrone : les modifications faites
+-- dans le callback (même après un yield) sont incluses dans la sauvegarde finale. Si la session a
+-- déjà été terminée par ProfileStore, les données ne sont plus sauvegardées : ne pas y compter.
+function DataService.onRemoving(callback: PlayerCallback)
 	table.insert(removingCallbacks, callback)
 end
 
 function DataService.start()
 	Players.PlayerAdded:Connect(loadPlayer)
-	Players.PlayerRemoving:Connect(releasePlayer)
+	Players.PlayerRemoving:Connect(function(player)
+		releasePlayer(player, true)
+	end)
 	for _, player in Players:GetPlayers() do
 		task.spawn(loadPlayer, player)
 	end

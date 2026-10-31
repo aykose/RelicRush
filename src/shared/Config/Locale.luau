@@ -50,6 +50,7 @@ Locale.Strings = {
 		["err.alreadyTaken"] = "Someone took it first!",
 		["err.tryAgain"] = "Something went wrong, try again.",
 		["err.dataLoad"] = "Could not load your data. Please rejoin.",
+		["err.sessionEnded"] = "Your session ended. Please rejoin.",
 	},
 	fr = {
 		["rarity.common"] = "Commune",
@@ -94,6 +95,7 @@ Locale.Strings = {
 		["err.alreadyTaken"] = "Quelqu'un l'a prise avant toi !",
 		["err.tryAgain"] = "Un problème est survenu, réessaie.",
 		["err.dataLoad"] = "Impossible de charger tes données. Reconnecte-toi.",
+		["err.sessionEnded"] = "Ta session s'est terminée. Reconnecte-toi.",
 	},
 } :: { [string]: { [string]: string } }
 
