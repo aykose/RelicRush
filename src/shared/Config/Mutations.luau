@@ -10,6 +10,7 @@ export type Mutation = {
 	chance: number, -- en %, avant boosts de chance ; la somme reste sous 100 (le reste = aucune mutation)
 	multiplier: number, -- multiplicateur de revenu
 	color: Color3,
+	event: string?, -- nil = permanente ; sinon n'apparaît que pendant cet événement annuel (dates : config des événements)
 }
 
 local Mutations = {}
@@ -46,6 +47,24 @@ Mutations.List = {
 		chance = 0.1,
 		multiplier = 10,
 		color = Color3.fromRGB(255, 255, 255),
+	},
+	{
+		id = "Frozen",
+		order = 5,
+		nameKey = "mutation.frozen",
+		chance = 3,
+		multiplier = 4,
+		color = Color3.fromRGB(150, 220, 255),
+		event = "Winter",
+	},
+	{
+		id = "Pumpkin",
+		order = 6,
+		nameKey = "mutation.pumpkin",
+		chance = 3,
+		multiplier = 4,
+		color = Color3.fromRGB(255, 130, 30),
+		event = "Halloween",
 	},
 } :: { Mutation }
 
