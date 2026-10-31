@@ -189,3 +189,27 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
   `Settings.Guard`. Le temps de port minimum (5 s) et l'échéance de 90 s bornent de toute façon l'effet.
 - **Ce qui ferait changer d'avis** : si des voleurs honnêtes se font annuler à tort (faux positifs sur réseau lent), élargir `speedTolerance` ou
   `slack`, ou passer à une fenêtre plus longue.
+
+### Tranche 2d : relecture anti-triche du garde, et élargissement à tous les joueurs (décision solo, à relire)
+
+- **Constat de la relecture** : (1) un téléport juste avant la livraison passait environ 3 fois sur 4, car le garde ne juge qu'en fin de fenêtre ;
+  (2) un voleur pouvait fuir à ~1,5 fois la vitesse prévue sous le seuil ; (3) le garde ne commençait qu'au début du maintien, donc un joueur
+  pouvait se téléporter devant n'importe quelle vitrine avant de commencer ; (4) **l'achat sur le tapis utilisait la position fournie par le client** :
+  un téléport suffisait à atteindre une relique rare avant tout le monde. Les points 3 et 4 ont la même racine : tant que le serveur ne rejette pas
+  les téléports de TOUS les joueurs, aucune vérification de distance n'est fiable.
+- **Choix** : le garde mesure maintenant **tous les joueurs** (échantillon toutes les 0,25 s, coût négligeable). Un **saut net** (distance sur 1 s >= 2 fois
+  la limite, donc impossible même avec un gros retard réseau) ramène le joueur à sa dernière position valide, quoi qu'il fasse. Un **dépassement modéré**
+  (vitesse truquée ou retard réseau) n'est qu'un avertissement ; le deuxième en moins de 10 s est une violation, et pour un joueur concerné par un vol
+  elle annule le vol (relique rendue, vol compté rendu au voleur si le dépassement n'était que modéré). Une **fenêtre longue de 5 s** (tolérance plus serrée)
+  attrape la vitesse truquée maintenue sous la limite courte.
+- **`checkNow`** : avant toute décision qui dépend du lieu où se trouve le joueur (achat sur le tapis, début et fin du maintien, filet, livraison), le serveur
+  échantillonne tout de suite et refuse si le joueur vient de commettre une violation. La livraison exige en plus que la **dernière position validée** soit
+  dans le musée du voleur : un téléport de dernière seconde ne livre plus.
+- **Autres corrections** : « Maison » refusé aussi pendant un étourdissement ; la racine d'un étourdi est **ancrée** par le serveur (le client ne peut plus
+  la bouger) ; le voleur qui change de personnage (mort, reset) ne livre jamais, quel que soit le délai de réapparition ; période de grâce de 0,6 s après une
+  téléportation voulue du serveur ; positions non finies traitées comme un saut net.
+- **Risque assumé** : un joueur honnête avec un gel réseau de plus de ~4 s peut être ramené de quelques dizaines de studs (reconnexion). Réglable dans
+  `Settings.Guard` (`severeFactor`, `speedTolerance`, `slack`).
+- **Ce que ce garde ne protège toujours pas** : murs et noclip, petits déplacements sous les seuils, position verticale. Toute future téléportation voulue
+  (Portail des Fouilles, TeleportService) devra appeler `MovementGuard.noteTeleport`. Les vitesses ajoutées (pass +20 %, potions) devront passer par
+  `MovementService.setMultiplier`, sinon faux positifs. À vérifier avec de vrais joueurs debout sur le tapis.
