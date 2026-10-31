@@ -75,6 +75,41 @@ local function fireRemoving(player: Player, data: PlayerData)
 	end
 end
 
+-- Horodatage et temps de jeu à jour. Appelé juste avant chaque sauvegarde (OnSave) et avant la sauvegarde
+-- finale. Doit rester trivial : une erreur ici interromprait la sauvegarde.
+local function stamp(player: Player, data: PlayerData)
+	local now = os.time()
+	data.playTime += now - (sessionStart[player] or now)
+	sessionStart[player] = now
+	data.lastSeen = now
+end
+
+-- Normalise les valeurs numériques d'une sauvegarde chargée : une valeur corrompue (NaN, négative, fractionnaire,
+-- texte) ne doit jamais entrer dans l'économie. On ne supprime aucune relique : seule une vitrine invalide est retirée.
+local function cleanNumber(value: any, fallback: number, max: number): number
+	if type(value) ~= "number" or value ~= value or value < 0 then
+		return fallback
+	end
+	return math.min(math.floor(value), max)
+end
+
+local function sanitize(data: PlayerData)
+	local maxInt = 2 ^ 53 - 1
+	data.coins = cleanNumber(data.coins, 0, maxInt)
+	data.slots = math.max(
+		cleanNumber(data.slots, Settings.Museum.startingSlots, Settings.Museum.maxSlots),
+		Settings.Museum.startingSlots
+	)
+	data.playTime = cleanNumber(data.playTime, 0, maxInt)
+	data.lastSeen = cleanNumber(data.lastSeen, 0, maxInt)
+	for _, record in data.relics do
+		local slot: any = record.slot
+		if slot ~= nil and (type(slot) ~= "number" or slot < 1 or slot ~= math.floor(slot)) then
+			record.slot = nil
+		end
+	end
+end
+
 -- Fin de session d'un joueur, quelle qu'en soit la cause. Sans effet si déjà faite.
 -- endSession = false quand ProfileStore a déjà terminé la session (session volée, arrêt du serveur).
 local function releasePlayer(player: Player, endSession: boolean)
@@ -83,6 +118,9 @@ local function releasePlayer(player: Player, endSession: boolean)
 		return
 	end
 	fireRemoving(player, profile.Data :: PlayerData)
+	if endSession then
+		stamp(player, profile.Data :: PlayerData)
+	end
 	profiles[player] = nil
 	sessionStart[player] = nil
 	if endSession then
@@ -111,6 +149,7 @@ local function loadPlayer(player: Player)
 	local setupOk, setupErr = pcall(function()
 		profile:AddUserId(player.UserId)
 		profile:Reconcile()
+		sanitize(profile.Data :: PlayerData)
 	end)
 	if not setupOk then
 		warn(`[DataService] initialisation du profil échouée pour {player.Name} : {setupErr}`)
@@ -135,13 +174,8 @@ local function loadPlayer(player: Player)
 		end
 	end)
 
-	-- Juste avant chaque sauvegarde : horodatage et temps de jeu à jour. Doit rester trivial :
-	-- une erreur ici interromprait la sauvegarde.
 	profile.OnSave:Connect(function()
-		local now = os.time()
-		data.playTime += now - (sessionStart[player] or now)
-		sessionStart[player] = now
-		data.lastSeen = now
+		stamp(player, data)
 	end)
 
 	profiles[player] = profile

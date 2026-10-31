@@ -36,11 +36,15 @@ function EconomyService.offlineEarnings(
 	now: number,
 	multiplier: number
 ): number
-	if lastSeen <= 0 or now <= lastSeen then
+	if lastSeen <= 0 or now <= lastSeen or incomePerSecond <= 0 or multiplier <= 0 then
 		return 0
 	end
 	local seconds = math.min(now - lastSeen, Settings.Economy.offlineCapHours * 3600)
-	return math.floor(incomePerSecond * seconds * multiplier)
+	local earned = math.floor(incomePerSecond * seconds * multiplier)
+	if earned ~= earned then -- NaN (configuration erronée)
+		return 0
+	end
+	return math.min(earned, MAX_COINS)
 end
 
 local function setCoins(player: Player, data: DataService.PlayerData, coins: number)
@@ -83,15 +87,23 @@ function EconomyService.refreshIncome(player: Player)
 	player:SetAttribute("IncomePerSecond", MuseumService.getIncome(player) * getMultiplier(player))
 end
 
+-- Une seule fois par session : le crédit hors ligne ne doit jamais être versé deux fois.
+local credited: { [Player]: boolean } = {}
+-- Fractions de pièce non versées au tick précédent (multiplicateurs fractionnaires : Rebirth, VIP...).
+local remainders: { [Player]: number } = {}
+local started = false
+
 local function onLoaded(player: Player, data: DataService.PlayerData)
-	local multiplier = getMultiplier(player)
-	local earned =
-		EconomyService.offlineEarnings(MuseumService.getIncomeData(data), data.lastSeen, os.time(), multiplier)
-	if earned > 0 then
-		setCoins(player, data, data.coins + earned)
-	else
-		setCoins(player, data, data.coins)
+	if credited[player] then
+		return
 	end
+	credited[player] = true
+	local now = os.time()
+	local earned =
+		EconomyService.offlineEarnings(MuseumService.getIncomeData(data), data.lastSeen, now, getMultiplier(player))
+	-- lastSeen avancé dans la même section sans yield : crédit et horodatage sont sauvegardés ensemble.
+	data.lastSeen = now
+	setCoins(player, data, data.coins + earned)
 	-- Pour l'interface (message de bienvenue) ; remis à 0 si rien n'a été gagné.
 	player:SetAttribute("OfflineEarned", earned)
 	EconomyService.refreshIncome(player)
@@ -100,22 +112,40 @@ end
 -- À appeler avant DataService.start().
 function EconomyService.init()
 	DataService.onLoaded(onLoaded)
+	DataService.onRemoving(function(player)
+		credited[player] = nil
+		remainders[player] = nil
+	end)
 end
 
--- Verse le revenu de chaque joueur toutes les tickInterval secondes.
+-- Verse le revenu d'un joueur pour un tick, en conservant la fraction de pièce restante.
+local function payIncome(player: Player)
+	local data = DataService.get(player)
+	if data == nil then
+		return
+	end
+	local income = MuseumService.getIncomeData(data) * getMultiplier(player) * Settings.Economy.tickInterval
+	local total = (remainders[player] or 0) + income
+	local whole = math.floor(total)
+	remainders[player] = total - whole
+	if whole > 0 then
+		setCoins(player, data, data.coins + whole)
+	end
+end
+
+-- Verse le revenu de chaque joueur toutes les tickInterval secondes. Une erreur sur un joueur n'arrête pas la boucle.
 function EconomyService.start()
+	if started then
+		return
+	end
+	started = true
 	task.spawn(function()
 		while true do
 			task.wait(Settings.Economy.tickInterval)
 			for _, player in Players:GetPlayers() do
-				local data = DataService.get(player)
-				if data ~= nil then
-					local income = MuseumService.getIncomeData(data)
-						* getMultiplier(player)
-						* Settings.Economy.tickInterval
-					if income > 0 then
-						setCoins(player, data, data.coins + math.floor(income))
-					end
+				local ok, err = pcall(payIncome, player)
+				if not ok then
+					warn(`[EconomyService] versement du revenu échoué pour {player.Name} : {err}`)
 				end
 			end
 		end

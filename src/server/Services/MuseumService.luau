@@ -44,6 +44,9 @@ function MuseumService.addRelic(player: Player, itemId: string, mutationId: stri
 	if data == nil or RelicInfo.getItem(itemId) == nil then
 		return nil, "err.tryAgain"
 	end
+	if mutationId ~= nil and RelicInfo.getMutation(mutationId) == nil then
+		return nil, "err.tryAgain"
+	end
 	local slot = MuseumService.findFreeSlot(data)
 	if slot == nil then
 		return nil, "err.museumFull"
