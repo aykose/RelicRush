@@ -142,6 +142,11 @@ function DefenseUI.start()
 			alarmButton.Text = text("ui.alarmActive", math.ceil(alarmUntil - serverNow))
 			alarmButton.BackgroundColor3 = COLOR_ALARM_ON
 			alarmButton.BackgroundTransparency = 0
+		elseif (number("AlarmReadyAt") or 0) > serverNow then
+			-- Délai de recharge après un bouclier : aucune réactivation possible, gratuite ou payante.
+			alarmButton.Text = text("ui.alarmCooldown", math.ceil((number("AlarmReadyAt") :: number) - serverNow))
+			alarmButton.BackgroundColor3 = COLOR_PANEL
+			alarmButton.BackgroundTransparency = 0.5
 		else
 			local freeAt = number("AlarmFreeAt") or 0
 			if freeAt <= serverNow then

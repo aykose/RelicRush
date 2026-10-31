@@ -84,8 +84,14 @@ function EconomyService.add(player: Player, amount: number): boolean
 end
 
 -- À rappeler quand les reliques en vitrine changent (achat, vol, retrait).
+-- Revenu par seconde RÉEL du joueur (reliques en vitrine x multiplicateurs). C'est lui qui sert à fixer le prix de l'alarme :
+-- sinon, dès que le revenu est multiplié (Rebirth, passes...), l'alarme deviendrait trop bon marché.
+function EconomyService.getEffectiveIncome(player: Player): number
+	return MuseumService.getIncome(player) * getMultiplier(player)
+end
+
 function EconomyService.refreshIncome(player: Player)
-	player:SetAttribute("IncomePerSecond", MuseumService.getIncome(player) * getMultiplier(player))
+	player:SetAttribute("IncomePerSecond", EconomyService.getEffectiveIncome(player))
 end
 
 -- Une seule fois par session : le crédit hors ligne ne doit jamais être versé deux fois.

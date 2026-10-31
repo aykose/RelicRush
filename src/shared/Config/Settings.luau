@@ -55,6 +55,7 @@ Settings.Alarm = {
 	freeRechargeSeconds = 1200, -- une activation gratuite toutes les 20 minutes
 	priceSeconds = 60, -- prix payant = revenu par seconde x cette durée...
 	minPrice = 100, -- ...avec ce minimum
+	cooldownAfterSeconds = 180, -- après la fin du bouclier, aucune réactivation (gratuite ou payante) pendant ce délai
 	cooldown = 1, -- secondes entre deux demandes d'un même joueur
 }
 
