@@ -12,10 +12,13 @@ local Services = script.Services
 local DataService = require(Services.DataService)
 local EconomyService = require(Services.EconomyService)
 local ConveyorService = require(Services.ConveyorService)
+local MuseumService = require(Services.MuseumService)
 
 EconomyService.init()
+MuseumService.init()
 ConveyorService.init()
 
+MuseumService.start() -- avant DataService : le musée est assigné avant l'apparition du personnage
 DataService.start()
 EconomyService.start()
 ConveyorService.start()

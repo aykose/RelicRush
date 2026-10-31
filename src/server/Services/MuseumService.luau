@@ -1,15 +1,25 @@
 --!strict
 
--- Partie données du musée : quelle relique est dans quelle vitrine. Les vitrines visibles viendront plus tard.
+-- Musées : données (quelle relique est dans quelle vitrine) et affichage. Les 12 musées sont préconstruits dans
+-- Workspace.Museums ; le serveur assigne le premier libre à chaque joueur et écrit sur chaque socle les attributs
+-- OwnerUserId, ItemId, MutationId, Locked. Les attributs sont la seule vérité : les clients créent eux-mêmes le modèle
+-- de relique à partir d'eux (MuseumView). Aucune information de paiement dans ces attributs (ils sont publics).
 -- Les fonctions *Data travaillent sur la table de sauvegarde (pures, testables) ; les autres prennent un Player.
 
 local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local DataService = require(script.Parent.DataService)
 
+local SPAWN_LIFT = Vector3.new(0, 4, 0) -- le personnage apparaît un peu au-dessus du point d'apparition
+
 local MuseumService = {}
+
+local museumsFolder: Folder? = nil
+local assigned: { [Player]: Model } = {}
+local started = false
 
 -- Première vitrine libre parmi celles débloquées, nil si le musée est plein.
 function MuseumService.findFreeSlot(data: DataService.PlayerData): number?
@@ -38,6 +48,103 @@ function MuseumService.getIncomeData(data: DataService.PlayerData): number
 	return total
 end
 
+-- Revenu par seconde du joueur, 0 si son profil n'est pas chargé.
+function MuseumService.getIncome(player: Player): number
+	local data = DataService.get(player)
+	return if data then MuseumService.getIncomeData(data) else 0
+end
+
+local function getPedestals(model: Model): { Instance }
+	local folder = model:FindFirstChild("Pedestals")
+	return if folder then folder:GetChildren() else {}
+end
+
+local function setSignText(model: Model, text: string)
+	local sign = model:FindFirstChild("Sign")
+	local label = sign and sign:FindFirstChild("Owner", true)
+	if label ~= nil and label:IsA("TextLabel") then
+		label.Text = text
+	end
+end
+
+-- Assigne le premier musée libre au joueur (une seule fois) et l'y fait apparaître.
+function MuseumService.assign(player: Player)
+	if assigned[player] ~= nil or museumsFolder == nil then
+		return
+	end
+	local free: { Model } = {}
+	for _, child in museumsFolder:GetChildren() do
+		if child:IsA("Model") and child:GetAttribute("OwnerUserId") == 0 then
+			table.insert(free, child)
+		end
+	end
+	table.sort(free, function(a, b)
+		return a.Name < b.Name
+	end)
+	local model = free[1]
+	if model == nil then
+		warn(`[MuseumService] aucun musée libre pour {player.Name}`)
+		return
+	end
+
+	model:SetAttribute("OwnerUserId", player.UserId)
+	for _, pedestal in getPedestals(model) do
+		pedestal:SetAttribute("OwnerUserId", player.UserId)
+	end
+	setSignText(model, player.DisplayName)
+	assigned[player] = model
+
+	local spawn = model:FindFirstChild("Spawn")
+	if spawn ~= nil and spawn:IsA("SpawnLocation") then
+		player.RespawnLocation = spawn
+		-- Personnage déjà présent (joueur arrivé avant le démarrage du service) : on l'y amène.
+		if player.Character ~= nil then
+			player.Character:PivotTo(spawn.CFrame + SPAWN_LIFT)
+		end
+	end
+end
+
+-- Libère le musée du joueur : plus de propriétaire, socles vidés. La sauvegarde n'est pas touchée.
+local function release(player: Player)
+	local model = assigned[player]
+	if model == nil then
+		return
+	end
+	assigned[player] = nil
+	model:SetAttribute("OwnerUserId", 0)
+	for _, pedestal in getPedestals(model) do
+		pedestal:SetAttribute("OwnerUserId", 0)
+		pedestal:SetAttribute("ItemId", nil)
+		pedestal:SetAttribute("MutationId", nil)
+		pedestal:SetAttribute("Locked", nil)
+	end
+	setSignText(model, "")
+end
+
+-- Réécrit les attributs de tous les socles du joueur depuis sa sauvegarde.
+function MuseumService.refreshDisplay(player: Player)
+	local model = assigned[player]
+	local data = DataService.get(player)
+	if model == nil or data == nil then
+		return
+	end
+	local bySlot: { [number]: DataService.RelicRecord } = {}
+	for _, record in data.relics do
+		if record.slot ~= nil then
+			bySlot[record.slot] = record
+		end
+	end
+	for _, pedestal in getPedestals(model) do
+		local slot = pedestal:GetAttribute("Slot")
+		if type(slot) == "number" then
+			local record = bySlot[slot]
+			pedestal:SetAttribute("ItemId", if record then record.item else nil)
+			pedestal:SetAttribute("MutationId", if record then record.mutation else nil)
+			pedestal:SetAttribute("Locked", slot > data.slots)
+		end
+	end
+end
+
 -- Pose une nouvelle relique dans la première vitrine libre. Rend son identifiant, ou nil et une clé d'erreur.
 function MuseumService.addRelic(player: Player, itemId: string, mutationId: string?): (string?, string?)
 	local data = DataService.get(player)
@@ -53,13 +160,33 @@ function MuseumService.addRelic(player: Player, itemId: string, mutationId: stri
 	end
 	local relicId = HttpService:GenerateGUID(false)
 	data.relics[relicId] = { item = itemId, mutation = mutationId, slot = slot }
+	MuseumService.refreshDisplay(player)
 	return relicId, nil
 end
 
--- Revenu par seconde du joueur, 0 si son profil n'est pas chargé.
-function MuseumService.getIncome(player: Player): number
-	local data = DataService.get(player)
-	return if data then MuseumService.getIncomeData(data) else 0
+-- À appeler avant DataService.start() : affiche le musée dès que le profil est chargé.
+function MuseumService.init()
+	DataService.onLoaded(function(player)
+		MuseumService.assign(player)
+		MuseumService.refreshDisplay(player)
+	end)
+end
+
+-- À appeler avant DataService.start() : l'assignation doit précéder l'apparition du personnage.
+function MuseumService.start()
+	if started then
+		return
+	end
+	started = true
+	local folder = workspace:WaitForChild("Museums", 10)
+	assert(folder, "MuseumService: Workspace.Museums introuvable")
+	museumsFolder = folder :: Folder
+
+	Players.PlayerAdded:Connect(MuseumService.assign)
+	Players.PlayerRemoving:Connect(release)
+	for _, player in Players:GetPlayers() do
+		MuseumService.assign(player)
+	end
 end
 
 return MuseumService
