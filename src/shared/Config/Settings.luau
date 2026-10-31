@@ -42,6 +42,22 @@ Settings.Steal = {
 	sweepInterval = 0.25, -- secondes entre deux contrôles des vols en cours
 }
 
+-- Défense (étape 2b). Filet : toucher le voleur rend la relique et l'étourdit. Alarme : bouclier contre le vol, gratuit
+-- toutes les 20 min, sinon payé en pièces (une minute de revenu, minimum 100). Jamais une immunité vendue en Robux.
+Settings.Net = {
+	range = 10, -- distance max victime - voleur (studs), vérifiée par le serveur (généreuse : latence)
+	cooldown = 1.5, -- secondes entre deux coups de filet d'un même joueur
+	stunSeconds = 3, -- durée de l'étourdissement du voleur touché
+}
+
+Settings.Alarm = {
+	durationSeconds = 60, -- durée du bouclier
+	freeRechargeSeconds = 1200, -- une activation gratuite toutes les 20 minutes
+	priceSeconds = 60, -- prix payant = revenu par seconde x cette durée...
+	minPrice = 100, -- ...avec ce minimum
+	cooldown = 1, -- secondes entre deux demandes d'un même joueur
+}
+
 Settings.Economy = {
 	startingCoins = 500, -- de quoi acheter deux Communes pour démarrer
 	tickInterval = 1, -- secondes entre deux versements de revenu
