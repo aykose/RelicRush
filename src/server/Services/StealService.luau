@@ -17,6 +17,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
+local AlarmService = require(script.Parent.AlarmService)
 local MovementService = require(script.Parent.MovementService)
 local MuseumService = require(script.Parent.MuseumService)
 local StealRules = require(script.Parent.StealRules)
@@ -55,7 +56,7 @@ local beginTimes: { [number]: { number } } = {} -- par UserId du voleur : os.clo
 local protectedUntil: { [number]: number } = {} -- par UserId de la victime : os.time()
 local firstArrival: { [number]: number } = {} -- par UserId : os.clock() de la PREMIÈRE arrivée sur ce serveur
 local lastBegin: { [Player]: number } = {}
-local shieldedUntil: { [number]: number } = {} -- par UserId : os.time() jusqu'auquel l'alarme est active (tranche 2b)
+local lastNet: { [Player]: number } = {}
 local started = false
 
 local notifyRemote: RemoteEvent
@@ -78,11 +79,6 @@ end
 local function isAlive(player: Player): boolean
 	local humanoid = getHumanoid(player)
 	return humanoid ~= nil and humanoid.Health > 0 and getRoot(player) ~= nil
-end
-
--- Alarme (la tranche 2b la branchera) : la victime ne peut pas être volée tant qu'elle est active.
-function StealService.isShielded(userId: number): boolean
-	return os.time() < (shieldedUntil[userId] or 0)
 end
 
 -- Évalue un vol avec les données du SERVEUR. Rend la cible, ou nil et la clé de refus (nil, nil si l'argument est mal formé :
@@ -137,13 +133,14 @@ local function evaluate(thief: Player, victimUserId: any, slot: any, ignoredLock
 		thiefStealTimes = stealTimes[thief.UserId] or {},
 		thiefIsVictim = thief == victim,
 		thiefIsCarrying = carries[thief] ~= nil,
+		thiefStunned = MovementService.isStunned(thief),
 		relicLocked = MuseumService.isLocked(relicId) and relicId ~= ignoredLock,
 		slotOpen = true, -- les vitrines verrouillées (coffres) arrivent avec la tranche 2c
 		distance = distance,
 		victimSessionAge = sessionAge,
 		victimPlayTime = DataService.getPlayTime(victim) or 0,
 		victimProtectedUntil = protectedUntil[victim.UserId] or 0,
-		victimShielded = StealService.isShielded(victim.UserId),
+		victimShielded = AlarmService.isShielded(victim.UserId),
 	})
 	if refusal ~= nil then
 		return nil, refusal
@@ -180,6 +177,10 @@ local function endCarry(carry: Carry, key: string?)
 	thief:SetAttribute("CarriedItemId", nil)
 	thief:SetAttribute("CarriedMutationId", nil)
 	thief:SetAttribute("CarryUntil", nil)
+	-- Fin de l'alerte côté victime (un seul port actif par victime : la protection démarre à la saisie).
+	carry.victim:SetAttribute("StealerUserId", nil)
+	carry.victim:SetAttribute("StealerName", nil)
+	carry.victim:SetAttribute("StealUntil", nil)
 	if key ~= nil then
 		notify(thief, key)
 	end
@@ -310,6 +311,10 @@ local function handleCommit(thief: Player)
 	thief:SetAttribute("CarriedItemId", target.itemId)
 	thief:SetAttribute("CarriedMutationId", target.mutationId)
 	thief:SetAttribute("CarryUntil", workspace:GetServerTimeNow() + Settings.Steal.carrySeconds)
+	-- Alerte continue de la victime pendant tout le port : qui la vole, et jusqu'à quand (heure serveur). Affichage seul.
+	target.victim:SetAttribute("StealerUserId", thief.UserId)
+	target.victim:SetAttribute("StealerName", thief.DisplayName)
+	target.victim:SetAttribute("StealUntil", workspace:GetServerTimeNow() + Settings.Steal.carrySeconds)
 	notify(thief, "ok.stealGrabbed")
 	notify(target.victim, "warn.stealStarted")
 end
@@ -379,9 +384,43 @@ local function purge(userId: number)
 	if (protectedUntil[userId] or 0) <= now then
 		protectedUntil[userId] = nil
 	end
-	if (shieldedUntil[userId] or 0) <= now then
-		shieldedUntil[userId] = nil
+end
+
+-- Filet : la victime touche le voleur qui porte SA relique. Le serveur contrôle tout : un port actif contre cette victime,
+-- les deux personnages vivants, la distance réelle entre eux et la cadence. Succès : la relique est rendue (le verrou saute),
+-- le voleur est étourdi. Un client ne peut ni choisir sa cible ni forcer un succès.
+local function handleNet(victim: Player)
+	local clock = os.clock()
+	if clock - (lastNet[victim] or -math.huge) < Settings.Net.cooldown then
+		return
 	end
+	lastNet[victim] = clock
+
+	local carry: Carry? = nil
+	for _, candidate in carries do
+		if candidate.victim == victim then
+			carry = candidate
+			break
+		end
+	end
+	if carry == nil then
+		return -- pas de vol en cours contre ce joueur : rien à faire, pas de réponse
+	end
+
+	local thiefRoot, victimRoot = getRoot(carry.thief), getRoot(victim)
+	if thiefRoot == nil or victimRoot == nil or not isAlive(victim) then
+		return
+	end
+	-- Écrit en positif : une distance NaN fait échouer la comparaison, donc le refus est le comportement par défaut.
+	if not ((thiefRoot.Position - victimRoot.Position).Magnitude <= Settings.Net.range) then
+		notify(victim, "err.net.tooFar")
+		return
+	end
+
+	local thief = carry.thief
+	endCarry(carry, "err.steal.netted")
+	MovementService.stun(thief, Settings.Net.stunSeconds)
+	notify(victim, "ok.netted")
 end
 
 -- À appeler après Remotes.create().
@@ -390,6 +429,18 @@ function StealService.init()
 	Remotes.get(Remotes.Names.StealBegin).OnServerEvent:Connect(handleBegin)
 	Remotes.get(Remotes.Names.StealCommit).OnServerEvent:Connect(handleCommit)
 	Remotes.get(Remotes.Names.StealCancel).OnServerEvent:Connect(cancelAttempt)
+	Remotes.get(Remotes.Names.UseNet).OnServerEvent:Connect(handleNet)
+
+	-- Quand une alarme s'active, les maintiens en cours contre ce joueur sont annulés. Un port déjà commencé continue :
+	-- l'alarme ne doit pas devenir un moyen de reprendre la relique (c'est le rôle du filet).
+	AlarmService.onActivated(function(victim)
+		for thief, attempt in attempts do
+			if attempt.victim == victim then
+				cancelAttempt(thief)
+				notify(thief, "err.steal.alarm")
+			end
+		end
+	end)
 
 	DataService.onLoaded(function(player)
 		-- Protection d'arrivée : accordée une seule fois par serveur et par joueur (quitter et revenir ne la renouvelle pas).
@@ -404,6 +455,7 @@ function StealService.init()
 			endCarry(carry, nil)
 		end
 		lastBegin[player] = nil
+		lastNet[player] = nil
 		purge(player.UserId)
 	end)
 end

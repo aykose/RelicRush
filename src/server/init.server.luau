@@ -16,12 +16,14 @@ local MuseumService = require(Services.MuseumService)
 local SellService = require(Services.SellService)
 local StealService = require(Services.StealService)
 local MovementService = require(Services.MovementService)
+local AlarmService = require(Services.AlarmService)
 
 MovementService.init()
 EconomyService.init()
 MuseumService.init()
 ConveyorService.init()
 SellService.init()
+AlarmService.init()
 StealService.init()
 
 MuseumService.start() -- avant DataService : le musée est assigné avant l'apparition du personnage
