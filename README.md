@@ -27,6 +27,10 @@ Le décor (tapis et 12 musées) vit dans la place Studio, pas dans git. S'il man
 
 `bash tools/check.sh` : format (StyLua), lint (selene) et la règle « seul EconomyService écrit les pièces ».
 
+Tests : `tools/studio/run_tests.luau` (≈105 vérifications : cohérence des configs, traductions, formules, tirages, économie, carte).
+À exécuter pendant une session Play, côté serveur (par exemple avec l'outil execute_luau en mode Server) : le mode édition garde
+les modules en cache et donnerait des résultats périmés.
+
 ## Règles de travail
 
 Les scripts se modifient uniquement dans `src/` (Rojo est la source de vérité). Commits petits, un par fonctionnalité. Voir
