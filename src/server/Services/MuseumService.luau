@@ -124,6 +124,7 @@ function MuseumService.assign(player: Player)
 		-- Personnage déjà présent (joueur arrivé avant le démarrage du service) : on l'y amène.
 		if player.Character ~= nil then
 			player.Character:PivotTo(spawn.CFrame + SPAWN_LIFT)
+			MovementGuard.noteTeleport(player)
 		end
 	end
 end
@@ -268,13 +269,22 @@ end
 
 -- Le personnage du joueur est dans SON musée (sol du musée) : c'est la zone de livraison d'une relique volée.
 function MuseumService.isInsideOwnMuseum(player: Player): boolean
-	local model = assigned[player]
-	local floor = model and model:FindFirstChild("Floor")
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	if floor == nil or not floor:IsA("BasePart") or root == nil or not root:IsA("BasePart") then
+	if root == nil or not root:IsA("BasePart") then
 		return false
 	end
-	local localPosition = floor.CFrame:PointToObjectSpace(root.Position)
+	return MuseumService.isPointInsideOwnMuseum(player, root.Position)
+end
+
+-- Un point donné est dans le musée du joueur. Sert aussi à juger la dernière position VALIDÉE par le garde de mouvement,
+-- pas seulement celle que le client vient d'annoncer.
+function MuseumService.isPointInsideOwnMuseum(player: Player, position: Vector3): boolean
+	local model = assigned[player]
+	local floor = model and model:FindFirstChild("Floor")
+	if floor == nil or not floor:IsA("BasePart") then
+		return false
+	end
+	local localPosition = floor.CFrame:PointToObjectSpace(position)
 	local half = floor.Size / 2
 	return math.abs(localPosition.X) <= half.X
 		and math.abs(localPosition.Z) <= half.Z

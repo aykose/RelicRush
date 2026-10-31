@@ -45,6 +45,12 @@ local function apply(player: Player)
 	local stunned = MovementService.isStunned(player)
 	humanoid.JumpPower = if stunned then 0 else StarterPlayer.CharacterJumpPower
 	humanoid.JumpHeight = if stunned then 0 else StarterPlayer.CharacterJumpHeight
+	-- Étourdi : racine ANCRÉE par le serveur. Une pièce ancrée n'a plus de propriétaire réseau : le client ne peut plus la
+	-- déplacer, même s'il ignore la correction de position.
+	local root = if player.Character then player.Character:FindFirstChild("HumanoidRootPart") else nil
+	if root ~= nil and root:IsA("BasePart") then
+		root.Anchored = stunned
+	end
 end
 
 -- Réimpose vitesse et saut calculés par le serveur (contre un client qui réécrit son WalkSpeed ou son JumpPower).
