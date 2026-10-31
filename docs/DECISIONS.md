@@ -107,3 +107,23 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
 - **Règle d'économie à garder** : `sellRate` doit rester strictement inférieur à `1 - remise maximale` à l'achat (événements,
   quêtes, caisses). Les reliques gratuites (tutoriel, caisses, récompenses) se vendent aussi 50 % du prix de rareté : à
   arbitrer avec les règles PolicyService pour les caisses payantes (convertir des Robux en pièces par revente).
+
+## Étape 2 : vol (validé par le propriétaire le 2026-10-31)
+
+### État d'une relique volée : option A, verrou en mémoire, revenu maintenu
+
+- **Conseil** : les 5 avis recommandent A à l'unanimité. B (écriture croisée sur deux profils) risque la perte ou la duplication ;
+  C (port en mémoire avec retrait immédiat) perd la relique à chaque plantage, ce qui viole la règle non négociable.
+- **Choix** : la relique reste dans la sauvegarde de la victime pendant tout le vol. Un verrou `{voleur, expiration}` vit **en mémoire
+  serveur** (pas dans la sauvegarde) : après un plantage, la relique est simplement libre chez la victime, rien à nettoyer ni migrer.
+  Le transfert victime vers voleur se fait en **une seule section sans `yield`**, uniquement à la livraison, via une fonction unique
+  de `MuseumService`. Si le voleur échoue (90 s, filet, départ, mort, plantage), seul le verrou saute.
+- **Revenu de la victime** : il continue jusqu'à la livraison (la relique est encore officiellement à elle). Moins de code, plus juste.
+  Une relique volée reste marquée « volée » sur son socle. Le voleur ne gagne rien pendant le port.
+- **Précision par rapport à l'obligation notée plus haut** : le verrou n'a pas besoin d'être persisté. Un seul point d'interrogation,
+  `isLocked(relicId)`, sera consulté par la vente, le retrait, et plus tard le Rebirth (bloqué pendant un vol, 90 s au plus) et l'échange.
+- **Cas limites retenus** : victime partie pendant le port, la livraison échoue, la relique reste chez elle, le voleur n'a rien ;
+  voleur parti ou mort, le verrou saute ; relique vendue ou retirée pendant les 3 s, le vol est annulé à la revalidation finale ;
+  relique d'une caisse payante : le transfert devra respecter `IsPaidItemTradingAllowed` (étape 4).
+- **Ce qui ferait changer d'avis** : si le vol ne fait pas assez peur parce que le revenu continue, l'arrêter pendant le port (le passage
+  reste facile avec A). A/B test en bêta : rétention J1/J7, achat d'Alarme, plaintes de vol.
