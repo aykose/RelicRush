@@ -31,9 +31,17 @@ type Target = {
 	mutationId: string?,
 }
 
-type Attempt = { victim: Player, victimUserId: number, slot: number, relicId: string, startedAt: number }
+type Attempt = {
+	victim: Player,
+	victimUserId: number,
+	slot: number,
+	relicId: string,
+	startedAt: number,
+	character: Model?, -- le personnage du voleur au début : s'il change (mort, reset), le maintien est annulé
+}
 
 type Carry = {
+	character: Model?, -- idem pour le port : un nouveau personnage ne livre jamais, quel que soit le délai de réapparition
 	thief: Player,
 	victim: Player,
 	relicId: string,
@@ -148,7 +156,8 @@ local function evaluate(thief: Player, victimUserId: any, slot: any, ignoredLock
 		thiefIsCarrying = carries[thief] ~= nil,
 		thiefStunned = MovementService.isStunned(thief),
 		thiefShielded = AlarmService.isShielded(thief.UserId),
-		thiefSuspicious = MovementGuard.recentViolation(thief, Settings.Guard.suspiciousSeconds),
+		-- checkNow échantillonne la position tout de suite : jamais jugée sur une position non validée.
+		thiefSuspicious = not MovementGuard.checkNow(thief),
 		victimBeingRobbed = isBeingRobbed(victim),
 		relicLocked = MuseumService.isLocked(relicId) and relicId ~= ignoredLock,
 		slotOpen = true, -- les vitrines verrouillées (coffres) arrivent avec la tranche 2c
@@ -271,6 +280,7 @@ local function handleBegin(thief: Player, victimUserId: any, slot: any)
 		slot = target.slot,
 		relicId = target.relicId,
 		startedAt = clock,
+		character = thief.Character,
 	}
 end
 
@@ -310,6 +320,7 @@ local function handleCommit(thief: Player)
 
 	local now = os.clock()
 	carries[thief] = {
+		character = thief.Character,
 		thief = thief,
 		victim = target.victim,
 		relicId = target.relicId,
@@ -340,9 +351,21 @@ local function sweepAttempt(thief: Player, attempt: Attempt, clock: number)
 		or root == nil
 		or not isAlive(thief)
 		or not ((root.Position - pedestal).Magnitude <= Settings.Steal.range + 2)
-	if tooOld or away or attempt.victim.Parent ~= Players then
+	if tooOld or away or attempt.victim.Parent ~= Players or thief.Character ~= attempt.character then
 		cancelAttempt(thief)
 	end
+end
+
+-- Le voleur peut livrer : sa position annoncée est plausible, ET la dernière position VALIDÉE par le garde de mouvement est
+-- elle aussi dans son musée. Sans cette seconde condition, un téléport juste avant la livraison passerait.
+local function canDeliver(thief: Player): boolean
+	if not MovementGuard.checkNow(thief) then
+		return false
+	end
+	local verified = MovementGuard.getVerifiedPosition(thief)
+	return verified ~= nil
+		and MuseumService.isPointInsideOwnMuseum(thief, verified)
+		and MuseumService.isInsideOwnMuseum(thief)
 end
 
 -- Contrôle d'un port en cours : échec, expiration, ou livraison dans le musée du voleur.
@@ -353,11 +376,11 @@ local function sweepCarry(thief: Player, carry: Carry, clock: number)
 	elseif victimData == nil then
 		refundQuota(thief)
 		endCarry(carry, "err.steal.victimLeft")
-	elseif victimData.relics[carry.relicId] == nil or not isAlive(thief) then
-		endCarry(carry, "err.steal.lost") -- relique disparue de la sauvegarde de la victime, ou voleur mort
+	elseif victimData.relics[carry.relicId] == nil or not isAlive(thief) or thief.Character ~= carry.character then
+		endCarry(carry, "err.steal.lost") -- relique disparue, voleur mort, ou nouveau personnage
 	elseif clock >= carry.expiresAt then
 		endCarry(carry, "err.steal.expired")
-	elseif clock - carry.startedAt >= Settings.Steal.minCarrySeconds and MuseumService.isInsideOwnMuseum(thief) then
+	elseif clock - carry.startedAt >= Settings.Steal.minCarrySeconds and canDeliver(thief) then
 		deliver(carry)
 	end
 end
@@ -424,10 +447,7 @@ local function handleNet(victim: Player)
 	end
 	-- Un joueur qui vient d'être ramené par le garde de mouvement (téléport, vitesse) ne peut pas utiliser le filet : sa
 	-- position n'est pas fiable. Un voleur fautif a déjà vu son port annulé.
-	if
-		MovementGuard.recentViolation(victim, Settings.Guard.suspiciousSeconds)
-		or MovementGuard.recentViolation(carry.thief, Settings.Guard.suspiciousSeconds)
-	then
+	if not MovementGuard.checkNow(victim) or not MovementGuard.checkNow(carry.thief) then
 		notify(victim, "err.steal.suspicious")
 		return
 	end
@@ -468,10 +488,15 @@ function StealService.init()
 		end
 		return watched
 	end)
-	MovementGuard.onViolation(function(player)
+	MovementGuard.onViolation(function(player, severe)
 		local carry = carries[player]
 		if carry ~= nil then
-			endCarry(carry, "err.steal.suspicious") -- la relique n'avait jamais quitté la victime : elle reste chez elle
+			-- Un simple dépassement modéré peut être un retard réseau honnête : le vol compté est rendu. Un saut net (téléport)
+			-- ne rend rien. Dans les deux cas la relique n'avait jamais quitté la victime : elle reste chez elle.
+			if not severe then
+				refundQuota(player)
+			end
+			endCarry(carry, "err.steal.suspicious")
 		end
 		if attempts[player] ~= nil then
 			cancelAttempt(player)
@@ -479,8 +504,9 @@ function StealService.init()
 		end
 	end)
 	-- Un voleur ne peut pas se téléporter dans son musée avec « Maison » pour livrer instantanément.
+	-- Même chose pour un voleur étourdi par un filet : « Maison » ne doit pas être une échappatoire.
 	MuseumService.addHomeBlocker(function(player)
-		return attempts[player] ~= nil or carries[player] ~= nil
+		return attempts[player] ~= nil or carries[player] ~= nil or MovementService.isStunned(player)
 	end)
 
 	-- Quand une alarme s'active, les maintiens en cours contre ce joueur sont annulés. Un port déjà commencé continue :

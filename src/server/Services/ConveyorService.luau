@@ -14,6 +14,7 @@ local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
+local MovementGuard = require(script.Parent.MovementGuard)
 local MuseumService = require(script.Parent.MuseumService)
 local RelicFactory = require(script.Parent.RelicFactory)
 local HttpService = game:GetService("HttpService")
@@ -107,6 +108,12 @@ local function handleBuy(player: Player, relicId: any)
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if root == nil or not root:IsA("BasePart") or humanoid == nil or humanoid.Health <= 0 then
+		notify(player, "err.tooFar")
+		return
+	end
+	-- La position du joueur vient de son client : on ne s'y fie que si le garde de mouvement la juge plausible. Sans cela, un
+	-- téléport suffirait à atteindre une relique rare avant tout le monde.
+	if not MovementGuard.checkNow(player) then
 		notify(player, "err.tooFar")
 		return
 	end
