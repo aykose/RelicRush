@@ -5,9 +5,16 @@
 -- lit ces attributs (état initial ET changements), recycle l'ancien modèle avant d'en poser un nouveau, et anime tout
 -- dans une seule boucle. Les attributs sont la seule vérité : si un modèle et un attribut divergent, l'attribut gagne.
 
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local ConveyorView = require(script.Parent.ConveyorView)
+local Format = require(ReplicatedStorage.Shared.Format)
+local Locale = require(ReplicatedStorage.Shared.Config.Locale)
+local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 
 local DISPLAY_HEIGHT = 3.4 -- hauteur du centre de la relique au-dessus du centre du socle
 local MODEL_SIZE = Vector3.new(2.2, 2.2, 2.2)
@@ -48,6 +55,23 @@ local function createModel(): BasePart
 	text.Parent = gui
 
 	gui.Parent = part
+
+	-- Vente : maintien sur la relique (1,5 s) = confirmation. Créée ici, activée seulement sur ses propres reliques
+	-- vendables. Le client n'envoie que le numéro de vitrine ; le serveur décide de tout (prix, droit de vendre).
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "SellPrompt"
+	prompt.HoldDuration = Settings.Museum.sellHold
+	prompt.KeyboardKeyCode = Enum.KeyCode.F
+	prompt.MaxActivationDistance = 9
+	prompt.RequiresLineOfSight = false
+	prompt.Enabled = false
+	prompt.Parent = part
+	prompt.Triggered:Connect(function()
+		local slot = part:GetAttribute("Slot")
+		if type(slot) == "number" then
+			Remotes.get(Remotes.Names.SellRelic):FireServer(slot)
+		end
+	end)
 	return part
 end
 
@@ -56,6 +80,10 @@ local function clear(pedestal: Instance)
 	if model ~= nil then
 		models[pedestal] = nil
 		phases[pedestal] = nil
+		local prompt = model:FindFirstChild("SellPrompt")
+		if prompt ~= nil and prompt:IsA("ProximityPrompt") then
+			prompt.Enabled = false
+		end
 		model.Parent = nil
 		table.insert(pool, model)
 	end
@@ -85,6 +113,18 @@ local function update(pedestal: Instance)
 	label.Text = description.name
 	label.TextColor3 = description.color
 	model.Parent = folder
+
+	-- L'invite de vente n'existe que sur mes propres reliques vendables (règle de prix partagée avec le serveur).
+	local prompt = model:FindFirstChild("SellPrompt") :: ProximityPrompt
+	model:SetAttribute("Slot", pedestal:GetAttribute("Slot"))
+	local sellPrice = RelicInfo.getSellPrice(itemId, if type(mutationId) == "string" then mutationId else nil)
+	if sellPrice ~= nil and pedestal:GetAttribute("OwnerUserId") == Players.LocalPlayer.UserId then
+		prompt.ObjectText = description.name
+		prompt.ActionText = Locale.get(Players.LocalPlayer.LocaleId, "ui.sell", Format.number(sellPrice))
+		prompt.Enabled = true
+	else
+		prompt.Enabled = false
+	end
 	models[pedestal] = model
 	phases[pedestal] = math.random() * math.pi * 2
 end
@@ -119,6 +159,12 @@ local function watch(pedestal: Instance)
 	table.insert(
 		connections,
 		pedestal:GetAttributeChangedSignal("MutationId"):Connect(function()
+			scheduleUpdate(pedestal)
+		end)
+	)
+	table.insert(
+		connections,
+		pedestal:GetAttributeChangedSignal("OwnerUserId"):Connect(function()
 			scheduleUpdate(pedestal)
 		end)
 	)
