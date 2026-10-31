@@ -13,6 +13,8 @@ Settings.Conveyor = {
 }
 
 Settings.Museum = {
+	count = 12, -- musées préconstruits attendus dans Workspace.Museums
+	homeCooldown = 3, -- secondes entre deux téléportations « Maison » d'un même joueur
 	startingSlots = 6,
 	maxSlots = 30,
 }

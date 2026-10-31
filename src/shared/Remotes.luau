@@ -15,6 +15,7 @@ local Remotes = {}
 Remotes.Names = {
 	-- Client -> serveur
 	BuyRelic = "BuyRelic", -- (relicId: string) intention d'achat d'une relique du tapis
+	GoHome = "GoHome", -- () téléportation vers son musée (bouton « Maison »)
 	RequestSnapshot = "RequestSnapshot", -- () le client est prêt et demande l'état du tapis (un push à l'arrivée serait perdu)
 	-- Serveur -> client
 	ConveyorSnapshot = "ConveyorSnapshot", -- ({ {id, itemId, mutationId, spawnTime} }) réponse à RequestSnapshot

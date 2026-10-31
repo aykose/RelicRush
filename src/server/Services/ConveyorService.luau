@@ -120,6 +120,10 @@ local function handleBuy(player: Player, relicId: any)
 		notify(player, "err.tryAgain")
 		return
 	end
+	if not MuseumService.hasMuseum(player) then
+		notify(player, "err.noMuseum")
+		return
+	end
 	if MuseumService.findFreeSlot(data) == nil then
 		notify(player, "err.museumFull")
 		return

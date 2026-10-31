@@ -2,15 +2,18 @@
 
 -- Musées : données (quelle relique est dans quelle vitrine) et affichage. Les 12 musées sont préconstruits dans
 -- Workspace.Museums ; le serveur assigne le premier libre à chaque joueur et écrit sur chaque socle les attributs
--- OwnerUserId, ItemId, MutationId, Locked. Les attributs sont la seule vérité : les clients créent eux-mêmes le modèle
--- de relique à partir d'eux (MuseumView). Aucune information de paiement dans ces attributs (ils sont publics).
+-- OwnerUserId, ItemId, MutationId, Locked. Les attributs sont la seule vérité pour l'AFFICHAGE : les clients créent
+-- eux-mêmes le modèle de relique à partir d'eux (MuseumView). Le serveur ne les relit JAMAIS pour décider (vol,
+-- revenu, achat) : il lit data.relics. Aucune information de paiement dans ces attributs (ils sont publics).
 -- Les fonctions *Data travaillent sur la table de sauvegarde (pures, testables) ; les autres prennent un Player.
 
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
+local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local DataService = require(script.Parent.DataService)
 
 local SPAWN_LIFT = Vector3.new(0, 4, 0) -- le personnage apparaît un peu au-dessus du point d'apparition
@@ -20,8 +23,17 @@ local MuseumService = {}
 local museumsFolder: Folder? = nil
 local assigned: { [Player]: Model } = {}
 local started = false
+-- Nombre de socles réellement présents dans les musées : on ne place jamais une relique sans socle (invisible, involable).
+local displaySlots: number = math.huge
+-- Joueurs en train de partir : empêche d'assigner un musée à quelqu'un qui est déjà parti (clés faibles).
+local leaving: { [Player]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local lastHome: { [Player]: number } = {}
 
--- Première vitrine libre parmi celles débloquées, nil si le musée est plein.
+local function usableSlots(data: DataService.PlayerData): number
+	return math.min(data.slots, displaySlots)
+end
+
+-- Première vitrine libre parmi celles débloquées et affichables, nil si le musée est plein.
 function MuseumService.findFreeSlot(data: DataService.PlayerData): number?
 	local used: { [number]: boolean } = {}
 	for _, record in data.relics do
@@ -29,7 +41,7 @@ function MuseumService.findFreeSlot(data: DataService.PlayerData): number?
 			used[record.slot] = true
 		end
 	end
-	for slot = 1, data.slots do
+	for slot = 1, usableSlots(data) do
 		if not used[slot] then
 			return slot
 		end
@@ -37,11 +49,12 @@ function MuseumService.findFreeSlot(data: DataService.PlayerData): number?
 	return nil
 end
 
--- Revenu par seconde de toutes les reliques posées en vitrine débloquée. Les reliques sans vitrine ne rapportent rien.
+-- Revenu par seconde de toutes les reliques posées en vitrine utilisable. Les reliques sans vitrine ne rapportent rien.
 function MuseumService.getIncomeData(data: DataService.PlayerData): number
 	local total = 0
+	local limit = usableSlots(data)
 	for _, record in data.relics do
-		if record.slot ~= nil and record.slot >= 1 and record.slot <= data.slots then
+		if record.slot ~= nil and record.slot >= 1 and record.slot <= limit then
 			total += RelicInfo.getIncome(record.item, record.mutation) or 0
 		end
 	end
@@ -52,6 +65,11 @@ end
 function MuseumService.getIncome(player: Player): number
 	local data = DataService.get(player)
 	return if data then MuseumService.getIncomeData(data) else 0
+end
+
+-- Le joueur a un musée assigné (condition pour acheter : sinon la relique serait invisible et involable).
+function MuseumService.hasMuseum(player: Player): boolean
+	return assigned[player] ~= nil
 end
 
 local function getPedestals(model: Model): { Instance }
@@ -69,12 +87,13 @@ end
 
 -- Assigne le premier musée libre au joueur (une seule fois) et l'y fait apparaître.
 function MuseumService.assign(player: Player)
-	if assigned[player] ~= nil or museumsFolder == nil then
+	if assigned[player] ~= nil or museumsFolder == nil or leaving[player] then
 		return
 	end
 	local free: { Model } = {}
 	for _, child in museumsFolder:GetChildren() do
-		if child:IsA("Model") and child:GetAttribute("OwnerUserId") == 0 then
+		local owner = child:GetAttribute("OwnerUserId")
+		if child:IsA("Model") and (owner == nil or owner == 0) then
 			table.insert(free, child)
 		end
 	end
@@ -105,20 +124,27 @@ function MuseumService.assign(player: Player)
 end
 
 -- Libère le musée du joueur : plus de propriétaire, socles vidés. La sauvegarde n'est pas touchée.
+-- Idempotent ; protégé pour qu'une erreur sur un socle ne laisse pas le reste en l'état.
 local function release(player: Player)
 	local model = assigned[player]
+	lastHome[player] = nil
 	if model == nil then
 		return
 	end
 	assigned[player] = nil
-	model:SetAttribute("OwnerUserId", 0)
-	for _, pedestal in getPedestals(model) do
-		pedestal:SetAttribute("OwnerUserId", 0)
-		pedestal:SetAttribute("ItemId", nil)
-		pedestal:SetAttribute("MutationId", nil)
-		pedestal:SetAttribute("Locked", nil)
+	local ok, err = pcall(function()
+		for _, pedestal in getPedestals(model) do
+			pedestal:SetAttribute("OwnerUserId", 0)
+			pedestal:SetAttribute("ItemId", nil)
+			pedestal:SetAttribute("MutationId", nil)
+			pedestal:SetAttribute("Locked", nil)
+		end
+		setSignText(model, "")
+	end)
+	if not ok then
+		warn(`[MuseumService] libération partielle du musée de {player.Name} : {err}`)
 	end
-	setSignText(model, "")
+	model:SetAttribute("OwnerUserId", 0) -- en dernier, hors pcall : le musée redevient assignable quoi qu'il arrive
 end
 
 -- Réécrit les attributs de tous les socles du joueur depuis sa sauvegarde.
@@ -136,7 +162,8 @@ function MuseumService.refreshDisplay(player: Player)
 	end
 	for _, pedestal in getPedestals(model) do
 		local slot = pedestal:GetAttribute("Slot")
-		if type(slot) == "number" then
+		-- On n'écrit que sur les socles qui appartiennent bien à ce joueur (garde contre un préfabriqué mal construit).
+		if type(slot) == "number" and pedestal:GetAttribute("OwnerUserId") == player.UserId then
 			local record = bySlot[slot]
 			pedestal:SetAttribute("ItemId", if record then record.item else nil)
 			pedestal:SetAttribute("MutationId", if record then record.mutation else nil)
@@ -164,12 +191,32 @@ function MuseumService.addRelic(player: Player, itemId: string, mutationId: stri
 	return relicId, nil
 end
 
--- À appeler avant DataService.start() : affiche le musée dès que le profil est chargé.
+-- Bouton « Maison » : ramène le personnage vivant au point d'apparition de son musée (cadence limitée).
+local function goHome(player: Player)
+	local clock = os.clock()
+	if clock - (lastHome[player] or -math.huge) < Settings.Museum.homeCooldown then
+		return
+	end
+	lastHome[player] = clock
+	local model = assigned[player]
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local spawn = model and model:FindFirstChild("Spawn")
+	if character == nil or humanoid == nil or humanoid.Health <= 0 or spawn == nil or not spawn:IsA("BasePart") then
+		return
+	end
+	character:PivotTo(spawn.CFrame + SPAWN_LIFT)
+end
+
+-- À appeler avant DataService.start() : affiche le musée dès que le profil est chargé, le libère à la fin de session
+-- (y compris session volée ou arrêt du serveur, où PlayerRemoving vient plus tard), et branche le bouton « Maison ».
 function MuseumService.init()
 	DataService.onLoaded(function(player)
 		MuseumService.assign(player)
 		MuseumService.refreshDisplay(player)
 	end)
+	DataService.onRemoving(release)
+	Remotes.get(Remotes.Names.GoHome).OnServerEvent:Connect(goHome)
 end
 
 -- À appeler avant DataService.start() : l'assignation doit précéder l'apparition du personnage.
@@ -182,8 +229,24 @@ function MuseumService.start()
 	assert(folder, "MuseumService: Workspace.Museums introuvable")
 	museumsFolder = folder :: Folder
 
+	-- Contrôle de la carte : assez de musées, et nombre de socles utilisables (jamais de relique sans socle).
+	local museumCount = 0
+	for _, child in folder:GetChildren() do
+		if child:IsA("Model") then
+			museumCount += 1
+			local pedestals = #getPedestals(child)
+			displaySlots = math.min(displaySlots, pedestals)
+		end
+	end
+	if museumCount < Settings.Museum.count then
+		warn(`[MuseumService] {museumCount} musées préconstruits, {Settings.Museum.count} attendus`)
+	end
+
 	Players.PlayerAdded:Connect(MuseumService.assign)
-	Players.PlayerRemoving:Connect(release)
+	Players.PlayerRemoving:Connect(function(player)
+		leaving[player] = true
+		release(player)
+	end)
 	for _, player in Players:GetPlayers() do
 		MuseumService.assign(player)
 	end
