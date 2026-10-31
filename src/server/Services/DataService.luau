@@ -26,6 +26,7 @@ export type PlayerData = {
 	relics: { [string]: RelicRecord }, -- clé = GUID unique
 	playTime: number, -- secondes jouées cumulées
 	lastSeen: number, -- os.time() de la dernière sauvegarde
+	alarmFreeAt: number, -- os.time() à partir duquel l'alarme gratuite est de nouveau disponible (0 = tout de suite)
 }
 
 type PlayerCallback = (player: Player, data: PlayerData) -> ()
@@ -39,6 +40,7 @@ local TEMPLATE: PlayerData = {
 	relics = {},
 	playTime = 0,
 	lastSeen = 0,
+	alarmFreeAt = 0,
 }
 
 -- En Studio on écrit dans un autre DataStore pour ne pas polluer les vraies sauvegardes.
@@ -102,6 +104,7 @@ local function sanitize(data: PlayerData)
 	)
 	data.playTime = cleanNumber(data.playTime, 0, maxInt)
 	data.lastSeen = cleanNumber(data.lastSeen, 0, maxInt)
+	data.alarmFreeAt = cleanNumber(data.alarmFreeAt, 0, maxInt)
 	-- Une vitrine invalide ou déjà occupée par une autre relique est retirée (la relique, elle, est conservée) :
 	-- sinon deux reliques sur le même socle rapporteraient du revenu mais une seule serait visible.
 	local usedSlots: { [number]: boolean } = {}
