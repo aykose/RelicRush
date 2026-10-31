@@ -49,14 +49,14 @@ Settings.Guard = {
 	stepInterval = 0.25, -- secondes entre deux échantillons
 	windowSeconds = 1, -- durée d'une fenêtre de mesure (lisse la gigue du réseau)
 	speedTolerance = 1.6, -- distance permise = vitesse attendue x durée x ce facteur...
-	slack = 4, -- ...+ cette marge en studs (rafales de paquets, pentes, chutes de plateforme)
+	slack = 6, -- ...+ cette marge en studs (rafales de paquets, pentes, chutes de plateforme)
 	stunDrift = 2, -- un joueur étourdi qui s'éloigne de plus de cette distance est ramené
 	suspiciousSeconds = 3, -- après une violation : ni vol, ni filet, ni achat pendant ce délai
 	severeFactor = 2, -- distance >= ce facteur x la limite : saut net (téléport), jamais un simple retard réseau
 	longWindowSeconds = 5, -- fenêtre longue : détecte une vitesse truquée maintenue juste sous la limite courte
 	longTolerance = 1.25, -- tolérance de la fenêtre longue (plus serrée : la gigue s'y moyenne)
 	strikeSeconds = 10, -- deux dépassements « modérés » dans ce délai valent une violation
-	teleportGrace = 0.6, -- après une téléportation du serveur : on ignore les paquets clients en retard
+	teleportGrace = 1, -- après une téléportation du serveur : paquets clients en retard rejetés, la référence reste la destination SERVEUR
 }
 
 -- Défense (étape 2b). Filet : toucher le voleur rend la relique et l'étourdit. Alarme : bouclier contre le vol, gratuit
