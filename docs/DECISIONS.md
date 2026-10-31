@@ -213,3 +213,26 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
 - **Ce que ce garde ne protège toujours pas** : murs et noclip, petits déplacements sous les seuils, position verticale. Toute future téléportation voulue
   (Portail des Fouilles, TeleportService) devra appeler `MovementGuard.noteTeleport`. Les vitesses ajoutées (pass +20 %, potions) devront passer par
   `MovementService.setMultiplier`, sinon faux positifs. À vérifier avec de vrais joueurs debout sur le tapis.
+
+### Tranche 2d, version 3 du garde : toute référence vient du serveur
+
+- **Constat de la 2e relecture (sur ma version 2)** : « Maison » ouvrait une période de grâce qui adoptait la position du client (téléport libre toutes les
+  3 s) ; le premier échantillon d'un nouveau personnage était pris tel quel (téléport possible juste après un reset) ; un seul gel réseau comptait deux
+  avertissements ; un acheteur pouvait sauter jusqu'à ~59 studs et agir dans la même requête ; une fenêtre de 0,5 s sans jugement suivait chaque
+  réinitialisation.
+- **Principe de la v3** : **aucune position de référence n'est jamais celle que le client annonce.** La référence est la dernière position validée par une
+  fenêtre complète, ou la destination SERVEUR d'une téléportation (`noteTeleport(joueur, destination)`), ou le point d'apparition relevé à
+  `CharacterAdded`. Pendant une période de grâce de 1 s, les paquets clients en retard sont rejetés (le joueur est ramené à la référence) mais le joueur peut
+  marcher normalement (rayon calculé à pied).
+- **Tout dépassement ramène le joueur** (même modéré, même non surveillé) : une position obtenue par un saut non validé n'est jamais adoptée. Seule une
+  **violation** (saut net, ou deuxième avertissement en 10 s) interdit vol, filet et achat pendant 3 s et annule un vol en cours. Un seul événement compte
+  un seul avertissement (la fenêtre est vidée après chaque détection). Les avertissements survivent à la mort et au respawn.
+- **`checkNow` strict** : false au moindre dépassement, à une violation récente, ou si l'état vient d'être créé (aucune référence à comparer).
+- **Vitesse et saut réimposés à TOUS les joueurs** à chaque contrôle, pas seulement aux surveillés ; position non finie traitée comme un saut net ; limite courte
+  jugée sur au moins une seconde entière (plus de « porte » après un reset).
+- **Quota rendu** à un voleur annulé par un dépassement modéré : une seule fois par fenêtre de 10 min, pour qu'on ne puisse pas provoquer un dépassement
+  exprès afin de contourner la limite de 3 vols.
+- **Vérifié en jeu** : téléport de 96 studs annulé ; saut de 50 studs annulé ; « Maison » puis téléport immédiat ramené au point d'apparition (2,7 studs) ;
+  reset puis téléport dès l'apparition ramené au point d'apparition (0,5 stud) ; achat juste après un téléport refusé.
+- **Reste exploitable (inchangé)** : murs et noclip, vitesse jusqu'à ~1,45x en continu sur la fenêtre longue, position verticale. Un gel réseau de plus de
+  ~4 s peut ramener un joueur honnête de quelques dizaines de studs.
