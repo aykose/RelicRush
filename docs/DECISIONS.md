@@ -75,3 +75,20 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
   Rebirth débloquera des vitrines (aujourd'hui 6 socles, donc 6 vitrines utilisables).
 - **À régler dans Studio (pas dans le code)** : mettre le nombre maximum de joueurs du serveur à 12 (Game Settings, Places),
   conformément au brief. Il y a 12 musées.
+
+### Retirer une relique d'une vitrine : vente depuis le socle à 50 % (option B, solo, à relire)
+
+- **Constat** : aucune relique ne pouvait quitter une vitrine. Avec 6 vitrines, un joueur qui les remplit de Communes est
+  bloqué (~23 h avant le Rebirth à 1 000 000). Le brief n'a ni vente ni remplacement.
+- **Conseil** : les 5 avis recommandent B à l'unanimité. A bloque les joueurs, C détruit une relique à l'insu du joueur, D est
+  trop punitif et redondant avec B.
+- **Choix** : vendre depuis son socle, **50 % du prix de base de la rareté** (`Settings.Museum.sellRate`), jamais de valeur de
+  mutation : acheter puis revendre perd toujours 50 %, donc aucun arbitrage. Maintien de 1,5 s sur le socle (ProximityPrompt
+  local, touche F) avec le montant affiché ; c'est la confirmation.
+- **Garde-fous retenus** : refus des reliques **mutées** (trésors, éviter de les brader) et de **Légendaire et plus**
+  (`Settings.Museum.unsellableFromOrder = 5`) ; le serveur lit uniquement `data.relics` (jamais les attributs du socle) ;
+  crédit et retrait dans une seule section sans `yield` sur la même table de sauvegarde (aucun risque de duplication ni de
+  perte, même en cas de plantage) ; cadence de 1,5 s par joueur ; règle de prix dans un seul module partagé (`RelicInfo`).
+- **Pour l'étape 2** : une relique volée ou en transit ne devra jamais être vendable ; aujourd'hui rien n'est volable.
+- **Ce qui ferait changer d'avis** : si la bêta montre des ventes massives qui court-circuitent la tension des vitrines, baisser
+  `sellRate` ou imposer un délai ; en test A/B : rétention J1/J7 et temps jusqu'au Rebirth 1.
