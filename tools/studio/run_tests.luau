@@ -160,6 +160,98 @@ check("vitrine 0 inutilisable", MuseumService.canUseSlot(data, 0), false)
 -- Note : la limite aux socles réels (displaySlots) est fixée par MuseumService.start() sur l'instance du serveur ;
 -- l'outil d'exécution charge sa propre copie du module, on vérifie donc la carte à la place.
 
+section("Vol : règles pures (StealRules)")
+local StealRules = require(SSS.Server.Services.StealRules)
+local base = {
+	now = 10000,
+	thiefStealTimes = {},
+	thiefIsVictim = false,
+	thiefIsCarrying = false,
+	relicLocked = false,
+	slotOpen = true,
+	distance = 3,
+	victimSessionAge = 600,
+	victimPlayTime = 3600,
+	victimProtectedUntil = 0,
+	victimShielded = false,
+}
+local function ctx(overrides)
+	local c = table.clone(base)
+	c.thiefStealTimes = {}
+	for k, v in overrides do
+		c[k] = v
+	end
+	return c
+end
+check("vol permis", StealRules.check(ctx({})), nil)
+check("refus : soi-même", StealRules.check(ctx({ thiefIsVictim = true })), "err.steal.own")
+check("refus : déjà en train de porter", StealRules.check(ctx({ thiefIsCarrying = true })), "err.steal.busy")
+check("refus : relique verrouillée", StealRules.check(ctx({ relicLocked = true })), "err.steal.busy")
+check("refus : vitrine verrouillée (coffre)", StealRules.check(ctx({ slotOpen = false })), "err.steal.vault")
+check("refus : trop loin", StealRules.check(ctx({ distance = Settings.Steal.range + 0.5 })), "err.tooFar")
+check("permis : pile à la portée", StealRules.check(ctx({ distance = Settings.Steal.range })), nil)
+check("refus : distance NaN", StealRules.check(ctx({ distance = 0 / 0 })), "err.tooFar")
+check("refus : protection d'arrivée", StealRules.check(ctx({ victimSessionAge = Settings.Steal.arrivalProtection - 1 })), "err.steal.protected")
+check("permis : fin de la protection d'arrivée", StealRules.check(ctx({ victimSessionAge = Settings.Steal.arrivalProtection })), nil)
+check("refus : joueur trop récent (< 10 min)", StealRules.check(ctx({ victimPlayTime = 599 })), "err.steal.newPlayer")
+check("permis : 10 min de jeu", StealRules.check(ctx({ victimPlayTime = 600 })), nil)
+check("refus : protégée après un vol", StealRules.check(ctx({ victimProtectedUntil = 10100 })), "err.steal.protected")
+check("permis : protection terminée", StealRules.check(ctx({ victimProtectedUntil = 10000 })), nil)
+check("refus : alarme", StealRules.check(ctx({ victimShielded = true })), "err.steal.alarm")
+local W = Settings.Steal.windowSeconds
+check("quota : 2 vols récents, permis", StealRules.check(ctx({ thiefStealTimes = { 9900, 9950 } })), nil)
+check("quota : 3 vols récents, refus", StealRules.check(ctx({ thiefStealTimes = { 9900, 9950, 9990 } })), "err.steal.limit")
+check("quota : un vol sorti de la fenêtre", StealRules.check(ctx({ thiefStealTimes = { 10000 - W, 9950, 9990 } })), nil)
+check("recentCount ignore les anciens", StealRules.recentCount({ 1, 2, 9990 }, 10000), 1)
+local times = { 1, 2, 9990 }
+StealRules.prune(times, 10000)
+check("prune garde seulement les récents", #times, 1)
+check("ordre des refus : soi-même avant tout", StealRules.check(ctx({ thiefIsVictim = true, victimShielded = true, distance = 99 })), "err.steal.own")
+
+section("Vol : transfert atomique (transferData)")
+local function newData(slots)
+	return { version = 1, coins = 0, slots = slots, relics = {}, playTime = 0, lastSeen = 0 }
+end
+local from, to = newData(6), newData(6)
+from.relics.r1 = { item = "w1_rare", mutation = "Golden", slot = 2 }
+local ok, key = MuseumService.transferData(from, to, "r1")
+check("transfert réussi", ok, true)
+check("retirée chez la victime", from.relics.r1, nil)
+check("ajoutée chez le voleur, même GUID", to.relics.r1 ~= nil and to.relics.r1.item == "w1_rare", true)
+check("mutation conservée", to.relics.r1.mutation, "Golden")
+check("posée dans la première vitrine libre", to.relics.r1.slot, 1)
+check("revenu transféré (30 x 2 = 60)", MuseumService.getIncomeData(to), 60)
+check("revenu victime à zéro", MuseumService.getIncomeData(from), 0)
+local full = newData(1)
+full.relics.x = { item = "w1_common", slot = 1 }
+local src = newData(6)
+src.relics.r2 = { item = "w1_epic", slot = 1 }
+local ok2, key2 = MuseumService.transferData(src, full, "r2")
+check("musée plein : refus", ok2, false)
+check("musée plein : clé d'erreur", key2, "err.museumFull")
+check("musée plein : la relique reste chez la victime", src.relics.r2 ~= nil, true)
+check("musée plein : rien ajouté chez le voleur", full.relics.r2, nil)
+local ok3 = MuseumService.transferData(newData(6), newData(6), "inconnue")
+check("relique inexistante : refus", ok3, false)
+local same = newData(6)
+same.relics.r3 = { item = "w1_common", slot = 1 }
+check("vers soi-même : refus", (MuseumService.transferData(same, same, "r3")), false)
+check("vers soi-même : relique intacte", same.relics.r3 ~= nil, true)
+local dup = newData(6)
+dup.relics.r1 = { item = "w1_common", slot = 1 }
+local victim2 = newData(6)
+victim2.relics.r1 = { item = "w1_epic", slot = 1 }
+check("GUID déjà présent chez le voleur : refus (aucun écrasement)", (MuseumService.transferData(victim2, dup, "r1")), false)
+check("GUID en double : relique de la victime intacte", victim2.relics.r1.item, "w1_epic")
+check("GUID en double : relique du voleur intacte", dup.relics.r1.item, "w1_common")
+
+section("Vol : verrous de relique")
+MuseumService.lockRelic("verrou_test")
+check("verrou posé", MuseumService.isLocked("verrou_test"), true)
+MuseumService.unlockRelic("verrou_test")
+check("verrou levé", MuseumService.isLocked("verrou_test"), false)
+check("relique jamais verrouillée", MuseumService.isLocked("autre"), false)
+
 section("Carte : musées préconstruits")
 local museums = workspace:FindFirstChild("Museums")
 check("Workspace.Museums présent", museums ~= nil, true)
