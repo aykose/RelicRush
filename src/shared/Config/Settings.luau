@@ -7,7 +7,8 @@ local Settings = {}
 Settings.Conveyor = {
 	spawnInterval = 6, -- secondes entre deux reliques
 	travelTime = 40, -- secondes pour parcourir le tapis
-	buyRange = 14, -- distance max (studs) joueur - relique pour acheter, vérifiée par le serveur
+	buyRange = 14, -- distance max (studs) joueur - relique pour acheter ; le client ne propose que ce qui est dans cette portée
+	buyTolerance = 2, -- marge de latence ajoutée côté serveur seulement (ping : la relique et le joueur ont bougé)
 	buyCooldown = 0.25, -- secondes minimum entre deux demandes d'achat d'un même joueur
 }
 

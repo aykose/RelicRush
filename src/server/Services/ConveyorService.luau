@@ -31,6 +31,7 @@ local SNAPSHOT_COOLDOWN = 2 -- secondes entre deux RequestSnapshot d'un même jo
 
 local ConveyorService = {}
 
+local started = false
 local belt: { [string]: BeltRelic } = {}
 local lastBuyRequest: { [Player]: number } = {}
 local lastSnapshotRequest: { [Player]: number } = {}
@@ -105,7 +106,9 @@ local function handleBuy(player: Player, relicId: any)
 		return
 	end
 	local relicPosition = ConveyorPath.getPosition(startPos, endPos, relic.spawnTime, serverNow)
-	if (root.Position - relicPosition).Magnitude > Settings.Conveyor.buyRange then
+	local distance = (root.Position - relicPosition).Magnitude
+	-- Écrit en positif : un NaN fait échouer la comparaison, donc le refus est le comportement par défaut.
+	if not (distance <= Settings.Conveyor.buyRange + Settings.Conveyor.buyTolerance) then
 		notify(player, "err.tooFar")
 		return
 	end
@@ -135,7 +138,10 @@ local function handleBuy(player: Player, relicId: any)
 	end
 	local ownedId, errorKey = MuseumService.addRelic(player, relic.itemId, relic.mutationId)
 	if ownedId == nil then
-		EconomyService.add(player, price) -- remboursement, ne devrait pas arriver après findFreeSlot
+		-- Remboursement : ne devrait pas arriver après findFreeSlot (aucun yield). On journalise si ça échoue.
+		if not EconomyService.add(player, price) then
+			warn(`[ConveyorService] remboursement échoué pour {player.Name} ({price} pièces)`)
+		end
 		relic.taken = false
 		notify(player, errorKey or "err.tryAgain")
 		return
@@ -186,9 +192,17 @@ end
 
 -- Fait apparaître une relique toutes les spawnInterval secondes.
 function ConveyorService.start()
+	if started then
+		return
+	end
+	started = true
 	task.spawn(function()
 		while true do
-			spawnRelic()
+			-- Une erreur de génération (config, Remote) ne doit jamais arrêter le tapis pour toute la partie.
+			local ok, err = pcall(spawnRelic)
+			if not ok then
+				warn(`[ConveyorService] génération d'une relique échouée : {err}`)
+			end
 			task.wait(Settings.Conveyor.spawnInterval)
 		end
 	end)

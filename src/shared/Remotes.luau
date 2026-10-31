@@ -26,6 +26,9 @@ Remotes.Names = {
 -- Serveur uniquement : crée les RemoteEvents au démarrage.
 function Remotes.create()
 	assert(RunService:IsServer(), "Remotes.create ne s'appelle que côté serveur")
+	if ReplicatedStorage:FindFirstChild(FOLDER_NAME) then
+		return -- déjà créé : pas de doublon
+	end
 	local folder = Instance.new("Folder")
 	folder.Name = FOLDER_NAME
 	for _, name in Remotes.Names do
@@ -38,8 +41,11 @@ end
 
 -- Serveur et client : récupère un RemoteEvent (attend sa création côté client).
 function Remotes.get(name: string): RemoteEvent
-	local folder = ReplicatedStorage:WaitForChild(FOLDER_NAME)
-	return folder:WaitForChild(name) :: RemoteEvent
+	local folder = ReplicatedStorage:WaitForChild(FOLDER_NAME, 30)
+	assert(folder, `Remotes: dossier {FOLDER_NAME} introuvable (Remotes.create appelé ?)`)
+	local remote = folder:WaitForChild(name, 30)
+	assert(remote, `Remotes: RemoteEvent {name} introuvable`)
+	return remote :: RemoteEvent
 end
 
 return Remotes
