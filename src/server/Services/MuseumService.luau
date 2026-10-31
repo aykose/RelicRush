@@ -28,6 +28,7 @@ local displaySlots: number = math.huge
 -- Joueurs en train de partir : empêche d'assigner un musée à quelqu'un qui est déjà parti (clés faibles).
 local leaving: { [Player]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local lastHome: { [Player]: number } = {}
+local lockedRelics: { [string]: boolean } = {}
 
 local function usableSlots(data: DataService.PlayerData): number
 	return math.min(data.slots, displaySlots)
@@ -138,6 +139,7 @@ local function release(player: Player)
 			pedestal:SetAttribute("ItemId", nil)
 			pedestal:SetAttribute("MutationId", nil)
 			pedestal:SetAttribute("Locked", nil)
+			pedestal:SetAttribute("Stolen", nil)
 		end
 		setSignText(model, "")
 	end)
@@ -172,6 +174,21 @@ function MuseumService.refreshDisplay(player: Player)
 	end
 end
 
+-- Verrous de relique, en mémoire serveur (volontairement pas dans la sauvegarde : après un plantage, une relique est
+-- simplement libre chez son propriétaire). Une relique verrouillée est visée ou volée : ni vente, ni retrait, ni
+-- Rebirth ou échange. Le verrou est posé et levé par StealService ; les autres systèmes ne font que le consulter.
+function MuseumService.lockRelic(relicId: string)
+	lockedRelics[relicId] = true
+end
+
+function MuseumService.unlockRelic(relicId: string)
+	lockedRelics[relicId] = nil
+end
+
+function MuseumService.isLocked(relicId: string): boolean
+	return lockedRelics[relicId] == true
+end
+
 -- La vitrine est débloquée ET dispose d'un socle affichable.
 function MuseumService.canUseSlot(data: DataService.PlayerData, slot: number): boolean
 	return slot >= 1 and slot <= usableSlots(data)
@@ -181,12 +198,83 @@ end
 -- invariants (affichage mis à jour, une seule voie) ne soient pas dispersés. Rend true si la relique existait.
 function MuseumService.removeRelic(player: Player, relicId: string): boolean
 	local data = DataService.get(player)
-	if data == nil or data.relics[relicId] == nil then
-		return false
+	if data == nil or data.relics[relicId] == nil or lockedRelics[relicId] then
+		return false -- inexistante, ou verrouillée par un vol en cours : on ne la retire pas
 	end
 	data.relics[relicId] = nil
 	MuseumService.refreshDisplay(player)
 	return true
+end
+
+-- Transfert d'une relique d'une sauvegarde à l'autre (fonction pure, testable). Retrait et ajout dans une seule section
+-- SANS yield : la relique ne peut être ni perdue ni dupliquée. Refuse si le destinataire n'a pas de vitrine libre.
+function MuseumService.transferData(
+	fromData: DataService.PlayerData,
+	toData: DataService.PlayerData,
+	relicId: string
+): (boolean, string?)
+	local record = fromData.relics[relicId]
+	if record == nil or toData.relics[relicId] ~= nil or fromData == toData then
+		return false, "err.tryAgain"
+	end
+	local slot = MuseumService.findFreeSlot(toData)
+	if slot == nil then
+		return false, "err.museumFull"
+	end
+	fromData.relics[relicId] = nil
+	toData.relics[relicId] = { item = record.item, mutation = record.mutation, slot = slot }
+	return true, nil
+end
+
+-- Livraison d'une relique volée : transfert victime vers voleur, puis affichage des deux musées.
+function MuseumService.transferRelic(from: Player, to: Player, relicId: string): (boolean, string?)
+	local fromData = DataService.get(from)
+	local toData = DataService.get(to)
+	if fromData == nil or toData == nil then
+		return false, "err.tryAgain"
+	end
+	local ok, errorKey = MuseumService.transferData(fromData, toData, relicId)
+	if ok then
+		MuseumService.refreshDisplay(from)
+		MuseumService.refreshDisplay(to)
+	end
+	return ok, errorKey
+end
+
+local function findPedestal(model: Model, slot: number): Instance?
+	local folder = model:FindFirstChild("Pedestals")
+	return folder and folder:FindFirstChild("Slot_" .. slot)
+end
+
+-- Position du socle d'un joueur (pour contrôler la distance du voleur), nil si inconnue.
+function MuseumService.getPedestalPosition(player: Player, slot: number): Vector3?
+	local model = assigned[player]
+	local pedestal = model and findPedestal(model, slot)
+	return if pedestal ~= nil and pedestal:IsA("BasePart") then pedestal.Position else nil
+end
+
+-- Marque (ou démarque) un socle comme « en cours de vol » pour l'affichage des clients.
+function MuseumService.setStolenMark(player: Player, slot: number, stolen: boolean)
+	local model = assigned[player]
+	local pedestal = model and findPedestal(model, slot)
+	if pedestal ~= nil then
+		pedestal:SetAttribute("Stolen", if stolen then true else nil)
+	end
+end
+
+-- Le personnage du joueur est dans SON musée (sol du musée) : c'est la zone de livraison d'une relique volée.
+function MuseumService.isInsideOwnMuseum(player: Player): boolean
+	local model = assigned[player]
+	local floor = model and model:FindFirstChild("Floor")
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if floor == nil or not floor:IsA("BasePart") or root == nil or not root:IsA("BasePart") then
+		return false
+	end
+	local localPosition = floor.CFrame:PointToObjectSpace(root.Position)
+	local half = floor.Size / 2
+	return math.abs(localPosition.X) <= half.X
+		and math.abs(localPosition.Z) <= half.Z
+		and math.abs(localPosition.Y) <= 14
 end
 
 -- Pose une nouvelle relique dans la première vitrine libre. Rend son identifiant, ou nil et une clé d'erreur.

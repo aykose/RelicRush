@@ -62,6 +62,11 @@ local function handleSell(player: Player, slot: any, itemId: any)
 		notify(player, "err.cannotSell")
 		return
 	end
+	-- Une relique visée ou volée est verrouillée : ni vente ni « blanchiment » d'un butin.
+	if MuseumService.isLocked(relicId) then
+		notify(player, "err.cannotSell")
+		return
+	end
 
 	local price = RelicInfo.getSellPrice(record.item, record.mutation)
 	if price == nil or price <= 0 then
