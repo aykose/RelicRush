@@ -1,0 +1,115 @@
+--!strict
+
+-- Tirage d'une relique : rareté d'abord (chance de Relics.Rarities), puis une relique au hasard dans cette
+-- rareté pour l'Aile demandée, puis une mutation indépendante (au plus une). RNG serveur uniquement.
+-- Les boosts de chance viennent de Config/Boosts : multiplicateur >= 1, plafonné, additionné en amont.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Boosts = require(ReplicatedStorage.Shared.Config.Boosts)
+local Mutations = require(ReplicatedStorage.Shared.Config.Mutations)
+local Relics = require(ReplicatedStorage.Shared.Config.Relics)
+
+export type Options = {
+	wing: string?, -- Aile active, "Wing1" par défaut
+	rarityLuck: number?, -- multiplicateur total de chance de rareté (>= 1)
+	mutationLuck: number?, -- multiplicateur total de chance de mutation (>= 1)
+	activeEvents: { [string]: boolean }?, -- événements en cours, pour les mutations d'événement
+}
+
+export type Roll = {
+	itemId: string,
+	rarityId: string,
+	mutationId: string?,
+}
+
+local DEFAULT_WING = "Wing1"
+
+local rng = Random.new()
+
+local RelicFactory = {}
+
+local function clampLuck(luck: number?): number
+	return math.clamp(luck or 1, 1, Boosts.Rules.maxMultiplier)
+end
+
+-- Index des reliques par Aile puis par rareté, construit une fois.
+local itemsByWingAndRarity: { [string]: { [string]: { Relics.Item } } } = {}
+for _, item in Relics.Items do
+	local byRarity = itemsByWingAndRarity[item.wing]
+	if byRarity == nil then
+		byRarity = {}
+		itemsByWingAndRarity[item.wing] = byRarity
+	end
+	local list = byRarity[item.rarity]
+	if list == nil then
+		list = {}
+		byRarity[item.rarity] = list
+	end
+	table.insert(list, item)
+end
+
+-- Tire dans une liste de {poids, valeur} ; nil si le poids total est nul.
+local function pickWeighted<T>(entries: { { weight: number, value: T } }): T?
+	local total = 0
+	for _, entry in entries do
+		total += entry.weight
+	end
+	if total <= 0 then
+		return nil
+	end
+	local target = rng:NextNumber() * total
+	local cumulative = 0
+	for _, entry in entries do
+		cumulative += entry.weight
+		if target < cumulative then
+			return entry.value
+		end
+	end
+	return entries[#entries].value
+end
+
+function RelicFactory.roll(options: Options?): Roll
+	local opts: Options = options or {}
+	local wing = opts.wing or DEFAULT_WING
+	local rarityLuck = clampLuck(opts.rarityLuck)
+	local mutationLuck = clampLuck(opts.mutationLuck)
+	local byRarity = itemsByWingAndRarity[wing] or {}
+
+	-- Rareté : seules celles qui ont au moins une relique dans cette Aile peuvent tomber.
+	local rarityEntries = {}
+	for _, rarity in Relics.Rarities do
+		if byRarity[rarity.id] ~= nil then
+			local weight = rarity.chance
+			if rarity.order >= Boosts.Rules.rarityMinOrder then
+				weight *= rarityLuck
+			end
+			table.insert(rarityEntries, { weight = weight, value = rarity })
+		end
+	end
+	local rarity = pickWeighted(rarityEntries)
+	assert(rarity ~= nil, `RelicFactory: aucune relique pour l'Aile {wing}`)
+
+	local candidates = byRarity[rarity.id]
+	local item = candidates[rng:NextInteger(1, #candidates)]
+
+	-- Mutation : un seul jet ; le reste jusqu'à 100 % = aucune mutation.
+	local mutationId: string? = nil
+	local roll = rng:NextNumber() * 100
+	local cumulative = 0
+	for _, mutation in Mutations.List do
+		local isAvailable = mutation.event == nil
+			or (opts.activeEvents ~= nil and opts.activeEvents[mutation.event] == true)
+		if isAvailable then
+			cumulative += mutation.chance * mutationLuck
+			if roll < cumulative then
+				mutationId = mutation.id
+				break
+			end
+		end
+	end
+
+	return { itemId = item.id, rarityId = rarity.id, mutationId = mutationId }
+end
+
+return RelicFactory
