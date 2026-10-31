@@ -55,3 +55,23 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
   de paiement dans les attributs (publics) ; le vol de l'étape 2 sera porté par le socle côté serveur, pas par le modèle client.
 - **Ce qui ferait changer d'avis** : si, en bêta, des vitrines apparaissent vides au rejoint ou après un vol (désynchronisation),
   ou si le coût de rendu client des 72 modèles pose problème, revoir (A pour les socles du joueur seulement, ou LOD).
+
+### Bouton « Maison » (décision légère, sans conseil complet)
+
+- Le brief le demande explicitement. Nouveau message client vers serveur `GoHome` (sans argument), cadence de 3 s côté serveur
+  (`Settings.Museum.homeCooldown`), téléportation vers le `Spawn` de son musée si le personnage est vivant. Bouton au milieu à
+  droite de l'écran, loin du joystick et du saut.
+
+### Relecture anti-triche de MuseumService et MuseumView : corrigé, accepté, reporté
+
+- **Corrigé** : un joueur sans musée ne peut plus acheter (`hasMuseum`) ; un joueur qui part pendant le chargement ne garde plus
+  de musée ; le musée est aussi libéré à la fin de session (session volée, arrêt) via `DataService.onRemoving` ; la libération est
+  protégée par `pcall` ; les reliques ne sont jamais posées au-delà des socles réellement présents ; deux reliques sur le même
+  socle (sauvegarde corrompue) sont dédoublonnées au chargement sans supprimer de relique ; `refreshDisplay` n'écrit que sur les
+  socles du joueur ; `MuseumView` n'observe plus deux fois un socle re-parenté et regroupe les changements d'attributs.
+- **Règle pour l'étape 2** : le vol lit `data.relics` côté serveur, JAMAIS les attributs des socles (`ItemId`, `Locked`,
+  `OwnerUserId`) pour décider.
+- **Reporté** : visuel distinct des vitrines verrouillées (`Locked` n'est pas encore utilisé côté client), 30 socles quand le
+  Rebirth débloquera des vitrines (aujourd'hui 6 socles, donc 6 vitrines utilisables).
+- **À régler dans Studio (pas dans le code)** : mettre le nombre maximum de joueurs du serveur à 12 (Game Settings, Places),
+  conformément au brief. Il y a 12 musées.
