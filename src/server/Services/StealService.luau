@@ -6,8 +6,8 @@
 -- ne fait que lever le verrou. Le client n'envoie que des intentions ; ici le serveur mesure lui-même la durée du maintien,
 -- la distance et toutes les protections, et revalide tout au moment de valider.
 --
--- Tables par joueur nettoyées au départ du joueur. Les quotas sont indexés par UserId : revenir sur le serveur ne les remet
--- pas à zéro tant que le serveur vit.
+-- Tables par joueur nettoyées au départ du joueur. Les quotas et protections sont indexés par UserId : revenir sur le
+-- serveur ne les remet pas à zéro tant que le serveur vit.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,6 +17,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
+local MovementService = require(script.Parent.MovementService)
 local MuseumService = require(script.Parent.MuseumService)
 local StealRules = require(script.Parent.StealRules)
 
@@ -35,21 +36,24 @@ type Carry = {
 	victim: Player,
 	relicId: string,
 	slot: number,
+	startedAt: number, -- os.clock()
 	expiresAt: number, -- os.clock()
-	baseSpeed: number,
 	lastFullNotice: number,
 }
 
 local MAX_SLOT = 1000
+local MAX_USER_ID = 2 ^ 53
 local FULL_NOTICE_INTERVAL = 5 -- secondes entre deux rappels « ton musée est plein » pendant le port
+local BEGIN_WINDOW = 60 -- fenêtre (s) de la limite de maintiens commencés
 
 local StealService = {}
 
 local attempts: { [Player]: Attempt } = {}
 local carries: { [Player]: Carry } = {}
 local stealTimes: { [number]: { number } } = {} -- par UserId du voleur : os.time() des vols réussis
+local beginTimes: { [number]: { number } } = {} -- par UserId du voleur : os.clock() des maintiens commencés
 local protectedUntil: { [number]: number } = {} -- par UserId de la victime : os.time()
-local arrival: { [Player]: number } = {} -- os.clock() à l'arrivée (profil chargé)
+local firstArrival: { [number]: number } = {} -- par UserId : os.clock() de la PREMIÈRE arrivée sur ce serveur
 local lastBegin: { [Player]: number } = {}
 local shieldedUntil: { [number]: number } = {} -- par UserId : os.time() jusqu'auquel l'alarme est active (tranche 2b)
 local started = false
@@ -85,6 +89,9 @@ end
 -- on ignore sans répondre). ignoredLock : la relique que ce voleur a lui-même verrouillée pendant son maintien.
 local function evaluate(thief: Player, victimUserId: any, slot: any, ignoredLock: string?): (Target?, string?)
 	if type(victimUserId) ~= "number" or victimUserId ~= math.floor(victimUserId) then
+		return nil, nil
+	end
+	if victimUserId < 1 or victimUserId > MAX_USER_ID then
 		return nil, nil
 	end
 	if type(slot) ~= "number" or slot ~= math.floor(slot) or slot < 1 or slot > MAX_SLOT then
@@ -124,21 +131,17 @@ local function evaluate(thief: Player, victimUserId: any, slot: any, ignoredLock
 		then (root.Position - pedestalPosition).Magnitude
 		else 0 / 0
 
-	local now = os.time()
-	local log = stealTimes[thief.UserId] or {}
-	local arrivedAt = arrival[victim] or os.clock()
-	local sessionAge = os.clock() - arrivedAt
-
+	local sessionAge = os.clock() - (firstArrival[victim.UserId] or os.clock())
 	local refusal = StealRules.check({
-		now = now,
-		thiefStealTimes = log,
+		now = os.time(),
+		thiefStealTimes = stealTimes[thief.UserId] or {},
 		thiefIsVictim = thief == victim,
 		thiefIsCarrying = carries[thief] ~= nil,
 		relicLocked = MuseumService.isLocked(relicId) and relicId ~= ignoredLock,
 		slotOpen = true, -- les vitrines verrouillées (coffres) arrivent avec la tranche 2c
 		distance = distance,
 		victimSessionAge = sessionAge,
-		victimPlayTime = victimData.playTime + sessionAge,
+		victimPlayTime = DataService.getPlayTime(victim) or 0,
 		victimProtectedUntil = protectedUntil[victim.UserId] or 0,
 		victimShielded = StealService.isShielded(victim.UserId),
 	})
@@ -156,6 +159,14 @@ local function cancelAttempt(thief: Player)
 	end
 end
 
+-- Rend au voleur le vol qui vient d'être compté (le propriétaire est parti : ce n'est pas la faute du voleur).
+local function refundQuota(thief: Player)
+	local log = stealTimes[thief.UserId]
+	if log ~= nil and #log > 0 then
+		table.remove(log)
+	end
+end
+
 -- Fin d'un port : le verrou saute, la vitesse revient, le marquage « volée » disparaît. Aucune relique ne bouge ici.
 local function endCarry(carry: Carry, key: string?)
 	local thief = carry.thief
@@ -165,10 +176,7 @@ local function endCarry(carry: Carry, key: string?)
 	carries[thief] = nil
 	MuseumService.unlockRelic(carry.relicId)
 	MuseumService.setStolenMark(carry.victim, carry.slot, false)
-	local humanoid = getHumanoid(thief)
-	if humanoid ~= nil then
-		humanoid.WalkSpeed = carry.baseSpeed
-	end
+	MovementService.clearMultiplier(thief, "carry")
 	thief:SetAttribute("CarriedItemId", nil)
 	thief:SetAttribute("CarriedMutationId", nil)
 	thief:SetAttribute("CarryUntil", nil)
@@ -177,24 +185,32 @@ local function endCarry(carry: Carry, key: string?)
 	end
 end
 
--- Livraison dans le musée du voleur : transfert atomique (une section sans yield).
+-- Livraison dans le musée du voleur : transfert atomique (une section sans yield), puis sauvegarde forcée des deux
+-- profils dans cet ordre : voleur d'abord. Un plantage entre les deux écritures donne au pire un doublon rare, jamais
+-- une relique perdue.
 local function deliver(carry: Carry)
 	local ok, errorKey = MuseumService.transferRelic(carry.victim, carry.thief, carry.relicId)
 	if not ok then
-		if errorKey == "err.museumFull" and os.clock() - carry.lastFullNotice >= FULL_NOTICE_INTERVAL then
-			carry.lastFullNotice = os.clock()
-			notify(carry.thief, "err.museumFull") -- le port continue jusqu'à l'échéance
-		elseif errorKey ~= "err.museumFull" then
+		if errorKey == "err.museumFull" then
+			if os.clock() - carry.lastFullNotice >= FULL_NOTICE_INTERVAL then
+				carry.lastFullNotice = os.clock()
+				notify(carry.thief, "err.museumFull") -- le port continue jusqu'à l'échéance
+			end
+		else
 			endCarry(carry, "err.steal.lost")
 		end
 		return
 	end
-	protectedUntil[carry.victim.UserId] = os.time() + Settings.Steal.protectionAfterTheft
-	EconomyService.refreshIncome(carry.victim)
-	EconomyService.refreshIncome(carry.thief)
-	local victim = carry.victim
+	local thief, victim = carry.thief, carry.victim
+	protectedUntil[victim.UserId] = os.time() + Settings.Steal.protectionAfterTheft
+	EconomyService.refreshIncome(victim)
+	EconomyService.refreshIncome(thief)
 	endCarry(carry, "ok.delivered")
 	notify(victim, "err.relicStolen")
+	task.spawn(function()
+		DataService.saveNow(thief)
+		DataService.saveNow(victim)
+	end)
 end
 
 local function handleBegin(thief: Player, victimUserId: any, slot: any)
@@ -212,6 +228,24 @@ local function handleBegin(thief: Player, victimUserId: any, slot: any)
 		end
 		return
 	end
+
+	-- Limite des maintiens commencés : un verrou maintenu sans jamais aboutir bloquerait la vente de la victime.
+	local log = beginTimes[thief.UserId]
+	if log == nil then
+		log = {}
+		beginTimes[thief.UserId] = log
+	end
+	for index = #log, 1, -1 do
+		if clock - log[index] >= BEGIN_WINDOW then
+			table.remove(log, index)
+		end
+	end
+	if #log >= Settings.Steal.maxBeginsPerMinute then
+		notify(thief, "err.steal.limit")
+		return
+	end
+	table.insert(log, clock)
+
 	-- La relique est verrouillée dès le début du maintien : la victime ne peut ni la vendre ni la retirer pendant les 3 s.
 	MuseumService.lockRelic(target.relicId)
 	attempts[thief] = {
@@ -249,14 +283,6 @@ local function handleCommit(thief: Player)
 	end
 	attempts[thief] = nil -- le verrou reste posé : il devient celui du port
 
-	local humanoid = getHumanoid(thief)
-	if humanoid == nil then
-		MuseumService.unlockRelic(target.relicId)
-		return
-	end
-	local baseSpeed = humanoid.WalkSpeed
-	humanoid.WalkSpeed = baseSpeed * Settings.Steal.carrySpeedFactor
-
 	local log = stealTimes[thief.UserId]
 	if log == nil then
 		log = {}
@@ -265,15 +291,21 @@ local function handleCommit(thief: Player)
 	StealRules.prune(log, os.time())
 	table.insert(log, os.time())
 
+	-- La protection de la victime démarre à la SAISIE (pas à la livraison) : sinon plusieurs voleurs pourraient la vider
+	-- en parallèle avant qu'aucun n'ait livré.
+	protectedUntil[target.victim.UserId] = os.time() + Settings.Steal.protectionAfterTheft
+
+	local now = os.clock()
 	carries[thief] = {
 		thief = thief,
 		victim = target.victim,
 		relicId = target.relicId,
 		slot = target.slot,
-		expiresAt = os.clock() + Settings.Steal.carrySeconds,
-		baseSpeed = baseSpeed,
+		startedAt = now,
+		expiresAt = now + Settings.Steal.carrySeconds,
 		lastFullNotice = -math.huge,
 	}
+	MovementService.setMultiplier(thief, "carry", Settings.Steal.carrySpeedFactor)
 	MuseumService.setStolenMark(target.victim, target.slot, true)
 	thief:SetAttribute("CarriedItemId", target.itemId)
 	thief:SetAttribute("CarriedMutationId", target.mutationId)
@@ -282,37 +314,73 @@ local function handleCommit(thief: Player)
 	notify(target.victim, "warn.stealStarted")
 end
 
--- Contrôle périodique des maintiens et des ports en cours (un seul balayage pour tout le monde).
+-- Contrôle d'un maintien en cours : annulé s'il est trop vieux, si le voleur s'éloigne ou meurt, ou si la victime part.
+local function sweepAttempt(thief: Player, attempt: Attempt, clock: number)
+	local root = getRoot(thief)
+	local pedestal = MuseumService.getPedestalPosition(attempt.victim, attempt.slot)
+	local tooOld = clock - attempt.startedAt > Settings.Steal.attemptMaxAge
+	local away = pedestal == nil
+		or root == nil
+		or not isAlive(thief)
+		or not ((root.Position - pedestal).Magnitude <= Settings.Steal.range + 2)
+	if tooOld or away or attempt.victim.Parent ~= Players then
+		cancelAttempt(thief)
+	end
+end
+
+-- Contrôle d'un port en cours : échec, expiration, ou livraison dans le musée du voleur.
+local function sweepCarry(thief: Player, carry: Carry, clock: number)
+	local victimData = if carry.victim.Parent == Players then DataService.get(carry.victim) else nil
+	if thief.Parent ~= Players or DataService.get(thief) == nil then
+		endCarry(carry, nil)
+	elseif victimData == nil then
+		refundQuota(thief)
+		endCarry(carry, "err.steal.victimLeft")
+	elseif victimData.relics[carry.relicId] == nil or not isAlive(thief) then
+		endCarry(carry, "err.steal.lost") -- relique disparue de la sauvegarde de la victime, ou voleur mort
+	elseif clock >= carry.expiresAt then
+		endCarry(carry, "err.steal.expired")
+	elseif clock - carry.startedAt >= Settings.Steal.minCarrySeconds and MuseumService.isInsideOwnMuseum(thief) then
+		deliver(carry)
+	end
+end
+
+-- Contrôle périodique de tous les maintiens et ports. Chaque entrée est isolée : une erreur sur l'une ne bloque pas les
+-- autres, et un port en erreur est terminé (le verrou saute) plutôt que laissé verrouillé.
 local function sweep()
 	local clock = os.clock()
-
 	for thief, attempt in attempts do
-		local root = getRoot(thief)
-		local pedestal = MuseumService.getPedestalPosition(attempt.victim, attempt.slot)
-		local tooOld = clock - attempt.startedAt > Settings.Steal.attemptMaxAge
-		-- Plus loin que la portée (+ marge) ou mort : le maintien est annulé, la relique est libérée.
-		local away = pedestal == nil
-			or root == nil
-			or not isAlive(thief)
-			or not ((root.Position - pedestal).Magnitude <= Settings.Steal.range + 2)
-		if tooOld or away or attempt.victim.Parent ~= Players then
+		local ok, err = pcall(sweepAttempt, thief, attempt, clock)
+		if not ok then
+			warn(`[StealService] contrôle d'un maintien échoué : {err}`)
 			cancelAttempt(thief)
 		end
 	end
-
 	for thief, carry in carries do
-		local victimData = if carry.victim.Parent == Players then DataService.get(carry.victim) else nil
-		if thief.Parent ~= Players or DataService.get(thief) == nil then
+		local ok, err = pcall(sweepCarry, thief, carry, clock)
+		if not ok then
+			warn(`[StealService] contrôle d'un port échoué : {err}`)
 			endCarry(carry, nil)
-		elseif victimData == nil then
-			endCarry(carry, "err.steal.victimLeft")
-		elseif victimData.relics[carry.relicId] == nil or not isAlive(thief) then
-			endCarry(carry, "err.steal.lost") -- relique disparue de la sauvegarde de la victime, ou voleur mort
-		elseif clock >= carry.expiresAt then
-			endCarry(carry, "err.steal.expired")
-		elseif MuseumService.isInsideOwnMuseum(thief) then
-			deliver(carry)
 		end
+	end
+end
+
+-- Au départ d'un joueur : on garde seulement ce qui doit survivre (quota et protection encore actifs).
+local function purge(userId: number)
+	local now = os.time()
+	local log = stealTimes[userId]
+	if log ~= nil then
+		StealRules.prune(log, now)
+		if #log == 0 then
+			stealTimes[userId] = nil
+		end
+	end
+	beginTimes[userId] = nil
+	if (protectedUntil[userId] or 0) <= now then
+		protectedUntil[userId] = nil
+	end
+	if (shieldedUntil[userId] or 0) <= now then
+		shieldedUntil[userId] = nil
 	end
 end
 
@@ -324,7 +392,10 @@ function StealService.init()
 	Remotes.get(Remotes.Names.StealCancel).OnServerEvent:Connect(cancelAttempt)
 
 	DataService.onLoaded(function(player)
-		arrival[player] = os.clock()
+		-- Protection d'arrivée : accordée une seule fois par serveur et par joueur (quitter et revenir ne la renouvelle pas).
+		if firstArrival[player.UserId] == nil then
+			firstArrival[player.UserId] = os.clock()
+		end
 	end)
 	Players.PlayerRemoving:Connect(function(player)
 		cancelAttempt(player)
@@ -332,8 +403,8 @@ function StealService.init()
 		if carry ~= nil then
 			endCarry(carry, nil)
 		end
-		arrival[player] = nil
 		lastBegin[player] = nil
+		purge(player.UserId)
 	end)
 end
 
@@ -349,10 +420,7 @@ function StealService.start()
 			return
 		end
 		elapsed = 0
-		local ok, err = pcall(sweep)
-		if not ok then
-			warn(`[StealService] contrôle des vols échoué : {err}`)
-		end
+		sweep()
 	end)
 end
 
