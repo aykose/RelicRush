@@ -142,3 +142,20 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
   - arguments bornés, chaque entrée du balayage isolée par `pcall`, tables par UserId élaguées au départ du joueur.
 - **Accepté (choix solo)** : si la victime quitte pendant le port, le vol échoue et la relique reste chez elle (cohérent avec l'option A). Deux joueurs qui se volent mutuellement avec deux musées pleins attendent l'échéance de 90 s : cas rare, on l'accepte.
 - **Reporté** : alarme, alerte continue et filet (tranche 2b) ; coffres (tranche 2c, `slotOpen` est encore à `true`) ; contrôle serveur de la vitesse réelle et de la téléportation du personnage (tranche 2d : aujourd'hui la position du voleur vient du client, donc un téléport peut saisir puis livrer ; le temps de port minimum réduit seulement l'effet).
+
+### Tranche 2b (défense) : implémentée
+
+- **Alerte** : pendant un port, la victime reçoit des attributs `StealerUserId`, `StealerName`, `StealUntil` (affichage seul, jamais relus) ;
+  le client montre un bandeau avec le nom du voleur et le décompte, et un gros bouton FILET à gauche au milieu de l'écran. Un seul port actif
+  par victime (la protection démarre à la saisie), donc un seul jeu d'attributs suffit.
+- **Filet** : intention `UseNet` sans argument. Le serveur cherche lui-même le port dirigé contre ce joueur, contrôle les deux personnages, la
+  distance réelle (10 studs, généreux pour la latence) et la cadence (1,5 s). Succès : le port se termine (la relique n'avait jamais quitté la
+  victime), le voleur est étourdi 3 s (vitesse et saut à zéro). Un client ne choisit pas sa cible et ne force pas un succès.
+- **Alarme** : 60 s de bouclier. Gratuite toutes les 20 min (`data.alarmFreeAt`, persisté), sinon payée en pièces : une minute de revenu, minimum 100
+  (`AlarmRules`, règle partagée ; le serveur décide). Elle annule les **maintiens** en cours contre le joueur ; un port déjà commencé continue
+  (choix solo : l'alarme ne doit pas devenir un moyen de reprendre la relique, c'est le rôle du filet). Rien n'est vendu en Robux ici : la règle
+  « ne jamais vendre d'immunité au vol » reste à respecter à l'étape 4 (un futur produit « alarme instantanée » ne fera que remplacer l'attente de
+  la recharge gratuite, sans immunité permanente).
+- **Étourdissement** : porté par `MovementService` (facteur « stun » à 0 et saut coupé) ; un voleur étourdi ne peut pas commencer un vol.
+- **Ce qui ferait changer d'avis** : si le filet se révèle trop facile ou trop dur à toucher sur téléphone, ajuster `Settings.Net.range` ; si l'alarme
+  gratuite rend le vol trop rare, allonger la recharge ou raccourcir le bouclier.
