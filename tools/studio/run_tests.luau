@@ -245,8 +245,11 @@ check("GUID déjà présent chez le voleur : refus (aucun écrasement)", (Museum
 check("GUID en double : relique de la victime intacte", victim2.relics.r1.item, "w1_epic")
 check("GUID en double : relique du voleur intacte", dup.relics.r1.item, "w1_common")
 
-section("Défense : règles pures (StealRules étourdi, AlarmRules)")
+section("Défense : règles pures (StealRules étourdi, alarme, AlarmRules)")
 check("refus : voleur étourdi", StealRules.check(ctx({ thiefStunned = true })), "err.steal.stunned")
+check("refus : voleur sous sa propre alarme", StealRules.check(ctx({ thiefShielded = true })), "err.steal.thiefAlarm")
+check("refus : un port déjà en cours contre cette victime", StealRules.check(ctx({ victimBeingRobbed = true })), "err.steal.protected")
+check("permis : victime non visée par un autre port", StealRules.check(ctx({ victimBeingRobbed = false })), nil)
 check("refus : soi-même avant étourdi", StealRules.check(ctx({ thiefIsVictim = true, thiefStunned = true })), "err.steal.own")
 local AlarmRules = require(RS.Shared.AlarmRules)
 check("prix alarme : minimum 100", AlarmRules.getPrice(0), Settings.Alarm.minPrice)
