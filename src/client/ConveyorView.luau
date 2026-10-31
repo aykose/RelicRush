@@ -20,6 +20,12 @@ export type ViewRelic = {
 	spawnTime: number,
 }
 
+-- Ce qu'il faut pour décrire une relique (une ViewRelic ou le contenu d'un socle de musée).
+export type RelicRef = {
+	itemId: string,
+	mutationId: string?,
+}
+
 export type Description = {
 	name: string, -- ex. "Dorée Relique rare"
 	rarityName: string,
@@ -74,7 +80,7 @@ local function createModel(): BasePart
 end
 
 -- Texte, couleur, prix et revenu d'une relique, dans la langue du joueur. nil si l'item est inconnu.
-function ConveyorView.describe(relic: ViewRelic): Description?
+function ConveyorView.describe(relic: RelicRef): Description?
 	local item = RelicInfo.getItem(relic.itemId)
 	local rarity = RelicInfo.getItemRarity(relic.itemId)
 	if item == nil or rarity == nil then
