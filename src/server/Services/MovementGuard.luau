@@ -48,6 +48,7 @@ local MovementGuard = {}
 
 local states: { [Player]: State } = {}
 local strikes: { [Player]: { number } } = {} -- survit à la mort et au respawn : mourir ne remet pas les avertissements à zéro
+local graceRejects: { [Player]: { number } } = {} -- rejets en période de grâce (os.clock)
 local lastViolations: { [Player]: number } = {}
 local enforced: { [Player]: boolean } = {} -- joueurs surveillés de près (vol), recalculé à chaque pas
 local provider: (() -> { Player })? = nil
@@ -152,6 +153,9 @@ end
 
 -- Téléportation voulue par le serveur : la référence devient la destination SERVEUR (jamais la position du client).
 function MovementGuard.noteTeleport(player: Player, destination: CFrame)
+	if player.Parent ~= Players then
+		return -- parti entre-temps : ne pas recréer d'état pour un joueur absent
+	end
 	local now = os.clock()
 	states[player] = newState(destination, now)
 end
@@ -210,7 +214,7 @@ local function sample(player: Player): (number, boolean)
 	local now = os.clock()
 	if character == nil or root == nil then
 		states[player] = nil -- mort ou absent : CharacterAdded recrée l'état depuis le point d'apparition SERVEUR
-		return 0, false
+		return 0, true -- aucune position à juger : checkNow répond false (pas de décision sur un personnage mort ou absent)
 	end
 
 	local state = states[player]
@@ -241,6 +245,30 @@ local function sample(player: Player): (number, boolean)
 		)
 		if not (horizontalDistance(root.Position, state.verified.Position) <= radius) then
 			snapBack(character, root, state, now)
+			-- Un rejet en période de grâce n'est pas une faute en soi (paquets en retard), mais un client qui s'obstine à repartir de
+			-- la mauvaise position est un téléporteur : au-delà de 3 rejets en 10 s, c'est une violation.
+			local list = graceRejects[player]
+			if list == nil then
+				list = {}
+				graceRejects[player] = list
+			end
+			for index = #list, 1, -1 do
+				if now - list[index] > Settings.Guard.strikeSeconds then
+					table.remove(list, index)
+				end
+			end
+			table.insert(list, now)
+			if #list > 3 then
+				graceRejects[player] = {}
+				lastViolations[player] = now
+				for _, callback in listeners do
+					local ok, err = pcall(callback, player, true)
+					if not ok then
+						warn(`[MovementGuard] écouteur échoué : {err}`)
+					end
+				end
+				return 2, false
+			end
 		else
 			state.lastPosition = root.Position
 			state.lastClock = now
@@ -317,12 +345,12 @@ local function sample(player: Player): (number, boolean)
 	if isViolationNow then
 		lastViolations[player] = now
 		strikes[player] = {}
-		if enforced[player] then
-			for _, callback in listeners do
-				local ok, err = pcall(callback, player, level == 2)
-				if not ok then
-					warn(`[MovementGuard] écouteur échoué : {err}`)
-				end
+		-- Les écouteurs sont TOUJOURS appelés (celui du vol filtre lui-même : il n'agit que sur un voleur en maintien ou en port).
+		-- Les conditionner à `enforced`, recalculé toutes les 0,25 s, ratait un voleur dont le port avait moins de 0,25 s.
+		for _, callback in listeners do
+			local ok, err = pcall(callback, player, level == 2)
+			if not ok then
+				warn(`[MovementGuard] écouteur échoué : {err}`)
 			end
 		end
 	end
@@ -400,6 +428,7 @@ function MovementGuard.start()
 	Players.PlayerRemoving:Connect(function(player)
 		states[player] = nil
 		strikes[player] = nil
+		graceRejects[player] = nil
 		lastViolations[player] = nil
 		enforced[player] = nil
 	end)
