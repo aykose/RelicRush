@@ -18,6 +18,8 @@ local folder: Folder
 local models: { [Instance]: BasePart } = {} -- socle -> modèle affiché
 local phases: { [Instance]: number } = {}
 local pool: { BasePart } = {}
+local watched: { [Instance]: { RBXScriptConnection } } = {} -- socles observés et leurs connexions
+local dirty: { [Instance]: boolean } = {} -- socles dont la mise à jour est déjà planifiée
 
 local function createModel(): BasePart
 	local part = Instance.new("Part")
@@ -87,22 +89,53 @@ local function update(pedestal: Instance)
 	phases[pedestal] = math.random() * math.pi * 2
 end
 
-local function watch(pedestal: Instance)
-	if not pedestal:IsA("BasePart") or pedestal:GetAttribute("Slot") == nil then
+-- Plusieurs attributs changent à la suite (ItemId puis MutationId) : on regroupe en une seule mise à jour par
+-- image, pour ne jamais afficher « nouvelle relique avec l'ancienne mutation ».
+local function scheduleUpdate(pedestal: Instance)
+	if dirty[pedestal] then
 		return
 	end
-	update(pedestal)
-	pedestal:GetAttributeChangedSignal("ItemId"):Connect(function()
-		update(pedestal)
-	end)
-	pedestal:GetAttributeChangedSignal("MutationId"):Connect(function()
-		update(pedestal)
-	end)
-	pedestal.AncestryChanged:Connect(function(_, parent)
-		if parent == nil then
-			clear(pedestal)
+	dirty[pedestal] = true
+	task.defer(function()
+		dirty[pedestal] = nil
+		if watched[pedestal] ~= nil then
+			update(pedestal)
 		end
 	end)
+end
+
+local function watch(pedestal: Instance)
+	if watched[pedestal] ~= nil or not pedestal:IsA("BasePart") or pedestal:GetAttribute("Slot") == nil then
+		return -- déjà observé (socle re-parenté) ou pas un socle
+	end
+	local connections: { RBXScriptConnection } = {}
+	watched[pedestal] = connections
+	table.insert(
+		connections,
+		pedestal:GetAttributeChangedSignal("ItemId"):Connect(function()
+			scheduleUpdate(pedestal)
+		end)
+	)
+	table.insert(
+		connections,
+		pedestal:GetAttributeChangedSignal("MutationId"):Connect(function()
+			scheduleUpdate(pedestal)
+		end)
+	)
+	table.insert(
+		connections,
+		pedestal.AncestryChanged:Connect(function(_, parent)
+			if parent == nil then
+				-- Socle retiré : on oublie tout. S'il revient, DescendantAdded le ré-observe et le redessine.
+				clear(pedestal)
+				for _, connection in connections do
+					connection:Disconnect()
+				end
+				watched[pedestal] = nil
+			end
+		end)
+	)
+	update(pedestal)
 end
 
 function MuseumView.start()
