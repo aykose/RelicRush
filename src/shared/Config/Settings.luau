@@ -14,6 +14,10 @@ Settings.Conveyor = {
 
 Settings.Museum = {
 	count = 12, -- musées préconstruits attendus dans Workspace.Museums
+	sellRate = 0.5, -- part du prix de base rendue à la vente d'une relique (jamais la valeur d'une mutation)
+	unsellableFromOrder = 5, -- les raretés d'ordre >= 5 (Légendaire et plus) ne se vendent pas
+	sellCooldown = 1.5, -- secondes entre deux ventes d'un même joueur
+	sellHold = 1.5, -- secondes de maintien sur le socle pour vendre (c'est la confirmation)
 	homeCooldown = 3, -- secondes entre deux téléportations « Maison » d'un même joueur
 	startingSlots = 6,
 	maxSlots = 30,
