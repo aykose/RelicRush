@@ -75,7 +75,8 @@ end
 -- Crédite le joueur. Rend true si le crédit a eu lieu.
 function EconomyService.add(player: Player, amount: number): boolean
 	local data = DataService.get(player)
-	if data == nil or not EconomyService.isValidAmount(amount) then
+	-- Refus au-delà du plafond : l'appelant (vente, remboursement) ne doit pas retirer un objet sans être payé en entier.
+	if data == nil or not EconomyService.isValidAmount(amount) or data.coins + amount > MAX_COINS then
 		return false
 	end
 	setCoins(player, data, data.coins + amount)
