@@ -15,6 +15,8 @@ export type Context = {
 	thiefIsVictim: boolean,
 	thiefIsCarrying: boolean,
 	thiefStunned: boolean, -- étourdi par un filet
+	thiefShielded: boolean, -- le voleur est lui-même sous alarme : on ne vole pas à l'abri
+	victimBeingRobbed: boolean, -- un port est déjà en cours contre cette victime
 	relicLocked: boolean, -- déjà visée ou déjà volée par quelqu'un
 	slotOpen: boolean, -- vitrine ouverte (les coffres ne sont jamais volables)
 	distance: number, -- voleur - socle, en studs (NaN refuse)
@@ -53,6 +55,9 @@ function StealRules.check(ctx: Context): string?
 	if ctx.thiefStunned then
 		return "err.steal.stunned"
 	end
+	if ctx.thiefShielded then
+		return "err.steal.thiefAlarm"
+	end
 	if ctx.thiefIsCarrying or ctx.relicLocked then
 		return "err.steal.busy"
 	end
@@ -69,7 +74,7 @@ function StealRules.check(ctx: Context): string?
 	if ctx.victimPlayTime < Settings.Steal.newPlayerMinutes * 60 then
 		return "err.steal.newPlayer"
 	end
-	if ctx.now < ctx.victimProtectedUntil then
+	if ctx.now < ctx.victimProtectedUntil or ctx.victimBeingRobbed then
 		return "err.steal.protected"
 	end
 	if ctx.victimShielded then

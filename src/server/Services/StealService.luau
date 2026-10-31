@@ -81,6 +81,18 @@ local function isAlive(player: Player): boolean
 	return humanoid ~= nil and humanoid.Health > 0 and getRoot(player) ~= nil
 end
 
+-- Un port est déjà en cours contre cette victime. Un seul vol à la fois par victime : plusieurs voleurs ne peuvent pas la vider
+-- en parallèle. La protection de 3 min, elle, n'est accordée qu'à une LIVRAISON : si le filet rend la relique, la victime n'a
+-- rien perdu, donc aucune protection (sinon deux complices se rendraient quasi inviolables sans jamais rien perdre).
+local function isBeingRobbed(victim: Player): boolean
+	for _, carry in carries do
+		if carry.victim == victim then
+			return true
+		end
+	end
+	return false
+end
+
 -- Évalue un vol avec les données du SERVEUR. Rend la cible, ou nil et la clé de refus (nil, nil si l'argument est mal formé :
 -- on ignore sans répondre). ignoredLock : la relique que ce voleur a lui-même verrouillée pendant son maintien.
 local function evaluate(thief: Player, victimUserId: any, slot: any, ignoredLock: string?): (Target?, string?)
@@ -134,6 +146,8 @@ local function evaluate(thief: Player, victimUserId: any, slot: any, ignoredLock
 		thiefIsVictim = thief == victim,
 		thiefIsCarrying = carries[thief] ~= nil,
 		thiefStunned = MovementService.isStunned(thief),
+		thiefShielded = AlarmService.isShielded(thief.UserId),
+		victimBeingRobbed = isBeingRobbed(victim),
 		relicLocked = MuseumService.isLocked(relicId) and relicId ~= ignoredLock,
 		slotOpen = true, -- les vitrines verrouillées (coffres) arrivent avec la tranche 2c
 		distance = distance,
@@ -177,7 +191,7 @@ local function endCarry(carry: Carry, key: string?)
 	thief:SetAttribute("CarriedItemId", nil)
 	thief:SetAttribute("CarriedMutationId", nil)
 	thief:SetAttribute("CarryUntil", nil)
-	-- Fin de l'alerte côté victime (un seul port actif par victime : la protection démarre à la saisie).
+	-- Fin de l'alerte côté victime (un seul port actif par victime : voir isBeingRobbed).
 	carry.victim:SetAttribute("StealerUserId", nil)
 	carry.victim:SetAttribute("StealerName", nil)
 	carry.victim:SetAttribute("StealUntil", nil)
@@ -292,10 +306,6 @@ local function handleCommit(thief: Player)
 	StealRules.prune(log, os.time())
 	table.insert(log, os.time())
 
-	-- La protection de la victime démarre à la SAISIE (pas à la livraison) : sinon plusieurs voleurs pourraient la vider
-	-- en parallèle avant qu'aucun n'ait livré.
-	protectedUntil[target.victim.UserId] = os.time() + Settings.Steal.protectionAfterTheft
-
 	local now = os.clock()
 	carries[thief] = {
 		thief = thief,
@@ -381,8 +391,12 @@ local function purge(userId: number)
 		end
 	end
 	beginTimes[userId] = nil
-	if (protectedUntil[userId] or 0) <= now then
-		protectedUntil[userId] = nil
+	-- Protections expirées de tout le monde (les tables ne grossissent pas avec les joueurs de passage). firstArrival reste :
+	-- la protection d'arrivée n'est accordée qu'une fois par joueur et par serveur.
+	for id, untilTime in protectedUntil do
+		if untilTime <= now then
+			protectedUntil[id] = nil
+		end
 	end
 end
 

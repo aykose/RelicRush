@@ -11,7 +11,7 @@ local StarterPlayer = game:GetService("StarterPlayer")
 local MovementService = {}
 
 local factors: { [Player]: { [string]: number } } = {}
-local stunTokens: { [Player]: number } = {}
+local stunEnds: { [Player]: number } = {} -- os.clock() de fin de l'étourdissement le plus long en cours
 
 -- Fonction pure (testable) : vitesse de base multipliée par tous les facteurs. Un facteur invalide compte pour 1.
 function MovementService.computeSpeed(base: number, active: { [string]: number }): number
@@ -59,13 +59,15 @@ function MovementService.clearMultiplier(player: Player, source: string)
 	apply(player)
 end
 
--- Étourdit le joueur (immobile, sans saut) pendant `seconds`. Un nouvel étourdissement remplace le précédent.
+-- Étourdit le joueur (immobile, sans saut) pendant `seconds`. Plusieurs étourdissements ne se raccourcissent jamais : la fin
+-- retenue est la plus lointaine, le dernier minuteur à expirer lève l'effet.
 function MovementService.stun(player: Player, seconds: number)
-	local token = (stunTokens[player] or 0) + 1
-	stunTokens[player] = token
+	local endsAt = math.max(stunEnds[player] or 0, os.clock() + seconds)
+	stunEnds[player] = endsAt
 	MovementService.setMultiplier(player, "stun", 0)
 	task.delay(seconds, function()
-		if stunTokens[player] == token and player.Parent == Players then
+		if player.Parent == Players and os.clock() >= (stunEnds[player] or 0) - 0.001 then
+			stunEnds[player] = nil
 			MovementService.clearMultiplier(player, "stun")
 		end
 	end)
@@ -83,7 +85,7 @@ function MovementService.init()
 	Players.PlayerAdded:Connect(watch)
 	Players.PlayerRemoving:Connect(function(player)
 		factors[player] = nil
-		stunTokens[player] = nil
+		stunEnds[player] = nil
 	end)
 end
 
