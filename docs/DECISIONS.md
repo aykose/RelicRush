@@ -127,3 +127,18 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
   relique d'une caisse payante : le transfert devra respecter `IsPaidItemTradingAllowed` (étape 4).
 - **Ce qui ferait changer d'avis** : si le vol ne fait pas assez peur parce que le revenu continue, l'arrêter pendant le port (le passage
   reste facile avec A). A/B test en bêta : rétention J1/J7, achat d'Alarme, plaintes de vol.
+
+### Tranche 2a (vol) : relecture anti-triche, corrigé / accepté / reporté
+
+- **Corrigé** :
+  - temps de jeu de la victime compté deux fois (la protection « 10 min » tombait à 5 min) : `DataService.getPlayTime` est la seule source ;
+  - la protection de 3 min démarre à la **saisie** (pas seulement à la livraison), sinon plusieurs voleurs pouvaient vider une même victime en parallèle ;
+  - livraison forcée **voleur d'abord, puis victime** (`DataService.saveNow`) : un plantage entre les deux écritures donne au pire un doublon rare, jamais une relique perdue ;
+  - temps de port minimum de 5 s avant toute livraison (pas de saisie-livraison instantanée) ;
+  - maintiens commencés limités à 6 par minute et par voleur (un verrou maintenu sans jamais aboutir bloquait la vente de la victime) ;
+  - la protection d'arrivée n'est accordée qu'une fois par joueur et par serveur (quitter et revenir ne la renouvelle pas) ;
+  - quota rendu au voleur si le propriétaire part pendant le port ;
+  - nouveau `MovementService` : la vitesse est toujours recalculée depuis la base et les effets actifs (port, futur étourdissement, pass), jamais mémorisée ;
+  - arguments bornés, chaque entrée du balayage isolée par `pcall`, tables par UserId élaguées au départ du joueur.
+- **Accepté (choix solo)** : si la victime quitte pendant le port, le vol échoue et la relique reste chez elle (cohérent avec l'option A). Deux joueurs qui se volent mutuellement avec deux musées pleins attendent l'échéance de 90 s : cas rare, on l'accepte.
+- **Reporté** : alarme, alerte continue et filet (tranche 2b) ; coffres (tranche 2c, `slotOpen` est encore à `true`) ; contrôle serveur de la vitesse réelle et de la téléportation du personnage (tranche 2d : aujourd'hui la position du voleur vient du client, donc un téléport peut saisir puis livrer ; le temps de port minimum réduit seulement l'effet).
