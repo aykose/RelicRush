@@ -4,18 +4,23 @@
 -- WalkSpeed sont des DONNÉES CLIENT. Le serveur mesure donc lui-même la vitesse horizontale réellement parcourue (le
 -- vertical est ignoré : chutes et sauts) et la compare à la vitesse que LE SERVEUR attend (MovementService).
 --
--- Deux niveaux, pour TOUS les joueurs (échantillon toutes les 0,25 s) :
---   * saut net (téléport) : sur 1 s, distance >= severeFactor x la limite. Impossible en jeu normal, même avec un gros retard
---     réseau. Le joueur est ramené à sa dernière position VALIDE, quoi qu'il fasse. C'est ce qui rend fiables toutes les
---     vérifications de distance du serveur (achat sur le tapis, portée du vol, filet).
---   * dépassement modéré (vitesse truquée, ou simple retard réseau) : sur 1 s ou sur 5 s (tolérance plus serrée). Un premier
---     dépassement n'est qu'un avertissement ; le deuxième en moins de 10 s est une violation. Les joueurs concernés par un
---     vol (maintien, port, victime pendant un port, étourdi) sont ramenés et leur vol est annulé.
--- Vitesse de marche et saut sont réimposés par le serveur à chaque contrôle des joueurs surveillés.
+-- Principe central : toute position de RÉFÉRENCE vient du serveur, jamais du client. La référence est la dernière position
+-- jugée valide (« verified »), ou la destination d'une téléportation voulue par le serveur, ou le point d'apparition d'un
+-- nouveau personnage. Aucun reset, aucune période de grâce, aucun premier échantillon n'adopte la position annoncée par le client.
 --
--- Les autres services interrogent checkNow : il échantillonne la position tout de suite et rend false si le joueur vient de
--- commettre une violation, donc une action qui dépend de sa position (achat, vol, filet, livraison) n'est jamais jugée sur une
--- position non validée. Une téléportation voulue par le serveur (Maison, assignation du musée) doit appeler noteTeleport.
+-- Pour TOUS les joueurs (échantillon toutes les 0,25 s), sur 1 s (et 5 s pour la vitesse truquée maintenue) :
+--   * saut net (distance >= severeFactor x la limite) : impossible en jeu normal. Violation immédiate.
+--   * dépassement modéré (vitesse truquée, ou simple retard réseau) : un premier dépassement est un avertissement, le deuxième
+--     en moins de 10 s est une violation. UN SEUL événement compte UN avertissement (la fenêtre est vidée après chaque
+--     détection, sinon un même pic compterait deux fois).
+--   * dans les deux cas le joueur est ramené à sa dernière position valide, pour que la position du serveur ne soit jamais
+--     celle d'un saut non validé. Une violation (pas un simple avertissement) interdit aussi vol, filet et achat pendant
+--     suspiciousSeconds et, pour un joueur concerné par un vol, annule le vol.
+--
+-- checkNow : avant toute décision du serveur qui dépend du lieu où se trouve le joueur (achat, vol, filet, livraison), on
+-- échantillonne tout de suite ; la réponse est false au moindre dépassement, à une violation récente, ou si l'état vient
+-- d'être créé (aucune référence à comparer). Une téléportation voulue par le serveur (Maison, assignation du musée) doit
+-- appeler noteTeleport AVEC sa destination.
 --
 -- Ce que ce garde NE fait PAS : les murs et le noclip, les petits déplacements sous les seuils, la position verticale.
 
@@ -33,22 +38,22 @@ type State = {
 	lastClock: number,
 	samples: { Sample }, -- fenêtre courte
 	longSamples: { Sample }, -- fenêtre longue
-	verified: CFrame, -- dernière position jugée valide
+	verified: CFrame, -- référence SERVEUR : dernière position jugée valide, ou destination de téléportation
+	graceStart: number,
 	graceUntil: number,
-	strikes: { number }, -- os.clock() des dépassements modérés
 	stunAnchor: CFrame?,
 }
 
 local MovementGuard = {}
 
 local states: { [Player]: State } = {}
-local lastViolations: { [Player]: number } = {} -- survit à l'arrêt de la surveillance, pour recentViolation
+local strikes: { [Player]: { number } } = {} -- survit à la mort et au respawn : mourir ne remet pas les avertissements à zéro
+local lastViolations: { [Player]: number } = {}
 local enforced: { [Player]: boolean } = {} -- joueurs surveillés de près (vol), recalculé à chaque pas
 local provider: (() -> { Player })? = nil
 local listeners: { (Player, boolean) -> () } = {}
 local started = false
 
--- Limite de distance sur `seconds` pour cette vitesse attendue.
 local function allowedDistance(expectedSpeed: number, seconds: number, tolerance: number, slack: number): number
 	return expectedSpeed * seconds * tolerance + slack
 end
@@ -89,7 +94,7 @@ function MovementGuard.setProvider(callback: () -> { Player })
 	provider = callback
 end
 
--- Appelé après le retour à la dernière position valide d'un joueur surveillé : (joueur, saut net ?).
+-- Appelé après le retour à la dernière position valide d'un joueur surveillé EN VIOLATION : (joueur, saut net ?).
 function MovementGuard.onViolation(callback: (Player, boolean) -> ())
 	table.insert(listeners, callback)
 end
@@ -107,6 +112,15 @@ function MovementGuard.getVerifiedPosition(player: Player): Vector3?
 	return if state ~= nil then state.verified.Position else nil
 end
 
+local function isFinite(position: Vector3): boolean
+	return position.X == position.X
+		and position.Y == position.Y
+		and position.Z == position.Z
+		and math.abs(position.X) < 1e7
+		and math.abs(position.Y) < 1e7
+		and math.abs(position.Z) < 1e7
+end
+
 local function getCharacterParts(player: Player): (Model?, BasePart?)
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
@@ -121,24 +135,25 @@ local function horizontalDistance(a: Vector3, b: Vector3): number
 	return Vector3.new(a.X - b.X, 0, a.Z - b.Z).Magnitude
 end
 
-local function resetTo(state: State, root: BasePart, now: number)
-	state.lastPosition = root.Position
-	state.lastClock = now
-	state.samples = {}
-	state.longSamples = {}
-	state.verified = root.CFrame
-	state.stunAnchor = nil
+-- Nouvel état ancré sur une référence SERVEUR, avec une courte période pendant laquelle les paquets clients en retard sont
+-- rejetés (le joueur est ramené à la référence) sans être jugés.
+local function newState(reference: CFrame, now: number): State
+	return {
+		lastPosition = reference.Position,
+		lastClock = now,
+		samples = {},
+		longSamples = {},
+		verified = reference,
+		graceStart = now,
+		graceUntil = now + Settings.Guard.teleportGrace,
+		stunAnchor = nil,
+	}
 end
 
--- Téléportation voulue par le serveur : on repart de la nouvelle position, et on ignore un instant les paquets en retard.
-function MovementGuard.noteTeleport(player: Player)
-	local state = states[player]
-	local _, root = getCharacterParts(player)
-	if state ~= nil and root ~= nil then
-		local now = os.clock()
-		resetTo(state, root, now)
-		state.graceUntil = now + Settings.Guard.teleportGrace
-	end
+-- Téléportation voulue par le serveur : la référence devient la destination SERVEUR (jamais la position du client).
+function MovementGuard.noteTeleport(player: Player, destination: CFrame)
+	local now = os.clock()
+	states[player] = newState(destination, now)
 end
 
 local function prune(samples: { Sample }, now: number, window: number)
@@ -157,65 +172,82 @@ local function totals(samples: { Sample }): (number, number)
 end
 
 -- Un dépassement modéré : le premier est un avertissement, le deuxième en moins de strikeSeconds est une violation.
-local function recordStrike(state: State, now: number): boolean
-	for index = #state.strikes, 1, -1 do
-		if now - state.strikes[index] > Settings.Guard.strikeSeconds then
-			table.remove(state.strikes, index)
+local function recordStrike(player: Player, now: number): boolean
+	local list = strikes[player]
+	if list == nil then
+		list = {}
+		strikes[player] = list
+	end
+	for index = #list, 1, -1 do
+		if now - list[index] > Settings.Guard.strikeSeconds then
+			table.remove(list, index)
 		end
 	end
-	table.insert(state.strikes, now)
-	return #state.strikes >= 2
+	table.insert(list, now)
+	return #list >= 2
 end
 
-local function violation(player: Player, character: Model, root: BasePart, state: State, severe: boolean, now: number)
-	lastViolations[player] = now
-	-- Saut net : ramené quoi qu'il arrive (anti-téléport pour tous). Dépassement modéré : seulement si joueur surveillé.
-	if severe or enforced[player] then
-		character:PivotTo(state.verified)
-		root.AssemblyLinearVelocity = Vector3.zero
-	end
-	resetTo(state, root, now)
-	state.strikes = {}
-	if enforced[player] then
-		for _, callback in listeners do
-			local ok, err = pcall(callback, player, severe)
-			if not ok then
-				warn(`[MovementGuard] écouteur échoué : {err}`)
-			end
-		end
-	end
+-- Ramène le joueur à la référence serveur et ouvre une courte grâce : les paquets en retard qui rapportent encore l'ancienne
+-- position seront rejetés sans être jugés.
+local function snapBack(character: Model, root: BasePart, state: State, now: number)
+	character:PivotTo(state.verified)
+	root.AssemblyLinearVelocity = Vector3.zero
+	state.lastPosition = state.verified.Position
+	state.lastClock = now
+	state.samples = {}
+	state.longSamples = {}
+	state.graceStart = now
+	state.graceUntil = now + Settings.Guard.teleportGrace
 end
 
 -- Mesure le déplacement d'un joueur depuis le dernier échantillon et juge. Appelé par le pas régulier ET par checkNow.
-local function sample(player: Player)
+-- Rend (niveau : 0 permis, 1 modéré, 2 saut net), (état créé à l'instant : aucune référence pour juger).
+local function sample(player: Player): (number, boolean)
+	if player.Parent ~= Players then
+		return 0, false
+	end
 	local character, root = getCharacterParts(player)
 	local now = os.clock()
 	if character == nil or root == nil then
-		states[player] = nil -- mort ou absent : on repart de zéro au retour
-		return
+		states[player] = nil -- mort ou absent : CharacterAdded recrée l'état depuis le point d'apparition SERVEUR
+		return 0, false
 	end
 
 	local state = states[player]
 	if state == nil then
-		states[player] = {
-			lastPosition = root.Position,
-			lastClock = now,
-			samples = {},
-			longSamples = {},
-			verified = root.CFrame,
-			graceUntil = 0,
-			strikes = {},
-			stunAnchor = nil,
-		}
-		return
-	end
-	if now < state.graceUntil then
-		resetTo(state, root, now)
-		return
+		-- Aucune référence serveur (cas anormal) : on repart de la position actuelle, mais rien n'est jugé fiable ce tour-ci.
+		if isFinite(root.Position) then
+			states[player] = newState(root.CFrame, now)
+		end
+		return 0, true
 	end
 
-	if enforced[player] then
-		MovementService.refresh(player) -- vitesse et saut réimposés par le serveur
+	-- Position non finie envoyée par le client : saut net, on ne l'adopte jamais.
+	if not isFinite(root.Position) then
+		lastViolations[player] = now
+		snapBack(character, root, state, now)
+		return 2, false
+	end
+
+	MovementService.refresh(player) -- vitesse et saut réimposés par le serveur, pour TOUS les joueurs
+
+	-- Période de grâce : la référence reste la destination serveur ; le client ne peut pas s'y éloigner plus vite qu'à pied.
+	if now < state.graceUntil then
+		local radius = allowedDistance(
+			MovementService.getExpectedSpeed(player),
+			now - state.graceStart,
+			Settings.Guard.speedTolerance,
+			Settings.Guard.slack
+		)
+		if not (horizontalDistance(root.Position, state.verified.Position) <= radius) then
+			snapBack(character, root, state, now)
+		else
+			state.lastPosition = root.Position
+			state.lastClock = now
+			state.samples = {}
+			state.longSamples = {}
+		end
+		return 0, false
 	end
 
 	-- Étourdi : on retient le point d'impact et on y ramène le joueur s'il s'en éloigne (le serveur ancre aussi sa racine).
@@ -235,13 +267,13 @@ local function sample(player: Player)
 		state.samples = {}
 		state.longSamples = {}
 		state.verified = root.CFrame
-		return
+		return 0, false
 	end
 	state.stunAnchor = nil
 
 	local dt = now - state.lastClock
 	if not (dt > 0) then
-		return
+		return 0, false
 	end
 	local distance = horizontalDistance(root.Position, state.lastPosition)
 	state.lastPosition = root.Position
@@ -251,12 +283,12 @@ local function sample(player: Player)
 	prune(state.samples, now, Settings.Guard.windowSeconds)
 	prune(state.longSamples, now, Settings.Guard.longWindowSeconds)
 
+	-- La limite courte est calculée sur AU MOINS une fenêtre entière : un échantillon isolé et court ne peut pas échapper au
+	-- jugement (pas de « porte » après un reset), et il n'est jugé que sur la limite d'une seconde entière, donc sans excès.
 	local expected = MovementService.getExpectedSpeed(player)
 	local shortDistance, shortSeconds = totals(state.samples)
-	local level = if shortSeconds >= 0.5 then MovementGuard.severity(shortDistance, shortSeconds, expected) else 0
-	if distance ~= distance then
-		level = 2 -- position non finie envoyée par le client
-	end
+	local level = MovementGuard.severity(shortDistance, math.max(shortSeconds, Settings.Guard.windowSeconds), expected)
+	local longEvent = false
 	if level == 0 then
 		local longDistance, longSeconds = totals(state.longSamples)
 		if
@@ -264,6 +296,7 @@ local function sample(player: Player)
 			and MovementGuard.isViolation(longDistance, longSeconds, expected, Settings.Guard.longTolerance, expected)
 		then
 			level = 1
+			longEvent = true
 		end
 	end
 
@@ -271,22 +304,40 @@ local function sample(player: Player)
 		if shortSeconds >= Settings.Guard.windowSeconds * 0.9 then
 			state.verified = root.CFrame -- une fenêtre complète sans dépassement : cette position est valide
 		end
-		return
+		return 0, false
 	end
-	if level == 2 or recordStrike(state, now) then
-		violation(player, character, root, state, level == 2, now)
+
+	-- Dépassement. Un saut net est toujours une violation ; un modéré ne l'est qu'au deuxième avertissement en 10 s. Dans tous les
+	-- cas le joueur est ramené à la référence serveur : une position obtenue par un saut non validé n'est jamais adoptée.
+	local isViolationNow = level == 2 or recordStrike(player, now)
+	if longEvent then
+		state.longSamples = {}
 	end
+	snapBack(character, root, state, now)
+	if isViolationNow then
+		lastViolations[player] = now
+		strikes[player] = {}
+		if enforced[player] then
+			for _, callback in listeners do
+				local ok, err = pcall(callback, player, level == 2)
+				if not ok then
+					warn(`[MovementGuard] écouteur échoué : {err}`)
+				end
+			end
+		end
+	end
+	return level, false
 end
 
--- Échantillonne le joueur TOUT DE SUITE et rend true si sa position est digne de confiance (aucune violation récente).
--- À appeler avant toute décision du serveur qui dépend de l'endroit où se trouve le joueur.
+-- Échantillonne le joueur TOUT DE SUITE et rend true si sa position est digne de confiance : aucun dépassement à cet instant,
+-- aucune violation récente, et une référence serveur à comparer.
 function MovementGuard.checkNow(player: Player): boolean
-	local ok, err = pcall(sample, player)
+	local ok, level, created = pcall(sample, player)
 	if not ok then
-		warn(`[MovementGuard] échantillon immédiat échoué pour {player.Name} : {err}`)
+		warn(`[MovementGuard] échantillon immédiat échoué pour {player.Name} : {level}`)
 		return false
 	end
-	return not MovementGuard.recentViolation(player, Settings.Guard.suspiciousSeconds)
+	return level == 0 and not created and not MovementGuard.recentViolation(player, Settings.Guard.suspiciousSeconds)
 end
 
 local function step()
@@ -325,10 +376,22 @@ function MovementGuard.start()
 		elapsed = 0
 		step()
 	end)
+
+	-- Nouveau personnage : la référence est SA POSITION D'APPARITION posée par le serveur, relevée tout de suite, avant que le
+	-- client ait pu bouger. On ne prend jamais le premier échantillon régulier, qui viendrait du client.
 	local function watchCharacters(player: Player)
-		player.CharacterAdded:Connect(function()
-			states[player] = nil -- nouveau personnage : on repart de sa position d'apparition
-		end)
+		local function onCharacter(character: Model)
+			local root = character:FindFirstChild("HumanoidRootPart")
+			if root ~= nil and root:IsA("BasePart") and isFinite(root.Position) then
+				states[player] = newState(root.CFrame, os.clock())
+			else
+				states[player] = nil
+			end
+		end
+		player.CharacterAdded:Connect(onCharacter)
+		if player.Character ~= nil then
+			onCharacter(player.Character)
+		end
 	end
 	for _, player in Players:GetPlayers() do
 		watchCharacters(player)
@@ -336,6 +399,7 @@ function MovementGuard.start()
 	Players.PlayerAdded:Connect(watchCharacters)
 	Players.PlayerRemoving:Connect(function(player)
 		states[player] = nil
+		strikes[player] = nil
 		lastViolations[player] = nil
 		enforced[player] = nil
 	end)
