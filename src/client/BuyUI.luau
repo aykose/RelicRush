@@ -154,6 +154,21 @@ function BuyUI.start()
 	}, gui)
 	rounded(button, 18)
 
+	-- Bouton « Maison » : milieu droit, loin du joystick (bas gauche) et du saut (bas droite).
+	local homeButton = new("TextButton", {
+		Name = "HomeButton",
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -16, 0.5, 0),
+		Size = UDim2.fromOffset(140, 60),
+		BackgroundColor3 = COLOR_PANEL,
+		BackgroundTransparency = 0.2,
+		Font = Enum.Font.GothamBold,
+		TextSize = 24,
+		TextColor3 = COLOR_TEXT,
+		Text = text("ui.home"),
+	}, gui)
+	rounded(homeButton, 14)
+
 	-- Message temporaire (erreurs d'achat, bienvenue hors ligne), en haut au centre.
 	local toast = new("TextLabel", {
 		Name = "Toast",
@@ -283,6 +298,15 @@ function BuyUI.start()
 	end
 
 	button.Activated:Connect(tryBuy)
+	local lastHome = -math.huge
+	homeButton.Activated:Connect(function()
+		local clock = os.clock()
+		if clock - lastHome < Settings.Museum.homeCooldown then
+			return
+		end
+		lastHome = clock
+		Remotes.get(Remotes.Names.GoHome):FireServer()
+	end)
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if not processed and input.KeyCode == Enum.KeyCode.E then
 			tryBuy()
