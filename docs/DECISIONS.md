@@ -159,3 +159,15 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
 - **Étourdissement** : porté par `MovementService` (facteur « stun » à 0 et saut coupé) ; un voleur étourdi ne peut pas commencer un vol.
 - **Ce qui ferait changer d'avis** : si le filet se révèle trop facile ou trop dur à toucher sur téléphone, ajuster `Settings.Net.range` ; si l'alarme
   gratuite rend le vol trop rare, allonger la recharge ou raccourcir le bouclier.
+
+### Tranche 2b : relecture anti-triche, corrigé / accepté / reporté
+
+- **Corrigé** :
+  - la protection de 3 min n'est plus accordée à la saisie mais **à la livraison** : si le filet rend la relique, la victime n'a rien perdu, donc aucune protection (sinon deux complices se rendaient quasi inviolables). Le vol parallèle est empêché autrement : **un seul port à la fois par victime** (`victimBeingRobbed`) ;
+  - **délai de recharge de l'alarme** (3 min après la fin du bouclier, gratuite ou payante) : on ne reste plus inviolable en rejouant l'alarme à l'instant où elle expire ; le bouton affiche le compte à rebours ;
+  - le **prix de l'alarme suit le revenu réel** (multiplicateurs compris, `EconomyService.getEffectiveIncome`) ;
+  - un joueur **sous alarme ne peut pas voler** (on ne vole pas à l'abri) ;
+  - l'activation gratuite est sauvegardée tout de suite (un plantage de serveur ne la rend pas gratuitement) ;
+  - un étourdissement plus court ne remplace plus un plus long ; les tables d'alarme et de protection sont purgées des entrées expirées.
+- **Accepté / noté** : une alarme activée par un voleur pendant son port ne change rien pour lui (il porte, il ne protège que son musée) ; l'événement « Cambriolage général » (sans protection) devra gérer plusieurs ports par victime (alerte à compter) ; `computeSpeed` n'a pas de plafond haut, les futures sources (pass, potion) plafonneront côté appelant ; l'alarme instantanée en Robux (étape 4) devra respecter le délai de recharge et ne jamais donner d'immunité permanente ; le Rebirth ne doit pas réinitialiser `alarmFreeAt`.
+- **Reporté** : le filet et l'étourdissement dépendent encore de positions que fournit le client (tranche 2d, en cours) ; coffres (tranche 2c).
