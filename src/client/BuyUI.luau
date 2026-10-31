@@ -185,10 +185,11 @@ function BuyUI.start()
 	}, gui)
 	rounded(toast, 12)
 	local toastToken = 0
-	local function showToast(message: string)
+	local function showToast(message: string, color: Color3?)
 		toastToken += 1
 		local token = toastToken
 		toast.Text = message
+		toast.TextColor3 = color or COLOR_TEXT
 		toast.BackgroundTransparency = 0.2
 		toast.TextTransparency = 0
 		task.delay(TOAST_SECONDS, function()
@@ -316,6 +317,20 @@ function BuyUI.start()
 	Remotes.get(Remotes.Names.Notify).OnClientEvent:Connect(function(key: any)
 		if type(key) == "string" then
 			showToast(text(key))
+		end
+	end)
+
+	-- Annonce serveur : une relique Divine ou Secrète vient d'apparaître sur le tapis.
+	Remotes.get(Remotes.Names.Announce).OnClientEvent:Connect(function(payload: any)
+		if type(payload) ~= "table" or type(payload.itemId) ~= "string" then
+			return
+		end
+		local description = ConveyorView.describe({
+			itemId = payload.itemId,
+			mutationId = if type(payload.mutationId) == "string" then payload.mutationId else nil,
+		})
+		if description ~= nil then
+			showToast(text("ui.announce", description.rarityName, description.name), description.color)
 		end
 	end)
 

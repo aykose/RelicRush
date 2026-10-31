@@ -43,6 +43,7 @@ local snapshotRemote: RemoteEvent
 local spawnedRemote: RemoteEvent
 local takenRemote: RemoteEvent
 local notifyRemote: RemoteEvent
+local announceRemote: RemoteEvent
 
 local function notify(player: Player, key: string)
 	notifyRemote:FireClient(player, key)
@@ -74,6 +75,10 @@ local function spawnRelic()
 	}
 	belt[relic.id] = relic
 	spawnedRemote:FireAllClients(toPayload(relic))
+	local rarity = RelicInfo.getItemRarity(relic.itemId)
+	if rarity ~= nil and rarity.announce then
+		announceRemote:FireAllClients({ itemId = relic.itemId, mutationId = relic.mutationId })
+	end
 end
 
 local function handleBuy(player: Player, relicId: any)
@@ -180,6 +185,7 @@ function ConveyorService.init()
 	spawnedRemote = Remotes.get(Remotes.Names.RelicSpawned)
 	takenRemote = Remotes.get(Remotes.Names.RelicTaken)
 	notifyRemote = Remotes.get(Remotes.Names.Notify)
+	announceRemote = Remotes.get(Remotes.Names.Announce)
 
 	local conveyor = workspace:WaitForChild("Conveyor", 10)
 	assert(conveyor, "ConveyorService: Workspace.Conveyor introuvable")

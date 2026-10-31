@@ -21,6 +21,7 @@ Remotes.Names = {
 	ConveyorSnapshot = "ConveyorSnapshot", -- ({ {id, itemId, mutationId, spawnTime} }) réponse à RequestSnapshot
 	RelicSpawned = "RelicSpawned", -- ({id, itemId, mutationId, spawnTime}) à tous
 	RelicTaken = "RelicTaken", -- (relicId: string, takerUserId: number) à tous
+	Announce = "Announce", -- ({itemId, mutationId}) à tous : une relique Divine ou Secrète vient d'apparaître
 	Notify = "Notify", -- (key: string) clé de traduction, au joueur concerné
 }
 
