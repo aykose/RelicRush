@@ -171,3 +171,21 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
   - un étourdissement plus court ne remplace plus un plus long ; les tables d'alarme et de protection sont purgées des entrées expirées.
 - **Accepté / noté** : une alarme activée par un voleur pendant son port ne change rien pour lui (il porte, il ne protège que son musée) ; l'événement « Cambriolage général » (sans protection) devra gérer plusieurs ports par victime (alerte à compter) ; `computeSpeed` n'a pas de plafond haut, les futures sources (pass, potion) plafonneront côté appelant ; l'alarme instantanée en Robux (étape 4) devra respecter le délai de recharge et ne jamais donner d'immunité permanente ; le Rebirth ne doit pas réinitialiser `alarmFreeAt`.
 - **Reporté** : le filet et l'étourdissement dépendent encore de positions que fournit le client (tranche 2d, en cours) ; coffres (tranche 2c).
+
+### Tranche 2d : anti-exploit de mouvement (garde serveur)
+
+- **Problème** : le personnage appartient au réseau de son client, donc sa position et son `WalkSpeed` sont des données client. Sans contrôle,
+  un téléport permet de saisir puis livrer, et un voleur étourdi ou filé peut s'enfuir.
+- **Choix (conforme au plan validé)** : un garde serveur (`MovementGuard`) qui ne mesure QUE les joueurs concernés par un vol (voleurs en maintien
+  ou en port, victimes pendant un port, joueurs étourdis) : aucun faux positif en jeu normal et un coût négligeable. Il mesure la vitesse
+  horizontale réellement parcourue par fenêtres d'une seconde (le vertical est ignoré), la compare à la vitesse que LE SERVEUR attend
+  (`MovementService`, tolérance x1,6 + 4 studs), et réimpose `WalkSpeed` et saut à chaque contrôle.
+- **Violation** : retour à la dernière position valide, **vol annulé** (la relique n'avait jamais quitté la victime), et plus de vol ni de filet
+  pendant 3 s. Un joueur étourdi qui dérive de plus de 2 studs est ramené à son point d'impact.
+- **Trou de conception trouvé en route et corrigé** : le bouton « Maison » téléporte dans son musée ; un voleur aurait pu s'en servir pour se
+  livrer instantanément. « Maison » est maintenant refusé pendant un maintien ou un port (`MuseumService.addHomeBlocker`).
+- **Limites assumées** : le garde ne protège que ce qui concerne le vol. Un anti-triche général de mouvement (vitesse, vol, traversée de murs
+  pour tous) est un chantier à part. Un voleur très rapide mais sous le seuil (1,6x) ne sera pas détecté ; la tolérance se règle dans
+  `Settings.Guard`. Le temps de port minimum (5 s) et l'échéance de 90 s bornent de toute façon l'effet.
+- **Ce qui ferait changer d'avis** : si des voleurs honnêtes se font annuler à tort (faux positifs sur réseau lent), élargir `speedTolerance` ou
+  `slack`, ou passer à une fenêtre plus longue.
