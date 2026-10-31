@@ -236,3 +236,19 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
   reset puis téléport dès l'apparition ramené au point d'apparition (0,5 stud) ; achat juste après un téléport refusé.
 - **Reste exploitable (inchangé)** : murs et noclip, vitesse jusqu'à ~1,45x en continu sur la fenêtre longue, position verticale. Un gel réseau de plus de
   ~4 s peut ramener un joueur honnête de quelques dizaines de studs.
+
+### Tranche 2d : 3e relecture du garde (v3), corrigé / accepté
+
+- **Confirmé fermé** : « Maison » n'adopte plus la position du client ; le premier échantillon d'un nouveau personnage vient du point d'apparition serveur ; un événement
+  compte un avertissement ; plus de fenêtre sans jugement après un reset.
+- **Corrigé** : les écouteurs de violation sont toujours appelés (ils étaient conditionnés à une liste recalculée toutes les 0,25 s, ce qui ratait un port de moins de
+  0,25 s) ; plus de 3 rejets en période de grâce en 10 s valent une violation (un téléporteur obstiné n'était puni qu'une fois) ; `checkNow` répond false pour un
+  personnage mort ou absent ; `noteTeleport` ne recrée plus d'état pour un joueur parti ; l'ancrage de la racine d'un étourdi n'agit qu'aux transitions (un futur
+  système qui ancrerait un joueur ne sera plus désancré à chaque contrôle).
+- **Accepté et documenté (limite connue)** : un client peut sauter jusqu'à ~31 studs (limite d'une seconde) et agir dans la même requête, soit une portée d'achat d'environ
+  48 studs au lieu de 16, répétable toutes les ~1,5 s. Une correction plus stricte (juger chaque échantillon de 0,25 s) ramènerait aussi les joueurs honnêtes après un
+  gel réseau de moins d'une seconde, ce qu'on refuse pour l'instant. Si des tricheurs exploitent cette marge en bêta, réduire `Settings.Guard.slack` et
+  `speedTolerance` en échange de plus de faux positifs. Les murs, le noclip, la vitesse soutenue jusqu'à ~1,45x et la position verticale restent non protégés.
+- **Mineur non traité** : avertissements et violations perdus quand le joueur quitte (se reconnecter remet le compteur à zéro ; son port est de toute façon terminé) ;
+  un voleur peut provoquer exprès un dépassement modéré pour récupérer une tentative (une seule fois par fenêtre de 10 min, chaque tentative alerte la victime :
+  harcèlement borné) ; un déplacement physique subi (tapis physique, siège, plateforme mobile) compterait comme de la vitesse : à vérifier avec de vrais joueurs.
