@@ -189,6 +189,37 @@ local function loadPlayer(player: Player)
 	fireLoaded(player, data)
 end
 
+-- Temps de jeu cumulé du joueur en secondes, nil si son profil n'est pas actif. data.playTime contient déjà tout ce qui a
+-- été compté jusqu'à la dernière sauvegarde (stamp remet sessionStart à jour) : on n'ajoute que le temps depuis.
+function DataService.getPlayTime(player: Player): number?
+	local data = DataService.get(player)
+	if data == nil then
+		return nil
+	end
+	return data.playTime + math.max(0, os.time() - (sessionStart[player] or os.time()))
+end
+
+-- Sauvegarde immédiate d'un profil, en attendant la fin de l'écriture (10 s au plus). Rend true si elle a abouti.
+-- Sert aux transferts entre deux joueurs : on écrit le destinataire d'abord, puis l'expéditeur, pour qu'un plantage entre
+-- les deux produise au pire un doublon rare plutôt qu'une relique perdue.
+function DataService.saveNow(player: Player): boolean
+	local profile = profiles[player]
+	if profile == nil or not profile:IsActive() then
+		return false
+	end
+	local done = false
+	local connection = profile.OnAfterSave:Connect(function()
+		done = true
+	end)
+	profile:Save()
+	local waited = 0
+	while not done and waited < 10 and profile:IsActive() do
+		waited += task.wait(0.1)
+	end
+	connection:Disconnect()
+	return done
+end
+
 -- Données du joueur si son profil est chargé et actif, sinon nil.
 function DataService.get(player: Player): PlayerData?
 	local profile = profiles[player]
