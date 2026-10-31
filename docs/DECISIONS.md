@@ -42,3 +42,16 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
   passer par un message privé.
 - **Reporté à l'étape 2 (vol et anti-exploit)** : le serveur ne contrôle pas la téléportation ni la vitesse du personnage, la
   position vient du client. À ajouter avec les vols : échantillonnage de la position côté serveur et plafond de déplacement.
+
+### Affichage des reliques dans les musées : option C (attributs sur socles préconstruits, modèle créé côté client)
+
+- **Conseil** : optimiste, pessimiste, performance, rentabilité recommandent C ; le pragmatique préfère A (vrais Parts serveur,
+  plus simple) en jugeant C prématuré. B (tout côté client) écartée par tous : le vol deviendrait fragile.
+- **Choix** : 12 musées préconstruits dans `Workspace.Museums` (sol, murs, 6 socles `Slot_N`, `Spawn`, panneau). Le serveur assigne
+  le premier musée libre à l'arrivée (avant l'apparition du personnage, `RespawnLocation`) et écrit sur chaque socle les attributs
+  `OwnerUserId`, `ItemId`, `MutationId`. Le client crée un modèle léger par socle à partir de ces attributs.
+- **Garde-fous retenus** : les attributs sont la seule vérité (le client ne fait que lire) ; un seul module client réagit au
+  changement d'attribut ET à l'état initial ; l'ancien modèle est détruit/recyclé avant d'en poser un autre ; aucune information
+  de paiement dans les attributs (publics) ; le vol de l'étape 2 sera porté par le socle côté serveur, pas par le modèle client.
+- **Ce qui ferait changer d'avis** : si, en bêta, des vitrines apparaissent vides au rejoint ou après un vol (désynchronisation),
+  ou si le coût de rendu client des 72 modèles pose problème, revoir (A pour les socles du joueur seulement, ou LOD).
