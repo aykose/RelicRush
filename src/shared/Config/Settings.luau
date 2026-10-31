@@ -23,6 +23,23 @@ Settings.Museum = {
 	maxSlots = 30,
 }
 
+-- Vol (étape 2). Valeurs du brief : maintien 3 s, port 90 s à -20 % de vitesse, 3 vols / 10 min par voleur, 3 min de
+-- protection après un vol, aucun vol sur un joueur avec moins de 10 min de jeu, 90 s de protection à l'arrivée.
+Settings.Steal = {
+	holdSeconds = 3, -- maintien devant la vitrine
+	holdTolerance = 0.4, -- marge de latence côté serveur sur la durée du maintien
+	range = 8, -- distance max voleur - socle (studs), vérifiée par le serveur
+	attemptMaxAge = 10, -- un maintien commencé il y a plus longtemps est invalide
+	carrySeconds = 90, -- temps pour ramener la relique à son musée
+	carrySpeedFactor = 0.8, -- vitesse du voleur pendant le port (-20 %)
+	maxPerWindow = 3, -- vols maximum par voleur...
+	windowSeconds = 600, -- ...par fenêtre de 10 minutes
+	protectionAfterTheft = 180, -- secondes de protection de la victime après un vol réussi
+	newPlayerMinutes = 10, -- minutes de jeu cumulées avant de pouvoir être volé
+	arrivalProtection = 90, -- secondes de protection à l'arrivée sur le serveur
+	sweepInterval = 0.25, -- secondes entre deux contrôles des vols en cours
+}
+
 Settings.Economy = {
 	startingCoins = 500, -- de quoi acheter deux Communes pour démarrer
 	tickInterval = 1, -- secondes entre deux versements de revenu
