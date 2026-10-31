@@ -24,6 +24,12 @@ function MovementService.computeSpeed(base: number, active: { [string]: number }
 	return speed
 end
 
+-- Vitesse de marche que le serveur ATTEND de ce joueur (base x effets actifs), quelle que soit la valeur que son client
+-- a pu écrire dans WalkSpeed.
+function MovementService.getExpectedSpeed(player: Player): number
+	return MovementService.computeSpeed(StarterPlayer.CharacterWalkSpeed, factors[player] or {})
+end
+
 function MovementService.isStunned(player: Player): boolean
 	local active = factors[player]
 	return active ~= nil and active.stun ~= nil
@@ -39,6 +45,11 @@ local function apply(player: Player)
 	local stunned = MovementService.isStunned(player)
 	humanoid.JumpPower = if stunned then 0 else StarterPlayer.CharacterJumpPower
 	humanoid.JumpHeight = if stunned then 0 else StarterPlayer.CharacterJumpHeight
+end
+
+-- Réimpose vitesse et saut calculés par le serveur (contre un client qui réécrit son WalkSpeed ou son JumpPower).
+function MovementService.refresh(player: Player)
+	apply(player)
 end
 
 function MovementService.setMultiplier(player: Player, source: string, factor: number)
