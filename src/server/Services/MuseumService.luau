@@ -123,8 +123,9 @@ function MuseumService.assign(player: Player)
 		player.RespawnLocation = spawn
 		-- Personnage déjà présent (joueur arrivé avant le démarrage du service) : on l'y amène.
 		if player.Character ~= nil then
-			player.Character:PivotTo(spawn.CFrame + SPAWN_LIFT)
-			MovementGuard.noteTeleport(player)
+			local destination = spawn.CFrame + SPAWN_LIFT
+			player.Character:PivotTo(destination)
+			MovementGuard.noteTeleport(player, destination) -- la référence du garde est la destination SERVEUR
 		end
 	end
 end
@@ -330,8 +331,9 @@ local function goHome(player: Player)
 			return
 		end
 	end
-	character:PivotTo(spawn.CFrame + SPAWN_LIFT)
-	MovementGuard.noteTeleport(player) -- téléportation voulue par le serveur, pas une violation
+	local destination = spawn.CFrame + SPAWN_LIFT
+	character:PivotTo(destination)
+	MovementGuard.noteTeleport(player, destination) -- téléportation voulue par le serveur : référence = destination SERVEUR
 end
 
 -- Un autre système peut interdire « Maison » à un joueur (voleur en maintien ou en port).

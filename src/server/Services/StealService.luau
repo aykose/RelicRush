@@ -66,6 +66,7 @@ local protectedUntil: { [number]: number } = {} -- par UserId de la victime : os
 local firstArrival: { [number]: number } = {} -- par UserId : os.clock() de la PREMIÈRE arrivée sur ce serveur
 local lastBegin: { [Player]: number } = {}
 local lastNet: { [Player]: number } = {}
+local guardRefundAt: { [number]: number } = {} -- par UserId : dernier vol rendu après un dépassement de mouvement (os.time)
 local started = false
 
 local notifyRemote: RemoteEvent
@@ -416,6 +417,9 @@ local function purge(userId: number)
 		end
 	end
 	beginTimes[userId] = nil
+	if guardRefundAt[userId] ~= nil and now - guardRefundAt[userId] >= Settings.Steal.windowSeconds then
+		guardRefundAt[userId] = nil
+	end
 	-- Protections expirées de tout le monde (les tables ne grossissent pas avec les joueurs de passage). firstArrival reste :
 	-- la protection d'arrivée n'est accordée qu'une fois par joueur et par serveur.
 	for id, untilTime in protectedUntil do
@@ -493,7 +497,11 @@ function StealService.init()
 		if carry ~= nil then
 			-- Un simple dépassement modéré peut être un retard réseau honnête : le vol compté est rendu. Un saut net (téléport)
 			-- ne rend rien. Dans les deux cas la relique n'avait jamais quitté la victime : elle reste chez elle.
-			if not severe then
+			-- Un seul remboursement par fenêtre de quota et par joueur : sinon un voleur provoquerait volontairement un
+			-- dépassement modéré pour contourner la limite de 3 vols par 10 minutes.
+			local lastRefund = guardRefundAt[player.UserId]
+			if not severe and (lastRefund == nil or os.time() - lastRefund >= Settings.Steal.windowSeconds) then
+				guardRefundAt[player.UserId] = os.time()
 				refundQuota(player)
 			end
 			endCarry(carry, "err.steal.suspicious")
