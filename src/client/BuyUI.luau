@@ -1,0 +1,321 @@
+--!strict
+
+-- Interface d'achat, mobile d'abord : HUD des pièces, carte de la relique visée, gros bouton « Acheter » en bas au
+-- centre (loin du bouton de saut mobile), touche E sur PC. Le client n'envoie que BuyRelic(id de la relique AFFICHÉE) ;
+-- le serveur revalide tout (portée, fonds, vitrine libre). Les attributs Coins / IncomePerSecond viennent du serveur.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local ConveyorView = require(script.Parent.ConveyorView)
+local Format = require(ReplicatedStorage.Shared.Format)
+local Locale = require(ReplicatedStorage.Shared.Config.Locale)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Settings = require(ReplicatedStorage.Shared.Config.Settings)
+
+local TARGET_REFRESH = 0.1 -- secondes entre deux recalculs de la cible
+local TARGET_LOCK = 0.3 -- la carte ne change pas de cible avant ce délai
+local TARGET_STICKY = 1.5 -- studs : on garde la cible actuelle tant qu'une autre n'est pas nettement plus proche
+local PRESS_DEBOUNCE = 0.25 -- secondes entre deux demandes d'achat (le serveur limite aussi)
+local TOAST_SECONDS = 2.5
+
+local COLOR_PANEL = Color3.fromRGB(24, 26, 34)
+local COLOR_BUY = Color3.fromRGB(46, 160, 87)
+local COLOR_BUY_POOR = Color3.fromRGB(110, 70, 70)
+local COLOR_TEXT = Color3.fromRGB(245, 245, 250)
+
+local BuyUI = {}
+
+local player = Players.LocalPlayer
+
+local function new(className: string, props: { [string]: any }, parent: Instance?): any
+	local instance = Instance.new(className)
+	for key, value in props do
+		(instance :: any)[key] = value
+	end
+	instance.Parent = parent
+	return instance
+end
+
+local function text(key: string, ...: any): string
+	return Locale.get(player.LocaleId, key, ...)
+end
+
+local function rounded(parent: Instance, radius: number)
+	new("UICorner", { CornerRadius = UDim.new(0, radius) }, parent)
+end
+
+function BuyUI.start()
+	local playerGui = player:WaitForChild("PlayerGui")
+
+	local gui = new("ScreenGui", {
+		Name = "RelicRushHUD",
+		ResetOnSpawn = false,
+		DisplayOrder = 5,
+		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
+	}, playerGui)
+
+	-- HUD : pièces et revenu, en haut à gauche.
+	local hud = new("Frame", {
+		Name = "Hud",
+		Position = UDim2.fromOffset(16, 16),
+		Size = UDim2.fromOffset(250, 78),
+		BackgroundColor3 = COLOR_PANEL,
+		BackgroundTransparency = 0.25,
+	}, gui)
+	rounded(hud, 12)
+	local coinsLabel = new("TextLabel", {
+		Position = UDim2.fromOffset(14, 6),
+		Size = UDim2.new(1, -28, 0, 38),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBlack,
+		TextSize = 30,
+		TextColor3 = Color3.fromRGB(255, 215, 90),
+		TextXAlignment = Enum.TextXAlignment.Left,
+	}, hud)
+	local incomeLabel = new("TextLabel", {
+		Position = UDim2.fromOffset(14, 44),
+		Size = UDim2.new(1, -28, 0, 26),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamMedium,
+		TextSize = 20,
+		TextColor3 = COLOR_TEXT,
+		TextXAlignment = Enum.TextXAlignment.Left,
+	}, hud)
+
+	-- Carte de la relique visée, au-dessus du bouton.
+	local card = new("Frame", {
+		Name = "Card",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -124),
+		Size = UDim2.fromOffset(310, 112),
+		BackgroundColor3 = COLOR_PANEL,
+		BackgroundTransparency = 0.15,
+		Visible = false,
+	}, gui)
+	rounded(card, 14)
+	local cardStroke = new("UIStroke", { Thickness = 3 }, card)
+	local nameLabel = new("TextLabel", {
+		Position = UDim2.fromOffset(12, 8),
+		Size = UDim2.new(1, -24, 0, 32),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBlack,
+		TextSize = 24,
+		TextScaled = false,
+		TextColor3 = COLOR_TEXT,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	}, card)
+	local rarityLabel = new("TextLabel", {
+		Position = UDim2.fromOffset(12, 40),
+		Size = UDim2.new(1, -24, 0, 24),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBold,
+		TextSize = 19,
+	}, card)
+	local priceLabel = new("TextLabel", {
+		Position = UDim2.fromOffset(12, 68),
+		Size = UDim2.new(0.5, -12, 0, 32),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBold,
+		TextSize = 21,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextColor3 = Color3.fromRGB(255, 215, 90),
+	}, card)
+	local cardIncomeLabel = new("TextLabel", {
+		Position = UDim2.fromScale(0.5, 0),
+		Size = UDim2.new(0.5, -12, 0, 32),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamMedium,
+		TextSize = 19,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		TextColor3 = COLOR_TEXT,
+	}, card)
+	cardIncomeLabel.Position = UDim2.new(0.5, 0, 0, 68)
+
+	-- Gros bouton d'achat, bas centre : cible tactile ample.
+	local buyLabel = text("ui.buy")
+	if UserInputService.KeyboardEnabled then
+		buyLabel ..= "  [E]"
+	end
+	local button = new("TextButton", {
+		Name = "BuyButton",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -24),
+		Size = UDim2.fromOffset(270, 88),
+		BackgroundColor3 = COLOR_BUY_POOR,
+		AutoButtonColor = true,
+		Font = Enum.Font.GothamBlack,
+		TextSize = 36,
+		TextColor3 = COLOR_TEXT,
+		Text = buyLabel,
+	}, gui)
+	rounded(button, 18)
+
+	-- Message temporaire (erreurs d'achat, bienvenue hors ligne), en haut au centre.
+	local toast = new("TextLabel", {
+		Name = "Toast",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 20),
+		Size = UDim2.fromOffset(440, 52),
+		BackgroundColor3 = COLOR_PANEL,
+		BackgroundTransparency = 1,
+		TextTransparency = 1,
+		Font = Enum.Font.GothamBold,
+		TextSize = 22,
+		TextColor3 = COLOR_TEXT,
+		TextWrapped = true,
+	}, gui)
+	rounded(toast, 12)
+	local toastToken = 0
+	local function showToast(message: string)
+		toastToken += 1
+		local token = toastToken
+		toast.Text = message
+		toast.BackgroundTransparency = 0.2
+		toast.TextTransparency = 0
+		task.delay(TOAST_SECONDS, function()
+			if token == toastToken then
+				TweenService:Create(toast, TweenInfo.new(0.4), { BackgroundTransparency = 1, TextTransparency = 1 })
+					:Play()
+			end
+		end)
+	end
+
+	-- HUD et solde : mis à jour quand les attributs serveur changent.
+	local function coins(): number
+		local value = player:GetAttribute("Coins")
+		return if type(value) == "number" then value else 0
+	end
+	local function refreshHud()
+		coinsLabel.Text = text("ui.coins") .. " : " .. Format.number(coins())
+		local income = player:GetAttribute("IncomePerSecond")
+		incomeLabel.Text = text("ui.perSecond", Format.number(if type(income) == "number" then income else 0))
+	end
+
+	-- Ciblage : la relique à portée la plus proche, avec hystérésis pour que la carte ne saute pas.
+	local target: ConveyorView.ViewRelic? = nil
+	local targetLockedAt = 0
+	local targetPrice = 0
+
+	local function refreshButtonColor()
+		button.BackgroundColor3 = if target ~= nil and coins() >= targetPrice then COLOR_BUY else COLOR_BUY_POOR
+	end
+
+	local function setTarget(relic: ConveyorView.ViewRelic?)
+		target = relic
+		targetLockedAt = os.clock()
+		if relic == nil then
+			card.Visible = false
+			targetPrice = 0
+			refreshButtonColor()
+			return
+		end
+		local description = ConveyorView.describe(relic)
+		if description == nil then
+			target = nil
+			card.Visible = false
+			return
+		end
+		targetPrice = description.price
+		nameLabel.Text = description.name
+		rarityLabel.Text = description.rarityName
+		rarityLabel.TextColor3 = description.color
+		cardStroke.Color = description.color
+		priceLabel.Text = text("ui.price", Format.number(description.price))
+		cardIncomeLabel.Text = text("ui.income", Format.number(description.income))
+		card.Visible = true
+		refreshButtonColor()
+	end
+
+	local function updateTarget()
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if root == nil or not root:IsA("BasePart") then
+			if target ~= nil then
+				setTarget(nil)
+			end
+			return
+		end
+		local now = workspace:GetServerTimeNow()
+		local best: ConveyorView.ViewRelic? = nil
+		local bestDistance = math.huge
+		local currentDistance = math.huge
+		for _, relic in ConveyorView.getRelics() do
+			local distance = (ConveyorView.getWorldPosition(relic, now) - root.Position).Magnitude
+			if distance <= Settings.Conveyor.buyRange then
+				if distance < bestDistance then
+					best, bestDistance = relic, distance
+				end
+				if target ~= nil and relic.id == target.id then
+					currentDistance = distance
+				end
+			end
+		end
+
+		-- La cible actuelle reste tant qu'elle est à portée et qu'une autre n'est pas nettement plus proche.
+		if target ~= nil and currentDistance < math.huge then
+			local locked = os.clock() - targetLockedAt < TARGET_LOCK
+			if locked or currentDistance <= bestDistance + TARGET_STICKY then
+				return
+			end
+		end
+		if best ~= nil and target ~= nil and best.id == target.id then
+			return
+		end
+		setTarget(best)
+	end
+
+	local lastPress = -math.huge
+	local function tryBuy()
+		local relic = target
+		if relic == nil then
+			return
+		end
+		local clock = os.clock()
+		if clock - lastPress < PRESS_DEBOUNCE then
+			return
+		end
+		lastPress = clock
+		Remotes.get(Remotes.Names.BuyRelic):FireServer(relic.id)
+	end
+
+	button.Activated:Connect(tryBuy)
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if not processed and input.KeyCode == Enum.KeyCode.E then
+			tryBuy()
+		end
+	end)
+
+	Remotes.get(Remotes.Names.Notify).OnClientEvent:Connect(function(key: any)
+		if type(key) == "string" then
+			showToast(text(key))
+		end
+	end)
+
+	player:GetAttributeChangedSignal("Coins"):Connect(function()
+		refreshHud()
+		refreshButtonColor()
+	end)
+	player:GetAttributeChangedSignal("IncomePerSecond"):Connect(refreshHud)
+	player:GetAttributeChangedSignal("OfflineEarned"):Connect(function()
+		local earned = player:GetAttribute("OfflineEarned")
+		if type(earned) == "number" and earned > 0 then
+			showToast(text("ui.offlineEarned", Format.number(earned)))
+		end
+	end)
+	refreshHud()
+
+	local elapsed = 0
+	RunService.Heartbeat:Connect(function(dt)
+		elapsed += dt
+		if elapsed >= TARGET_REFRESH then
+			elapsed = 0
+			updateTarget()
+		end
+	end)
+end
+
+return BuyUI
