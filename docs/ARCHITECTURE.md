@@ -33,7 +33,7 @@ Rojo est la source de vérité des scripts (`src/`). Le décor (tapis, musées) 
 
 ## Invariants de sécurité
 
-- Le client n'envoie que des intentions (`BuyRelic`, `RequestSnapshot`, `GoHome`). Jamais de prix, de montant ni de position.
+- Le client n'envoie que des intentions (`BuyRelic`, `RequestSnapshot`, `GoHome`) ; le serveur répond par `ConveyorSnapshot`, `RelicSpawned`, `RelicTaken`, `Announce`, `Notify`. Jamais de prix, de montant ni de position.
 - Seul `EconomyService` écrit `data.coins` (sauf la normalisation au chargement dans `DataService`). `tools/check.sh` le vérifie.
 - Les attributs des socles, des musées et du joueur sont écrits par le serveur et jamais relus pour décider. Ils sont publics : aucune information de paiement dedans.
 - Un profil qui ne se charge pas expulse le joueur. Une relique n'est jamais supprimée à cause d'une valeur invalide.
@@ -46,6 +46,6 @@ Rojo est la source de vérité des scripts (`src/`). Le décor (tapis, musées) 
 
 ## Reste à faire pour finir l'étape 1
 
-- Annonces serveur pour Divine et Secrète (`announce` existe dans `Relics`, pas encore utilisé).
+- Annonces Divine et Secrète : faites (message `Announce`, bandeau coloré côté client).
 - Test avec un ami (10 minutes sans explication), puis équilibrage.
 - Étape 2 : vol, alarme, filet, vitrines verrouillées, contrôle serveur de la vitesse et de la téléportation du personnage.
