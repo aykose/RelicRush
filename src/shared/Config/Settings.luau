@@ -42,6 +42,18 @@ Settings.Steal = {
 	sweepInterval = 0.25, -- secondes entre deux contrôles des vols en cours
 }
 
+-- Garde de mouvement (étape 2d). La position d'un personnage vient du client : le serveur mesure donc lui-même la vitesse
+-- HORIZONTALE réelle, uniquement pour les joueurs concernés par un vol (voleurs en maintien ou en port, victimes pendant un
+-- port, joueurs étourdis). Une violation ramène le joueur à sa dernière position valide et annule le vol.
+Settings.Guard = {
+	stepInterval = 0.25, -- secondes entre deux échantillons
+	windowSeconds = 1, -- durée d'une fenêtre de mesure (lisse la gigue du réseau)
+	speedTolerance = 1.6, -- distance permise = vitesse attendue x durée x ce facteur...
+	slack = 4, -- ...+ cette marge en studs (rafales de paquets, pentes, chutes de plateforme)
+	stunDrift = 2, -- un joueur étourdi qui s'éloigne de plus de cette distance est ramené
+	suspiciousSeconds = 3, -- après une violation : ni vol ni filet pendant ce délai
+}
+
 -- Défense (étape 2b). Filet : toucher le voleur rend la relique et l'étourdit. Alarme : bouclier contre le vol, gratuit
 -- toutes les 20 min, sinon payé en pièces (une minute de revenu, minimum 100). Jamais une immunité vendue en Robux.
 Settings.Net = {

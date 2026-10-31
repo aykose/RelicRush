@@ -16,6 +16,7 @@ export type Context = {
 	thiefIsCarrying: boolean,
 	thiefStunned: boolean, -- étourdi par un filet
 	thiefShielded: boolean, -- le voleur est lui-même sous alarme : on ne vole pas à l'abri
+	thiefSuspicious: boolean, -- violation de mouvement récente (garde de mouvement)
 	victimBeingRobbed: boolean, -- un port est déjà en cours contre cette victime
 	relicLocked: boolean, -- déjà visée ou déjà volée par quelqu'un
 	slotOpen: boolean, -- vitrine ouverte (les coffres ne sont jamais volables)
@@ -54,6 +55,9 @@ function StealRules.check(ctx: Context): string?
 	end
 	if ctx.thiefStunned then
 		return "err.steal.stunned"
+	end
+	if ctx.thiefSuspicious then
+		return "err.steal.suspicious"
 	end
 	if ctx.thiefShielded then
 		return "err.steal.thiefAlarm"
