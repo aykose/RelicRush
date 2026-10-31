@@ -8,7 +8,7 @@ Rojo est la source de vérité des scripts (`src/`). Le décor (tapis, musées) 
 | --- | --- | --- |
 | `src/shared/Config/` | `Relics`, `Mutations`, `Boosts`, `Settings`, `Locale` | Données et textes EN/FR. Aucune logique (sauf `Locale.get`). |
 | `src/shared/` | `ConveyorPath` | Formule de position du tapis (fonction du temps serveur), partagée serveur et client. |
-| | `RelicInfo` | Recherche par identifiant, prix et revenu d'une relique. |
+| | `RelicInfo` | Recherche par identifiant, prix, revenu et prix de revente d'une relique (règle unique serveur et client). |
 | | `Remotes` | Contrat client/serveur : noms des RemoteEvents, création et accès. |
 | | `Format` | Abréviation des nombres pour l'interface (1.25K, 5M). |
 | `src/server/` | `init.server.luau` | Bootstrap : crée les Remotes, branche les services, les lance dans l'ordre. |
@@ -17,9 +17,10 @@ Rojo est la source de vérité des scripts (`src/`). Le décor (tapis, musées) 
 | | `MuseumService` | Musée préconstruit assigné au joueur, vitrines, attributs des socles, « Maison ». |
 | | `RelicFactory` | Tirage serveur : rareté, relique, mutation, boosts de chance. |
 | | `ConveyorService` | Tapis : génération, état, validation de l'achat. |
+| | `SellService` | Vente d'une relique depuis sa vitrine (50 % du prix de base, jamais mutée ni Légendaire et plus). |
 | `src/server/Libs/` | `ProfileStore` | Copie non modifiée (voir `THIRD_PARTY.md`). |
 | `src/client/` | `ConveyorView` | Animation locale des reliques du tapis (pool de modèles). |
-| | `MuseumView` | Modèles des reliques posées, à partir des attributs des socles. |
+| | `MuseumView` | Modèles des reliques posées, à partir des attributs des socles, et invite de vente (maintien, touche F). |
 | | `BuyUI` | HUD, carte de la relique visée, bouton d'achat, bouton Maison, messages. |
 
 ## Flux d'un achat
@@ -33,7 +34,7 @@ Rojo est la source de vérité des scripts (`src/`). Le décor (tapis, musées) 
 
 ## Invariants de sécurité
 
-- Le client n'envoie que des intentions (`BuyRelic`, `RequestSnapshot`, `GoHome`) ; le serveur répond par `ConveyorSnapshot`, `RelicSpawned`, `RelicTaken`, `Announce`, `Notify`. Jamais de prix, de montant ni de position.
+- Le client n'envoie que des intentions (`BuyRelic`, `SellRelic`, `RequestSnapshot`, `GoHome`) ; le serveur répond par `ConveyorSnapshot`, `RelicSpawned`, `RelicTaken`, `Announce`, `Notify`. Jamais de prix, de montant ni de position.
 - Seul `EconomyService` écrit `data.coins` (sauf la normalisation au chargement dans `DataService`). `tools/check.sh` le vérifie.
 - Les attributs des socles, des musées et du joueur sont écrits par le serveur et jamais relus pour décider. Ils sont publics : aucune information de paiement dedans.
 - Un profil qui ne se charge pas expulse le joueur. Une relique n'est jamais supprimée à cause d'une valeur invalide.

@@ -92,3 +92,18 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
 - **Pour l'étape 2** : une relique volée ou en transit ne devra jamais être vendable ; aujourd'hui rien n'est volable.
 - **Ce qui ferait changer d'avis** : si la bêta montre des ventes massives qui court-circuitent la tension des vitrines, baisser
   `sellRate` ou imposer un délai ; en test A/B : rétention J1/J7 et temps jusqu'au Rebirth 1.
+
+### Relecture anti-triche de SellService : corrigé et obligations pour l'étape 2
+
+- **Corrigé** : `MuseumService.removeRelic` est la seule voie de retrait d'une relique (la vente l'utilise, le vol et l'échange
+  devront l'utiliser) ; la vente refuse une vitrine inutilisable ; le client envoie aussi l'item vu dans la vitrine et le
+  serveur le recompare (une demande en retard ne vend pas une autre relique) ; `EconomyService.add` refuse un crédit qui
+  dépasserait le plafond de pièces (jamais de relique retirée sans être payée en entier).
+- **Obligations pour l'étape 2 (vol)** : persister l'état de chaque relique dans `RelicRecord` (en vitrine, portée, volée) et
+  refuser la vente tant qu'elle n'est pas « en vitrine, libre » (côté victime comme côté voleur, sans table mémoire seule) ;
+  le vol travaille par identifiant de relique et relit `data.relics[relicId]` à la fin des 3 s ; retrait chez la victime et
+  ajout chez le voleur dans une seule section sans `yield` ; un butin rapporté ne doit pas pouvoir être « blanchi » en le
+  vendant tout de suite (délai ou invendable).
+- **Règle d'économie à garder** : `sellRate` doit rester strictement inférieur à `1 - remise maximale` à l'achat (événements,
+  quêtes, caisses). Les reliques gratuites (tutoriel, caisses, récompenses) se vendent aussi 50 % du prix de rareté : à
+  arbitrer avec les règles PolicyService pour les caisses payantes (convertir des Robux en pièces par revente).
