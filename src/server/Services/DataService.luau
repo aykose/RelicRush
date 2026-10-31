@@ -102,10 +102,17 @@ local function sanitize(data: PlayerData)
 	)
 	data.playTime = cleanNumber(data.playTime, 0, maxInt)
 	data.lastSeen = cleanNumber(data.lastSeen, 0, maxInt)
+	-- Une vitrine invalide ou déjà occupée par une autre relique est retirée (la relique, elle, est conservée) :
+	-- sinon deux reliques sur le même socle rapporteraient du revenu mais une seule serait visible.
+	local usedSlots: { [number]: boolean } = {}
 	for _, record in data.relics do
 		local slot: any = record.slot
-		if slot ~= nil and (type(slot) ~= "number" or slot < 1 or slot ~= math.floor(slot)) then
-			record.slot = nil
+		if slot ~= nil then
+			if type(slot) ~= "number" or slot < 1 or slot ~= math.floor(slot) or usedSlots[slot] then
+				record.slot = nil
+			else
+				usedSlots[slot] = true
+			end
 		end
 	end
 end
