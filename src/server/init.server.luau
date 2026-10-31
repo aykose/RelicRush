@@ -13,10 +13,12 @@ local DataService = require(Services.DataService)
 local EconomyService = require(Services.EconomyService)
 local ConveyorService = require(Services.ConveyorService)
 local MuseumService = require(Services.MuseumService)
+local SellService = require(Services.SellService)
 
 EconomyService.init()
 MuseumService.init()
 ConveyorService.init()
+SellService.init()
 
 MuseumService.start() -- avant DataService : le musée est assigné avant l'apparition du personnage
 DataService.start()
