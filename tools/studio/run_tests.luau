@@ -245,6 +245,15 @@ check("GUID déjà présent chez le voleur : refus (aucun écrasement)", (Museum
 check("GUID en double : relique de la victime intacte", victim2.relics.r1.item, "w1_epic")
 check("GUID en double : relique du voleur intacte", dup.relics.r1.item, "w1_common")
 
+section("Vol : vitesse (MovementService.computeSpeed)")
+local MovementService = require(SSS.Server.Services.MovementService)
+check("sans effet", MovementService.computeSpeed(16, {}), 16)
+check("port -20 %", MovementService.computeSpeed(16, { carry = 0.8 }), 12.8)
+check("étourdi", MovementService.computeSpeed(16, { carry = 0.8, stun = 0 }), 0)
+check("pass +20 % et port", math.abs(MovementService.computeSpeed(16, { pass = 1.2, carry = 0.8 }) - 15.36) < 1e-9, true)
+check("facteur NaN ignoré", MovementService.computeSpeed(16, { x = 0 / 0 }), 16)
+check("facteur négatif ignoré", MovementService.computeSpeed(16, { x = -2 }), 16)
+
 section("Vol : verrous de relique")
 MuseumService.lockRelic("verrou_test")
 check("verrou posé", MuseumService.isLocked("verrou_test"), true)
