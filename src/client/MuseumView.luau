@@ -73,6 +73,38 @@ local function createModel(): BasePart
 			Remotes.get(Remotes.Names.SellRelic):FireServer(slot, itemId)
 		end
 	end)
+
+	-- Vol : maintien de 3 s sur la relique d'un AUTRE joueur. Le client signale seulement le début, la fin et l'abandon ;
+	-- le serveur mesure lui-même la durée, la distance et les protections, puis décide.
+	local steal = Instance.new("ProximityPrompt")
+	steal.Name = "StealPrompt"
+	steal.HoldDuration = Settings.Steal.holdSeconds
+	steal.KeyboardKeyCode = Enum.KeyCode.G
+	steal.MaxActivationDistance = Settings.Steal.range
+	steal.RequiresLineOfSight = false
+	steal.Enabled = false
+	steal.Parent = part
+	local completed = false
+	steal.PromptButtonHoldBegan:Connect(function()
+		completed = false
+		local slot = part:GetAttribute("Slot")
+		local owner = part:GetAttribute("OwnerUserId")
+		if type(slot) == "number" and type(owner) == "number" then
+			Remotes.get(Remotes.Names.StealBegin):FireServer(owner, slot)
+		end
+	end)
+	steal.Triggered:Connect(function()
+		completed = true
+		Remotes.get(Remotes.Names.StealCommit):FireServer()
+	end)
+	steal.PromptButtonHoldEnded:Connect(function()
+		-- Le relâchement peut précéder ou suivre « Triggered » : on laisse un instant avant d'annuler un maintien terminé.
+		task.delay(0.15, function()
+			if not completed then
+				Remotes.get(Remotes.Names.StealCancel):FireServer()
+			end
+		end)
+	end)
 	return part
 end
 
@@ -81,13 +113,32 @@ local function clear(pedestal: Instance)
 	if model ~= nil then
 		models[pedestal] = nil
 		phases[pedestal] = nil
-		local prompt = model:FindFirstChild("SellPrompt")
-		if prompt ~= nil and prompt:IsA("ProximityPrompt") then
-			prompt.Enabled = false
+		for _, name in { "SellPrompt", "StealPrompt" } do
+			local prompt = model:FindFirstChild(name)
+			if prompt ~= nil and prompt:IsA("ProximityPrompt") then
+				prompt.Enabled = false
+			end
 		end
 		model.Parent = nil
 		table.insert(pool, model)
 	end
+end
+
+-- L'invite « Voler » n'existe que sur la relique d'un autre joueur, non déjà visée, et seulement si je ne porte rien.
+local function applyStealPrompt(model: BasePart)
+	local prompt = model:FindFirstChild("StealPrompt") :: ProximityPrompt
+	local player = Players.LocalPlayer
+	local owner = model:GetAttribute("OwnerUserId")
+	local canSteal = type(owner) == "number"
+		and owner ~= 0
+		and owner ~= player.UserId
+		and model:GetAttribute("Stolen") ~= true
+		and player:GetAttribute("CarriedItemId") == nil
+	if canSteal then
+		prompt.ObjectText = tostring(model:GetAttribute("DisplayName") or "")
+		prompt.ActionText = Locale.get(player.LocaleId, "ui.steal")
+	end
+	prompt.Enabled = canSteal
 end
 
 -- Reconstruit l'affichage d'un socle depuis ses attributs.
@@ -108,12 +159,19 @@ local function update(pedestal: Instance)
 	end
 
 	local model = table.remove(pool) or createModel()
+	local stolen = pedestal:GetAttribute("Stolen") == true -- vol en cours : la relique est « fantôme » chez son propriétaire
 	model.Color = description.color
+	model.Transparency = if stolen then 0.75 else 0
 	local gui = model:FindFirstChild("Label") :: BillboardGui
 	local label = gui:FindFirstChild("Text") :: TextLabel
-	label.Text = description.name
+	label.Text = if stolen
+		then description.name .. " " .. Locale.get(Players.LocalPlayer.LocaleId, "ui.stolen")
+		else description.name
 	label.TextColor3 = description.color
 	model.Parent = folder
+	model:SetAttribute("OwnerUserId", pedestal:GetAttribute("OwnerUserId"))
+	model:SetAttribute("Stolen", if stolen then true else nil)
+	model:SetAttribute("DisplayName", description.name)
 
 	-- L'invite de vente n'existe que sur mes propres reliques vendables (règle de prix partagée avec le serveur).
 	local prompt = model:FindFirstChild("SellPrompt") :: ProximityPrompt
@@ -127,6 +185,7 @@ local function update(pedestal: Instance)
 	else
 		prompt.Enabled = false
 	end
+	applyStealPrompt(model)
 	models[pedestal] = model
 	phases[pedestal] = math.random() * math.pi * 2
 end
@@ -172,6 +231,12 @@ local function watch(pedestal: Instance)
 	)
 	table.insert(
 		connections,
+		pedestal:GetAttributeChangedSignal("Stolen"):Connect(function()
+			scheduleUpdate(pedestal)
+		end)
+	)
+	table.insert(
+		connections,
 		pedestal.AncestryChanged:Connect(function(_, parent)
 			if parent == nil then
 				-- Socle retiré : on oublie tout. S'il revient, DescendantAdded le ré-observe et le redessine.
@@ -196,6 +261,13 @@ function MuseumView.start()
 		watch(descendant)
 	end
 	museums.DescendantAdded:Connect(watch)
+
+	-- Quand je commence ou finis de porter une relique, les invites « Voler » apparaissent ou disparaissent partout.
+	Players.LocalPlayer:GetAttributeChangedSignal("CarriedItemId"):Connect(function()
+		for _, model in models do
+			applyStealPrompt(model)
+		end
+	end)
 
 	RunService.RenderStepped:Connect(function()
 		local clock = os.clock()
