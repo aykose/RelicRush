@@ -1,0 +1,197 @@
+--!strict
+
+-- Tapis roulant, côté serveur (option B) : le serveur ne garde que {id, relique, spawnTime}. La position est une
+-- fonction du temps serveur (ConveyorPath), les clients animent leurs propres modèles. Le serveur est seul juge
+-- de l'achat. handleBuy n'a aucun yield : vérifications, débit et pose en vitrine sont atomiques, donc un seul
+-- gagnant par relique.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local ConveyorPath = require(ReplicatedStorage.Shared.ConveyorPath)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
+local Settings = require(ReplicatedStorage.Shared.Config.Settings)
+local DataService = require(script.Parent.DataService)
+local EconomyService = require(script.Parent.EconomyService)
+local MuseumService = require(script.Parent.MuseumService)
+local RelicFactory = require(script.Parent.RelicFactory)
+local HttpService = game:GetService("HttpService")
+
+type BeltRelic = {
+	id: string,
+	itemId: string,
+	mutationId: string?,
+	spawnTime: number, -- workspace:GetServerTimeNow()
+	taken: boolean,
+}
+
+local MAX_ID_LENGTH = 64
+local SNAPSHOT_COOLDOWN = 2 -- secondes entre deux RequestSnapshot d'un même joueur
+
+local ConveyorService = {}
+
+local belt: { [string]: BeltRelic } = {}
+local lastBuyRequest: { [Player]: number } = {}
+local lastSnapshotRequest: { [Player]: number } = {}
+local startPos: Vector3
+local endPos: Vector3
+
+local buyRemote: RemoteEvent
+local snapshotRemote: RemoteEvent
+local spawnedRemote: RemoteEvent
+local takenRemote: RemoteEvent
+local notifyRemote: RemoteEvent
+
+local function notify(player: Player, key: string)
+	notifyRemote:FireClient(player, key)
+end
+
+local function toPayload(relic: BeltRelic)
+	return { id = relic.id, itemId = relic.itemId, mutationId = relic.mutationId, spawnTime = relic.spawnTime }
+end
+
+-- Retire du tapis les reliques arrivées au bout.
+local function removeExpired(now: number)
+	for id, relic in belt do
+		if not ConveyorPath.isOnBelt(relic.spawnTime, now) then
+			belt[id] = nil
+		end
+	end
+end
+
+local function spawnRelic()
+	local now = workspace:GetServerTimeNow()
+	removeExpired(now)
+	local roll = RelicFactory.roll()
+	local relic: BeltRelic = {
+		id = HttpService:GenerateGUID(false),
+		itemId = roll.itemId,
+		mutationId = roll.mutationId,
+		spawnTime = now,
+		taken = false,
+	}
+	belt[relic.id] = relic
+	spawnedRemote:FireAllClients(toPayload(relic))
+end
+
+local function handleBuy(player: Player, relicId: any)
+	-- 1. Argument : un texte de longueur raisonnable, sinon on ignore sans répondre.
+	if type(relicId) ~= "string" or #relicId == 0 or #relicId > MAX_ID_LENGTH then
+		return
+	end
+
+	-- 2. Cadence : une demande toutes les buyCooldown secondes par joueur.
+	local clock = os.clock()
+	if clock - (lastBuyRequest[player] or -math.huge) < Settings.Conveyor.buyCooldown then
+		return
+	end
+	lastBuyRequest[player] = clock
+
+	-- 3. La relique existe, n'est pas prise et est encore sur le tapis.
+	local serverNow = workspace:GetServerTimeNow()
+	local relic = belt[relicId]
+	if relic == nil or relic.taken or not ConveyorPath.isOnBelt(relic.spawnTime, serverNow) then
+		notify(player, "err.alreadyTaken")
+		return
+	end
+
+	-- 4. Distance : personnage vivant, à moins de buyRange de la position calculée par la formule.
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if root == nil or not root:IsA("BasePart") or humanoid == nil or humanoid.Health <= 0 then
+		notify(player, "err.tooFar")
+		return
+	end
+	local relicPosition = ConveyorPath.getPosition(startPos, endPos, relic.spawnTime, serverNow)
+	if (root.Position - relicPosition).Magnitude > Settings.Conveyor.buyRange then
+		notify(player, "err.tooFar")
+		return
+	end
+
+	-- 5. Profil chargé, vitrine libre, fonds suffisants. Le prix vient de la config, jamais du client.
+	local data = DataService.get(player)
+	local price = RelicInfo.getPrice(relic.itemId)
+	if data == nil or price == nil then
+		notify(player, "err.tryAgain")
+		return
+	end
+	if MuseumService.findFreeSlot(data) == nil then
+		notify(player, "err.museumFull")
+		return
+	end
+	if not EconomyService.canAfford(player, price) then
+		notify(player, "err.notEnoughCoins")
+		return
+	end
+
+	-- 6. Validation : la relique est marquée prise avant le débit, aucun yield entre ces étapes.
+	relic.taken = true
+	if not EconomyService.spend(player, price) then
+		relic.taken = false
+		notify(player, "err.notEnoughCoins")
+		return
+	end
+	local ownedId, errorKey = MuseumService.addRelic(player, relic.itemId, relic.mutationId)
+	if ownedId == nil then
+		EconomyService.add(player, price) -- remboursement, ne devrait pas arriver après findFreeSlot
+		relic.taken = false
+		notify(player, errorKey or "err.tryAgain")
+		return
+	end
+
+	belt[relicId] = nil
+	EconomyService.refreshIncome(player)
+	takenRemote:FireAllClients(relicId, player.UserId)
+end
+
+local function handleSnapshotRequest(player: Player)
+	local clock = os.clock()
+	if clock - (lastSnapshotRequest[player] or -math.huge) < SNAPSHOT_COOLDOWN then
+		return
+	end
+	lastSnapshotRequest[player] = clock
+
+	local now = workspace:GetServerTimeNow()
+	local list = {}
+	for _, relic in belt do
+		if not relic.taken and ConveyorPath.isOnBelt(relic.spawnTime, now) then
+			table.insert(list, toPayload(relic))
+		end
+	end
+	snapshotRemote:FireClient(player, list)
+end
+
+-- À appeler après Remotes.create(). Branche les messages du client.
+function ConveyorService.init()
+	buyRemote = Remotes.get(Remotes.Names.BuyRelic)
+	snapshotRemote = Remotes.get(Remotes.Names.ConveyorSnapshot)
+	spawnedRemote = Remotes.get(Remotes.Names.RelicSpawned)
+	takenRemote = Remotes.get(Remotes.Names.RelicTaken)
+	notifyRemote = Remotes.get(Remotes.Names.Notify)
+
+	local conveyor = workspace:WaitForChild("Conveyor", 10)
+	assert(conveyor, "ConveyorService: Workspace.Conveyor introuvable")
+	startPos = (conveyor:WaitForChild("ConveyorStart") :: BasePart).Position
+	endPos = (conveyor:WaitForChild("ConveyorEnd") :: BasePart).Position
+
+	buyRemote.OnServerEvent:Connect(handleBuy)
+	Remotes.get(Remotes.Names.RequestSnapshot).OnServerEvent:Connect(handleSnapshotRequest)
+	Players.PlayerRemoving:Connect(function(player)
+		lastBuyRequest[player] = nil
+		lastSnapshotRequest[player] = nil
+	end)
+end
+
+-- Fait apparaître une relique toutes les spawnInterval secondes.
+function ConveyorService.start()
+	task.spawn(function()
+		while true do
+			spawnRelic()
+			task.wait(Settings.Conveyor.spawnInterval)
+		end
+	end)
+end
+
+return ConveyorService
