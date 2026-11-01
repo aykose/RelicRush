@@ -303,3 +303,6 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
 - **Les Ailes et les Fouilles n'ont pas de tutoriel pour l'instant** : seule l'Aile 1 existe (aucun module `Wings`, aucun portail), les Fouilles sont prévues en MAJ 2, l'Aile 2
   « Abysses » au mois 3. Le tutoriel est une table d'étapes et d'astuces en config : ajouter un tutoriel d'Aile ou de Fouilles = ajouter des lignes quand ces systèmes existeront.
 - **Décidés le 2026-11-01** : le bouton « Passer » reste (discret, pour qu'un joueur coincé ne soit jamais bloqué) ; **pas de première perte pardonnée** (les règles du vol ne changent pas).
+- **Idée de l'utilisateur (2026-11-01) : message de bienvenue et traits au sol** pour montrer le chemin (de la porte vers le tapis, du tapis vers la base, vers le mannequin). À faire avec
+  l'interface du tutoriel : des `Beam` locaux entre deux points guidés par l'étape en cours (client seulement, un seul jeu de traits réutilisé), plus un court message de bienvenue à la
+  toute première connexion. Pas encore fait.
