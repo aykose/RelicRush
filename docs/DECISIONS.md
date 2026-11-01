@@ -418,3 +418,17 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
   (`onKilled`) ; si le boss disparaît sans avoir été tué, l'expédition est annulée sans coût ; une erreur interne ne supprime plus le boss (journalisée au plus une fois par seconde, fin par le temps écoulé).
 - **Accepté, à traiter avec le labyrinthe** : les invocations apparaissent à 8 studs du boss sans borne d'arène ; le déplacement est en ligne droite sans collision (décor entre le boss et le joueur).
 - **À régler en jouant** : l'équilibrage du boss (1500 points de vie, attaques 25 / 18) ; le test a utilisé des valeurs réduites puis les a rétablies.
+
+## Fouilles : récompenses, Fragments et Caisses (décidé le 2026-11-01, après /conseil)
+
+- **Option A** (vision de l'utilisateur) : une CAISSE GARANTIE à chaque expédition réussie, et dans la boutique des caisses achetées avec des FRAGMENTS ; **aucune caisse en Robux au lancement** (la caisse payante du brief
+  est repoussée à l'étape 4, après vérification de `PolicyService`). Avis : A préférée par optimiste, pessimiste, pragmatique (6 à 8 jours) et performance ; C (selon la performance) préférée par la rentabilité mais rejetée par
+  la performance ; limitée aux Fragments si adoptée. Les Fragments ne se vendent JAMAIS contre des Robux (sinon les caisses redeviennent des loot boxes payantes).
+- **Chiffres retenus (provisoires, `Config/Crates`)** : victoire = 1 caisse + 40 Fragments ; défaite ou temps écoulé = 10 Fragments, pas de caisse ; caisse de boutique = 120 Fragments (environ 3 victoires) ; au plus 8 caisses garanties par jour ;
+  pitié : une Rare ou mieux au plus tard toutes les 10 caisses, une Divine ou mieux toutes les 500 (mesuré : à 100 ou 200 la pitié multipliait les Divines).
+- **Taux de la caisse d'Égypte** : volontairement un BOOST LÉGER par rapport au tapis, pour que les Secrètes soient possibles (demande de l'utilisateur) sans casser l'économie : Commune 52 / Peu commune 25 / Rare 12,5 /
+  Épique 6 / Légendaire 3 / Mythique 1,2 / Divine 0,25 / **Secrète 0,05** (0,03 sur le tapis ; l'utilisateur a demandé un boost encore plus léger). Revenu moyen par relique environ x2,2 le tapis (garde-fou testé : moins de x3). Raison : une Secrète = 100 000/s, soit le seuil du Rebirth 1
+  (1 000 000) en 10 s ; un boost fort court-circuiterait la progression. À mesurer en bêta (revenu moyen avant/après les caisses).
+- **Garde-fous exigés par le conseil** : récompenses seulement à la fin validée, journal idempotent par expédition (30 derniers) écrit avant tout versement ; un seul point d'entrée pour les Fragments ; achat d'une caisse en une
+  transaction serveur sans yield ; les caisses non ouvertes (500 au plus) et les reliques sans vitrine attendent dans le profil, JAMAIS perdues ; verrou contre la double ouverture, délai de 1 s, lot de 10 au plus, historique de 20 ;
+  chances affichées (somme 100 %) ; `PolicyService` pour tout achat payant futur.

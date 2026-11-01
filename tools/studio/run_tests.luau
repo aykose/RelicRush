@@ -467,6 +467,60 @@ near("vitesse phase 2 +25 %", CombatRules.bossSpeedFactor(2), 1.25, 1e-9)
 local bossFound = false
 for _, e in CombatCfg.Enemies do if e.id == CombatCfg.Boss.id and e.boss == true then bossFound = true end end
 check("le boss est dans la liste des ennemis", bossFound, true)
+section("Caisses : règles pures (CrateRules)")
+local CrateRules = require(RS.Shared.CrateRules)
+local CratesCfg = require(Config.Crates)
+local egypt = CrateRules.getCrate("egypt")
+check("caisse d'Égypte trouvée", egypt ~= nil, true)
+check("chances de la caisse valides (somme 100)", CrateRules.weightsValid(egypt), true)
+local pity0 = CrateRules.newPity(egypt)
+check("un compteur de pitié par règle", #pity0, #egypt.pity)
+-- hasard injecté : 0 = toujours la première rareté (Commune), 0,9999 = la dernière (Secrète)
+local r1 = CrateRules.roll(egypt, pity0, function() return 0 end)
+check("tirage bas = Commune", r1, "Common")
+local r2 = CrateRules.roll(egypt, pity0, function() return 0.99999 end)
+check("tirage haut = Secrète", r2, "Secret")
+-- pitié : à la 10e caisse sans Rare, une Rare ou mieux est forcée
+local counters = { 9, 0 }
+local forcedRarity, after, forced = CrateRules.roll(egypt, counters, function() return 0 end)
+check("pitié : résultat forcé", forced, true)
+check("pitié : Rare ou mieux (tirage bas dans les raretés >= Rare)", forcedRarity, "Rare")
+check("pitié : compteur Rare remis à zéro", after[1], 0)
+check("pitié : compteur Divine+ avance", after[2], 1)
+-- sans pitié atteinte, une Commune reste Commune et les compteurs avancent
+local _, after2, forced2 = CrateRules.roll(egypt, { 3, 5 }, function() return 0 end)
+check("pas de pitié : pas forcé", forced2, false)
+check("compteurs avancent", after2[1] == 4 and after2[2] == 6, true)
+-- une Divine remet les DEUX compteurs à zéro
+local _, after3 = CrateRules.roll(egypt, { 4, 50 }, function() return 0.9995 end)
+check("Divine ou mieux : les deux compteurs à zéro", after3[1] == 0 and after3[2] == 0, true)
+-- pitié 500 : une Divine ou mieux au 500e tirage
+local mustBeDivine = CrateRules.roll(egypt, { 2, 499 }, function() return 0 end)
+check("pitié 500 : Divine", mustBeDivine, "Divine")
+check("Fragments victoire", CrateRules.fragmentsFor("victory"), CratesCfg.Rewards.victoryFragments)
+check("Fragments défaite", CrateRules.fragmentsFor("defeat"), CratesCfg.Rewards.defeatFragments)
+local beltWeights = {}
+for _, rar in Relics.Rarities do beltWeights[rar.id] = rar.chance end
+local beltIncome = CrateRules.expectedIncome(beltWeights)
+local crateIncome = CrateRules.expectedIncome(egypt.weights)
+check("la caisse est plus généreuse que le tapis", crateIncome > beltIncome, true)
+check("mais de moins de 3 fois (garde-fou d'économie)", crateIncome < beltIncome * 3, true)
+local freq = {}
+local seed = Random.new(1234)
+local counts = {}
+local pityState = CrateRules.newPity(egypt)
+local N2 = 20000
+for _ = 1, N2 do
+	local rar, np = CrateRules.roll(egypt, pityState, function() return seed:NextNumber() end)
+	pityState = np
+	counts[rar] = (counts[rar] or 0) + 1
+end
+near("simulation : Commune ~52 % (la pitié en retire un peu)", 100 * (counts.Common or 0) / N2, 49, 3)
+check("simulation : des Secrètes tombent", (counts.Secret or 0) > 0, true)
+local simIncome = 0
+for _, rar in Relics.Rarities do simIncome += (counts[rar.id] or 0) / N2 * rar.income end
+check("simulation avec pitié : revenu moyen sous 3 fois le tapis", simIncome < beltIncome * 3, true)
+
 local locMissing = 0
 for _, e in CombatCfg.Enemies do if Locale.Strings.en[e.nameKey] == nil or Locale.Strings.fr[e.nameKey] == nil then locMissing += 1 end end
 for _, p in CombatCfg.Powers do if Locale.Strings.en[p.nameKey] == nil or Locale.Strings.fr[p.nameKey] == nil then locMissing += 1 end end
