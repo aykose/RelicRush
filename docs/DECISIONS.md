@@ -440,3 +440,11 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
   la réserve ne refuse l'ouverture que si elle ne peut vraiment pas tout contenir (vitrines libres comprises) ; `check.sh` vérifie aussi que seul `CrateService` écrit le stock de caisses ; un test de configuration vérifie
   que chaque rareté pondérée a au moins une relique dans l'Aile.
 - **Accepté** : `busy` est inopérant tant que la section n'a pas de yield (le délai d'une seconde suffit) ; une entrée de réserve dont la relique disparaît de la config reste en réserve (jamais supprimée).
+
+### Fouilles : portail et interface des caisses (2026-11-01)
+
+- **Départ par un PORTAIL physique** dans la plaza (`Workspace.Portal`, à l'ouest du tapis, construit par `tools/studio/build_portal.luau`), voulu par l'utilisateur à la place d'un bouton ; son invite ouvre le panneau de départ
+  (solo, file anonyme, quitter la file, caisses). Le texte « FAILLE » (au lieu de « Fouilles ») est provisoire, à confirmer ; décor = formes simples pour la passe esthétique. Un bouton de secours apparaît si le portail est absent.
+- **Interface des caisses** (`CrateUI`) : toutes les chances affichées (somme 100 %), pitié en « Une Rare ou mieux est garantie dans N caisse(s) », achat 1 ou 10 en Fragments, ouverture 1 ou 10, écran de résultat avec la
+  rareté en couleur et « en attente d'une vitrine », bandeau de récompense en fin d'expédition (caisse convertie en Fragments si le stock est plein). Le client n'écrit rien : seulement `CrateBuy` / `CrateOpen`.
+- **À polir à la passe esthétique** : séparateur décimal français (12,5 au lieu de 12.5), animation d'ouverture, rendu sur petit écran.
