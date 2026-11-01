@@ -69,9 +69,12 @@ end
 local function clearCarry(player: Player)
 	states[player] = nil
 	MovementService.clearMultiplier(player, "tutorialCarry")
-	player:SetAttribute("CarriedItemId", nil)
-	player:SetAttribute("CarryUntil", nil)
-	player:SetAttribute("TutorialCarry", nil)
+	-- Les attributs d'affichage du port sont partagés avec le vrai vol : on ne les efface que s'ils sont ceux du mannequin.
+	if player:GetAttribute("TutorialCarry") == true then
+		player:SetAttribute("CarriedItemId", nil)
+		player:SetAttribute("CarryUntil", nil)
+		player:SetAttribute("TutorialCarry", nil)
+	end
 end
 
 local function distanceToDummy(player: Player): number

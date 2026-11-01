@@ -113,8 +113,9 @@ function TutorialService.init()
 	DataService.onLoaded(function(player, data)
 		giveGift(player, data)
 		publish(player, data)
-		if data.tutorial.step == 1 and data.tutorial.giftGiven then
-			-- Le joueur a le temps de voir sa relique et son revenu avant l'étape suivante (délai mesuré par le serveur).
+		if data.tutorial.step == 1 then
+			-- Le joueur a le temps de voir sa relique et son revenu avant l'étape suivante (délai mesuré par le serveur). Même si le don
+			-- a échoué (musée pas prêt), l'étape se termine : un joueur ne reste jamais bloqué sur une étape qu'il ne peut pas voir.
 			task.delay(Tutorial.GiftSeconds, function()
 				if player.Parent == Players and DataService.get(player) == data then
 					TutorialService.complete(player, "gift")

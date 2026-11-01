@@ -323,3 +323,10 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
   relique est tirée selon le nombre de joueurs du serveur qui peuvent l'acheter (une Aile que personne n'a débloquée ne sort pas). Le vol d'une relique d'Aile non débloquée est autorisé (elle garde son revenu).
   Le déblocage d'une Aile ne se vend jamais en Robux. Filtre validé sur TOUS les chemins (tapis, vol, caisses, échange, récompenses de Fouilles).
 - **Aperçu grisé de l'Aile suivante** : reporté (inutile avec une seule Aile), à revoir avec la 2e Aile.
+
+### Tutoriel, mannequin : relecture anti-triche
+
+- Aucun problème grave. **Corrigé** : l'étape « relique offerte » se termine même si le don a échoué (un joueur n'est jamais bloqué) ; le mannequin refuse de démarrer si le joueur porte déjà une vraie
+  relique, et ne nettoie les attributs d'affichage du port que s'ils sont les siens (ils sont partagés avec le vrai vol).
+- **Accepté** : si le versement des 500 pièces échoue (plafond atteint, quasi impossible), l'étape se termine quand même sans réessai.
+- **À décider (utilisateur)** : le nombre de reliques par Aile passe de 8 à plus. Proposition : pyramide de 24 (5/4/4/3/3/2/2/1) ; le Codex devra être revu (bonus par rareté complète ou par Aile entière).
