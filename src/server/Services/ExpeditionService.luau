@@ -28,7 +28,8 @@ type Run = {
 	wave: number, -- vague en cours (0 = pas commencée)
 	queue: { string }, -- ennemis de la vague encore à faire apparaître
 	nextWaveAt: number, -- os.clock() de la prochaine vague
-	bossSpawned: boolean, -- Anubis est apparu après la dernière vague : sa mort = la victoire
+	bossSpawned: boolean, -- Anubis est apparu après la dernière vague
+	bossKilled: boolean, -- un coup du joueur a VRAIMENT tué Anubis (signal d'EnemyService) : seule condition de victoire
 	ended: boolean,
 }
 
@@ -200,6 +201,7 @@ local function startRun(groupId: string, players: { Player })
 		queue = {},
 		nextWaveAt = os.clock() + WAVE_PAUSE,
 		bossSpawned = false,
+		bossKilled = false,
 		ended = false,
 	}
 	-- La préparation est protégée : si elle plante, on défait tout (joueurs ramenés, arène libérée) et l'expédition est annulée sans coût.
@@ -261,11 +263,16 @@ local function tickRun(run: Run)
 			EnemyService.spawn(run.groupId, typeId, point)
 		end
 	end
-	-- Combat de boss : on publie sa vie pour l'interface ; sa mort (et celle de ses invocations) termine l'expédition par la victoire.
+	-- Combat de boss : on publie sa vie pour l'interface. La VICTOIRE vient uniquement du signal « Anubis tué » ; si le boss disparaît sans avoir été tué
+	-- (erreur interne), l'expédition est annulée sans coût plutôt que déclarée gagnée. Ses invocations restantes sont effacées avec le groupe.
 	if run.bossSpawned then
+		if run.bossKilled then
+			endRun(run, true, "ok.expedition.victory")
+			return
+		end
 		local boss = EnemyService.getBoss(run.groupId)
 		if boss == nil then
-			endRun(run, true, "ok.expedition.victory")
+			endRun(run, false, "err.tryAgain")
 			return
 		end
 		for _, player in run.players do
@@ -301,6 +308,12 @@ end
 function ExpeditionService.init()
 	notifyRemote = Remotes.get(Remotes.Names.Notify)
 	ExpeditionLobbyService.onGroupReady(startRun)
+	EnemyService.onKilled(function(groupId, enemyTypeId)
+		local run = runs[groupId]
+		if run ~= nil and enemyTypeId == Combat.Boss.id then
+			run.bossKilled = true
+		end
+	end)
 	-- Un joueur éliminé (KO non relevé, personnage réinitialisé) rentre chez lui sans perte ; il reste dans le groupe jusqu'à la fin.
 	HealthService.onEliminated(function(player)
 		clearRunAttributes(player)

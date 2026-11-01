@@ -50,6 +50,7 @@ local groups: { [string]: Group } = {}
 local killedListeners: { KilledListener } = {}
 local snapshotRemote: RemoteEvent
 local started = false
+local lastBossWarn = -math.huge
 
 local typeIndexById: { [string]: number } = {}
 for index, def in Combat.Enemies do
@@ -388,8 +389,17 @@ local function tick(dt: number)
 		for enemyId, enemy in group.enemies do
 			local ok, err = pcall(stepEnemy, group, enemy, dt, now)
 			if not ok then
-				warn(`[EnemyService] groupe {groupId}, ennemi {enemyId} supprimé : {err}`)
-				group.enemies[enemyId] = nil
+				if enemy.boss ~= nil then
+					-- Jamais supprimer le boss sur une erreur (ce serait une fausse victoire) : on le garde, on journalise (au plus une fois par seconde),
+					-- et l'expédition finit par le temps écoulé si l'erreur persiste.
+					if now - lastBossWarn >= 1 then
+						lastBossWarn = now
+						warn(`[EnemyService] groupe {groupId}, erreur du boss : {err}`)
+					end
+				else
+					warn(`[EnemyService] groupe {groupId}, ennemi {enemyId} supprimé : {err}`)
+					group.enemies[enemyId] = nil
+				end
 			end
 		end
 		sendSnapshot(group)

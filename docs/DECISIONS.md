@@ -411,3 +411,10 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
   (joueurs ramenés, arène libérée, annulation sans coût) avant que la boucle ne suive l'expédition ; un joueur éliminé est compté (gratuite, délai, ticket) et sort du groupe, donc « Maison » et la file lui sont rendus.
 - **Vérifié en jeu** : défaite (tous KO) comptée comme terminée, retour au musée, nouvelle demande refusée par le délai (et non plus « déjà en expédition »).
 - **Accepté** : si le retour au musée échoue faute de personnage, le prochain respawn se fait de toute façon dans le musée du joueur. **Rappel** : les récompenses ne se versent qu'à `finish(groupId, true)`.
+
+### Fouilles, module 8 (boss Anubis) : relecture anti-triche
+
+- Aucun problème grave ; le client ne peut influencer ni la vie, ni les dégâts, ni la position du boss. **Corrigé** : la victoire ne vient plus de « le boss n'est plus dans la liste » mais du signal « Anubis TUÉ » d'EnemyService
+  (`onKilled`) ; si le boss disparaît sans avoir été tué, l'expédition est annulée sans coût ; une erreur interne ne supprime plus le boss (journalisée au plus une fois par seconde, fin par le temps écoulé).
+- **Accepté, à traiter avec le labyrinthe** : les invocations apparaissent à 8 studs du boss sans borne d'arène ; le déplacement est en ligne droite sans collision (décor entre le boss et le joueur).
+- **À régler en jouant** : l'équilibrage du boss (1500 points de vie, attaques 25 / 18) ; le test a utilisé des valeurs réduites puis les a rétablies.
