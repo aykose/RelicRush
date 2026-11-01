@@ -28,6 +28,8 @@ Remotes.Names = {
 	TutorialHintSeen = "TutorialHintSeen", -- (hintId: string) une astuce a été affichée (le serveur vérifie l'identifiant)
 	CombatPower = "CombatPower", -- () utiliser le pouvoir de relique (le serveur vérifie expédition, état, délai, portée)
 	CombatDodge = "CombatDodge", -- () esquiver (le serveur choisit la direction, la distance, applique le délai et fait le déplacement)
+	ExpeditionJoin = "ExpeditionJoin", -- (mode: "solo" | "queue") demande à partir en expédition (le serveur vérifie le droit, le délai, le ticket)
+	ExpeditionLeave = "ExpeditionLeave", -- () quitte la file d'attente
 	GoHome = "GoHome", -- () téléportation vers son musée (bouton « Maison »)
 	RequestSnapshot = "RequestSnapshot", -- () le client est prêt et demande l'état du tapis (un push à l'arrivée serait perdu)
 	-- Serveur -> client

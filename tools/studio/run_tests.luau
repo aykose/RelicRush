@@ -426,6 +426,36 @@ check("esquive : plus invulnérable ensuite", CombatRules.isInvulnerable(10.5, 1
 check("réanimation avance avec un coéquipier", CombatRules.reviveProgress(1, 0.2, true), 1.2)
 check("réanimation repart à zéro sans coéquipier", CombatRules.reviveProgress(2.5, 0.2, false), 0)
 check("réanimation : dt négatif ignoré", CombatRules.reviveProgress(1, -1, true), 0)
+section("Expéditions : règles pures (ExpeditionRules)")
+local ExpeditionRules = require(RS.Shared.ExpeditionRules)
+local DAY = 86400
+local t0 = 10 * DAY + 3600
+local digs0 = { freeDay = 0, cooldownUntil = 0, tickets = 0, reserved = false }
+check("première expédition du jour : gratuite", ExpeditionRules.check(digs0, t0).kind, "free")
+local afterFree = ExpeditionRules.afterCompletion(digs0, t0, "free")
+check("gratuite prise : jour retenu", afterFree.freeDay, 10)
+check("délai de 30 min après l'expédition", afterFree.cooldownUntil, t0 + CombatCfg.Expedition.cooldownSeconds)
+local c1 = ExpeditionRules.check(afterFree, t0 + 60)
+check("pendant le délai sans ticket : refus", c1.ok, false)
+check("temps restant exact", c1.waitSeconds, CombatCfg.Expedition.cooldownSeconds - 60)
+check("délai écoulé : prête", ExpeditionRules.check(afterFree, t0 + CombatCfg.Expedition.cooldownSeconds).kind, "ready")
+local withTicket = { freeDay = 10, cooldownUntil = t0 + 1000, tickets = 2, reserved = false }
+check("pendant le délai avec ticket : ticket", ExpeditionRules.check(withTicket, t0).kind, "ticket")
+local afterTicket = ExpeditionRules.afterCompletion(withTicket, t0, "ticket")
+check("ticket consommé à la fin", afterTicket.tickets, 1)
+check("la gratuite du jour n'est pas reprise par un ticket", afterTicket.freeDay, 10)
+check("nouveau jour : gratuite de nouveau", ExpeditionRules.check(afterFree, t0 + DAY).kind, "free")
+check("réservée : déjà en expédition", ExpeditionRules.check({ freeDay = 0, cooldownUntil = 0, tickets = 5, reserved = true }, t0).ok, false)
+local w = {}
+for i = 1, 5 do w[i] = { id = i, joinedAt = 100 + i } end
+check("4 en attente : groupe complet tout de suite", #ExpeditionRules.pickGroups({ w[1], w[2], w[3], w[4] }, 101, 3), 1)
+check("2 en attente, pas assez attendu : personne", #ExpeditionRules.pickGroups({ w[1], w[2] }, 105, 3), 0)
+local waited = ExpeditionRules.pickGroups({ w[1], w[2] }, 101 + CombatCfg.Expedition.queueWaitSeconds, 3)
+check("2 en attente, attente écoulée : groupe de 2", #waited[1], 2)
+check("5 en attente : un groupe de 4 puis le dernier patiente", #ExpeditionRules.pickGroups({ w[1], w[2], w[3], w[4], w[5] }, 101, 3), 1)
+check("aucune arène libre : aucun départ", #ExpeditionRules.pickGroups({ w[1], w[2], w[3], w[4] }, 101, 0), 0)
+check("8 en attente, 1 arène : un seul groupe", #ExpeditionRules.pickGroups({ w[1], w[2], w[3], w[4], w[5], w[1], w[2], w[3] }, 101, 1), 1)
+
 local locMissing = 0
 for _, e in CombatCfg.Enemies do if Locale.Strings.en[e.nameKey] == nil or Locale.Strings.fr[e.nameKey] == nil then locMissing += 1 end end
 for _, p in CombatCfg.Powers do if Locale.Strings.en[p.nameKey] == nil or Locale.Strings.fr[p.nameKey] == nil then locMissing += 1 end end

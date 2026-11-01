@@ -26,11 +26,19 @@ export type TutorialData = {
 	seen: { [string]: boolean }, -- astuces déjà affichées
 }
 
+export type DigsData = {
+	freeDay: number, -- jour UTC de la dernière expédition gratuite
+	cooldownUntil: number, -- os.time() avant lequel la prochaine expédition (sans ticket) est refusée
+	tickets: number, -- tickets de fouille
+	reserved: boolean, -- une expédition est en cours avec réservation (jamais conservé d'une session à l'autre)
+}
+
 export type PlayerData = {
 	version: number,
 	coins: number,
 	slots: number,
 	tutorial: TutorialData,
+	digs: DigsData,
 	rebirths: number, -- niveau de Rebirth
 	cosmetics: { [string]: boolean }, -- cosmétiques possédés (id -> true), jamais perdus au Rebirth
 	extraVaults: number, -- coffres achetés en plus de ceux de départ (pass Coffres +3)
@@ -52,6 +60,7 @@ local TEMPLATE: PlayerData = {
 	rebirths = 0,
 	cosmetics = {},
 	tutorial = { step = 1, giftGiven = false, rewardGiven = false, seen = {} },
+	digs = { freeDay = 0, cooldownUntil = 0, tickets = 0, reserved = false },
 	relics = {},
 	playTime = 0,
 	lastSeen = 0,
@@ -131,6 +140,13 @@ local function sanitize(data: PlayerData)
 		giftGiven = tutorial.giftGiven == true,
 		rewardGiven = tutorial.rewardGiven == true,
 		seen = seen,
+	}
+	local digs: any = if type(data.digs) == "table" then data.digs else {}
+	data.digs = {
+		freeDay = cleanNumber(digs.freeDay, 0, maxInt),
+		cooldownUntil = cleanNumber(digs.cooldownUntil, 0, maxInt),
+		tickets = cleanNumber(digs.tickets, 0, 9999),
+		reserved = false, -- une expédition ne survit pas à la session : rien n'est jamais consommé tant qu'elle n'est pas terminée
 	}
 	data.rebirths = cleanNumber(data.rebirths, 0, Settings.Rebirth.maxLevel)
 	local cosmetics: { [string]: boolean } = {}

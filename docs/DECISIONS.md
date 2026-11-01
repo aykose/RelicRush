@@ -388,3 +388,12 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
   ne raccourcit plus l'esquive, seuls les murs solides l'arrêtent : mesuré 3,5 studs pour un mur à 6 studs) ; la coroutine d'esquive est protégée par un pcall et le drapeau retombe toujours.
 - **Accepté** : l'attaque automatique prend son regard dans le personnage (position client) : le cône de 140° peut être contourné par un client modifié (auto-visé à 360°), cadence bornée par `attackInterval`, impact
   négligeable ; l'esquive part de la position client jugée plausible par le garde (gain borné par ce que le garde tolère déjà).
+
+### Fouilles, module 5 (salle d'attente) : règles retenues
+
+- **Interprétation du brief « 1 gratuite par jour, puis cooldown de 30 min ou ticket »** : la première expédition du jour (jour UTC) est libre ; ensuite il faut attendre `Combat.Expedition.cooldownSeconds`
+  (30 min) après une expédition TERMINÉE, ou dépenser un ticket pour ignorer l'attente. Valeurs en config, règle pure dans `ExpeditionRules` (testée).
+- **Ticket** : jamais consommé au départ. Le départ pose seulement `data.digs.reserved` ; la consommation (et le délai, et la gratuite du jour) n'ont lieu qu'à `finish(groupId, true)`. Annulation (serveur arrêté,
+  tous partis) = aucun coût, aucun délai. `reserved` n'est jamais conservé d'une session à l'autre (nettoyé au chargement et à la sortie).
+- **File anonyme** : un groupe complet (4) part tout de suite ; sinon le plus ancien attend `queueWaitSeconds` (20 s) puis le groupe part avec ce qui est là ; au plus 3 expéditions simultanées par serveur (arènes).
+  Départ en solo possible. L'invitation d'amis reste à faire.

@@ -1,0 +1,275 @@
+--!strict
+
+-- Salle d'attente des Fouilles : le joueur demande à partir SEUL ou via la FILE ANONYME ; le serveur vérifie qu'il en a le droit (gratuite du jour, délai
+-- écoulé ou ticket), constitue les groupes (ExpeditionRules.pickGroups) et prévient le service d'expédition (onGroupReady). Un TICKET n'est jamais
+-- consommé au départ : l'expédition « réserve » seulement (data.digs.reserved), et la consommation n'a lieu qu'à la fin VALIDÉE (finish(groupId, true)).
+-- Une expédition annulée (serveur arrêté, tous partis) ne coûte rien et ne déclenche pas de délai. Le client n'envoie que deux intentions
+-- (ExpeditionJoin avec un mode, ExpeditionLeave) ; tout le reste est décidé ici.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Combat = require(ReplicatedStorage.Shared.Config.Combat)
+local ExpeditionRules = require(ReplicatedStorage.Shared.ExpeditionRules)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Settings = require(ReplicatedStorage.Shared.Config.Settings)
+local DataService = require(script.Parent.DataService)
+local MuseumService = require(script.Parent.MuseumService)
+local StealService = require(script.Parent.StealService)
+
+type Entry = { id: number, player: Player, joinedAt: number, solo: boolean }
+type Active = { players: { Player }, kinds: { [Player]: string } }
+type ReadyListener = (groupId: string, players: { Player }) -> ()
+
+local JOIN_THROTTLE = 1 -- secondes entre deux demandes d'un même joueur
+local MATCH_INTERVAL = 1
+
+local ExpeditionLobbyService = {}
+
+local waiting: { [Player]: Entry } = {}
+local active: { [string]: Active } = {}
+local playerGroup: { [Player]: string } = {}
+local lastJoin: { [Player]: number } = {}
+local readyListeners: { ReadyListener } = {}
+local nextEntryId = 1
+local nextGroupId = 1
+local started = false
+local notifyRemote: RemoteEvent
+
+local function notify(player: Player, key: string)
+	if player.Parent == Players then
+		notifyRemote:FireClient(player, key)
+	end
+end
+
+-- Recopie l'état des expéditions en attributs du joueur (affichage seulement : le serveur ne les relit jamais).
+local function publish(player: Player)
+	local data = DataService.get(player)
+	if data ~= nil then
+		player:SetAttribute("ExpeditionFreeDay", data.digs.freeDay)
+		player:SetAttribute("ExpeditionCooldownUntil", data.digs.cooldownUntil)
+		player:SetAttribute("ExpeditionTickets", data.digs.tickets)
+	end
+	local state: string? = nil
+	if playerGroup[player] ~= nil then
+		state = "inExpedition"
+	elseif waiting[player] ~= nil then
+		state = "queued"
+	end
+	player:SetAttribute("ExpeditionState", state)
+	player:SetAttribute("ExpeditionQueuedAt", if waiting[player] ~= nil then workspace:GetServerTimeNow() else nil)
+end
+
+local function countActive(): number
+	local count = 0
+	for _ in active do
+		count += 1
+	end
+	return count
+end
+
+-- Le joueur peut-il partir maintenant ? Rend (ok, kind, clé de refus).
+local function eligibility(player: Player): (boolean, string?, string?)
+	if not Settings.Features.expeditions then
+		return false, nil, "err.expedition.disabled"
+	end
+	local data = DataService.get(player)
+	if data == nil or not MuseumService.hasMuseum(player) then
+		return false, nil, "err.tryAgain"
+	end
+	if playerGroup[player] ~= nil or waiting[player] ~= nil then
+		return false, nil, "err.expedition.already"
+	end
+	-- Un voleur qui porte une relique ne s'échappe pas en expédition.
+	if StealService.isBusy(player) then
+		return false, nil, "err.expedition.busy"
+	end
+	local check = ExpeditionRules.check(data.digs, os.time())
+	if not check.ok then
+		return false, nil, "err.expedition.cooldown"
+	end
+	return true, check.kind, nil
+end
+
+-- Lance un groupe : revérifie chaque membre, réserve (sans rien consommer), prévient les écouteurs. Aucun yield avant la réservation.
+local function startGroup(candidates: { Player })
+	local members: { Player } = {}
+	local kinds: { [Player]: string } = {}
+	for _, player in candidates do
+		waiting[player] = nil
+		local ok, kind, refusal = eligibility(player)
+		if ok and kind ~= nil and player.Parent == Players then
+			table.insert(members, player)
+			kinds[player] = kind
+		else
+			publish(player)
+			notify(player, refusal or "err.tryAgain")
+		end
+	end
+	if #members == 0 then
+		return
+	end
+	local groupId = "exp" .. nextGroupId
+	nextGroupId += 1
+	active[groupId] = { players = members, kinds = kinds }
+	for _, player in members do
+		local data = DataService.get(player)
+		if data ~= nil then
+			data.digs.reserved = true
+		end
+		playerGroup[player] = groupId
+		publish(player)
+	end
+	for _, listener in readyListeners do
+		task.spawn(listener, groupId, table.clone(members))
+	end
+end
+
+-- Mode « solo » (départ immédiat si une arène est libre) ou « queue » (file anonyme).
+local function handleJoin(player: Player, mode: any)
+	local now = os.clock()
+	if now - (lastJoin[player] or -math.huge) < JOIN_THROTTLE then
+		return
+	end
+	lastJoin[player] = now
+	if mode ~= "solo" and mode ~= "queue" then
+		return
+	end
+	local ok, _, refusal = eligibility(player)
+	if not ok then
+		notify(player, refusal or "err.tryAgain")
+		return
+	end
+	waiting[player] = { id = nextEntryId, player = player, joinedAt = now, solo = mode == "solo" }
+	nextEntryId += 1
+	publish(player)
+	notify(player, "ok.expedition.queued")
+end
+
+local function removeFromQueue(player: Player)
+	if waiting[player] ~= nil then
+		waiting[player] = nil
+		publish(player)
+	end
+end
+
+local function handleLeave(player: Player)
+	removeFromQueue(player) -- on ne quitte pas une expédition en cours par ce message
+end
+
+-- À appeler quand l'expédition est TERMINÉE (completed = true : victoire, défaite ou temps écoulé) ou ANNULÉE (false : aucun coût, aucun délai).
+function ExpeditionLobbyService.finish(groupId: string, completed: boolean)
+	local group = active[groupId]
+	if group == nil then
+		return
+	end
+	active[groupId] = nil
+	local now = os.time()
+	for _, player in group.players do
+		playerGroup[player] = nil
+		local data = DataService.get(player)
+		if data ~= nil and player.Parent == Players then
+			if completed then
+				data.digs = ExpeditionRules.afterCompletion(data.digs, now, group.kinds[player] or "free")
+				notify(player, "ok.expedition.done")
+			else
+				data.digs.reserved = false
+			end
+			publish(player)
+		end
+	end
+end
+
+function ExpeditionLobbyService.onGroupReady(listener: ReadyListener)
+	table.insert(readyListeners, listener)
+end
+
+function ExpeditionLobbyService.isInExpedition(player: Player): boolean
+	return playerGroup[player] ~= nil
+end
+
+function ExpeditionLobbyService.getGroupId(player: Player): string?
+	return playerGroup[player]
+end
+
+local function matchStep()
+	local freeArenas = Combat.Expedition.arenas - countActive()
+	if freeArenas <= 0 then
+		return
+	end
+	local solos: { Entry } = {}
+	local queue: { Entry } = {}
+	for player, entry in waiting do
+		if player.Parent ~= Players then
+			waiting[player] = nil
+		elseif entry.solo then
+			table.insert(solos, entry)
+		else
+			table.insert(queue, entry)
+		end
+	end
+	table.sort(solos, function(a, b)
+		return a.joinedAt < b.joinedAt
+	end)
+	table.sort(queue, function(a, b)
+		return a.joinedAt < b.joinedAt
+	end)
+	-- Les départs en solo passent d'abord (une arène chacun), puis la file anonyme.
+	for _, entry in solos do
+		if freeArenas <= 0 then
+			return
+		end
+		freeArenas -= 1
+		startGroup({ entry.player })
+	end
+	local byId: { [number]: Player } = {}
+	local list: { ExpeditionRules.Waiting } = {}
+	for _, entry in queue do
+		byId[entry.id] = entry.player
+		table.insert(list, { id = entry.id, joinedAt = entry.joinedAt })
+	end
+	for _, ids in ExpeditionRules.pickGroups(list, os.clock(), freeArenas) do
+		local candidates: { Player } = {}
+		for _, id in ids do
+			table.insert(candidates, byId[id])
+		end
+		startGroup(candidates)
+	end
+end
+
+-- À appeler après Remotes.create(), MuseumService.init() et StealService.init().
+function ExpeditionLobbyService.init()
+	notifyRemote = Remotes.get(Remotes.Names.Notify)
+	Remotes.get(Remotes.Names.ExpeditionJoin).OnServerEvent:Connect(handleJoin)
+	Remotes.get(Remotes.Names.ExpeditionLeave).OnServerEvent:Connect(handleLeave)
+	DataService.onLoaded(function(player)
+		publish(player)
+	end)
+	-- Au départ du joueur : retiré de la file ; une expédition en cours est annulée pour lui (aucun coût).
+	DataService.onRemoving(function(player, data)
+		waiting[player] = nil
+		data.digs.reserved = false
+		playerGroup[player] = nil
+	end)
+	Players.PlayerRemoving:Connect(function(player)
+		lastJoin[player] = nil
+	end)
+end
+
+function ExpeditionLobbyService.start()
+	if started then
+		return
+	end
+	started = true
+	task.spawn(function()
+		while true do
+			task.wait(MATCH_INTERVAL)
+			local ok, err = pcall(matchStep)
+			if not ok then
+				warn(`[ExpeditionLobbyService] file d'attente : {err}`)
+			end
+		end
+	end)
+end
+
+return ExpeditionLobbyService
