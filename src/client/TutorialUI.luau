@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
+local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Tutorial = require(ReplicatedStorage.Shared.Config.Tutorial)
 
@@ -63,6 +64,66 @@ local function findMySpawn(): BasePart?
 	return nil
 end
 
+-- Mannequin d'entraînement : dessiné en LOCAL à la position publiée par le serveur (attribut TutorialDummy). Personne d'autre ne le
+-- voit. Le client signale seulement le début, la fin et l'abandon du maintien ; le serveur mesure et décide.
+local dummy: BasePart? = nil
+
+local function destroyDummy()
+	if dummy ~= nil then
+		dummy:Destroy()
+		dummy = nil
+	end
+end
+
+local function createDummy(position: Vector3)
+	destroyDummy()
+	local body = new("Part", {
+		Name = "TutorialDummy",
+		Size = Vector3.new(3, 5, 1.5),
+		Position = position,
+		Anchored = true,
+		CanCollide = false,
+		Color = Color3.fromRGB(205, 170, 110),
+		Material = Enum.Material.Fabric,
+	}, workspace)
+	new("Part", {
+		Name = "Head",
+		Shape = Enum.PartType.Ball,
+		Size = Vector3.new(2.2, 2.2, 2.2),
+		Position = position + Vector3.new(0, 3.4, 0),
+		Anchored = true,
+		CanCollide = false,
+		Color = Color3.fromRGB(230, 200, 140),
+		Material = Enum.Material.Fabric,
+	}, body)
+
+	local prompt = new("ProximityPrompt", {
+		ObjectText = "",
+		ActionText = text("ui.steal"),
+		KeyboardKeyCode = Enum.KeyCode.G,
+		HoldDuration = Settings.Steal.holdSeconds,
+		MaxActivationDistance = Settings.Steal.range,
+		RequiresLineOfSight = false,
+	}, body)
+	local completed = false
+	prompt.PromptButtonHoldBegan:Connect(function()
+		completed = false
+		Remotes.get(Remotes.Names.TutorialDummy):FireServer("begin")
+	end)
+	prompt.Triggered:Connect(function()
+		completed = true
+		Remotes.get(Remotes.Names.TutorialDummy):FireServer("commit")
+	end)
+	prompt.PromptButtonHoldEnded:Connect(function()
+		task.delay(0.15, function()
+			if not completed then
+				Remotes.get(Remotes.Names.TutorialDummy):FireServer("cancel")
+			end
+		end)
+	end)
+	dummy = body
+end
+
 -- Cible de la flèche selon l'étape (identifiant de Tutorial.Steps).
 local function findTarget(stepId: string): BasePart?
 	if stepId == "gift" then
@@ -72,7 +133,11 @@ local function findTarget(stepId: string): BasePart?
 		local start = conveyor and conveyor:FindFirstChild("ConveyorStart")
 		return if start ~= nil and start:IsA("BasePart") then start else nil
 	end
-	return findMySpawn()
+	-- Étape du vol : le mannequin, puis (une fois la relique portée) la porte de mon musée.
+	if player:GetAttribute("TutorialCarry") == true then
+		return findMySpawn()
+	end
+	return dummy
 end
 
 function TutorialUI.start()
@@ -153,11 +218,28 @@ function TutorialUI.start()
 			return
 		end
 		currentStepId = step.id
-		label.Text = text(step.textKey)
+		label.Text = text(
+			if step.id == "steal" and player:GetAttribute("TutorialCarry") == true
+				then "tutorial.deliver"
+				else step.textKey
+		)
 		gui.Enabled = true
 	end
+	local function refreshDummy()
+		local position = player:GetAttribute("TutorialDummy")
+		if typeof(position) == "Vector3" then
+			if dummy == nil then
+				createDummy(position)
+			end
+		else
+			destroyDummy()
+		end
+	end
 	player:GetAttributeChangedSignal("TutorialStep"):Connect(refresh)
+	player:GetAttributeChangedSignal("TutorialCarry"):Connect(refresh)
+	player:GetAttributeChangedSignal("TutorialDummy"):Connect(refreshDummy)
 	refresh()
+	refreshDummy()
 
 	-- La cible peut apparaître après l'étape (musée assigné, tapis chargé) : on la cherche à chaque pas, à faible fréquence.
 	local elapsed = 0

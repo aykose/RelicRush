@@ -365,6 +365,13 @@ local function findPedestal(model: Model, slot: number): Instance?
 	return folder and folder:FindFirstChild("Slot_" .. slot)
 end
 
+-- Sol du musée du joueur (repère pour les décors et le mannequin du tutoriel), nil s'il n'a pas de musée.
+function MuseumService.getFloor(player: Player): BasePart?
+	local model = assigned[player]
+	local floor = model and model:FindFirstChild("Floor")
+	return if floor ~= nil and floor:IsA("BasePart") then floor else nil
+end
+
 -- Position du socle d'un joueur (pour contrôler la distance du voleur), nil si inconnue.
 function MuseumService.getPedestalPosition(player: Player, slot: number): Vector3?
 	local model = assigned[player]
