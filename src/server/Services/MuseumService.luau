@@ -80,6 +80,18 @@ function MuseumService.findFreeVault(data: DataService.PlayerData): number?
 	return nil
 end
 
+-- Nombre de vitrines libres (débloquées et affichables) : sert à savoir combien de reliques gagnées peuvent être posées tout de suite.
+function MuseumService.freeSlotCount(data: DataService.PlayerData): number
+	local used = 0
+	local limit = usableSlots(data)
+	for _, record in data.relics do
+		if record.slot ~= nil and record.slot >= 1 and record.slot <= limit then
+			used += 1
+		end
+	end
+	return math.max(0, limit - used)
+end
+
 -- Revenu par seconde de toutes les reliques posées en vitrine utilisable (100 %) ou en coffre utilisable (part réduite).
 -- Les reliques sans emplacement ne rapportent rien.
 function MuseumService.getIncomeData(data: DataService.PlayerData): number

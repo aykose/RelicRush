@@ -41,6 +41,7 @@ function RewardService.grant(player: Player, runId: string, outcome: string): bo
 	local gotFragments = FragmentService.add(player, fragments)
 
 	local gotCrate = false
+	local converted = false
 	if outcome == "victory" then
 		local today = ExpeditionRules.dayNumber(os.time())
 		if loot.day ~= today then
@@ -50,10 +51,17 @@ function RewardService.grant(player: Player, runId: string, outcome: string): bo
 			gotCrate = CrateService.addCrates(player, Crates.Rewards.victoryCrate, 1)
 			if gotCrate then
 				loot.dayCount += 1
+			else
+				-- Stock de caisses plein : la caisse n'est pas perdue, elle est convertie en Fragments (son prix en boutique).
+				local crate = CrateRules.getCrate(Crates.Rewards.victoryCrate)
+				if crate ~= nil and FragmentService.add(player, crate.priceFragments) then
+					fragments += crate.priceFragments
+					converted = true
+				end
 			end
 		end
 	end
-	summaryRemote:FireClient(player, outcome, if gotFragments then fragments else 0, gotCrate)
+	summaryRemote:FireClient(player, outcome, if gotFragments or converted then fragments else 0, gotCrate, converted)
 	return true
 end
 

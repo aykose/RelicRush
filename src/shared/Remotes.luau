@@ -33,7 +33,7 @@ Remotes.Names = {
 	CrateBuy = "CrateBuy", -- (crateId: string, count: number) acheter des caisses avec des Fragments (le serveur vérifie le prix, le stock, le plafond)
 	CrateOpen = "CrateOpen", -- (crateId: string, count: number) ouvrir des caisses du stock (le serveur tire, pose les reliques, met en réserve si besoin)
 	CrateResult = "CrateResult", -- (crateId, { {itemId, mutationId, rarityId, placed} }) résultat d'une ouverture, au joueur concerné
-	RewardSummary = "RewardSummary", -- (outcome: string, fragments: number, gotCrate: boolean) récompense d'une expédition, au joueur concerné
+	RewardSummary = "RewardSummary", -- (outcome: string, fragments: number, gotCrate: boolean, crateConverted: boolean) récompense d'une expédition, au joueur concerné
 	GoHome = "GoHome", -- () téléportation vers son musée (bouton « Maison »)
 	RequestSnapshot = "RequestSnapshot", -- () le client est prêt et demande l'état du tapis (un push à l'arrivée serait perdu)
 	-- Serveur -> client

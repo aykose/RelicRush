@@ -26,4 +26,12 @@ if [ -n "$badFragments" ]; then
 	status=1
 fi
 
+# Écritures du stock de caisses hors CrateService (DataService.sanitize est la seule exception).
+badCrates=$(grep -rnE 'loot\.crates\[[^]]*\][[:space:]]*(\+|-)?=[^=]' src --include=*.luau | grep -v 'src/server/Services/CrateService.luau' | grep -v 'src/server/Services/DataService.luau')
+if [ -n "$badCrates" ]; then
+	echo "ERREUR : écriture du stock de caisses hors CrateService :"
+	echo "$badCrates"
+	status=1
+fi
+
 exit $status

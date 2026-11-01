@@ -36,6 +36,25 @@ function CrateRules.weightsValid(crate: Crates.Crate): boolean
 	return math.abs(total - 100) < 0.001
 end
 
+-- Chaque rareté qui a une chance de tomber possède au moins une relique dans l'Aile de la caisse (sinon l'ouverture échouerait au tirage).
+function CrateRules.coverageValid(crate: Crates.Crate): boolean
+	for rarityId, weight in crate.weights do
+		if weight > 0 then
+			local found = false
+			for _, item in Relics.Items do
+				if item.wing == crate.wing and item.rarity == rarityId then
+					found = true
+					break
+				end
+			end
+			if not found then
+				return false
+			end
+		end
+	end
+	return true
+end
+
 -- Tire une rareté parmi celles dont l'ordre est >= minOrder (poids = chances de la caisse). roll01 dans [0, 1).
 local function pick(crate: Crates.Crate, minOrder: number, roll01: number): string
 	local entries: { { id: string, weight: number } } = {}

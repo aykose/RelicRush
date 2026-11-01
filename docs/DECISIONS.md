@@ -432,3 +432,11 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
 - **Garde-fous exigés par le conseil** : récompenses seulement à la fin validée, journal idempotent par expédition (30 derniers) écrit avant tout versement ; un seul point d'entrée pour les Fragments ; achat d'une caisse en une
   transaction serveur sans yield ; les caisses non ouvertes (500 au plus) et les reliques sans vitrine attendent dans le profil, JAMAIS perdues ; verrou contre la double ouverture, délai de 1 s, lot de 10 au plus, historique de 20 ;
   chances affichées (somme 100 %) ; `PolicyService` pour tout achat payant futur.
+
+### Récompenses, module 9.2 : relecture anti-triche
+
+- Aucun contournement client. **Corrigé** : l'ouverture d'un lot est transactionnelle (tout est tiré SANS écrire, puis stock et pitié sont débités, puis les reliques posées : une erreur de tirage ne donne rien et ne coûte rien) ;
+  une caisse de victoire qui ne rentre pas dans le stock est convertie en Fragments (son prix en boutique) au lieu d'être perdue ; une entrée de réserve impossible à poser ne bloque plus les suivantes ;
+  la réserve ne refuse l'ouverture que si elle ne peut vraiment pas tout contenir (vitrines libres comprises) ; `check.sh` vérifie aussi que seul `CrateService` écrit le stock de caisses ; un test de configuration vérifie
+  que chaque rareté pondérée a au moins une relique dans l'Aile.
+- **Accepté** : `busy` est inopérant tant que la section n'a pas de yield (le délai d'une seconde suffit) ; une entrée de réserve dont la relique disparaît de la config reste en réserve (jamais supprimée).

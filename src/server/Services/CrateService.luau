@@ -68,7 +68,8 @@ local function totalUnopened(data: DataService.PlayerData): number
 	return total
 end
 
--- Ajoute des caisses au stock (récompense d'expédition, achat). Refuse au-delà du plafond de stock. Seul point d'écriture de data.loot.crates.
+-- Ajoute des caisses au stock (récompense d'expédition, achat). Refuse au-delà du plafond de stock. CrateService est le SEUL module qui écrit data.loot.crates
+-- (ajout ici, retrait à l'ouverture) : tools/check.sh le vérifie.
 function CrateService.addCrates(player: Player, crateId: string, count: number): boolean
 	local data = DataService.get(player)
 	if data == nil or CrateRules.getCrate(crateId) == nil or count ~= math.floor(count) or count < 1 then
@@ -104,16 +105,19 @@ function CrateService.flushReserve(player: Player)
 		return
 	end
 	local moved = 0
-	while #data.loot.reserve > 0 and MuseumService.findFreeSlot(data) ~= nil do
-		local entry = table.remove(data.loot.reserve, 1)
-		if entry ~= nil then
-			if MuseumService.addRelic(player, entry.item, entry.mutation) == nil then
-				table.insert(data.loot.reserve, 1, entry) -- échec inattendu : la relique reste en réserve
-				break
-			end
+	local remaining: { { item: string, mutation: string? } } = {}
+	for _, entry in data.loot.reserve do
+		if
+			MuseumService.findFreeSlot(data) ~= nil
+			and MuseumService.addRelic(player, entry.item, entry.mutation) ~= nil
+		then
 			moved += 1
+		else
+			-- Plus de vitrine libre, ou entrée impossible à poser (relique retirée de la config) : elle RESTE en réserve sans bloquer les suivantes.
+			table.insert(remaining, entry)
 		end
 	end
+	data.loot.reserve = remaining
 	if moved > 0 then
 		EconomyService.refreshIncome(player)
 		CrateService.publish(player)
@@ -178,14 +182,15 @@ local function handleOpen(player: Player, crateId: any, count: any)
 		return
 	end
 	-- La réserve doit pouvoir tout contenir au pire (aucune vitrine libre) : sinon une relique pourrait être perdue.
-	if #data.loot.reserve + count > MAX_RESERVE then
+	if #data.loot.reserve + math.max(0, count - MuseumService.freeSlotCount(data)) > MAX_RESERVE then
 		notify(player, "err.crate.reserveFull")
 		return
 	end
 	busy[player] = true
 	local ok, err = pcall(function()
+		-- Étape 1 : tirer TOUT sans rien écrire. Une erreur ici (config incohérente) ne coûte rien et ne donne rien : le joueur peut réessayer sans gain.
 		local pity = table.clone(data.loot.pity[crateId] or CrateRules.newPity(crate))
-		local results = {}
+		local rolls: { { itemId: string, mutationId: string?, rarityId: string } } = {}
 		for _ = 1, count do
 			local rarityId, newPity = CrateRules.roll(crate, pity, function()
 				return rng:NextNumber()
@@ -195,18 +200,23 @@ local function handleOpen(player: Player, crateId: any, count: any)
 			if roll == nil then
 				error(`caisse {crateId} : aucune relique {rarityId} dans l'Aile {crate.wing}`)
 			end
+			table.insert(rolls, { itemId = roll.itemId, mutationId = roll.mutationId, rarityId = rarityId })
+		end
+		-- Étape 2 : écrire (stock et pitié d'abord, puis reliques, sans yield). placeOrReserve ne peut pas échouer : sans vitrine, la relique va en réserve.
+		data.loot.crates[crateId] = (data.loot.crates[crateId] or 0) - count
+		data.loot.pity[crateId] = pity
+		local results = {}
+		for _, roll in rolls do
 			local placed = placeOrReserve(player, data, roll.itemId, roll.mutationId)
 			table.insert(
 				results,
-				{ itemId = roll.itemId, mutationId = roll.mutationId, rarityId = rarityId, placed = placed }
+				{ itemId = roll.itemId, mutationId = roll.mutationId, rarityId = roll.rarityId, placed = placed }
 			)
 			table.insert(data.loot.history, { item = roll.itemId, mutation = roll.mutationId, at = os.time() })
 			while #data.loot.history > Crates.Rewards.maxHistory do
 				table.remove(data.loot.history, 1)
 			end
 		end
-		data.loot.crates[crateId] = (data.loot.crates[crateId] or 0) - count
-		data.loot.pity[crateId] = pity
 		EconomyService.refreshIncome(player)
 		CrateService.publish(player)
 		resultRemote:FireClient(player, crateId, results)
