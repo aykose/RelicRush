@@ -26,6 +26,8 @@ Remotes.Names = {
 	TutorialSkip = "TutorialSkip", -- () passer le tutoriel (le serveur seul valide les étapes)
 	TutorialDummy = "TutorialDummy", -- (action: "begin" | "commit" | "cancel") vol d'entraînement du mannequin (le serveur vérifie tout)
 	TutorialHintSeen = "TutorialHintSeen", -- (hintId: string) une astuce a été affichée (le serveur vérifie l'identifiant)
+	CombatPower = "CombatPower", -- () utiliser le pouvoir de relique (le serveur vérifie expédition, état, délai, portée)
+	CombatDodge = "CombatDodge", -- () esquiver (le serveur choisit la direction, la distance, applique le délai et fait le déplacement)
 	GoHome = "GoHome", -- () téléportation vers son musée (bouton « Maison »)
 	RequestSnapshot = "RequestSnapshot", -- () le client est prêt et demande l'état du tapis (un push à l'arrivée serait perdu)
 	-- Serveur -> client

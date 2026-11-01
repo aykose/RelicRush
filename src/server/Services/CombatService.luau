@@ -1,0 +1,191 @@
+--!strict
+
+-- Combat des joueurs en expédition : attaque automatique au contact, pouvoir de relique, esquive. Le client n'envoie que DEUX intentions sans
+-- argument (CombatPower, CombatDodge) ; tout le reste est décidé ici : qui est en expédition, les délais, la portée, les cibles, les dégâts, les
+-- soins et le déplacement de l'esquive. L'origine et le regard viennent du personnage SERVEUR, jamais d'un message. Les dégâts aux joueurs ne
+-- passent que par HealthService, ceux aux ennemis que par EnemyService.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Combat = require(ReplicatedStorage.Shared.Config.Combat)
+local CombatRules = require(ReplicatedStorage.Shared.CombatRules)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local EnemyService = require(script.Parent.EnemyService)
+local HealthService = require(script.Parent.HealthService)
+local MovementGuard = require(script.Parent.MovementGuard)
+
+local CombatService = {}
+
+local TICK = 0.1 -- cadence de l'attaque automatique
+local REQUEST_THROTTLE = 0.15 -- secondes minimum entre deux demandes d'un même joueur (tous Remotes confondus)
+local DODGE_STEPS = 5 -- l'esquive est jouée en petits pas faits par le serveur
+local WALL_MARGIN = 2 -- studs gardés devant un mur pendant l'esquive
+
+local lastAttackAt: { [Player]: number } = {}
+local lastPowerAt: { [Player]: number } = {}
+local lastRequestAt: { [Player]: number } = {}
+local dodging: { [Player]: boolean } = {}
+local started = false
+
+local function getRoot(player: Player): BasePart?
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	return if root ~= nil and root:IsA("BasePart") then root else nil
+end
+
+-- Le joueur peut agir : en expédition, debout, vivant, et sa position jugée plausible par le garde de mouvement.
+local function canAct(player: Player): boolean
+	return HealthService.isTargetable(player) and getRoot(player) ~= nil and MovementGuard.checkNow(player)
+end
+
+local function throttled(player: Player): boolean
+	local now = os.clock()
+	if now - (lastRequestAt[player] or -math.huge) < REQUEST_THROTTLE then
+		return true
+	end
+	lastRequestAt[player] = now
+	return false
+end
+
+-- Pouvoir du joueur (fixe pour le prototype : le premier de la liste ; l'équipement d'une relique viendra ensuite).
+local function getPower(): Combat.Power
+	return Combat.Powers[1]
+end
+
+-- Attaque automatique : le coup touche l'ennemi le plus proche dans le cône devant le joueur, au rythme de attackInterval.
+local function autoAttack(player: Player, now: number)
+	if not CombatRules.isReady(now, lastAttackAt[player] or -math.huge, Combat.Player.attackInterval) then
+		return
+	end
+	local root = getRoot(player)
+	local groupId = HealthService.getGroupId(player)
+	if root == nil or groupId == nil then
+		return
+	end
+	local ids = EnemyService.findInArc(
+		groupId,
+		root.Position,
+		root.CFrame.LookVector,
+		Combat.Player.attackRange,
+		Combat.Player.attackHalfAngle
+	)
+	if #ids == 0 then
+		return -- rien à portée : le délai ne démarre pas, le prochain ennemi entré dans le cône est frappé tout de suite
+	end
+	lastAttackAt[player] = now
+	EnemyService.damage(groupId, ids[1], Combat.Player.attackDamage, player)
+end
+
+local function handlePower(player: Player)
+	if throttled(player) or not canAct(player) then
+		return
+	end
+	local now = os.clock()
+	local power = getPower()
+	if not CombatRules.isReady(now, lastPowerAt[player] or -math.huge, power.cooldown) then
+		return
+	end
+	local root, groupId = getRoot(player), HealthService.getGroupId(player)
+	if root == nil or groupId == nil then
+		return
+	end
+	lastPowerAt[player] = now
+	if power.damage > 0 then
+		for _, enemyId in EnemyService.findInRadius(groupId, root.Position, power.radius) do
+			EnemyService.damage(groupId, enemyId, power.damage, player)
+		end
+	end
+	if power.heal > 0 then
+		for _, member in HealthService.getGroupMembers(groupId) do
+			local memberRoot = getRoot(member)
+			-- Écrit en positif : une distance NaN ne soigne personne.
+			if memberRoot ~= nil and (memberRoot.Position - root.Position).Magnitude <= power.radius then
+				HealthService.heal(member, power.heal)
+			end
+		end
+	end
+end
+
+-- Esquive : direction lue sur le serveur (mouvement demandé, sinon regard), distance et durée FIXES, arrêt devant un mur. Le déplacement est fait
+-- par le serveur en petits pas déclarés au garde de mouvement (jamais une position envoyée par le client).
+local function handleDodge(player: Player)
+	if throttled(player) or dodging[player] or not canAct(player) then
+		return
+	end
+	if not HealthService.beginDodge(player) then
+		return -- délai non écoulé
+	end
+	local character, root = player.Character, getRoot(player)
+	local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
+	if character == nil or root == nil or humanoid == nil then
+		return
+	end
+	local direction = Vector3.new(humanoid.MoveDirection.X, 0, humanoid.MoveDirection.Z)
+	if not (direction.Magnitude > 0.1) then
+		direction = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+	end
+	if not (direction.Magnitude > 0.001) then
+		return
+	end
+	direction = direction.Unit
+
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { character }
+	local distance = Combat.Player.dodgeDistance
+	local hit = workspace:Raycast(root.Position, direction * (distance + WALL_MARGIN), params)
+	if hit ~= nil then
+		distance = math.max(0, hit.Distance - WALL_MARGIN)
+	end
+
+	dodging[player] = true
+	task.spawn(function()
+		local startCFrame = root.CFrame
+		for step = 1, DODGE_STEPS do
+			task.wait(Combat.Player.dodgeDuration / DODGE_STEPS)
+			if player.Parent ~= Players or player.Character ~= character or not HealthService.isTargetable(player) then
+				break
+			end
+			local destination = startCFrame + direction * (distance * step / DODGE_STEPS)
+			character:PivotTo(destination)
+			MovementGuard.noteTeleport(player, destination)
+		end
+		dodging[player] = nil
+	end)
+end
+
+-- À appeler après Remotes.create().
+function CombatService.init()
+	Remotes.get(Remotes.Names.CombatPower).OnServerEvent:Connect(handlePower)
+	Remotes.get(Remotes.Names.CombatDodge).OnServerEvent:Connect(handleDodge)
+	Players.PlayerRemoving:Connect(function(player)
+		lastAttackAt[player] = nil
+		lastPowerAt[player] = nil
+		lastRequestAt[player] = nil
+		dodging[player] = nil
+	end)
+end
+
+-- À appeler après HealthService.start() et EnemyService.start().
+function CombatService.start()
+	if started then
+		return
+	end
+	started = true
+	task.spawn(function()
+		while true do
+			task.wait(TICK)
+			local now = os.clock()
+			for _, player in Players:GetPlayers() do
+				if canAct(player) then
+					local ok, err = pcall(autoAttack, player, now)
+					if not ok then
+						warn(`[CombatService] attaque de {player.Name} : {err}`)
+					end
+				end
+			end
+		end
+	end)
+end
+
+return CombatService

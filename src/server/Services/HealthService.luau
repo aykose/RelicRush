@@ -85,6 +85,22 @@ function HealthService.isActive(player: Player): boolean
 	return entries[player] ~= nil
 end
 
+-- Groupe d'expédition du joueur (nil s'il n'est pas en expédition) et ses membres encore en expédition.
+function HealthService.getGroupId(player: Player): string?
+	local entry = entries[player]
+	return if entry then entry.groupId else nil
+end
+
+function HealthService.getGroupMembers(groupId: string): { Player }
+	local members = {}
+	for player, entry in entries do
+		if entry.groupId == groupId then
+			table.insert(members, player)
+		end
+	end
+	return members
+end
+
 function HealthService.isDowned(player: Player): boolean
 	local entry = entries[player]
 	return entry ~= nil and entry.downedAt ~= nil
