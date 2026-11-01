@@ -82,7 +82,7 @@ check("hors du tapis à travelTime", ConveyorPath.isOnBelt(100, 100 + Settings.C
 check("hors du tapis avant spawn", ConveyorPath.isOnBelt(100, 99), false)
 
 section("RelicInfo")
-check("revenu Rare dorée", RelicInfo.getIncome("egypt_book_dead", "Golden"), 60)
+check("revenu Rare dorée", RelicInfo.getIncome("egypt_book_dead", "Golden"), 90)
 check("revenu Secrète arc-en-ciel", RelicInfo.getIncome("egypt_book_thoth", "Rainbow"), 1000000)
 check("revenu mutation inconnue ignorée", RelicInfo.getIncome("egypt_scarab", "Zzz"), 2)
 check("revenu item inconnu", RelicInfo.getIncome("nope"), nil)
@@ -108,7 +108,7 @@ end
 near("Commune ~54 %", 100 * (rarityCount.Common or 0) / N, 54, 1.5)
 near("Peu commune ~25 %", 100 * (rarityCount.Uncommon or 0) / N, 25, 1.5)
 near("Rare ~12 %", 100 * (rarityCount.Rare or 0) / N, 12, 1.2)
-near("Dorée ~5 %", 100 * (mutationCount.Golden or 0) / N, 5, 0.7)
+near("Sable ~5 %", 100 * (mutationCount.Sand or 0) / N, 5, 0.7)
 check("mutations d'événement absentes hors événement", eventCount, 0)
 local boosted = 0
 for _ = 1, N do

@@ -348,3 +348,5 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
 - **Fragments** : s'échangent contre des Caisses de l'Aile (que des reliques de l'Aile, chances affichées + `PolicyService`) et des cosmétiques, ou des tickets. PAS de bonus de run achetables aux deux monnaies
   (pay-to-win déguisé). Le nombre de Fragments par expédition reste à définir.
 - **Retour de l'utilisateur sur le tutoriel** : textes d'astuces coupés (corrigé : les bulles s'adaptent au texte), tutoriel « très rapide et très moche » : le visuel sera refait dans la passe DA et 3D.
+- **Mutations d'Égypte réordonnées (2026-11-01, ordre voulu par l'utilisateur : Sable, Dorée, Momie, Maudite, par valeur croissante)** : Sable x2 (5 %), Dorée x3 (2 %), Momie x6 (0,5 %), Maudite x10 (0,1 %).
+  Cela remplace les valeurs du brief (Dorée 5 % x2, Maudite 2 % x3) pour l'Égypte ; valeurs PROVISOIRES à régler avec l'équilibrage. Total inchangé (7,6 % de reliques mutées).
