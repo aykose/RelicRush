@@ -330,3 +330,21 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
   relique, et ne nettoie les attributs d'affichage du port que s'ils sont les siens (ils sont partagés avec le vrai vol).
 - **Accepté** : si le versement des 500 pièces échoue (plafond atteint, quasi impossible), l'étape se termine quand même sans réessai.
 - **À décider (utilisateur)** : le nombre de reliques par Aile passe de 8 à plus. Proposition : pyramide de 24 (5/4/4/3/3/2/2/1) ; le Codex devra être revu (bonus par rareté complète ou par Aile entière).
+
+## Aile Égypte : contenu, Fouilles de combat (décidé le 2026-11-01, après /conseil)
+
+- **24 reliques d'Égypte en pyramide** (Commune 5, Peu commune 4, Rare 4, Épique 3, Légendaire 3, Mythique 2, Divine 2, Secrète 1) écrites dans `Config/Relics` (ids `egypt_*`, noms EN/FR dans `Locale`,
+  traductions anglaises proposées par Claude). Les chances de rareté restent celles du brief, réparties à parts égales entre les reliques d'une rareté (la Secrète, le Livre de Thot, reste à 0,03 %).
+  Les anciens ids de test `w1_*` n'existent plus : une sauvegarde de test qui en contient garde ses reliques mais elles ne rapportent plus rien (ids inconnus de la config, jamais supprimées).
+- **Mutations par Aile** : chaque mutation a un champ `wing` ; seules celles de l'Aile de la relique tirée peuvent tomber. Égypte : Dorée (x2, 5 %), Maudite (x3, 2 %), **Sable (x6, 0,5 %)** et
+  **Momie (x10, 0,1 %)** (Sable et Momie reprennent les paliers de Du Vide et d'Arc-en-ciel ; PROVISOIRE, à régler avec l'équilibrage). Du Vide et Arc-en-ciel restent en config, marquées `Reserved`
+  (réservées à de futures Ailes). Les mutations d'événement (Gelée, Citrouille) restent valables partout.
+- **Module `Wings`** (données : id, niveau de Rebirth requis, activée ou non) et `WingRules.isUnlocked`. Le serveur refuse l'achat d'une relique d'une Aile non débloquée (`err.wingLocked`), au tapis.
+  Une seule Aile est activée (Égypte, Rebirth 0) ; les 7 autres sont listées désactivées avec des niveaux de Rebirth PROVISOIRES (1 à 7).
+- **Fouilles : COMBAT, pas de creusage** (choix de l'utilisateur, confirmé par le conseil : 4 avis sur 5). Une pyramide sombre en coop à 4 : labyrinthe, petits scarabées, momies, boss ANUBIS ; ambiance
+  sombre, musique égyptienne puis musique de tension au boss ; feeling visé : Assassin's Creed Origins ; ton aventure, pas horreur (pas de sang, les ennemis se dissipent). Version MINIMALE d'abord : 1 attaque,
+  1 esquive validée par un délai serveur, 2 types d'ennemis, 1 labyrinthe modulaire, Anubis à 3 attaques annoncées, jalon prototype (1 joueur, 1 salle) avant d'investir.
+- **Calendrier réestimé** (sous-agent pragmatique) : combat 30 à 40 jours de code + 15 à 20 jours d'art et d'animation, soit +6 à 8 semaines, MVP d'environ **17 à 23 semaines**. À recaler après le prototype.
+- **Fragments** : s'échangent contre des Caisses de l'Aile (que des reliques de l'Aile, chances affichées + `PolicyService`) et des cosmétiques, ou des tickets. PAS de bonus de run achetables aux deux monnaies
+  (pay-to-win déguisé). Le nombre de Fragments par expédition reste à définir.
+- **Retour de l'utilisateur sur le tutoriel** : textes d'astuces coupés (corrigé : les bulles s'adaptent au texte), tutoriel « très rapide et très moche » : le visuel sera refait dans la passe DA et 3D.

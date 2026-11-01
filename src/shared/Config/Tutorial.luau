@@ -33,7 +33,7 @@ Tutorial.Hints = {
 } :: { Hint }
 
 Tutorial.GiftSeconds = 8 -- secondes pendant lesquelles on montre la relique offerte avant de passer à l'achat
-Tutorial.GiftItem = "w1_common" -- la relique offerte à l'arrivée (une seule fois par compte)
+Tutorial.GiftItem = "egypt_scarab" -- la relique offerte à l'arrivée (une seule fois par compte)
 Tutorial.StealReward = 500 -- pièces offertes à la fin du vol d'entraînement (une seule fois par compte)
 
 return Tutorial

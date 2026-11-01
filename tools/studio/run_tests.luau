@@ -82,16 +82,16 @@ check("hors du tapis à travelTime", ConveyorPath.isOnBelt(100, 100 + Settings.C
 check("hors du tapis avant spawn", ConveyorPath.isOnBelt(100, 99), false)
 
 section("RelicInfo")
-check("revenu Rare dorée", RelicInfo.getIncome("w1_rare", "Golden"), 60)
-check("revenu Secrète arc-en-ciel", RelicInfo.getIncome("w1_secret", "Rainbow"), 1000000)
-check("revenu mutation inconnue ignorée", RelicInfo.getIncome("w1_common", "Zzz"), 2)
+check("revenu Rare dorée", RelicInfo.getIncome("egypt_book_dead", "Golden"), 60)
+check("revenu Secrète arc-en-ciel", RelicInfo.getIncome("egypt_book_thoth", "Rainbow"), 1000000)
+check("revenu mutation inconnue ignorée", RelicInfo.getIncome("egypt_scarab", "Zzz"), 2)
 check("revenu item inconnu", RelicInfo.getIncome("nope"), nil)
-check("prix Épique", RelicInfo.getPrice("w1_epic"), 25000)
-check("revente Commune", RelicInfo.getSellPrice("w1_common"), 125)
-check("revente Légendaire refusée", RelicInfo.getSellPrice("w1_legendary"), nil)
-check("revente mutée refusée", RelicInfo.getSellPrice("w1_common", "Golden"), nil)
+check("prix Épique", RelicInfo.getPrice("egypt_was"), 25000)
+check("revente Commune", RelicInfo.getSellPrice("egypt_scarab"), 125)
+check("revente Légendaire refusée", RelicInfo.getSellPrice("egypt_mask_tut"), nil)
+check("revente mutée refusée", RelicInfo.getSellPrice("egypt_scarab", "Golden"), nil)
 check("revente item inconnu", RelicInfo.getSellPrice("nope"), nil)
-for _, id in { "w1_common", "w1_uncommon", "w1_rare", "w1_epic" } do
+for _, id in { "egypt_scarab", "egypt_oudjat", "egypt_book_dead", "egypt_was" } do
 	local sell, buy = RelicInfo.getSellPrice(id), RelicInfo.getPrice(id)
 	check("pas d'arbitrage " .. id, sell ~= nil and buy ~= nil and sell < buy, true)
 end
@@ -144,13 +144,13 @@ check("add sans profil", EconomyService.add(P, 10), false)
 section("MuseumService (données pures)")
 local data = { version = 1, coins = 0, slots = 3, relics = {}, playTime = 0, lastSeen = 0 }
 check("vitrine libre (vide)", MuseumService.findFreeSlot(data), 1)
-data.relics.a = { item = "w1_common", slot = 1 }
-data.relics.b = { item = "w1_rare", mutation = "Golden", slot = 2 }
+data.relics.a = { item = "egypt_scarab", slot = 1 }
+data.relics.b = { item = "egypt_book_dead", mutation = "Golden", slot = 2 }
 check("vitrine libre (1,2 prises)", MuseumService.findFreeSlot(data), 3)
-data.relics.c = { item = "w1_epic", slot = 3 }
+data.relics.c = { item = "egypt_was", slot = 3 }
 check("musée plein", MuseumService.findFreeSlot(data), nil)
 check("revenu 2 + 30x2 + 120", MuseumService.getIncomeData(data), 182)
-data.relics.d = { item = "w1_secret" } -- sans vitrine
+data.relics.d = { item = "egypt_book_thoth" } -- sans vitrine
 data.relics.f = { item = "item_disparu", slot = 1 } -- item supprimé de la config
 check("revenu ignore sans-vitrine et item inconnu", MuseumService.getIncomeData(data), 182)
 data.slots = 3
@@ -213,19 +213,19 @@ local function newData(slots)
 	return { version = 1, coins = 0, slots = slots, relics = {}, playTime = 0, lastSeen = 0 }
 end
 local from, to = newData(6), newData(6)
-from.relics.r1 = { item = "w1_rare", mutation = "Golden", slot = 2 }
+from.relics.r1 = { item = "egypt_book_dead", mutation = "Golden", slot = 2 }
 local ok, key = MuseumService.transferData(from, to, "r1")
 check("transfert réussi", ok, true)
 check("retirée chez la victime", from.relics.r1, nil)
-check("ajoutée chez le voleur, même GUID", to.relics.r1 ~= nil and to.relics.r1.item == "w1_rare", true)
+check("ajoutée chez le voleur, même GUID", to.relics.r1 ~= nil and to.relics.r1.item == "egypt_book_dead", true)
 check("mutation conservée", to.relics.r1.mutation, "Golden")
 check("posée dans la première vitrine libre", to.relics.r1.slot, 1)
 check("revenu transféré (30 x 2 = 60)", MuseumService.getIncomeData(to), 60)
 check("revenu victime à zéro", MuseumService.getIncomeData(from), 0)
 local full = newData(1)
-full.relics.x = { item = "w1_common", slot = 1 }
+full.relics.x = { item = "egypt_scarab", slot = 1 }
 local src = newData(6)
-src.relics.r2 = { item = "w1_epic", slot = 1 }
+src.relics.r2 = { item = "egypt_was", slot = 1 }
 local ok2, key2 = MuseumService.transferData(src, full, "r2")
 check("musée plein : refus", ok2, false)
 check("musée plein : clé d'erreur", key2, "err.museumFull")
@@ -234,16 +234,16 @@ check("musée plein : rien ajouté chez le voleur", full.relics.r2, nil)
 local ok3 = MuseumService.transferData(newData(6), newData(6), "inconnue")
 check("relique inexistante : refus", ok3, false)
 local same = newData(6)
-same.relics.r3 = { item = "w1_common", slot = 1 }
+same.relics.r3 = { item = "egypt_scarab", slot = 1 }
 check("vers soi-même : refus", (MuseumService.transferData(same, same, "r3")), false)
 check("vers soi-même : relique intacte", same.relics.r3 ~= nil, true)
 local dup = newData(6)
-dup.relics.r1 = { item = "w1_common", slot = 1 }
+dup.relics.r1 = { item = "egypt_scarab", slot = 1 }
 local victim2 = newData(6)
-victim2.relics.r1 = { item = "w1_epic", slot = 1 }
+victim2.relics.r1 = { item = "egypt_was", slot = 1 }
 check("GUID déjà présent chez le voleur : refus (aucun écrasement)", (MuseumService.transferData(victim2, dup, "r1")), false)
-check("GUID en double : relique de la victime intacte", victim2.relics.r1.item, "w1_epic")
-check("GUID en double : relique du voleur intacte", dup.relics.r1.item, "w1_common")
+check("GUID en double : relique de la victime intacte", victim2.relics.r1.item, "egypt_was")
+check("GUID en double : relique du voleur intacte", dup.relics.r1.item, "egypt_scarab")
 
 section("Défense : règles pures (StealRules étourdi, alarme, AlarmRules)")
 check("refus : voleur étourdi", StealRules.check(ctx({ thiefStunned = true })), "err.steal.stunned")
@@ -356,12 +356,12 @@ check("refus : trop loin", move({ distance = Settings.Vault.moveRange + 1 }), "e
 check("refus : distance NaN", move({ distance = 0 / 0 }), "err.vault.tooFar")
 check("refus : coffre plein", move({ destinationFree = false }), "err.vault.full")
 local vd = { version = 1, coins = 0, slots = 6, extraVaults = 0, relics = {}, playTime = 0, lastSeen = 0 }
-vd.relics.a = { item = "w1_common", slot = 1 } -- revenu 2
+vd.relics.a = { item = "egypt_scarab", slot = 1 } -- revenu 2
 check("coffre libre = 101", MuseumService.findFreeVault(vd), base + 1)
 check("déplacement vers coffre", MuseumService.moveData(vd, "a", base + 1), true)
 check("la relique a changé de socle", vd.relics.a.slot, base + 1)
 check("revenu en coffre = 50 %", MuseumService.getIncomeData(vd), 1)
-vd.relics.b = { item = "w1_common", slot = 2 }
+vd.relics.b = { item = "egypt_scarab", slot = 2 }
 check("déplacement vers coffre occupé refusé", MuseumService.moveData(vd, "b", base + 1), false)
 check("déplacement vers 3e coffre non débloqué refusé", MuseumService.moveData(vd, "b", base + 3), false)
 check("la relique refusée n'a pas bougé", vd.relics.b.slot, 2)
@@ -381,12 +381,12 @@ check("vitrines niveau 3", RebirthRules.slotsFor(3), 12)
 check("vitrines plafonnées à 30", RebirthRules.slotsFor(100), Settings.Museum.maxSlots)
 check("Rebirth impossible sous le seuil", RebirthRules.canRebirth(999999, 0), false)
 check("Rebirth possible au seuil", RebirthRules.canRebirth(1000000, 0), true)
-check("Épique perdue", RebirthRules.isKept("w1_epic"), false)
-check("Légendaire gardée", RebirthRules.isKept("w1_legendary"), true)
-check("Secrète gardée", RebirthRules.isKept("w1_secret"), true)
+check("Épique perdue", RebirthRules.isKept("egypt_was"), false)
+check("Légendaire gardée", RebirthRules.isKept("egypt_mask_tut"), true)
+check("Secrète gardée", RebirthRules.isKept("egypt_book_thoth"), true)
 check("item inconnu gardé", RebirthRules.isKept("item_disparu"), true)
 local lost, kept = RebirthRules.plan({
-	a = { item = "w1_common" }, b = { item = "w1_epic" }, c = { item = "w1_legendary" }, d = { item = "item_disparu" },
+	a = { item = "egypt_scarab" }, b = { item = "egypt_was" }, c = { item = "egypt_mask_tut" }, d = { item = "item_disparu" },
 })
 check("2 reliques perdues", #lost, 2)
 check("2 reliques gardées", kept, 2)

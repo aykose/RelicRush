@@ -11,7 +11,7 @@ local Mutations = require(ReplicatedStorage.Shared.Config.Mutations)
 local Relics = require(ReplicatedStorage.Shared.Config.Relics)
 
 export type Options = {
-	wing: string?, -- Aile active, "Wing1" par défaut
+	wing: string?, -- Aile active, "Egypt" par défaut
 	rarityLuck: number?, -- multiplicateur total de chance de rareté (>= 1)
 	mutationLuck: number?, -- multiplicateur total de chance de mutation (>= 1)
 	activeEvents: { [string]: boolean }?, -- événements en cours, pour les mutations d'événement
@@ -23,7 +23,7 @@ export type Roll = {
 	mutationId: string?,
 }
 
-local DEFAULT_WING = "Wing1"
+local DEFAULT_WING = "Egypt"
 
 local rng = Random.new()
 
@@ -98,8 +98,9 @@ function RelicFactory.roll(options: Options?): Roll
 	local roll = rng:NextNumber() * 100
 	local cumulative = 0
 	for _, mutation in Mutations.List do
-		local isAvailable = mutation.event == nil
-			or (opts.activeEvents ~= nil and opts.activeEvents[mutation.event] == true)
+		-- Une mutation appartient à une Aile (ou à toutes) : seules celles de l'Aile de la relique tirée peuvent tomber.
+		local isAvailable = (mutation.wing == nil or mutation.wing == item.wing)
+			and (mutation.event == nil or (opts.activeEvents ~= nil and opts.activeEvents[mutation.event] == true))
 		if isAvailable then
 			cumulative += mutation.chance * mutationLuck
 			if roll < cumulative then

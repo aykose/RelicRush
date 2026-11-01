@@ -105,16 +105,33 @@ Relics.Rarities = {
 	},
 } :: { Rarity }
 
--- Une relique de test par rareté pour l'Aile 1 (8 = un set de Codex). Les vrais noms viendront avec le design.
+-- Aile 1 : l'ÉGYPTE, 24 reliques en pyramide (5 / 4 / 4 / 3 / 3 / 2 / 2 / 1). La rareté fixe le revenu et le prix ; les chances de rareté
+-- sont réparties à parts égales entre les reliques d'une même rareté. Ajouter une relique ou une Aile = ajouter des lignes.
 Relics.Items = {
-	{ id = "w1_common", wing = "Wing1", rarity = "Common", nameKey = "relic.w1_common" },
-	{ id = "w1_uncommon", wing = "Wing1", rarity = "Uncommon", nameKey = "relic.w1_uncommon" },
-	{ id = "w1_rare", wing = "Wing1", rarity = "Rare", nameKey = "relic.w1_rare" },
-	{ id = "w1_epic", wing = "Wing1", rarity = "Epic", nameKey = "relic.w1_epic" },
-	{ id = "w1_legendary", wing = "Wing1", rarity = "Legendary", nameKey = "relic.w1_legendary" },
-	{ id = "w1_mythic", wing = "Wing1", rarity = "Mythic", nameKey = "relic.w1_mythic" },
-	{ id = "w1_divine", wing = "Wing1", rarity = "Divine", nameKey = "relic.w1_divine" },
-	{ id = "w1_secret", wing = "Wing1", rarity = "Secret", nameKey = "relic.w1_secret" },
+	{ id = "egypt_scarab", wing = "Egypt", rarity = "Common", nameKey = "relic.egypt_scarab" },
+	{ id = "egypt_ankh", wing = "Egypt", rarity = "Common", nameKey = "relic.egypt_ankh" },
+	{ id = "egypt_ushabti", wing = "Egypt", rarity = "Common", nameKey = "relic.egypt_ushabti" },
+	{ id = "egypt_djed", wing = "Egypt", rarity = "Common", nameKey = "relic.egypt_djed" },
+	{ id = "egypt_palette", wing = "Egypt", rarity = "Common", nameKey = "relic.egypt_palette" },
+	{ id = "egypt_oudjat", wing = "Egypt", rarity = "Uncommon", nameKey = "relic.egypt_oudjat" },
+	{ id = "egypt_canopic", wing = "Egypt", rarity = "Uncommon", nameKey = "relic.egypt_canopic" },
+	{ id = "egypt_tyet", wing = "Egypt", rarity = "Uncommon", nameKey = "relic.egypt_tyet" },
+	{ id = "egypt_sistrum", wing = "Egypt", rarity = "Uncommon", nameKey = "relic.egypt_sistrum" },
+	{ id = "egypt_book_dead", wing = "Egypt", rarity = "Rare", nameKey = "relic.egypt_book_dead" },
+	{ id = "egypt_rosetta", wing = "Egypt", rarity = "Rare", nameKey = "relic.egypt_rosetta" },
+	{ id = "egypt_anubis_statue", wing = "Egypt", rarity = "Rare", nameKey = "relic.egypt_anubis_statue" },
+	{ id = "egypt_cartouche", wing = "Egypt", rarity = "Rare", nameKey = "relic.egypt_cartouche" },
+	{ id = "egypt_was", wing = "Egypt", rarity = "Epic", nameKey = "relic.egypt_was" },
+	{ id = "egypt_crook_flail", wing = "Egypt", rarity = "Epic", nameKey = "relic.egypt_crook_flail" },
+	{ id = "egypt_pectoral", wing = "Egypt", rarity = "Epic", nameKey = "relic.egypt_pectoral" },
+	{ id = "egypt_mask_tut", wing = "Egypt", rarity = "Legendary", nameKey = "relic.egypt_mask_tut" },
+	{ id = "egypt_sarcophagus", wing = "Egypt", rarity = "Legendary", nameKey = "relic.egypt_sarcophagus" },
+	{ id = "egypt_nefertiti", wing = "Egypt", rarity = "Legendary", nameKey = "relic.egypt_nefertiti" },
+	{ id = "egypt_pschent", wing = "Egypt", rarity = "Mythic", nameKey = "relic.egypt_pschent" },
+	{ id = "egypt_barque", wing = "Egypt", rarity = "Mythic", nameKey = "relic.egypt_barque" },
+	{ id = "egypt_eye_ra", wing = "Egypt", rarity = "Divine", nameKey = "relic.egypt_eye_ra" },
+	{ id = "egypt_feather_maat", wing = "Egypt", rarity = "Divine", nameKey = "relic.egypt_feather_maat" },
+	{ id = "egypt_book_thoth", wing = "Egypt", rarity = "Secret", nameKey = "relic.egypt_book_thoth" },
 } :: { Item }
 
 return Relics

@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ConveyorPath = require(ReplicatedStorage.Shared.ConveyorPath)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
+local WingRules = require(ReplicatedStorage.Shared.WingRules)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
@@ -135,6 +136,12 @@ local function handleBuy(player: Player, relicId: any)
 	end
 	if not MuseumService.hasMuseum(player) then
 		notify(player, "err.noMuseum")
+		return
+	end
+	-- Seules les reliques des Ailes débloquées (par Rebirth) s'achètent : décidé ici, jamais par le client.
+	local item = RelicInfo.getItem(relic.itemId)
+	if item == nil or not WingRules.isUnlocked(item.wing, data.rebirths) then
+		notify(player, "err.wingLocked")
 		return
 	end
 	if MuseumService.findFreeSlot(data) == nil then

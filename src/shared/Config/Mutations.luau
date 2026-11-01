@@ -10,6 +10,7 @@ export type Mutation = {
 	chance: number, -- en %, avant boosts de chance ; la somme reste sous 100 (le reste = aucune mutation)
 	multiplier: number, -- multiplicateur de revenu
 	color: Color3,
+	wing: string?, -- Aile qui la débloque (nil = toutes les Ailes) ; "Reserved" = pas encore attribuée à une Aile
 	event: string?, -- nil = permanente ; sinon n'apparaît que pendant cet événement annuel (dates : config des événements)
 }
 
@@ -23,6 +24,7 @@ Mutations.List = {
 		chance = 5,
 		multiplier = 2,
 		color = Color3.fromRGB(255, 205, 60),
+		wing = "Egypt",
 	},
 	{
 		id = "Cursed",
@@ -31,26 +33,47 @@ Mutations.List = {
 		chance = 2,
 		multiplier = 3,
 		color = Color3.fromRGB(120, 40, 160),
+		wing = "Egypt",
+	},
+	{
+		id = "Sand",
+		order = 3,
+		nameKey = "mutation.sand",
+		chance = 0.5,
+		multiplier = 6,
+		color = Color3.fromRGB(226, 196, 120),
+		wing = "Egypt",
+	},
+	{
+		id = "Mummy",
+		order = 4,
+		nameKey = "mutation.mummy",
+		chance = 0.1,
+		multiplier = 10,
+		color = Color3.fromRGB(205, 192, 160),
+		wing = "Egypt",
 	},
 	{
 		id = "Void",
-		order = 3,
+		order = 5,
 		nameKey = "mutation.void",
 		chance = 0.5,
 		multiplier = 6,
 		color = Color3.fromRGB(25, 10, 45),
+		wing = "Reserved",
 	},
 	{
 		id = "Rainbow",
-		order = 4,
+		order = 6,
 		nameKey = "mutation.rainbow",
 		chance = 0.1,
 		multiplier = 10,
 		color = Color3.fromRGB(255, 255, 255),
+		wing = "Reserved",
 	},
 	{
 		id = "Frozen",
-		order = 5,
+		order = 7,
 		nameKey = "mutation.frozen",
 		chance = 3,
 		multiplier = 4,
@@ -59,7 +82,7 @@ Mutations.List = {
 	},
 	{
 		id = "Pumpkin",
-		order = 6,
+		order = 8,
 		nameKey = "mutation.pumpkin",
 		chance = 3,
 		multiplier = 4,
