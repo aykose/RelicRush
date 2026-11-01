@@ -65,6 +65,7 @@ local function createModel(): BasePart
 	prompt.KeyboardKeyCode = Enum.KeyCode.F
 	prompt.MaxActivationDistance = 9
 	prompt.RequiresLineOfSight = false
+	prompt.UIOffset = Vector2.new(0, -45) -- empilée au-dessus de l'invite de coffre (même socle)
 	prompt.Enabled = false
 	prompt.Parent = part
 	prompt.Triggered:Connect(function()
@@ -84,7 +85,7 @@ local function createModel(): BasePart
 	move.MaxActivationDistance = Settings.Vault.moveRange
 	move.RequiresLineOfSight = false
 	move.Enabled = false
-	move.UIOffset = Vector2.new(0, 0)
+	move.UIOffset = Vector2.new(0, 45) -- empilée sous l'invite de vente (même socle)
 	move.Parent = part
 	move.Triggered:Connect(function()
 		local slot = part:GetAttribute("Slot")
