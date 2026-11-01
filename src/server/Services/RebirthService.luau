@@ -68,7 +68,11 @@ local function handleRequest(player: Player)
 	inProgress[player] = true
 	-- Sauvegarde AVANT : l'état d'avant le reset est sur disque quoi qu'il arrive ensuite. Cette attente laisse le monde bouger,
 	-- donc tout est revérifié juste après.
-	DataService.saveNow(player)
+	if not DataService.saveNow(player) then
+		inProgress[player] = nil
+		notify(player, "err.tryAgain") -- sans sauvegarde de l'état d'avant, on ne touche à rien
+		return
+	end
 	local ok, err = pcall(function()
 		local recheck = refusal(player)
 		if recheck ~= nil then
@@ -81,9 +85,12 @@ local function handleRequest(player: Player)
 		end
 
 		-- Section atomique : aucun yield jusqu'à la fin du reset.
+		-- Toutes les mutations de DONNÉES d'abord (tout ou rien), l'affichage ensuite : une erreur d'affichage ne laisse jamais un
+		-- reset à moitié fait dans la sauvegarde.
 		local lost = RebirthRules.plan(data.relics)
-		for _, relicId in lost do
-			MuseumService.removeRelic(player, relicId)
+		if not MuseumService.removeManyData(data, lost) then
+			notify(player, "err.rebirth.busy")
+			return
 		end
 		EconomyService.resetCoins(player)
 		data.rebirths += 1
@@ -102,7 +109,9 @@ local function handleRequest(player: Player)
 		warn(`[RebirthService] Rebirth échoué pour {player.Name} : {err}`)
 		notify(player, "err.tryAgain")
 	end
-	DataService.saveNow(player) -- sauvegarde APRÈS, puis seulement on rouvre la porte
+	if not DataService.saveNow(player) then -- sauvegarde APRÈS, puis seulement on rouvre la porte
+		warn(`[RebirthService] sauvegarde après Rebirth échouée pour {player.Name} (l'autosave réessaiera)`)
+	end
 	inProgress[player] = nil
 end
 

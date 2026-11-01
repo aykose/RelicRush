@@ -281,3 +281,10 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
   construites à la demande (+2 par Rebirth) plutôt que 30 socles d'avance dans 12 musées.
 - **Cosmétique : repoussé.** Table `Config/Cosmetics` avec des titres provisoires (Conservateur I à III), à remplacer à la passe esthétique. Purement visuel, jamais
   vendu pour contourner le Rebirth. Matchmaking par niveau reporté (on affiche seulement le niveau).
+
+### Étape 3, module 2 (Rebirth serveur) : relecture anti-triche
+
+- Aucun problème grave. **Corrigé** : refus si la sauvegarde d'avant échoue ; reset en deux temps (toutes les mutations de données en tout ou rien via
+  `MuseumService.removeManyData`, puis l'affichage une seule fois) pour qu'une erreur d'affichage ne laisse pas un reset à moitié fait.
+- **Accepté** : un voleur qui commence un maintien de 3 s verrouille une relique et bloque le Rebirth de la victime pendant ce maintien (borné par `maxBeginsPerMinute`).
+- **À traiter avant le Rebirth 8** : un musée tient 20 vitrines (`MuseumLayout.capacity`), le plafond de données est 30. Agrandir le sol et les positions pendant la passe esthétique.

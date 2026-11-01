@@ -311,6 +311,20 @@ function MuseumService.removeRelic(player: Player, relicId: string): boolean
 	return true
 end
 
+-- Retire plusieurs reliques de la sauvegarde d'un coup, sans toucher à l'affichage (le Rebirth rafraîchit une seule fois, après
+-- TOUTES ses mutations). Tout ou rien : si l'une est verrouillée ou inconnue, rien n'est retiré.
+function MuseumService.removeManyData(data: DataService.PlayerData, relicIds: { string }): boolean
+	for _, relicId in relicIds do
+		if data.relics[relicId] == nil or lockedRelics[relicId] then
+			return false
+		end
+	end
+	for _, relicId in relicIds do
+		data.relics[relicId] = nil
+	end
+	return true
+end
+
 -- Transfert d'une relique d'une sauvegarde à l'autre (fonction pure, testable). Retrait et ajout dans une seule section
 -- SANS yield : la relique ne peut être ni perdue ni dupliquée. Refuse si le destinataire n'a pas de vitrine libre.
 function MuseumService.transferData(
