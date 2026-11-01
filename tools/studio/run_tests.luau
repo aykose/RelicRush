@@ -309,12 +309,16 @@ if museums then
 	for _, m in museums:GetChildren() do
 		if m:IsA("Model") then
 			count += 1
-			if #m.Pedestals:GetChildren() ~= 6 then badPedestals += 1 end
+			local vitrines, vaults = 0, 0
+			for _, ped in m.Pedestals:GetChildren() do
+				if VaultRules.isVaultSlot(ped:GetAttribute("Slot")) then vaults += 1 else vitrines += 1 end
+			end
+			if vitrines ~= 6 or vaults ~= Settings.Vault.maxVaults then badPedestals += 1 end
 			if not m:FindFirstChild("Spawn") then badSpawn += 1 end
 		end
 	end
 	check("nombre de musées = Settings.Museum.count", count, Settings.Museum.count)
-	check("tous les musées ont 6 socles", badPedestals, 0)
+	check("tous les musées ont 6 vitrines et tous leurs coffres", badPedestals, 0)
 	check("tous les musées ont un Spawn", badSpawn, 0)
 end
 local conveyor = workspace:FindFirstChild("Conveyor")
