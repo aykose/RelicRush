@@ -1,0 +1,311 @@
+--!strict
+
+-- Ennemis des Fouilles (scarabées, momies), simulés par le SERVEUR sans Humanoid ni pathfinding : une table de données par ennemi, déplacée en
+-- ligne droite vers le joueur debout le plus proche. Le client reçoit un instantané compact à 10 Hz et dessine ses propres formes (EnemyView) :
+-- il ne peut ni créer, ni déplacer, ni blesser un ennemi. Un coup est ANNONCÉ (windup, le joueur peut esquiver) puis infligé via HealthService,
+-- qui reste le seul endroit où la santé d'un joueur change. Un « groupe » est l'ensemble des joueurs d'une même expédition ; le service d'expédition
+-- (modules suivants) le crée, y fait apparaître les ennemis et le supprime à la fin. La navigation dans un labyrinthe (grille de waypoints) viendra
+-- avec les salles : ici la ligne droite suffit pour une salle ouverte.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Combat = require(ReplicatedStorage.Shared.Config.Combat)
+local CombatRules = require(ReplicatedStorage.Shared.CombatRules)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local HealthService = require(script.Parent.HealthService)
+
+type Enemy = {
+	id: number,
+	typeIndex: number,
+	def: Combat.EnemyType,
+	position: Vector3,
+	yaw: number,
+	health: number,
+	maxHealth: number,
+	state: string, -- "chase" | "windup" | "recover"
+	stateEnd: number,
+	target: Player?, -- cible du coup annoncé
+}
+
+type Group = {
+	players: { Player },
+	enemies: { [number]: Enemy },
+	nextId: number,
+	floorY: number, -- hauteur du sol de l'arène (le centre de l'ennemi est posé dessus)
+}
+
+type KilledListener = (groupId: string, enemyTypeId: string, killer: Player?) -> ()
+
+local TICK = 0.1 -- 10 Hz : simulation et réplication
+local HIT_TOLERANCE = 1.4 -- un joueur qui s'est un peu éloigné pendant l'annonce est quand même touché (marge de latence)
+
+local EnemyService = {}
+
+local groups: { [string]: Group } = {}
+local killedListeners: { KilledListener } = {}
+local snapshotRemote: RemoteEvent
+local started = false
+
+local typeIndexById: { [string]: number } = {}
+for index, def in Combat.Enemies do
+	typeIndexById[def.id] = index
+end
+
+local function getRoot(player: Player): BasePart?
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	return if root ~= nil and root:IsA("BasePart") then root else nil
+end
+
+local function horizontalDistance(a: Vector3, b: Vector3): number
+	return Vector3.new(a.X - b.X, 0, a.Z - b.Z).Magnitude
+end
+
+-- Joueur debout le plus proche (plus petite distance horizontale), nil si personne n'est ciblable.
+local function nearestTarget(group: Group, from: Vector3): (Player?, number)
+	local best: Player? = nil
+	local bestDistance = math.huge
+	for _, player in group.players do
+		if player.Parent == Players and HealthService.isTargetable(player) then
+			local root = getRoot(player)
+			if root ~= nil then
+				local distance = horizontalDistance(root.Position, from)
+				if distance < bestDistance then
+					best, bestDistance = player, distance
+				end
+			end
+		end
+	end
+	return best, bestDistance
+end
+
+local function aliveCount(group: Group): number
+	local count = 0
+	for _, player in group.players do
+		if player.Parent == Players then
+			count += 1
+		end
+	end
+	return math.max(1, count)
+end
+
+-- Crée un groupe (une expédition). players : ses joueurs ; floorY : hauteur du sol de son arène.
+function EnemyService.createGroup(groupId: string, players: { Player }, floorY: number)
+	groups[groupId] = { players = players, enemies = {}, nextId = 1, floorY = floorY }
+end
+
+local function sendSnapshot(group: Group)
+	local list = {}
+	for _, enemy in group.enemies do
+		table.insert(list, {
+			id = enemy.id,
+			type = enemy.def.id,
+			x = enemy.position.X,
+			y = enemy.position.Y,
+			z = enemy.position.Z,
+			yaw = enemy.yaw,
+			hp = enemy.health / enemy.maxHealth,
+			windup = enemy.state == "windup",
+		})
+	end
+	for _, player in group.players do
+		if player.Parent == Players then
+			snapshotRemote:FireClient(player, list)
+		end
+	end
+end
+
+-- Supprime le groupe et tous ses ennemis ; les clients reçoivent une liste vide et font disparaître leurs formes.
+function EnemyService.removeGroup(groupId: string)
+	local group = groups[groupId]
+	if group == nil then
+		return
+	end
+	groups[groupId] = nil
+	group.enemies = {}
+	sendSnapshot(group)
+end
+
+-- Fait apparaître un ennemi à une position (plafond d'ennemis par groupe). Rend son identifiant, nil si refusé.
+function EnemyService.spawn(groupId: string, enemyTypeId: string, position: Vector3): number?
+	local group = groups[groupId]
+	local typeIndex = typeIndexById[enemyTypeId]
+	if group == nil or typeIndex == nil then
+		return nil
+	end
+	local active = 0
+	for _ in group.enemies do
+		active += 1
+	end
+	if active >= Combat.Scaling.maxEnemiesPerGroup then
+		return nil
+	end
+	local def = Combat.Enemies[typeIndex]
+	local health = CombatRules.scaledHealth(def.health, aliveCount(group))
+	local id = group.nextId
+	group.nextId += 1
+	group.enemies[id] = {
+		id = id,
+		typeIndex = typeIndex,
+		def = def,
+		position = Vector3.new(position.X, group.floorY + def.size.Y / 2, position.Z),
+		yaw = 0,
+		health = health,
+		maxHealth = health,
+		state = "chase",
+		stateEnd = 0,
+		target = nil,
+	}
+	return id
+end
+
+function EnemyService.countEnemies(groupId: string): number
+	local group = groups[groupId]
+	local count = 0
+	for _ in if group then group.enemies else {} do
+		count += 1
+	end
+	return count
+end
+
+-- Ennemis dans le cône devant un joueur (attaque de mêlée), triés du plus proche au plus lointain. La détection est faite ICI, côté serveur.
+function EnemyService.findInArc(
+	groupId: string,
+	origin: Vector3,
+	forward: Vector3,
+	range: number,
+	halfAngle: number
+): { number }
+	local group = groups[groupId]
+	local found: { { id: number, distance: number } } = {}
+	for _, enemy in if group then group.enemies else {} do
+		if CombatRules.inArc(origin, forward, enemy.position, range, halfAngle) then
+			table.insert(found, { id = enemy.id, distance = horizontalDistance(origin, enemy.position) })
+		end
+	end
+	table.sort(found, function(a, b)
+		return a.distance < b.distance
+	end)
+	local ids = {}
+	for _, entry in found do
+		table.insert(ids, entry.id)
+	end
+	return ids
+end
+
+-- Ennemis dans un rayon autour d'un point (pouvoir de zone).
+function EnemyService.findInRadius(groupId: string, origin: Vector3, radius: number): { number }
+	local group = groups[groupId]
+	local ids = {}
+	for _, enemy in if group then group.enemies else {} do
+		if horizontalDistance(origin, enemy.position) <= radius then
+			table.insert(ids, enemy.id)
+		end
+	end
+	return ids
+end
+
+function EnemyService.onKilled(listener: KilledListener)
+	table.insert(killedListeners, listener)
+end
+
+-- Inflige des dégâts à un ennemi. Rend true s'il en meurt. Appelé par les services de combat serveur, jamais par le client.
+function EnemyService.damage(groupId: string, enemyId: number, amount: number, source: Player?): boolean
+	local group = groups[groupId]
+	local enemy = if group then group.enemies[enemyId] else nil
+	if group == nil or enemy == nil or not (amount > 0) then
+		return false
+	end
+	enemy.health -= amount
+	if enemy.health > 0 then
+		return false
+	end
+	group.enemies[enemyId] = nil -- l'ennemi disparaît (le client le fait s'estomper : pas de sang)
+	for _, listener in killedListeners do
+		task.spawn(listener, groupId, enemy.def.id, source)
+	end
+	return true
+end
+
+local function stepEnemy(group: Group, enemy: Enemy, dt: number, now: number)
+	if enemy.state == "windup" then
+		if now >= enemy.stateEnd then
+			-- Le coup part : touche seulement si la cible est encore ciblable et pas trop loin (sinon c'est raté, le joueur a esquivé ou reculé).
+			local target = enemy.target
+			local root = if target ~= nil then getRoot(target) else nil
+			if
+				target ~= nil
+				and root ~= nil
+				and HealthService.isTargetable(target)
+				and horizontalDistance(root.Position, enemy.position) <= enemy.def.attackRange * HIT_TOLERANCE
+			then
+				HealthService.damage(target, enemy.def.damage)
+			end
+			enemy.target = nil
+			enemy.state = "recover"
+			enemy.stateEnd = now + math.max(0.2, enemy.def.attackInterval - enemy.def.windup)
+		end
+		return
+	end
+	if enemy.state == "recover" then
+		if now >= enemy.stateEnd then
+			enemy.state = "chase"
+		end
+		return
+	end
+
+	-- Poursuite en ligne droite vers le joueur debout le plus proche.
+	local target, distance = nearestTarget(group, enemy.position)
+	local root = if target ~= nil then getRoot(target) else nil
+	if target == nil or root == nil then
+		return
+	end
+	local toTarget = Vector3.new(root.Position.X - enemy.position.X, 0, root.Position.Z - enemy.position.Z)
+	if toTarget.Magnitude > 0.001 then
+		enemy.yaw = math.atan2(-toTarget.X, -toTarget.Z)
+	end
+	if distance <= enemy.def.attackRange * 0.9 then
+		enemy.state = "windup"
+		enemy.stateEnd = now + enemy.def.windup
+		enemy.target = target
+		return
+	end
+	local stepLength = math.min(enemy.def.speed * dt, math.max(0, distance - enemy.def.attackRange * 0.8))
+	if stepLength > 0 and toTarget.Magnitude > 0.001 then
+		enemy.position += toTarget.Unit * stepLength
+	end
+end
+
+local function tick(dt: number)
+	local now = os.clock()
+	for groupId, group in groups do
+		local ok, err = pcall(function()
+			for _, enemy in group.enemies do
+				stepEnemy(group, enemy, dt, now)
+			end
+			sendSnapshot(group)
+		end)
+		if not ok then
+			warn(`[EnemyService] groupe {groupId} : {err}`)
+		end
+	end
+end
+
+-- À appeler après Remotes.create() et HealthService.start().
+function EnemyService.start()
+	if started then
+		return
+	end
+	started = true
+	snapshotRemote = Remotes.get(Remotes.Names.EnemySnapshot)
+	task.spawn(function()
+		while true do
+			local dt = task.wait(TICK)
+			if next(groups) ~= nil then
+				tick(math.min(dt, 0.3)) -- un gros lag ne téléporte pas les ennemis
+			end
+		end
+	end)
+end
+
+return EnemyService

@@ -29,6 +29,7 @@ Remotes.Names = {
 	GoHome = "GoHome", -- () téléportation vers son musée (bouton « Maison »)
 	RequestSnapshot = "RequestSnapshot", -- () le client est prêt et demande l'état du tapis (un push à l'arrivée serait perdu)
 	-- Serveur -> client
+	EnemySnapshot = "EnemySnapshot", -- ({ {id, type, x, y, z, yaw, hp, windup} }) instantané des ennemis de son expédition, 10 Hz, aux joueurs du groupe
 	ConveyorSnapshot = "ConveyorSnapshot", -- ({ {id, itemId, mutationId, spawnTime} }) réponse à RequestSnapshot
 	RelicSpawned = "RelicSpawned", -- ({id, itemId, mutationId, spawnTime}) à tous
 	RelicTaken = "RelicTaken", -- (relicId: string, takerUserId: number) à tous
