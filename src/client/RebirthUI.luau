@@ -102,11 +102,11 @@ function RebirthUI.start()
 		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
 	}, player:WaitForChild("PlayerGui"))
 
-	-- Bouton du HUD : milieu droit, sous « Maison » (loin du joystick et du saut).
+	-- Bouton du HUD : milieu droit, au-dessus de « Maison » (l alarme est en dessous) (loin du joystick et du saut).
 	local openButton = new("TextButton", {
 		Name = "RebirthButton",
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -16, 0.5, 76),
+		Position = UDim2.new(1, -16, 0.5, -76),
 		Size = UDim2.fromOffset(140, 60),
 		BackgroundColor3 = COLOR_LOCKED,
 		Font = Enum.Font.GothamBold,
