@@ -120,6 +120,14 @@ Combat.Scaling = {
 	maxEnemiesPerGroup = 8, -- plafond simultané par groupe (performance)
 }
 
+-- Vagues de l'expédition (version minimale, avant le boss) : chaque vague est une liste { type, count } pour UN joueur ; le nombre est adapté au groupe
+-- (CombatRules.enemyCount) et plafonné en simultané. PROVISOIRE.
+Combat.Waves = {
+	{ { type = "scarab", count = 4 } },
+	{ { type = "scarab", count = 3 }, { type = "mummy", count = 2 } },
+	{ { type = "scarab", count = 4 }, { type = "mummy", count = 2 }, { type = "heavyMummy", count = 1 } },
+} :: { { { type: string, count: number } } }
+
 Combat.Expedition = {
 	durationSeconds = 480, -- 8 minutes
 	maxPlayers = 4,

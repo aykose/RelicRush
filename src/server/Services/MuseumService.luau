@@ -35,7 +35,7 @@ local leaving: { [Player]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local lastHome: { [Player]: number } = {}
 local lockedRelics: { [string]: boolean } = {}
 -- Raisons de refuser « Maison » (ex. un voleur qui porte une relique ne peut pas se téléporter dans son musée pour la livrer).
-local homeBlockers: { (Player) -> boolean } = {}
+local homeBlockers: { (Player) -> boolean | string } = {}
 local notifyRemote: RemoteEvent
 
 local function usableSlots(data: DataService.PlayerData): number
@@ -446,8 +446,10 @@ local function goHome(player: Player)
 		return
 	end
 	for _, blocked in homeBlockers do
-		if blocked(player) then
-			notifyRemote:FireClient(player, "err.home.carrying")
+		local verdict = blocked(player)
+		if verdict ~= false then
+			-- true : message par défaut ; une chaîne : clé de message propre au bloqueur.
+			notifyRemote:FireClient(player, if type(verdict) == "string" then verdict else "err.home.carrying")
 			return
 		end
 	end
@@ -456,8 +458,23 @@ local function goHome(player: Player)
 	MovementGuard.noteTeleport(player, destination) -- téléportation voulue par le serveur : référence = destination SERVEUR
 end
 
+-- Ramène un joueur dans son musée sur ordre du SERVEUR (fin d'expédition, élimination) : aucun délai ni bloqueur, la téléportation est déclarée au
+-- garde de mouvement. Rend false si le joueur n'a pas de musée ou de personnage.
+function MuseumService.teleportHome(player: Player): boolean
+	local model = assigned[player]
+	local character = player.Character
+	local spawn = model and model:FindFirstChild("Spawn")
+	if character == nil or spawn == nil or not spawn:IsA("BasePart") then
+		return false
+	end
+	local destination = spawn.CFrame + SPAWN_LIFT
+	character:PivotTo(destination)
+	MovementGuard.noteTeleport(player, destination)
+	return true
+end
+
 -- Un autre système peut interdire « Maison » à un joueur (voleur en maintien ou en port).
-function MuseumService.addHomeBlocker(callback: (Player) -> boolean)
+function MuseumService.addHomeBlocker(callback: (Player) -> boolean | string)
 	table.insert(homeBlockers, callback)
 end
 
