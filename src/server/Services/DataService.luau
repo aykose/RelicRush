@@ -19,10 +19,18 @@ export type RelicRecord = {
 	slot: number?, -- numéro de vitrine, nil = pas posée
 }
 
+export type TutorialData = {
+	step: number, -- indice dans Tutorial.Steps, au-delà du dernier = fini ou passé
+	giftGiven: boolean, -- la relique offerte a déjà été posée (une seule fois par compte)
+	rewardGiven: boolean, -- la récompense du vol d'entraînement a déjà été versée (une seule fois par compte)
+	seen: { [string]: boolean }, -- astuces déjà affichées
+}
+
 export type PlayerData = {
 	version: number,
 	coins: number,
 	slots: number,
+	tutorial: TutorialData,
 	rebirths: number, -- niveau de Rebirth
 	cosmetics: { [string]: boolean }, -- cosmétiques possédés (id -> true), jamais perdus au Rebirth
 	extraVaults: number, -- coffres achetés en plus de ceux de départ (pass Coffres +3)
@@ -43,6 +51,7 @@ local TEMPLATE: PlayerData = {
 	extraVaults = 0,
 	rebirths = 0,
 	cosmetics = {},
+	tutorial = { step = 1, giftGiven = false, rewardGiven = false, seen = {} },
 	relics = {},
 	playTime = 0,
 	lastSeen = 0,
@@ -108,6 +117,21 @@ local function sanitize(data: PlayerData)
 		cleanNumber(data.slots, Settings.Museum.startingSlots, Settings.Museum.maxSlots),
 		Settings.Museum.startingSlots
 	)
+	local tutorial: any = if type(data.tutorial) == "table" then data.tutorial else {}
+	local seen: { [string]: boolean } = {}
+	if type(tutorial.seen) == "table" then
+		for id, value in tutorial.seen do
+			if type(id) == "string" and value == true then
+				seen[id] = true
+			end
+		end
+	end
+	data.tutorial = {
+		step = math.max(1, cleanNumber(tutorial.step, 1, 100)),
+		giftGiven = tutorial.giftGiven == true,
+		rewardGiven = tutorial.rewardGiven == true,
+		seen = seen,
+	}
 	data.rebirths = cleanNumber(data.rebirths, 0, Settings.Rebirth.maxLevel)
 	local cosmetics: { [string]: boolean } = {}
 	if type(data.cosmetics) == "table" then
