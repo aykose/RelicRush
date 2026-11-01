@@ -367,3 +367,10 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
 - **Interrupteur** `Settings.Features.expeditions` pour désactiver les Fouilles sans toucher au reste du jeu.
 - **Ordre des modules** (une phase chacun) : 1 config + règles pures (fait) ; 2 santé/dégâts serveur ; 3 ennemi + IA ; 4 attaque + esquive ; 5 groupe/lobby ; 6 arène instanciée ; 7 salles + KO/réanimation ;
   8 boss Anubis ; 9 récompenses + sauvegarde ; 10 interface mobile ; 11 textes + équilibrage. Prototype = modules 1 à 4 avec une salle et un joueur, formes simples.
+
+### Fouilles, module 2 (HealthService) : relecture anti-triche
+
+- Aucun problème grave. **Corrigé** : un joueur KO est traité comme étourdi par `MovementService.isStunned` (racine ANCRÉE par le serveur, plus de saut, surveillé de près par le garde) ; `enter` nettoie une entrée
+  précédente ; la progression de réanimation est plafonnée par échantillon (lag) ; `beginDodge` impose le délai d'esquive côté serveur et rend false si refusée ; l'entrée est liée au personnage (reset ou mort =
+  sortie de l'expédition sans aucune perte).
+- **À faire par les modules suivants** : les services d'attaque et d'expédition doivent appeler `HealthService.leave` à la fin de l'expédition et déclarer toute téléportation au garde de mouvement.

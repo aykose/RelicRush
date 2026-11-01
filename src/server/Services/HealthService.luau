@@ -16,6 +16,7 @@ local MovementService = require(script.Parent.MovementService)
 
 type Entry = {
 	groupId: string,
+	character: Model?, -- le personnage avec lequel il est entré : s'il change (reset, mort), il sort de l'expédition
 	health: number,
 	dodgeStartedAt: number, -- os.clock() du début de la dernière esquive (-math.huge si aucune)
 	downedAt: number?, -- os.clock() du KO, nil si debout
@@ -57,8 +58,11 @@ end
 
 -- Le joueur entre en expédition avec la santé pleine. groupId : les joueurs d'un même groupe peuvent se réanimer entre eux.
 function HealthService.enter(player: Player, groupId: string)
+	-- Une éventuelle entrée précédente est d'abord nettoyée (un joueur KO ne doit pas rester à vitesse 0 avec une santé pleine).
+	HealthService.leave(player)
 	entries[player] = {
 		groupId = groupId,
+		character = player.Character,
 		health = Combat.Player.maxHealth,
 		dodgeStartedAt = -math.huge,
 		downedAt = nil,
@@ -97,12 +101,20 @@ function HealthService.isTargetable(player: Player): boolean
 	return entry ~= nil and entry.downedAt == nil and entry.health > 0
 end
 
--- Début d'une esquive : invulnérabilité courte. Appelé par le service de combat, jamais directement par le client.
-function HealthService.beginDodge(player: Player)
+-- Début d'une esquive : invulnérabilité courte, SOUS DÉLAI : une esquive demandée trop tôt est refusée (rend false). Appelé par le service de
+-- combat, jamais directement par le client.
+function HealthService.beginDodge(player: Player): boolean
 	local entry = entries[player]
-	if entry ~= nil and entry.downedAt == nil then
-		entry.dodgeStartedAt = os.clock()
+	local now = os.clock()
+	if
+		entry == nil
+		or entry.downedAt ~= nil
+		or not CombatRules.isReady(now, entry.dodgeStartedAt, Combat.Player.dodgeCooldown)
+	then
+		return false
 	end
+	entry.dodgeStartedAt = now
+	return true
 end
 
 -- Inflige des dégâts. Rend les dégâts réellement subis (0 si invulnérable, KO ou hors expédition).
@@ -179,10 +191,17 @@ local function hasHelper(downed: Player, entry: Entry): boolean
 	return false
 end
 
-local function sweep(dt: number)
+local function sweep(rawDt: number)
 	local now = os.clock()
+	-- Un gros lag ne doit pas créditer plusieurs secondes de réanimation d'un coup.
+	local dt = math.min(rawDt, 2 * SWEEP_INTERVAL)
 	local eliminated: { Player } = {}
 	for player, entry in entries do
+		if player.Character ~= entry.character then
+			-- Reset ou mort : le joueur n'est plus dans l'arène avec ce personnage, il sort de l'expédition (sans aucune perte).
+			table.insert(eliminated, player)
+			continue
+		end
 		local downedAt = entry.downedAt
 		if downedAt ~= nil then
 			entry.reviveProgress = CombatRules.reviveProgress(entry.reviveProgress, dt, hasHelper(player, entry))

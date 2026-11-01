@@ -33,7 +33,8 @@ end
 
 function MovementService.isStunned(player: Player): boolean
 	local active = factors[player]
-	return active ~= nil and active.stun ~= nil
+	-- Un joueur KO en expédition est traité comme un étourdi : immobile, sans saut, racine ancrée par le serveur.
+	return active ~= nil and (active.stun ~= nil or active.downed ~= nil)
 end
 
 local function apply(player: Player)
