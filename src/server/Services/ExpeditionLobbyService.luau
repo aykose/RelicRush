@@ -194,6 +194,27 @@ function ExpeditionLobbyService.finish(groupId: string, completed: boolean)
 	end
 end
 
+-- Un joueur sort du groupe AVANT la fin (éliminé) : l'expédition est comptée comme terminée POUR LUI (il a joué), puis il peut de nouveau naviguer. Les
+-- autres membres continuent ; finish ne le comptera pas une seconde fois.
+function ExpeditionLobbyService.releasePlayer(groupId: string, player: Player)
+	local group = active[groupId]
+	if group == nil then
+		return
+	end
+	local index = table.find(group.players, player)
+	if index == nil then
+		return
+	end
+	table.remove(group.players, index)
+	playerGroup[player] = nil
+	local data = DataService.get(player)
+	if data ~= nil and player.Parent == Players then
+		data.digs =
+			ExpeditionRules.afterCompletion(data.digs, os.time(), group.kinds[player] or "free", group.startedAt)
+		publish(player)
+	end
+end
+
 function ExpeditionLobbyService.onGroupReady(listener: ReadyListener)
 	table.insert(readyListeners, listener)
 end

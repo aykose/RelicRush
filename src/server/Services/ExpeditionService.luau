@@ -143,15 +143,22 @@ local function endRun(run: Run, completed: boolean, messageKey: string?)
 	end
 	run.ended = true
 	runs[run.groupId] = nil
-	EnemyService.removeGroup(run.groupId)
+	-- Chaque étape est protégée : une erreur sur un joueur ne doit JAMAIS empêcher de libérer l'arène ni de prévenir le salon.
+	pcall(EnemyService.removeGroup, run.groupId)
 	for _, player in run.players do
-		HealthService.leave(player)
-		clearRunAttributes(player)
-		if player.Parent == Players then
-			MuseumService.teleportHome(player)
-			if messageKey ~= nil then
-				notify(player, messageKey)
+		local ok, err = pcall(function()
+			HealthService.leave(player)
+			clearRunAttributes(player)
+			if player.Parent == Players then
+				-- Si le retour échoue (pas de personnage), le prochain respawn se fait de toute façon dans son musée.
+				MuseumService.teleportHome(player)
+				if messageKey ~= nil then
+					notify(player, messageKey)
+				end
 			end
+		end)
+		if not ok then
+			warn(`[ExpeditionService] fin d'expédition, joueur {player.Name} : {err}`)
 		end
 	end
 	arenaUsed[run.arenaIndex] = nil
@@ -191,14 +198,22 @@ local function startRun(groupId: string, players: { Player })
 		nextWaveAt = os.clock() + WAVE_PAUSE,
 		ended = false,
 	}
-	runs[groupId] = run
-	EnemyService.createGroup(groupId, present, floor.Position.Y + floor.Size.Y / 2)
-	for position, player in present do
-		HealthService.enter(player, groupId)
-		local offset = (position - (#present + 1) / 2) * ENTRY_SPACING
-		teleport(player, entry.CFrame * CFrame.new(offset, 3, 0))
+	-- La préparation est protégée : si elle plante, on défait tout (joueurs ramenés, arène libérée) et l'expédition est annulée sans coût.
+	local ok, err = pcall(function()
+		EnemyService.createGroup(groupId, present, floor.Position.Y + floor.Size.Y / 2)
+		for position, player in present do
+			HealthService.enter(player, groupId)
+			local offset = (position - (#present + 1) / 2) * ENTRY_SPACING
+			teleport(player, entry.CFrame * CFrame.new(offset, 3, 0))
+		end
+		publishRun(run)
+	end)
+	if not ok then
+		warn(`[ExpeditionService] démarrage de {groupId} impossible : {err}`)
+		endRun(run, false, "err.tryAgain")
+		return
 	end
-	publishRun(run)
+	runs[groupId] = run -- la boucle ne suit l'expédition qu'une fois sa préparation réussie
 end
 
 local function tickRun(run: Run)
@@ -265,6 +280,11 @@ function ExpeditionService.init()
 		clearRunAttributes(player)
 		MuseumService.teleportHome(player)
 		notify(player, "err.expedition.eliminated")
+		-- Il a joué : l'expédition compte pour lui (gratuite du jour, délai, ticket) et il quitte le groupe, donc « Maison » et la file lui sont rendus.
+		local groupId = ExpeditionLobbyService.getGroupId(player)
+		if groupId ~= nil then
+			ExpeditionLobbyService.releasePlayer(groupId, player)
+		end
 	end)
 	-- « Maison » est refusé pendant une expédition (sinon on la quitterait sans en subir la règle de départ).
 	MuseumService.addHomeBlocker(function(player)
