@@ -350,3 +350,20 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
 - **Retour de l'utilisateur sur le tutoriel** : textes d'astuces coupés (corrigé : les bulles s'adaptent au texte), tutoriel « très rapide et très moche » : le visuel sera refait dans la passe DA et 3D.
 - **Mutations d'Égypte réordonnées (2026-11-01, ordre voulu par l'utilisateur : Sable, Dorée, Momie, Maudite, par valeur croissante)** : Sable x2 (5 %), Dorée x3 (2 %), Momie x6 (0,5 %), Maudite x10 (0,1 %).
   Cela remplace les valeurs du brief (Dorée 5 % x2, Maudite 2 % x3) pour l'Égypte ; valeurs PROVISOIRES à régler avec l'équilibrage. Total inchangé (7,6 % de reliques mutées).
+
+## Fouilles de combat : design (décidé le 2026-11-01, après /conseil)
+
+- **Option C minimale** : mêlée automatique au contact (cône de 140° devant soi), **un seul bouton de pouvoir de relique**, une esquive à délai fixe validée par le serveur. Repli sur B (distance auto-visée, la moins
+  chère) si le prototype d'une salle est trop lourd ou peu fun. Avis : C préférée par l'optimiste, le pessimiste, la performance et la rentabilité ; B par le pragmatique (46 j contre 58 à 63 j).
+- **Estimations divergentes** : optimiste 25 à 30 j ; pragmatique 63 j (proto 9 j, jalon 1 28 j, jalon 2 26 j) + 15 à 20 j d'art. Retenu : l'estimation détaillée du pragmatique, à recaler après le prototype.
+  Le MVP passerait d'environ 11 à 15 semaines à environ 20 semaines ou plus.
+- **Santé et KO** : santé en points (affichée en cœurs), KO puis réanimation par un coéquipier proche (maintien 3 s), **aucune perte de relique à la défaite**, les ennemis ne visent pas les joueurs KO, un KO non
+  relevé est retiré de l'expédition au bout de 30 s sans perte.
+- **Pouvoir** : fixe pour le prototype (Pulsation, Lumière de soin) ; l'équipement d'une relique du musée (1 à 2 emplacements) viendra ensuite. La rareté changera l'EFFET (zone, soin, bouclier), JAMAIS les dégâts bruts.
+- **Groupe** : lobby au Portail des Fouilles, expédition solo possible, **file anonyme aussi** (choix de l'utilisateur, utile aux joueurs solo), amis par invitation. Ticket « réservé » puis « consommé » à la fin validée,
+  rendu si l'expédition est annulée ; une place est gardée 60 s en cas de reconnexion. Sécurité enfants : chat filtré par Roblox, emotes prédéfinies, ennemis dissipés en poussière, aucun sang.
+- **Performance** : IA serveur sans Humanoid ni pathfinding (grille/waypoints précalculés), ligne de vue limitée à 5 Hz, réplication groupée à 10 Hz, 8 ennemis max par groupe, pool de 3 arènes, moins de 1 500 Parts,
+  budget serveur < 2 ms par frame pour toutes les Fouilles, réseau < 3 Ko/s par joueur en descente. Esquive = déplacement serveur d'une distance et d'une durée fixes, passé par `MovementService`.
+- **Interrupteur** `Settings.Features.expeditions` pour désactiver les Fouilles sans toucher au reste du jeu.
+- **Ordre des modules** (une phase chacun) : 1 config + règles pures (fait) ; 2 santé/dégâts serveur ; 3 ennemi + IA ; 4 attaque + esquive ; 5 groupe/lobby ; 6 arène instanciée ; 7 salles + KO/réanimation ;
+  8 boss Anubis ; 9 récompenses + sauvegarde ; 10 interface mobile ; 11 textes + équilibrage. Prototype = modules 1 à 4 avec une salle et un joueur, formes simples.

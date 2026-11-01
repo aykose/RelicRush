@@ -107,6 +107,11 @@ Settings.Economy = {
 	offlineCapHours = 2, -- plafond du revenu hors ligne (8 avec le pass, plus tard)
 }
 
+-- Interrupteurs : désactiver une fonctionnalité sans toucher au reste du jeu (ex. si les Fouilles posent problème après un lancement).
+Settings.Features = {
+	expeditions = true, -- Fouilles de combat
+}
+
 Settings.Data = {
 	schemaVersion = 1,
 	storeName = "PlayerData_v1",

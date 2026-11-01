@@ -1,0 +1,132 @@
+--!strict
+
+-- Données du combat des Fouilles d'Égypte (version MINIMALE). Aucune logique ici : ajouter un ennemi, un pouvoir ou une salle = ajouter des
+-- lignes. Toutes les valeurs sont PROVISOIRES, à régler avec le prototype (1 joueur, 1 salle) puis l'équilibrage. Le serveur est seul juge des
+-- dégâts, des soins et du butin ; le client n'affiche que ce qu'on lui réplique.
+
+export type EnemyType = {
+	id: string,
+	nameKey: string,
+	health: number, -- points de vie pour UN joueur dans le groupe (voir Scaling)
+	speed: number, -- studs par seconde
+	damage: number, -- dégâts par coup
+	attackRange: number, -- portée du coup, studs
+	attackInterval: number, -- secondes entre deux coups
+	windup: number, -- secondes d'annonce avant le coup (le joueur peut esquiver)
+	size: Vector3, -- forme provisoire avant les modèles Blender
+	color: Color3,
+}
+
+export type Power = {
+	id: string,
+	nameKey: string,
+	cooldown: number, -- secondes
+	radius: number, -- zone autour du joueur, studs
+	damage: number, -- dégâts aux ennemis dans la zone
+	heal: number, -- soins aux joueurs dans la zone (le lanceur compris)
+}
+
+export type BossAttack = {
+	id: string,
+	telegraph: number, -- secondes d'annonce visible avant l'impact
+	damage: number,
+	radius: number,
+	cooldown: number, -- secondes entre deux attaques de ce type
+}
+
+local Combat = {}
+
+-- Le joueur : santé partagée en « cœurs » à l'affichage (la santé réelle est en points), attaque automatique au contact, esquive à délai fixe.
+Combat.Player = {
+	maxHealth = 100,
+	attackDamage = 10,
+	attackInterval = 0.8, -- secondes entre deux coups automatiques
+	attackRange = 6, -- studs
+	attackHalfAngle = 70, -- degrés de part et d'autre du regard : un cône de 140° devant soi
+	dodgeDistance = 11, -- studs parcourus par l'esquive (déplacement fait par le SERVEUR)
+	dodgeDuration = 0.25, -- secondes
+	dodgeCooldown = 1.5,
+	dodgeInvulnerability = 0.35, -- secondes sans dégâts après le début de l'esquive
+	reviveSeconds = 3, -- temps de maintien d'un coéquipier à côté d'un joueur KO
+	reviveRange = 7, -- studs
+	reviveHealthFraction = 0.5, -- santé rendue à la réanimation
+	downedSeconds = 30, -- au bout de ce temps, un joueur KO non relevé est retiré de l'expédition (sans perte)
+}
+
+-- Le pouvoir d'une relique équipée (fixe pour le prototype ; l'équipement d'une relique du musée viendra après). La rareté changera l'EFFET,
+-- jamais les dégâts bruts : pas de pay-to-win.
+Combat.Powers = {
+	{ id = "pulse", nameKey = "combat.power.pulse", cooldown = 8, radius = 12, damage = 25, heal = 0 },
+	{ id = "mend", nameKey = "combat.power.mend", cooldown = 12, radius = 14, damage = 0, heal = 30 },
+} :: { Power }
+
+Combat.Enemies = {
+	{
+		id = "scarab",
+		nameKey = "combat.enemy.scarab",
+		health = 20,
+		speed = 14,
+		damage = 5,
+		attackRange = 3,
+		attackInterval = 1.2,
+		windup = 0.3,
+		size = Vector3.new(1.6, 1, 2),
+		color = Color3.fromRGB(40, 110, 90),
+	},
+	{
+		id = "mummy",
+		nameKey = "combat.enemy.mummy",
+		health = 60,
+		speed = 8,
+		damage = 12,
+		attackRange = 4,
+		attackInterval = 1.8,
+		windup = 0.6,
+		size = Vector3.new(2.4, 5.5, 1.6),
+		color = Color3.fromRGB(205, 192, 160),
+	},
+	{
+		id = "heavyMummy",
+		nameKey = "combat.enemy.heavyMummy",
+		health = 140,
+		speed = 6,
+		damage = 20,
+		attackRange = 5,
+		attackInterval = 2.4,
+		windup = 0.9,
+		size = Vector3.new(3.4, 7, 2.2),
+		color = Color3.fromRGB(150, 135, 105),
+	},
+} :: { EnemyType }
+
+-- Anubis : 3 attaques ANNONCÉES (zone visible pendant le temps d'annonce), à phases.
+Combat.Boss = {
+	id = "anubis",
+	nameKey = "combat.boss.anubis",
+	health = 1500, -- pour UN joueur
+	speed = 7,
+	phases = { 1, 0.5 }, -- fractions de vie qui déclenchent la phase suivante (la musique de tension monte)
+	attacks = {
+		{ id = "slam", telegraph = 1.2, damage = 25, radius = 9, cooldown = 5 },
+		{ id = "sweep", telegraph = 1.0, damage = 18, radius = 14, cooldown = 7 },
+		{ id = "summon", telegraph = 1.5, damage = 0, radius = 0, cooldown = 14 }, -- fait apparaître des scarabées
+	} :: { BossAttack },
+}
+
+-- Difficulté selon le nombre de joueurs : points de vie multipliés par (1 + hpPerExtraPlayer x (joueurs - 1)), nombre d'ennemis idem.
+Combat.Scaling = {
+	hpPerExtraPlayer = 0.6,
+	countPerExtraPlayer = 0.5,
+	maxEnemiesPerGroup = 8, -- plafond simultané par groupe (performance)
+}
+
+Combat.Expedition = {
+	durationSeconds = 480, -- 8 minutes
+	maxPlayers = 4,
+	arenas = 3, -- pool d'arènes (un serveur de 12 joueurs = 3 groupes de 4)
+	reconnectSeconds = 60, -- une place est gardée si le joueur se reconnecte
+	minPlayersToStart = 1, -- l'expédition solo est possible
+	queueWaitSeconds = 20, -- attente maximale de la file anonyme avant de partir avec le groupe déjà formé
+}
+
+return Combat
