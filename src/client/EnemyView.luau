@@ -18,6 +18,7 @@ type View = {
 	part: Part,
 	target: CFrame,
 	baseColor: Color3,
+	zone: Part?, -- disque rouge au sol annonçant une attaque du boss
 }
 
 local EnemyView = {}
@@ -47,11 +48,15 @@ local function createView(entry: any): View?
 	part.Material = Enum.Material.Fabric
 	part.CFrame = CFrame.new(entry.x, entry.y, entry.z) * CFrame.Angles(0, entry.yaw, 0)
 	part.Parent = folder
-	return { part = part, target = part.CFrame, baseColor = def.color }
+	return { part = part, target = part.CFrame, baseColor = def.color, zone = nil }
 end
 
 -- L'ennemi disparaît : il s'estompe en 0,4 s puis la forme est détruite (aucun effet violent).
 local function dissipate(view: View)
+	if view.zone ~= nil then
+		view.zone:Destroy()
+		view.zone = nil
+	end
 	local tween = TweenService:Create(view.part, TweenInfo.new(0.4), { Transparency = 1 })
 	tween:Play()
 	tween.Completed:Connect(function()
@@ -77,6 +82,31 @@ local function onSnapshot(list: any)
 				seen[entry.id] = true
 				view.target = CFrame.new(entry.x, entry.y, entry.z) * CFrame.Angles(0, entry.yaw, 0)
 				view.part.Color = if entry.windup then WINDUP_COLOR else view.baseColor
+				-- Zone annoncée (boss) : un disque rouge posé au sol, qui disparaît à l'impact. Le serveur décide de qui est touché.
+				if type(entry.zx) == "number" and type(entry.zz) == "number" and type(entry.zr) == "number" then
+					if view.zone == nil then
+						local disc = Instance.new("Part")
+						disc.Name = "BossZone"
+						disc.Shape = Enum.PartType.Cylinder
+						disc.Anchored = true
+						disc.CanCollide = false
+						disc.CanQuery = false
+						disc.CanTouch = false
+						disc.CastShadow = false
+						disc.Material = Enum.Material.Neon
+						disc.Color = WINDUP_COLOR
+						disc.Transparency = 0.55
+						disc.Parent = folder
+						view.zone = disc
+					end
+					local zone = view.zone :: Part
+					local floorY = view.part.Position.Y - view.part.Size.Y / 2 + 0.15
+					zone.Size = Vector3.new(0.2, entry.zr * 2, entry.zr * 2)
+					zone.CFrame = CFrame.new(entry.zx, floorY, entry.zz) * CFrame.Angles(0, 0, math.rad(90))
+				elseif view.zone ~= nil then
+					view.zone:Destroy()
+					view.zone = nil
+				end
 			end
 		end
 	end

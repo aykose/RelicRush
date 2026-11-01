@@ -28,6 +28,7 @@ type Run = {
 	wave: number, -- vague en cours (0 = pas commencée)
 	queue: { string }, -- ennemis de la vague encore à faire apparaître
 	nextWaveAt: number, -- os.clock() de la prochaine vague
+	bossSpawned: boolean, -- Anubis est apparu après la dernière vague : sa mort = la victoire
 	ended: boolean,
 }
 
@@ -92,7 +93,9 @@ local function publishRun(run: Run)
 end
 
 local function clearRunAttributes(player: Player)
-	for _, name in { "ExpeditionWave", "ExpeditionWaves", "ExpeditionEndsAt" } do
+	for _, name in
+		{ "ExpeditionWave", "ExpeditionWaves", "ExpeditionEndsAt", "ExpeditionBossHealth", "ExpeditionBossPhase" }
+	do
 		player:SetAttribute(name, nil)
 	end
 end
@@ -196,6 +199,7 @@ local function startRun(groupId: string, players: { Player })
 		wave = 0,
 		queue = {},
 		nextWaveAt = os.clock() + WAVE_PAUSE,
+		bossSpawned = false,
 		ended = false,
 	}
 	-- La préparation est protégée : si elle plante, on défait tout (joueurs ramenés, arène libérée) et l'expédition est annulée sans coût.
@@ -257,9 +261,31 @@ local function tickRun(run: Run)
 			EnemyService.spawn(run.groupId, typeId, point)
 		end
 	end
+	-- Combat de boss : on publie sa vie pour l'interface ; sa mort (et celle de ses invocations) termine l'expédition par la victoire.
+	if run.bossSpawned then
+		local boss = EnemyService.getBoss(run.groupId)
+		if boss == nil then
+			endRun(run, true, "ok.expedition.victory")
+			return
+		end
+		for _, player in run.players do
+			player:SetAttribute("ExpeditionBossHealth", boss.health)
+			player:SetAttribute("ExpeditionBossPhase", boss.phase)
+		end
+		return
+	end
 	if #run.queue == 0 and EnemyService.countEnemies(run.groupId) == 0 and now >= run.nextWaveAt then
 		if run.wave >= #Combat.Waves then
-			endRun(run, true, "ok.expedition.victory")
+			-- Dernière vague vaincue : Anubis apparaît au fond de l'arène.
+			local floor = run.arena:FindFirstChild("Floor")
+			if floor ~= nil and floor:IsA("BasePart") then
+				local point = floor.CFrame:PointToWorldSpace(Vector3.new(0, 0, -floor.Size.Z * 0.35))
+				if EnemyService.spawn(run.groupId, Combat.Boss.id, point) ~= nil then
+					run.bossSpawned = true
+					return
+				end
+			end
+			endRun(run, true, "ok.expedition.victory") -- arène sans sol ou boss impossible à faire apparaître : on termine plutôt que de bloquer
 			return
 		end
 		run.wave += 1

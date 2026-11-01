@@ -108,6 +108,32 @@ function CombatUI.start()
 		ZIndex = 3,
 	}, bar)
 
+	-- Barre de vie du boss, sous celle du joueur (visible seulement pendant le combat de boss).
+	local bossBar = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 44),
+		Size = UDim2.fromOffset(340, 22),
+		BackgroundColor3 = COLOR_PANEL,
+		BackgroundTransparency = 0.2,
+		Visible = false,
+	}, gui)
+	new("UICorner", { CornerRadius = UDim.new(0, 8) }, bossBar)
+	local bossFill = new("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = COLOR_LOW,
+		BorderSizePixel = 0,
+	}, bossBar)
+	new("UICorner", { CornerRadius = UDim.new(0, 8) }, bossFill)
+	new("TextLabel", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBlack,
+		TextSize = 15,
+		TextColor3 = COLOR_TEXT,
+		Text = text("combat.boss.anubis"),
+		ZIndex = 3,
+	}, bossBar)
+
 	-- Message de KO + progression de réanimation.
 	local downedLabel = new("TextLabel", {
 		AnchorPoint = Vector2.new(0.5, 0),
@@ -186,10 +212,15 @@ function CombatUI.start()
 		downedLabel.Visible = downed
 		powerButton.Visible = not downed
 		dodgeButton.Visible = not downed
+		local boss = player:GetAttribute("ExpeditionBossHealth")
+		bossBar.Visible = type(boss) == "number"
+		if type(boss) == "number" then
+			bossFill.Size = UDim2.fromScale(math.clamp(boss, 0, 1), 1)
+		end
 		local revive = player:GetAttribute("ReviveProgress")
 		reviveFill.Size = UDim2.new(if type(revive) == "number" then revive else 0, 0, 0, 5)
 	end
-	for _, name in { "Health", "MaxHealth", "Downed", "ReviveProgress" } do
+	for _, name in { "Health", "MaxHealth", "Downed", "ReviveProgress", "ExpeditionBossHealth" } do
 		player:GetAttributeChangedSignal(name):Connect(refresh)
 	end
 	refresh()

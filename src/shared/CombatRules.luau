@@ -85,6 +85,26 @@ function CombatRules.reviveProgress(progress: number, dt: number, helped: boolea
 	return 0
 end
 
+-- Phase du boss (1, 2...) selon sa vie restante (0 à 1) : on passe à la phase i dès que la vie tombe à thresholds[i] ou moins.
+function CombatRules.bossPhase(healthFraction: number, thresholds: { number }): number
+	local phase = 1
+	for index = 2, #thresholds do
+		if healthFraction <= thresholds[index] then
+			phase = index
+		end
+	end
+	return phase
+end
+
+-- En phase 2 et plus, le boss enchaîne ses attaques plus vite (délai x0,7 par phase) et se déplace plus vite (+25 % par phase).
+function CombatRules.bossCooldownFactor(phase: number): number
+	return math.max(0.4, 1 - 0.3 * (phase - 1))
+end
+
+function CombatRules.bossSpeedFactor(phase: number): number
+	return 1 + 0.25 * (phase - 1)
+end
+
 -- Santé rendue à la réanimation.
 function CombatRules.reviveHealth(): number
 	return math.max(1, math.floor(Combat.Player.maxHealth * Combat.Player.reviveHealthFraction))

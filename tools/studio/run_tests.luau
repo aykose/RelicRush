@@ -456,6 +456,17 @@ check("5 en attente : un groupe de 4 puis le dernier patiente", #ExpeditionRules
 check("aucune arène libre : aucun départ", #ExpeditionRules.pickGroups({ w[1], w[2], w[3], w[4] }, 101, 0), 0)
 check("8 en attente, 1 arène : un seul groupe", #ExpeditionRules.pickGroups({ w[1], w[2], w[3], w[4], w[5], w[1], w[2], w[3] }, 101, 1), 1)
 
+check("boss phase 1 à pleine vie", CombatRules.bossPhase(1, CombatCfg.Boss.phases), 1)
+check("boss phase 1 juste au-dessus de 50 %", CombatRules.bossPhase(0.51, CombatCfg.Boss.phases), 1)
+check("boss phase 2 à 50 %", CombatRules.bossPhase(0.5, CombatCfg.Boss.phases), 2)
+check("boss phase 2 presque mort", CombatRules.bossPhase(0.05, CombatCfg.Boss.phases), 2)
+check("délai phase 1 inchangé", CombatRules.bossCooldownFactor(1), 1)
+near("délai phase 2 x0,7", CombatRules.bossCooldownFactor(2), 0.7, 1e-9)
+check("délai jamais sous x0,4", CombatRules.bossCooldownFactor(9), 0.4)
+near("vitesse phase 2 +25 %", CombatRules.bossSpeedFactor(2), 1.25, 1e-9)
+local bossFound = false
+for _, e in CombatCfg.Enemies do if e.id == CombatCfg.Boss.id and e.boss == true then bossFound = true end end
+check("le boss est dans la liste des ennemis", bossFound, true)
 local locMissing = 0
 for _, e in CombatCfg.Enemies do if Locale.Strings.en[e.nameKey] == nil or Locale.Strings.fr[e.nameKey] == nil then locMissing += 1 end end
 for _, p in CombatCfg.Powers do if Locale.Strings.en[p.nameKey] == nil or Locale.Strings.fr[p.nameKey] == nil then locMissing += 1 end end

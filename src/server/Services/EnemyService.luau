@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Combat = require(ReplicatedStorage.Shared.Config.Combat)
 local CombatRules = require(ReplicatedStorage.Shared.CombatRules)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local BossAI = require(script.Parent.BossAI)
 local HealthService = require(script.Parent.HealthService)
 
 type Enemy = {
@@ -26,9 +27,11 @@ type Enemy = {
 	state: string, -- "chase" | "windup" | "recover"
 	stateEnd: number,
 	target: Player?, -- cible du coup annoncé
+	boss: BossAI.State?, -- état du boss (nil pour un ennemi ordinaire)
 }
 
 type Group = {
+	id: string,
 	players: { Player },
 	enemies: { [number]: Enemy },
 	nextId: number,
@@ -93,7 +96,14 @@ end
 -- Crée un groupe (une expédition). players : ses joueurs ; floorY : hauteur du sol de son arène.
 function EnemyService.createGroup(groupId: string, players: { Player }, floorY: number)
 	-- Le groupe garde SA copie de la liste : l'appelant ne peut pas la modifier sans passer par removePlayer.
-	groups[groupId] = { players = table.clone(players), enemies = {}, nextId = 1, floorY = floorY, sentEmpty = false }
+	groups[groupId] = {
+		id = groupId,
+		players = table.clone(players),
+		enemies = {},
+		nextId = 1,
+		floorY = floorY,
+		sentEmpty = false,
+	}
 end
 
 -- Un joueur quitte l'expédition (départ, élimination) : il n'est plus ciblé, ne reçoit plus d'instantanés et ne compte plus pour la difficulté.
@@ -123,7 +133,11 @@ local function sendSnapshot(group: Group)
 			z = quantize(enemy.position.Z, 0.1),
 			yaw = quantize(enemy.yaw, 0.02),
 			hp = quantize(enemy.health / enemy.maxHealth, 0.01),
-			windup = enemy.state == "windup",
+			windup = enemy.state == "windup" or (enemy.boss ~= nil and enemy.boss.attack ~= nil),
+			-- Zone annoncée par le boss (disque rouge au sol) : centre et rayon, nil hors annonce.
+			zx = if enemy.boss ~= nil and enemy.boss.zone ~= nil then quantize(enemy.boss.zone.x, 0.1) else nil,
+			zz = if enemy.boss ~= nil and enemy.boss.zone ~= nil then quantize(enemy.boss.zone.z, 0.1) else nil,
+			zr = if enemy.boss ~= nil and enemy.boss.zone ~= nil then enemy.boss.zone.radius else nil,
 		})
 	end
 	-- Une liste vide n'est envoyée qu'UNE fois (le client a déjà tout effacé).
@@ -182,8 +196,21 @@ function EnemyService.spawn(groupId: string, enemyTypeId: string, position: Vect
 		state = "chase",
 		stateEnd = 0,
 		target = nil,
+		boss = if def.boss then BossAI.newState() else nil,
 	}
 	return id
+end
+
+-- État du boss du groupe (vie restante 0 à 1, phase), nil s'il n'y en a pas ou s'il est mort.
+function EnemyService.getBoss(groupId: string): { health: number, phase: number }?
+	local group = groups[groupId]
+	for _, enemy in if group then group.enemies else {} do
+		if enemy.boss ~= nil then
+			local fraction = enemy.health / enemy.maxHealth
+			return { health = fraction, phase = CombatRules.bossPhase(fraction, Combat.Boss.phases) }
+		end
+	end
+	return nil
 end
 
 function EnemyService.countEnemies(groupId: string): number
@@ -254,7 +281,46 @@ function EnemyService.damage(groupId: string, enemyId: number, amount: number, s
 	return true
 end
 
+-- Ce que le boss peut demander au monde (EnemyService reste le seul à toucher aux joueurs et aux ennemis).
+local function bossContext(group: Group): BossAI.Context
+	return {
+		nearestTarget = function(from: Vector3)
+			local player, distance = nearestTarget(group, from)
+			local root = if player ~= nil then getRoot(player) else nil
+			return player, if root ~= nil then root.Position else nil, distance
+		end,
+		playersInZone = function(zone: BossAI.Zone)
+			local inside: { Player } = {}
+			for _, player in group.players do
+				local root = getRoot(player)
+				if
+					player.Parent == Players
+					and root ~= nil
+					and HealthService.isTargetable(player)
+					and horizontalDistance(root.Position, Vector3.new(zone.x, 0, zone.z)) <= zone.radius
+				then
+					table.insert(inside, player)
+				end
+			end
+			return inside
+		end,
+		damagePlayer = function(player: Player, amount: number)
+			HealthService.damage(player, amount)
+		end,
+		spawnAdd = function(typeId: string, position: Vector3)
+			EnemyService.spawn(group.id, typeId, position)
+		end,
+		countEnemies = function()
+			return EnemyService.countEnemies(group.id)
+		end,
+	}
+end
+
 local function stepEnemy(group: Group, enemy: Enemy, dt: number, now: number)
+	if enemy.boss ~= nil then
+		BossAI.step(enemy, enemy.boss, bossContext(group), dt, now)
+		return
+	end
 	if enemy.state == "windup" then
 		if now >= enemy.stateEnd then
 			-- Le coup part : touche seulement si la cible est encore ciblable et pas trop loin (sinon c'est raté, le joueur a esquivé ou reculé).

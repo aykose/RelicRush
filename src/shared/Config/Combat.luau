@@ -15,6 +15,7 @@ export type EnemyType = {
 	windup: number, -- secondes d'annonce avant le coup (le joueur peut esquiver)
 	size: Vector3, -- forme provisoire avant les modèles Blender
 	color: Color3,
+	boss: boolean?, -- le boss est piloté par BossAI (ses coups sont ses attaques annoncées), pas par la poursuite des ennemis ordinaires
 }
 
 export type Power = {
@@ -112,6 +113,21 @@ Combat.Boss = {
 		{ id = "summon", telegraph = 1.5, damage = 0, radius = 0, cooldown = 14 }, -- fait apparaître des scarabées
 	} :: { BossAttack },
 }
+
+-- Le boss est AUSSI un ennemi de la liste (même réplication, même détection de coups, mêmes dégâts reçus) : seul son comportement diffère (BossAI).
+table.insert(Combat.Enemies, {
+	id = Combat.Boss.id,
+	nameKey = Combat.Boss.nameKey,
+	health = Combat.Boss.health,
+	speed = Combat.Boss.speed,
+	damage = 0,
+	attackRange = 0,
+	attackInterval = 0,
+	windup = 0,
+	size = Vector3.new(6, 12, 4),
+	color = Color3.fromRGB(35, 35, 60),
+	boss = true,
+})
 
 -- Difficulté selon le nombre de joueurs : points de vie multipliés par (1 + hpPerExtraPlayer x (joueurs - 1)), nombre d'ennemis idem.
 Combat.Scaling = {
