@@ -45,6 +45,7 @@ Settings.Rebirth = {
 	slotsPerRebirth = 2,
 	keepFromOrder = 5, -- les raretés d'ordre >= 5 (Légendaire et plus) survivent au Rebirth
 	cooldown = 5, -- secondes entre deux demandes d'un même joueur
+	maxLevel = 50, -- plafond du niveau (évite tout dépassement numérique)
 }
 
 -- Vol (étape 2). Valeurs du brief : maintien 3 s, port 90 s à -20 % de vitesse, 3 vols / 10 min par voleur, 3 min de

@@ -15,6 +15,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local VaultRules = require(ReplicatedStorage.Shared.VaultRules)
+local MuseumLayout = require(ReplicatedStorage.Shared.MuseumLayout)
 local DataService = require(script.Parent.DataService)
 local MovementGuard = require(script.Parent.MovementGuard)
 
@@ -26,7 +27,7 @@ local museumsFolder: Folder? = nil
 local assigned: { [Player]: Model } = {}
 local started = false
 -- Nombre de socles réellement présents dans les musées : on ne place jamais une relique sans socle (invisible, involable).
-local displaySlots: number = math.huge
+local displaySlots: number = MuseumLayout.capacity
 -- Idem pour les socles de coffre (0 tant que la salle n'est pas construite : aucun déplacement vers un coffre inexistant).
 local displayVaults: number = math.huge
 -- Joueurs en train de partir : empêche d'assigner un musée à quelqu'un qui est déjà parti (clés faibles).
@@ -177,6 +178,11 @@ local function release(player: Player)
 			pedestal:SetAttribute("MutationId", nil)
 			pedestal:SetAttribute("Locked", nil)
 			pedestal:SetAttribute("Stolen", nil)
+			-- Socles construits à la demande (Rebirth) : détruits, le musée suivant repart de ses 6 vitrines.
+			local slot = pedestal:GetAttribute("Slot")
+			if type(slot) == "number" and slot > Settings.Museum.startingSlots and not VaultRules.isVaultSlot(slot) then
+				pedestal:Destroy()
+			end
 		end
 		setSignText(model, "")
 	end)
@@ -184,6 +190,34 @@ local function release(player: Player)
 		warn(`[MuseumService] libération partielle du musée de {player.Name} : {err}`)
 	end
 	model:SetAttribute("OwnerUserId", 0) -- en dernier, hors pcall : le musée redevient assignable quoi qu'il arrive
+end
+
+-- Construit les socles de vitrine manquants du musée du joueur, jusqu'à data.slots (+2 par Rebirth). Un socle est un
+-- clone du premier, posé selon MuseumLayout ; ses attributs sont écrits AVANT le parentage pour que les clients le voient complet.
+function MuseumService.ensurePedestals(player: Player)
+	local model = assigned[player]
+	local data = DataService.get(player)
+	local folder = model and model:FindFirstChild("Pedestals")
+	local floor = model and model:FindFirstChild("Floor")
+	local template = folder and folder:FindFirstChild("Slot_1")
+	if data == nil or folder == nil or floor == nil or template == nil or not floor:IsA("BasePart") then
+		return
+	end
+	for slot = Settings.Museum.startingSlots + 1, math.min(data.slots, MuseumLayout.capacity) do
+		local position = MuseumLayout.position(slot)
+		if position ~= nil and folder:FindFirstChild("Slot_" .. slot) == nil then
+			local pedestal = template:Clone()
+			pedestal.Name = "Slot_" .. slot
+			pedestal:SetAttribute("Slot", slot)
+			pedestal:SetAttribute("OwnerUserId", player.UserId)
+			pedestal:SetAttribute("ItemId", nil)
+			pedestal:SetAttribute("MutationId", nil)
+			pedestal:SetAttribute("Stolen", nil)
+			pedestal:SetAttribute("Locked", nil);
+			(pedestal :: BasePart).CFrame = floor.CFrame * CFrame.new(position.X, 2, position.Y)
+			pedestal.Parent = folder
+		end
+	end
 end
 
 -- Réécrit les attributs de tous les socles du joueur depuis sa sauvegarde.
@@ -411,6 +445,7 @@ end
 function MuseumService.init()
 	DataService.onLoaded(function(player)
 		MuseumService.assign(player)
+		MuseumService.ensurePedestals(player)
 		MuseumService.refreshDisplay(player)
 	end)
 	DataService.onRemoving(release)
@@ -444,7 +479,9 @@ function MuseumService.start()
 					end
 				end
 			end
-			displaySlots = math.min(displaySlots, vitrines)
+			if vitrines < Settings.Museum.startingSlots then
+				warn(`[MuseumService] {child.Name} n'a que {vitrines} vitrines sur {Settings.Museum.startingSlots}`)
+			end
 			displayVaults = math.min(displayVaults, vaults)
 		end
 	end

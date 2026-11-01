@@ -22,6 +22,7 @@ Remotes.Names = {
 	ActivateAlarm = "ActivateAlarm", -- () active l'alarme (gratuite si rechargée, sinon payante)
 	SellRelic = "SellRelic", -- (slot: number, itemId: string) vendre la relique posée dans cette vitrine (le serveur décide de tout)
 	MoveRelic = "MoveRelic", -- (slot: number, itemId: string) déplacer la relique de ce socle vers un coffre (ou l'en sortir) ; le serveur choisit la destination
+	RequestRebirth = "RequestRebirth", -- () demande de Rebirth (le serveur vérifie le seuil, l'état du joueur et applique le reset)
 	GoHome = "GoHome", -- () téléportation vers son musée (bouton « Maison »)
 	RequestSnapshot = "RequestSnapshot", -- () le client est prêt et demande l'état du tapis (un push à l'arrivée serait perdu)
 	-- Serveur -> client

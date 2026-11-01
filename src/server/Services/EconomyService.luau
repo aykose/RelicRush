@@ -8,6 +8,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
+local RebirthRules = require(ReplicatedStorage.Shared.RebirthRules)
 local DataService = require(script.Parent.DataService)
 local MuseumService = require(script.Parent.MuseumService)
 
@@ -24,9 +25,10 @@ function EconomyService.isValidAmount(amount: any): boolean
 		and amount == math.floor(amount)
 end
 
--- Multiplicateur de revenu du joueur. 1 pour l'instant ; Rebirth, amis, passes et événements viendront ici.
-local function getMultiplier(_player: Player): number
-	return 1
+-- Multiplicateur de revenu du joueur : Rebirth (+25 % par niveau). Amis, passes et événements viendront ici.
+local function getMultiplier(player: Player): number
+	local data = DataService.get(player)
+	return if data then RebirthRules.incomeMultiplier(data.rebirths) else 1
 end
 
 -- Revenu gagné hors ligne : plafonné à offlineCapHours, 0 si l'horodatage est absent ou dans le futur.
@@ -50,6 +52,14 @@ end
 local function setCoins(player: Player, data: DataService.PlayerData, coins: number)
 	data.coins = math.min(coins, MAX_COINS)
 	player:SetAttribute("Coins", data.coins)
+end
+
+-- Remet les pièces au montant de départ (Rebirth). Seule autre écriture de data.coins avec spend / add.
+function EconomyService.resetCoins(player: Player)
+	local data = DataService.get(player)
+	if data ~= nil then
+		setCoins(player, data, Settings.Economy.startingCoins)
+	end
 end
 
 function EconomyService.getCoins(player: Player): number

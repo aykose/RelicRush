@@ -478,6 +478,11 @@ local function handleNet(victim: Player)
 	notify(victim, "ok.netted")
 end
 
+-- Le joueur est impliqué dans un vol (maintien ou port en cours, ou victime d'un port) : consulté par le Rebirth.
+function StealService.isBusy(player: Player): boolean
+	return attempts[player] ~= nil or carries[player] ~= nil or isBeingRobbed(player)
+end
+
 -- Un port est en cours contre ce joueur (consulté par la salle de coffres : pas de déplacement pendant un vol).
 function StealService.isBeingRobbed(victim: Player): boolean
 	return isBeingRobbed(victim)

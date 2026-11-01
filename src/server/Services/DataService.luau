@@ -23,6 +23,8 @@ export type PlayerData = {
 	version: number,
 	coins: number,
 	slots: number,
+	rebirths: number, -- niveau de Rebirth
+	cosmetics: { [string]: boolean }, -- cosmétiques possédés (id -> true), jamais perdus au Rebirth
 	extraVaults: number, -- coffres achetés en plus de ceux de départ (pass Coffres +3)
 	relics: { [string]: RelicRecord }, -- clé = GUID unique
 	playTime: number, -- secondes jouées cumulées
@@ -39,6 +41,8 @@ local TEMPLATE: PlayerData = {
 	coins = Settings.Economy.startingCoins,
 	slots = Settings.Museum.startingSlots,
 	extraVaults = 0,
+	rebirths = 0,
+	cosmetics = {},
 	relics = {},
 	playTime = 0,
 	lastSeen = 0,
@@ -104,6 +108,16 @@ local function sanitize(data: PlayerData)
 		cleanNumber(data.slots, Settings.Museum.startingSlots, Settings.Museum.maxSlots),
 		Settings.Museum.startingSlots
 	)
+	data.rebirths = cleanNumber(data.rebirths, 0, Settings.Rebirth.maxLevel)
+	local cosmetics: { [string]: boolean } = {}
+	if type(data.cosmetics) == "table" then
+		for id, owned in data.cosmetics do
+			if type(id) == "string" and owned == true then
+				cosmetics[id] = true
+			end
+		end
+	end
+	data.cosmetics = cosmetics
 	data.extraVaults = cleanNumber(data.extraVaults, 0, Settings.Vault.maxVaults)
 	data.playTime = cleanNumber(data.playTime, 0, maxInt)
 	data.lastSeen = cleanNumber(data.lastSeen, 0, maxInt)
