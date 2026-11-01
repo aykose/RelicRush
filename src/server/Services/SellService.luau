@@ -50,7 +50,7 @@ local function handleSell(player: Player, slot: any, itemId: any)
 	-- La relique est cherchée dans la sauvegarde du joueur lui-même, jamais dans l'état d'un socle.
 	local relicId: string? = nil
 	local record: DataService.RelicRecord? = nil
-	if MuseumService.canUseSlot(data, slot) then
+	if MuseumService.slotInUse(data, slot) then
 		for id, candidate in data.relics do
 			if candidate.slot == slot then
 				relicId, record = id, candidate

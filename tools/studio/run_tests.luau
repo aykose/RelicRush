@@ -324,5 +324,46 @@ if conveyor then
 	check("ConveyorEnd présent", conveyor:FindFirstChild("ConveyorEnd") ~= nil, true)
 end
 
+section("Salle de coffres (VaultRules et données)")
+local VaultRules = require(RS.Shared.VaultRules)
+local base = Settings.Vault.vaultBase
+check("101 est un coffre", VaultRules.isVaultSlot(base + 1), true)
+check("6 est une vitrine", VaultRules.isVaultSlot(6), false)
+check("coffre hors maximum", VaultRules.isVaultSlot(base + Settings.Vault.maxVaults + 1), false)
+check("2 coffres au départ", VaultRules.isUsable(base + 2, 0), true)
+check("3e coffre sans pass", VaultRules.isUsable(base + 3, 0), false)
+check("3e coffre avec pass", VaultRules.isUsable(base + 3, 3), true)
+check("revenu coffre 50 %", VaultRules.incomeFactor(base + 1), Settings.Vault.incomeRate)
+check("revenu vitrine 100 %", VaultRules.incomeFactor(2), 1)
+local function move(over)
+	local ctx = {
+		now = 100, lastMoveAt = -math.huge, relicLocked = false, beingRobbed = false,
+		distance = 2, destinationFree = true, destinationUsable = true,
+	}
+	for k, v in over do ctx[k] = v end
+	return VaultRules.checkMove(ctx)
+end
+check("déplacement permis", move({}), nil)
+check("refus : relique visée", move({ relicLocked = true }), "err.vault.underAttack")
+check("refus : vol en cours", move({ beingRobbed = true }), "err.vault.underAttack")
+check("refus : délai", move({ lastMoveAt = 100 - Settings.Vault.moveCooldown + 1 }), "err.vault.cooldown")
+check("permis : délai écoulé", move({ lastMoveAt = 100 - Settings.Vault.moveCooldown }), nil)
+check("refus : trop loin", move({ distance = Settings.Vault.moveRange + 1 }), "err.vault.tooFar")
+check("refus : distance NaN", move({ distance = 0 / 0 }), "err.vault.tooFar")
+check("refus : coffre plein", move({ destinationFree = false }), "err.vault.full")
+local vd = { version = 1, coins = 0, slots = 6, extraVaults = 0, relics = {}, playTime = 0, lastSeen = 0 }
+vd.relics.a = { item = "w1_common", slot = 1 } -- revenu 2
+check("coffre libre = 101", MuseumService.findFreeVault(vd), base + 1)
+check("déplacement vers coffre", MuseumService.moveData(vd, "a", base + 1), true)
+check("la relique a changé de socle", vd.relics.a.slot, base + 1)
+check("revenu en coffre = 50 %", MuseumService.getIncomeData(vd), 1)
+vd.relics.b = { item = "w1_common", slot = 2 }
+check("déplacement vers coffre occupé refusé", MuseumService.moveData(vd, "b", base + 1), false)
+check("déplacement vers 3e coffre non débloqué refusé", MuseumService.moveData(vd, "b", base + 3), false)
+check("la relique refusée n'a pas bougé", vd.relics.b.slot, 2)
+check("deuxième coffre libre", MuseumService.findFreeVault(vd), base + 2)
+check("sortie du coffre", MuseumService.moveData(vd, "a", 3), true)
+check("vitrine 4 non débloquée refusée", MuseumService.moveData(vd, "a", 7), false)
+
 table.insert(out, string.format("=> %d vérifications, %d échec(s)", total, fails))
 return table.concat(out, "\n")

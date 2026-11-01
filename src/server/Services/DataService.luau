@@ -23,6 +23,7 @@ export type PlayerData = {
 	version: number,
 	coins: number,
 	slots: number,
+	extraVaults: number, -- coffres achetés en plus de ceux de départ (pass Coffres +3)
 	relics: { [string]: RelicRecord }, -- clé = GUID unique
 	playTime: number, -- secondes jouées cumulées
 	lastSeen: number, -- os.time() de la dernière sauvegarde
@@ -37,6 +38,7 @@ local TEMPLATE: PlayerData = {
 	version = Settings.Data.schemaVersion,
 	coins = Settings.Economy.startingCoins,
 	slots = Settings.Museum.startingSlots,
+	extraVaults = 0,
 	relics = {},
 	playTime = 0,
 	lastSeen = 0,
@@ -102,6 +104,7 @@ local function sanitize(data: PlayerData)
 		cleanNumber(data.slots, Settings.Museum.startingSlots, Settings.Museum.maxSlots),
 		Settings.Museum.startingSlots
 	)
+	data.extraVaults = cleanNumber(data.extraVaults, 0, Settings.Vault.maxVaults)
 	data.playTime = cleanNumber(data.playTime, 0, maxInt)
 	data.lastSeen = cleanNumber(data.lastSeen, 0, maxInt)
 	data.alarmFreeAt = cleanNumber(data.alarmFreeAt, 0, maxInt)

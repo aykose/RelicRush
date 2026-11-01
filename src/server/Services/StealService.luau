@@ -15,6 +15,7 @@ local RunService = game:GetService("RunService")
 
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
+local VaultRules = require(ReplicatedStorage.Shared.VaultRules)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
 local AlarmService = require(script.Parent.AlarmService)
@@ -117,6 +118,10 @@ local function evaluate(thief: Player, victimUserId: any, slot: any, ignoredLock
 		return nil, nil
 	end
 
+	if VaultRules.isVaultSlot(slot) then
+		return nil, "err.steal.vault" -- un coffre n'est jamais volable, quoi que dise le client
+	end
+
 	local victim = Players:GetPlayerByUserId(victimUserId)
 	local thiefData = DataService.get(thief)
 	local victimData = if victim then DataService.get(victim) else nil
@@ -162,7 +167,7 @@ local function evaluate(thief: Player, victimUserId: any, slot: any, ignoredLock
 		thiefSuspicious = not MovementGuard.checkNow(thief),
 		victimBeingRobbed = isBeingRobbed(victim),
 		relicLocked = MuseumService.isLocked(relicId) and relicId ~= ignoredLock,
-		slotOpen = true, -- les vitrines verrouillées (coffres) arrivent avec la tranche 2c
+		slotOpen = true, -- les coffres sont refusés plus haut ; ici seules les vitrines ouvertes arrivent
 		distance = distance,
 		victimSessionAge = sessionAge,
 		victimPlayTime = DataService.getPlayTime(victim) or 0,
@@ -471,6 +476,11 @@ local function handleNet(victim: Player)
 	endCarry(carry, "err.steal.netted")
 	MovementService.stun(thief, Settings.Net.stunSeconds)
 	notify(victim, "ok.netted")
+end
+
+-- Un port est en cours contre ce joueur (consulté par la salle de coffres : pas de déplacement pendant un vol).
+function StealService.isBeingRobbed(victim: Player): boolean
+	return isBeingRobbed(victim)
 end
 
 -- À appeler après Remotes.create().

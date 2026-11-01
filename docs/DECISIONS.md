@@ -263,3 +263,9 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
 - **Délai de 20 s** entre deux déplacements d'un joueur (anti-esquive d'un vol, et pas d'immunité de fait). Déplacement refusé si la relique est visée ou portée,
   ou si un vol est en cours contre le joueur. Le serveur vérifie la distance au socle ; pas d'échange (coffre plein = refus) : déplacement atomique d'une relique.
 - **Le pass ne vend jamais d'immunité** : vocabulaire « stockage sûr ». À suivre en bêta : achat du pass, reliques en coffre par joueur, plaintes « trop de vols ».
+
+### Tranche 2c, module 2 (serveur) : relecture anti-triche
+
+- Aucun problème moyen ou grave. Corrigé : le délai de 20 s survit à une reconnexion (horodatage par UserId, purgé une fois écoulé).
+- Accepté : une relique dont le socle devient inutilisable (pass remboursé, sauvegarde corrompue) est conservée mais bloquée (ni revenu, ni vente, ni vol) ;
+  à traiter quand le pass existera (étape 4).

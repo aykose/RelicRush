@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
+local VaultRules = require(ReplicatedStorage.Shared.VaultRules)
 local DataService = require(script.Parent.DataService)
 local MovementGuard = require(script.Parent.MovementGuard)
 
@@ -26,6 +27,8 @@ local assigned: { [Player]: Model } = {}
 local started = false
 -- Nombre de socles réellement présents dans les musées : on ne place jamais une relique sans socle (invisible, involable).
 local displaySlots: number = math.huge
+-- Idem pour les socles de coffre (0 tant que la salle n'est pas construite : aucun déplacement vers un coffre inexistant).
+local displayVaults: number = math.huge
 -- Joueurs en train de partir : empêche d'assigner un musée à quelqu'un qui est déjà parti (clés faibles).
 local leaving: { [Player]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local lastHome: { [Player]: number } = {}
@@ -54,13 +57,41 @@ function MuseumService.findFreeSlot(data: DataService.PlayerData): number?
 	return nil
 end
 
--- Revenu par seconde de toutes les reliques posées en vitrine utilisable. Les reliques sans vitrine ne rapportent rien.
+-- Coffre utilisable : possédé (départ + achetés) ET doté d'un socle construit.
+local function usableVault(data: DataService.PlayerData, slot: number): boolean
+	return VaultRules.isUsable(slot, data.extraVaults) and slot - Settings.Vault.vaultBase <= displayVaults
+end
+
+-- Premier coffre libre parmi ceux utilisables, nil si tous sont pris.
+function MuseumService.findFreeVault(data: DataService.PlayerData): number?
+	local used: { [number]: boolean } = {}
+	for _, record in data.relics do
+		if record.slot ~= nil then
+			used[record.slot] = true
+		end
+	end
+	for index = 1, Settings.Vault.maxVaults do
+		local slot = VaultRules.toSlot(index)
+		if usableVault(data, slot) and not used[slot] then
+			return slot
+		end
+	end
+	return nil
+end
+
+-- Revenu par seconde de toutes les reliques posées en vitrine utilisable (100 %) ou en coffre utilisable (part réduite).
+-- Les reliques sans emplacement ne rapportent rien.
 function MuseumService.getIncomeData(data: DataService.PlayerData): number
 	local total = 0
 	local limit = usableSlots(data)
 	for _, record in data.relics do
-		if record.slot ~= nil and record.slot >= 1 and record.slot <= limit then
-			total += RelicInfo.getIncome(record.item, record.mutation) or 0
+		local slot = record.slot
+		if slot ~= nil then
+			if slot >= 1 and slot <= limit then
+				total += RelicInfo.getIncome(record.item, record.mutation) or 0
+			elseif usableVault(data, slot) then
+				total += (RelicInfo.getIncome(record.item, record.mutation) or 0) * VaultRules.incomeFactor(slot)
+			end
 		end
 	end
 	return total
@@ -175,7 +206,10 @@ function MuseumService.refreshDisplay(player: Player)
 			local record = bySlot[slot]
 			pedestal:SetAttribute("ItemId", if record then record.item else nil)
 			pedestal:SetAttribute("MutationId", if record then record.mutation else nil)
-			pedestal:SetAttribute("Locked", slot > data.slots)
+			pedestal:SetAttribute(
+				"Locked",
+				if VaultRules.isVaultSlot(slot) then not usableVault(data, slot) else slot > data.slots
+			)
 		end
 	end
 end
@@ -195,9 +229,40 @@ function MuseumService.isLocked(relicId: string): boolean
 	return lockedRelics[relicId] == true
 end
 
--- La vitrine est débloquée ET dispose d'un socle affichable.
+-- La vitrine est débloquée ET dispose d'un socle affichable (les coffres ne sont PAS des vitrines : voir slotInUse).
 function MuseumService.canUseSlot(data: DataService.PlayerData, slot: number): boolean
 	return slot >= 1 and slot <= usableSlots(data)
+end
+
+-- Vitrine OU coffre utilisable : l'emplacement existe et peut contenir légitimement une relique du joueur.
+function MuseumService.slotInUse(data: DataService.PlayerData, slot: number): boolean
+	return MuseumService.canUseSlot(data, slot) or usableVault(data, slot)
+end
+
+-- Déplace une relique vers un emplacement (fonction pure, une seule écriture : jamais perdue ni dupliquée). Refuse si la
+-- relique n'existe pas, si la destination est inutilisable ou déjà occupée.
+function MuseumService.moveData(data: DataService.PlayerData, relicId: string, toSlot: number): boolean
+	local record = data.relics[relicId]
+	if record == nil or record.slot == toSlot or not MuseumService.slotInUse(data, toSlot) then
+		return false
+	end
+	for _, other in data.relics do
+		if other.slot == toSlot then
+			return false
+		end
+	end
+	record.slot = toSlot
+	return true
+end
+
+-- Déplacement pour un joueur connecté : met à jour l'affichage de ses socles.
+function MuseumService.moveRelic(player: Player, relicId: string, toSlot: number): boolean
+	local data = DataService.get(player)
+	if data == nil or lockedRelics[relicId] or not MuseumService.moveData(data, relicId, toSlot) then
+		return false
+	end
+	MuseumService.refreshDisplay(player)
+	return true
 end
 
 -- Seule fonction qui retire une relique de la sauvegarde (vente aujourd'hui, vol et échange demain), pour que les
@@ -368,8 +433,19 @@ function MuseumService.start()
 	for _, child in folder:GetChildren() do
 		if child:IsA("Model") then
 			museumCount += 1
-			local pedestals = #getPedestals(child)
-			displaySlots = math.min(displaySlots, pedestals)
+			local vitrines, vaults = 0, 0
+			for _, pedestal in getPedestals(child) do
+				local slot = pedestal:GetAttribute("Slot")
+				if type(slot) == "number" then
+					if VaultRules.isVaultSlot(slot) then
+						vaults += 1
+					else
+						vitrines += 1
+					end
+				end
+			end
+			displaySlots = math.min(displaySlots, vitrines)
+			displayVaults = math.min(displayVaults, vaults)
 		end
 	end
 	if museumCount < Settings.Museum.count then
