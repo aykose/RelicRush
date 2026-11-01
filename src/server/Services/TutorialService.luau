@@ -29,17 +29,42 @@ function TutorialService.currentStep(player: Player): string?
 	return if step then step.id else nil
 end
 
--- Valide l'étape en cours si l'événement correspond. Rend true si elle vient d'être terminée.
+-- Événements arrivés AVANT leur étape (ex. un achat pendant l'étape « relique offerte ») : gardés en mémoire pour que le joueur
+-- rapide ne reste pas bloqué sur une étape qu'il a déjà accomplie. Perdu à la déconnexion (sans conséquence : l'étape se refait).
+local early: { [Player]: { [string]: boolean } } = {}
+
+-- Valide l'étape en cours si l'événement correspond (puis enchaîne sur les étapes déjà accomplies). Rend true si une étape
+-- vient d'être terminée.
 function TutorialService.complete(player: Player, event: string): boolean
 	local data = DataService.get(player)
 	if data == nil then
 		return false
 	end
 	local step = Tutorial.Steps[data.tutorial.step]
-	if step == nil or step.completedBy ~= event then
+	if step == nil then
+		return false
+	end
+	if step.completedBy ~= event then
+		-- Événement d'une étape à venir : on s'en souvient.
+		for index = data.tutorial.step + 1, #Tutorial.Steps do
+			if Tutorial.Steps[index].completedBy == event then
+				local memo = early[player] or {}
+				memo[event] = true
+				early[player] = memo
+			end
+		end
 		return false
 	end
 	data.tutorial.step += 1
+	local memo = early[player]
+	while memo ~= nil do
+		local nextStep = Tutorial.Steps[data.tutorial.step]
+		if nextStep == nil or not memo[nextStep.completedBy] then
+			break
+		end
+		memo[nextStep.completedBy] = nil
+		data.tutorial.step += 1
+	end
 	publish(player, data)
 	return true
 end
@@ -82,12 +107,20 @@ end
 -- À appeler après Remotes.create() et après MuseumService.init().
 function TutorialService.init()
 	Remotes.get(Remotes.Names.TutorialSkip).OnServerEvent:Connect(handleSkip)
+	Players.PlayerRemoving:Connect(function(player)
+		early[player] = nil
+	end)
 	DataService.onLoaded(function(player, data)
 		giveGift(player, data)
-		if data.tutorial.step == 1 and data.tutorial.giftGiven then
-			TutorialService.complete(player, "gift") -- la première étape est faite dès que la relique est là
-		end
 		publish(player, data)
+		if data.tutorial.step == 1 and data.tutorial.giftGiven then
+			-- Le joueur a le temps de voir sa relique et son revenu avant l'étape suivante (délai mesuré par le serveur).
+			task.delay(Tutorial.GiftSeconds, function()
+				if player.Parent == Players and DataService.get(player) == data then
+					TutorialService.complete(player, "gift")
+				end
+			end)
+		end
 	end)
 end
 

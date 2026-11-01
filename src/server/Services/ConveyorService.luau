@@ -17,6 +17,7 @@ local EconomyService = require(script.Parent.EconomyService)
 local MovementGuard = require(script.Parent.MovementGuard)
 local MuseumService = require(script.Parent.MuseumService)
 local RelicFactory = require(script.Parent.RelicFactory)
+local TutorialService = require(script.Parent.TutorialService)
 local HttpService = game:GetService("HttpService")
 
 type BeltRelic = {
@@ -166,6 +167,7 @@ local function handleBuy(player: Player, relicId: any)
 	belt[relicId] = nil
 	EconomyService.refreshIncome(player)
 	takenRemote:FireAllClients(relicId, player.UserId)
+	TutorialService.complete(player, "buy") -- étape « achète une relique » : validée ICI, par le serveur
 end
 
 local function handleSnapshotRequest(player: Player)
