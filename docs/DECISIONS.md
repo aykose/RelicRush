@@ -306,3 +306,20 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
 - **Idée de l'utilisateur (2026-11-01) : message de bienvenue et traits au sol** pour montrer le chemin (de la porte vers le tapis, du tapis vers la base, vers le mannequin). À faire avec
   l'interface du tutoriel : des `Beam` locaux entre deux points guidés par l'étape en cours (client seulement, un seul jeu de traits réutilisé), plus un court message de bienvenue à la
   toute première connexion. Pas encore fait.
+
+## Ailes, Fouilles au lancement et tapis multi-Ailes (décidé le 2026-11-01, après /conseil)
+
+- **Première Aile : l'Égypte** (8 reliques = un set Codex +5 %). Liste des mondes à venir : antiquité, préhistoire, renaissance, aztèque, viking, moderne, alien. Aujourd'hui les 8 reliques
+  `w1_*` sont génériques : elles prendront le thème égyptien (noms, couleurs, modèles) ; l'inspiration détaillée de l'utilisateur est à venir.
+- **Fouilles AU LANCEMENT** (changement de périmètre : elles étaient prévues en MAJ 2), sans rien repousser du MVP, quitte à rallonger le calendrier : **option B en deux jalons**, groupes de 4
+  joueurs dans le même serveur, une arène instanciée par groupe. Jalon 1 : groupes, arène, creusage coop, Fragments et Caisses (12 à 18 j). Jalon 2 : vagues et un seul boss (reste jusqu'à 25 à 35 j au total).
+  Estimation globale : MVP d'environ 11 à 15 semaines au lieu de 8 (ordre de grandeur, à recaler après le jalon 1). La première Fouille est liée à l'Aile égyptienne.
+- **Garde-fous des Fouilles** : un seul point d'écriture serveur des récompenses avec journal idempotent par expédition ; ticket débité à la fin ou rendu si l'expédition est annulée ; durée minimale et
+  plafond de Fragments par minute ; interrupteur pour désactiver les Fouilles ; moins de 1 500 Parts par arène, ennemis simulés simplement (8 max par groupe) ; toute téléportation vers l'arène
+  déclarée au garde de mouvement ; Caisses = loot boxes (chances affichées, `PolicyService`, pas de pression d'achat dans l'UI des Fouilles, un ticket vend du temps jamais de la chance).
+- **Structure : option B** (un seul monde, un tapis partagé, déblocage des Ailes par Rebirth, sélection d'expédition avec niveau de Rebirth requis), en **version minimale au lancement** : une seule Aile jouable,
+  un module `Wings` en données (avec `requiredRebirth`) et un filtre d'achat serveur par Aile débloquée. Le multi-Ailes sur le tapis ne s'active qu'avec la 2e Aile (5 à 6 j, puis 1 à 2 j par Aile).
+- **Tapis multi-Ailes** (idée de l'utilisateur) : toutes les relique sont sur le même tapis, chaque écran ne montre et ne permet d'acheter que les Ailes DÉBLOQUÉES du joueur ; le serveur valide l'achat. L'Aile de chaque
+  relique est tirée selon le nombre de joueurs du serveur qui peuvent l'acheter (une Aile que personne n'a débloquée ne sort pas). Le vol d'une relique d'Aile non débloquée est autorisé (elle garde son revenu).
+  Le déblocage d'une Aile ne se vend jamais en Robux. Filtre validé sur TOUS les chemins (tapis, vol, caisses, échange, récompenses de Fouilles).
+- **Aperçu grisé de l'Aile suivante** : reporté (inutile avec une seule Aile), à revoir avec la 2e Aile.
