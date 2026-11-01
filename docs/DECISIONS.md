@@ -288,3 +288,7 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
   `MuseumService.removeManyData`, puis l'affichage une seule fois) pour qu'une erreur d'affichage ne laisse pas un reset à moitié fait.
 - **Accepté** : un voleur qui commence un maintien de 3 s verrouille une relique et bloque le Rebirth de la victime pendant ce maintien (borné par `maxBeginsPerMinute`).
 - **À traiter avant le Rebirth 8** : un musée tient 20 vitrines (`MuseumLayout.capacity`), le plafond de données est 30. Agrandir le sol et les positions pendant la passe esthétique.
+
+- **Idée de l'utilisateur (2026-11-01) : agrandir les musées en hauteur avec des étages** pour dépasser 20 vitrines (jusqu'à 30). À faire avec la passe de carte : `MuseumLayout`
+  devra donner aussi la hauteur d'un étage ; `isPointInsideOwnMuseum` (limite verticale de 14 studs) et la distance de vol/déplacement (en 3D, déjà mesurée en 3D) devront
+  couvrir tous les étages ; escalier ou rampe lisible sur mobile ; le garde de mouvement ne protège pas la position verticale (limite connue). À valider par un /conseil au moment de le faire.
