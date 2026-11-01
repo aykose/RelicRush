@@ -423,6 +423,9 @@ check("pas de soin sur un joueur KO", CombatRules.applyHeal(0, 30), 0)
 check("réanimation rend 50 %", CombatRules.reviveHealth(), 50)
 check("esquive : invulnérable au début", CombatRules.isInvulnerable(10.1, 10), true)
 check("esquive : plus invulnérable ensuite", CombatRules.isInvulnerable(10.5, 10), false)
+check("réanimation avance avec un coéquipier", CombatRules.reviveProgress(1, 0.2, true), 1.2)
+check("réanimation repart à zéro sans coéquipier", CombatRules.reviveProgress(2.5, 0.2, false), 0)
+check("réanimation : dt négatif ignoré", CombatRules.reviveProgress(1, -1, true), 0)
 local locMissing = 0
 for _, e in CombatCfg.Enemies do if Locale.Strings.en[e.nameKey] == nil or Locale.Strings.fr[e.nameKey] == nil then locMissing += 1 end end
 for _, p in CombatCfg.Powers do if Locale.Strings.en[p.nameKey] == nil or Locale.Strings.fr[p.nameKey] == nil then locMissing += 1 end end

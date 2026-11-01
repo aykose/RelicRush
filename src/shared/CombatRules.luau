@@ -77,6 +77,14 @@ function CombatRules.applyHeal(health: number, heal: number): number
 	return math.min(Combat.Player.maxHealth, health + heal)
 end
 
+-- Progression de la réanimation d'un joueur KO : elle avance tant qu'un coéquipier debout est à portée, et REPART À ZÉRO dès qu'il s'éloigne.
+function CombatRules.reviveProgress(progress: number, dt: number, helped: boolean): number
+	if helped and dt > 0 then
+		return progress + dt
+	end
+	return 0
+end
+
 -- Santé rendue à la réanimation.
 function CombatRules.reviveHealth(): number
 	return math.max(1, math.floor(Combat.Player.maxHealth * Combat.Player.reviveHealthFraction))
