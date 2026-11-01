@@ -91,6 +91,9 @@ local function handleBegin(player: Player)
 	then
 		return
 	end
+	if player:GetAttribute("CarriedItemId") ~= nil then
+		return -- porte déjà une vraie relique volée : pas de mannequin en même temps
+	end
 	-- Écrit en positif : une distance NaN refuse.
 	if not (distanceToDummy(player) <= Settings.Steal.range) then
 		notify(player, "err.tooFar")
