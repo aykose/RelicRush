@@ -227,20 +227,37 @@ function TutorialUI.start()
 	}, player:WaitForChild("PlayerGui"))
 
 	-- Bulle en haut, sous la zone des messages.
-	local bubble = new("Frame", {
+	local column = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 84),
-		Size = UDim2.fromOffset(420, 78),
+		Size = UDim2.fromScale(0.8, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+	}, gui)
+	new("UISizeConstraint", { MaxSize = Vector2.new(420, math.huge) }, column)
+	new("UIListLayout", {
+		Padding = UDim.new(0, 6),
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}, column)
+	local bubble = new("Frame", {
+		LayoutOrder = 1,
+		Size = UDim2.fromScale(1, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundColor3 = COLOR_PANEL,
 		BackgroundTransparency = 0.1,
-	}, gui)
+	}, column)
 	new("UICorner", { CornerRadius = UDim.new(0, 14) }, bubble)
 	new("UIStroke", { Color = COLOR_GOLD, Thickness = 2.5 }, bubble)
-	new("UISizeConstraint", { MaxSize = Vector2.new(420, 120) }, bubble)
-	bubble.Size = UDim2.new(0.8, 0, 0, 78)
+	new("UIPadding", {
+		PaddingTop = UDim.new(0, 10),
+		PaddingBottom = UDim.new(0, 10),
+		PaddingLeft = UDim.new(0, 14),
+		PaddingRight = UDim.new(0, 14),
+	}, bubble)
 	local label = new("TextLabel", {
-		Position = UDim2.fromOffset(14, 6),
-		Size = UDim2.new(1, -28, 1, -12),
+		Size = UDim2.fromScale(1, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamBold,
 		TextSize = 22,
@@ -250,8 +267,7 @@ function TutorialUI.start()
 
 	-- « Passer » : petit, discret, mais toujours là (un joueur coincé n'est jamais bloqué).
 	local skip = new("TextButton", {
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 168),
+		LayoutOrder = 2,
 		Size = UDim2.fromOffset(120, 36),
 		BackgroundColor3 = COLOR_PANEL,
 		BackgroundTransparency = 0.25,
@@ -259,7 +275,7 @@ function TutorialUI.start()
 		TextSize = 17,
 		TextColor3 = COLOR_MUTED,
 		Text = text("tutorial.skip"),
-	}, gui)
+	}, column)
 	new("UICorner", { CornerRadius = UDim.new(0, 10) }, skip)
 	skip.Activated:Connect(function()
 		Remotes.get(Remotes.Names.TutorialSkip):FireServer()
@@ -372,17 +388,24 @@ function TutorialUI.start()
 	local hintBubble = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 84),
-		Size = UDim2.new(0.8, 0, 0, 64),
+		Size = UDim2.fromScale(0.8, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundColor3 = COLOR_PANEL,
 		BackgroundTransparency = 0.1,
 		Visible = false,
 	}, hintGui)
 	new("UICorner", { CornerRadius = UDim.new(0, 14) }, hintBubble)
 	new("UIStroke", { Color = COLOR_MUTED, Thickness = 2 }, hintBubble)
-	new("UISizeConstraint", { MaxSize = Vector2.new(420, 100) }, hintBubble)
+	new("UISizeConstraint", { MaxSize = Vector2.new(420, math.huge) }, hintBubble)
+	new("UIPadding", {
+		PaddingTop = UDim.new(0, 10),
+		PaddingBottom = UDim.new(0, 10),
+		PaddingLeft = UDim.new(0, 14),
+		PaddingRight = UDim.new(0, 14),
+	}, hintBubble)
 	local hintLabel = new("TextLabel", {
-		Position = UDim2.fromOffset(14, 4),
-		Size = UDim2.new(1, -28, 1, -8),
+		Size = UDim2.fromScale(1, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamMedium,
 		TextSize = 20,
@@ -394,9 +417,11 @@ function TutorialUI.start()
 	local activeHint: string? = nil
 	local function showHint(id: string, textKey: string)
 		activeHint = id
-		hintLabel.Text = text(textKey)
+		local message = text(textKey)
+		hintLabel.Text = message
 		hintBubble.Visible = true
-		task.delay(8, function()
+		-- Le temps de lecture grandit avec le texte (un enfant lit lentement) : au moins 8 s.
+		task.delay(math.max(8, 4 + #message * 0.1), function()
 			hintBubble.Visible = false
 			seen[id] = true
 			Remotes.get(Remotes.Names.TutorialHintSeen):FireServer(id)
