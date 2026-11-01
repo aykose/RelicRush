@@ -6,6 +6,7 @@
 -- Une expédition annulée (serveur arrêté, tous partis) ne coûte rien et ne déclenche pas de délai. Le client n'envoie que deux intentions
 -- (ExpeditionJoin avec un mode, ExpeditionLeave) ; tout le reste est décidé ici.
 
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -18,7 +19,15 @@ local MuseumService = require(script.Parent.MuseumService)
 local StealService = require(script.Parent.StealService)
 
 type Entry = { id: number, player: Player, joinedAt: number, solo: boolean }
-type Active = { players: { Player }, kinds: { [Player]: string }, startedAt: number, startedClock: number }
+type Active = {
+	players: { Player },
+	kinds: { [Player]: string },
+	startedAt: number,
+	startedClock: number,
+	runId: string,
+}
+type FinishedListener = (runId: string, players: { Player }, outcome: string) -> ()
+type ReleasedListener = (runId: string, player: Player) -> ()
 type ReadyListener = (groupId: string, players: { Player }) -> ()
 
 local JOIN_THROTTLE = 1 -- secondes entre deux demandes d'un même joueur
@@ -31,6 +40,8 @@ local active: { [string]: Active } = {}
 local playerGroup: { [Player]: string } = {}
 local lastJoin: { [Player]: number } = {}
 local readyListeners: { ReadyListener } = {}
+local finishedListeners: { FinishedListener } = {}
+local releasedListeners: { ReleasedListener } = {}
 local nextEntryId = 1
 local nextGroupId = 1
 local started = false
@@ -111,7 +122,13 @@ local function startGroup(candidates: { Player })
 	end
 	local groupId = "exp" .. nextGroupId
 	nextGroupId += 1
-	active[groupId] = { players = members, kinds = kinds, startedAt = os.time(), startedClock = os.clock() }
+	active[groupId] = {
+		players = members,
+		kinds = kinds,
+		startedAt = os.time(),
+		startedClock = os.clock(),
+		runId = HttpService:GenerateGUID(false), -- identifiant UNIQUE de l'expédition : sert à ne jamais payer deux fois
+	}
 	for _, player in members do
 		local data = DataService.get(player)
 		if data ~= nil then
@@ -171,7 +188,7 @@ local function handleLeave(player: Player)
 end
 
 -- À appeler quand l'expédition est TERMINÉE (completed = true : victoire, défaite ou temps écoulé) ou ANNULÉE (false : aucun coût, aucun délai).
-function ExpeditionLobbyService.finish(groupId: string, completed: boolean)
+function ExpeditionLobbyService.finish(groupId: string, completed: boolean, outcome: string?)
 	local group = active[groupId]
 	if group == nil then
 		return
@@ -190,6 +207,18 @@ function ExpeditionLobbyService.finish(groupId: string, completed: boolean)
 				data.digs.reserved = false
 			end
 			publish(player)
+		end
+	end
+	-- Récompenses : UNIQUEMENT à la fin validée, pour les joueurs encore dans le groupe (les éliminés ont déjà été payés à leur sortie).
+	if completed then
+		local paid: { Player } = {}
+		for _, player in group.players do
+			if player.Parent == Players then
+				table.insert(paid, player)
+			end
+		end
+		for _, listener in finishedListeners do
+			task.spawn(listener, group.runId, table.clone(paid), outcome or "defeat")
 		end
 	end
 end
@@ -213,6 +242,18 @@ function ExpeditionLobbyService.releasePlayer(groupId: string, player: Player)
 			ExpeditionRules.afterCompletion(data.digs, os.time(), group.kinds[player] or "free", group.startedAt)
 		publish(player)
 	end
+	for _, listener in releasedListeners do
+		task.spawn(listener, group.runId, player)
+	end
+end
+
+-- Signaux de paiement : l'expédition vient d'être TERMINÉE (joueurs encore présents, issue "victory" ou "defeat") / un joueur est sorti du groupe avant la fin.
+function ExpeditionLobbyService.onFinished(listener: FinishedListener)
+	table.insert(finishedListeners, listener)
+end
+
+function ExpeditionLobbyService.onReleased(listener: ReleasedListener)
+	table.insert(releasedListeners, listener)
 end
 
 function ExpeditionLobbyService.onGroupReady(listener: ReadyListener)

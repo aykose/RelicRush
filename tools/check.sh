@@ -18,4 +18,12 @@ if [ -n "$bad" ]; then
 	status=1
 fi
 
+# Écritures de Fragments hors FragmentService (DataService.sanitize est la seule exception : normalisation au chargement).
+badFragments=$(grep -rnE 'loot\.fragments[[:space:]]*(\+|-)?=[^=]' src --include=*.luau 	| grep -v 'src/server/Services/FragmentService.luau' 	| grep -v 'src/server/Services/DataService.luau' 	| grep -v 'src/server/Libs/')
+if [ -n "$badFragments" ]; then
+	echo "ERREUR : écriture de Fragments hors FragmentService :"
+	echo "$badFragments"
+	status=1
+fi
+
 exit $status

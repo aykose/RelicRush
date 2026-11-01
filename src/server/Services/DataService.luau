@@ -26,6 +26,17 @@ export type TutorialData = {
 	seen: { [string]: boolean }, -- astuces déjà affichées
 }
 
+export type LootData = {
+	fragments: number, -- monnaie des Fouilles (FragmentService est le seul à la modifier)
+	crates: { [string]: number }, -- caisses non ouvertes par identifiant de caisse
+	pity: { [string]: { number } }, -- compteurs de pitié par caisse
+	reserve: { { item: string, mutation: string? } }, -- reliques gagnées qui attendent une vitrine libre (jamais perdues)
+	log: { string }, -- identifiants des dernières expéditions payées (idempotence)
+	history: { { item: string, mutation: string?, at: number } }, -- dernières ouvertures
+	day: number, -- jour UTC du compteur de caisses garanties
+	dayCount: number, -- caisses garanties reçues ce jour-là
+}
+
 export type DigsData = {
 	freeDay: number, -- jour UTC de la dernière expédition gratuite
 	cooldownUntil: number, -- os.time() avant lequel la prochaine expédition (sans ticket) est refusée
@@ -39,6 +50,7 @@ export type PlayerData = {
 	slots: number,
 	tutorial: TutorialData,
 	digs: DigsData,
+	loot: LootData,
 	rebirths: number, -- niveau de Rebirth
 	cosmetics: { [string]: boolean }, -- cosmétiques possédés (id -> true), jamais perdus au Rebirth
 	extraVaults: number, -- coffres achetés en plus de ceux de départ (pass Coffres +3)
@@ -61,6 +73,7 @@ local TEMPLATE: PlayerData = {
 	cosmetics = {},
 	tutorial = { step = 1, giftGiven = false, rewardGiven = false, seen = {} },
 	digs = { freeDay = 0, cooldownUntil = 0, tickets = 0, reserved = false },
+	loot = { fragments = 0, crates = {}, pity = {}, reserve = {}, log = {}, history = {}, day = 0, dayCount = 0 },
 	relics = {},
 	playTime = 0,
 	lastSeen = 0,
@@ -140,6 +153,68 @@ local function sanitize(data: PlayerData)
 		giftGiven = tutorial.giftGiven == true,
 		rewardGiven = tutorial.rewardGiven == true,
 		seen = seen,
+	}
+	local loot: any = if type(data.loot) == "table" then data.loot else {}
+	local crates: { [string]: number } = {}
+	if type(loot.crates) == "table" then
+		for id, count in loot.crates do
+			if type(id) == "string" then
+				crates[id] = cleanNumber(count, 0, 5000)
+			end
+		end
+	end
+	local pity: { [string]: { number } } = {}
+	if type(loot.pity) == "table" then
+		for id, counters in loot.pity do
+			if type(id) == "string" and type(counters) == "table" then
+				local clean = {}
+				for index = 1, 8 do
+					clean[index] = cleanNumber(counters[index], 0, 100000)
+				end
+				pity[id] = clean
+			end
+		end
+	end
+	local reserve: { { item: string, mutation: string? } } = {}
+	if type(loot.reserve) == "table" then
+		for _, entry in loot.reserve do
+			if type(entry) == "table" and type(entry.item) == "string" and #reserve < 200 then
+				table.insert(
+					reserve,
+					{ item = entry.item, mutation = if type(entry.mutation) == "string" then entry.mutation else nil }
+				)
+			end
+		end
+	end
+	local log: { string } = {}
+	if type(loot.log) == "table" then
+		for _, id in loot.log do
+			if type(id) == "string" and #id <= 64 and #log < 30 then
+				table.insert(log, id)
+			end
+		end
+	end
+	local history: { { item: string, mutation: string?, at: number } } = {}
+	if type(loot.history) == "table" then
+		for _, entry in loot.history do
+			if type(entry) == "table" and type(entry.item) == "string" and #history < 20 then
+				table.insert(history, {
+					item = entry.item,
+					mutation = if type(entry.mutation) == "string" then entry.mutation else nil,
+					at = cleanNumber(entry.at, 0, maxInt),
+				})
+			end
+		end
+	end
+	data.loot = {
+		fragments = cleanNumber(loot.fragments, 0, 1e9),
+		crates = crates,
+		pity = pity,
+		reserve = reserve,
+		log = log,
+		history = history,
+		day = cleanNumber(loot.day, 0, maxInt),
+		dayCount = cleanNumber(loot.dayCount, 0, 1000),
 	}
 	local digs: any = if type(data.digs) == "table" then data.digs else {}
 	data.digs = {

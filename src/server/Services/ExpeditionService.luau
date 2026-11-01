@@ -166,7 +166,11 @@ local function endRun(run: Run, completed: boolean, messageKey: string?)
 		end
 	end
 	arenaUsed[run.arenaIndex] = nil
-	ExpeditionLobbyService.finish(run.groupId, completed)
+	ExpeditionLobbyService.finish(
+		run.groupId,
+		completed,
+		if messageKey == "ok.expedition.victory" then "victory" else "defeat"
+	)
 end
 
 local function startRun(groupId: string, players: { Player })

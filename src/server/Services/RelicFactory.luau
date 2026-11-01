@@ -113,4 +113,31 @@ function RelicFactory.roll(options: Options?): Roll
 	return { itemId = item.id, rarityId = rarity.id, mutationId = mutationId }
 end
 
+-- Tirage d'une relique d'une rareté IMPOSÉE (caisse : la rareté vient de CrateRules) dans une Aile : relique au hasard parmi celles de cette rareté, puis
+-- mutation de l'Aile. Rend nil si l'Aile n'a aucune relique de cette rareté.
+function RelicFactory.rollFixedRarity(wing: string, rarityId: string, options: Options?): Roll?
+	local opts: Options = options or {}
+	local candidates = (itemsByWingAndRarity[wing] or {})[rarityId]
+	if candidates == nil or #candidates == 0 then
+		return nil
+	end
+	local item = candidates[rng:NextInteger(1, #candidates)]
+	local mutationLuck = clampLuck(opts.mutationLuck)
+	local mutationId: string? = nil
+	local roll = rng:NextNumber() * 100
+	local cumulative = 0
+	for _, mutation in Mutations.List do
+		local isAvailable = (mutation.wing == nil or mutation.wing == item.wing)
+			and (mutation.event == nil or (opts.activeEvents ~= nil and opts.activeEvents[mutation.event] == true))
+		if isAvailable then
+			cumulative += mutation.chance * mutationLuck
+			if roll < cumulative then
+				mutationId = mutation.id
+				break
+			end
+		end
+	end
+	return { itemId = item.id, rarityId = rarityId, mutationId = mutationId }
+end
+
 return RelicFactory
