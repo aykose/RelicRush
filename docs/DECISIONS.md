@@ -374,3 +374,10 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
   précédente ; la progression de réanimation est plafonnée par échantillon (lag) ; `beginDodge` impose le délai d'esquive côté serveur et rend false si refusée ; l'entrée est liée au personnage (reset ou mort =
   sortie de l'expédition sans aucune perte).
 - **À faire par les modules suivants** : les services d'attaque et d'expédition doivent appeler `HealthService.leave` à la fin de l'expédition et déclarer toute téléportation au garde de mouvement.
+
+### Fouilles, module 3 (EnemyService) : relecture anti-triche
+
+- Aucun problème grave ; aucun Remote client vers serveur. **Corrigé** : une erreur sur un ennemi ne fige plus le groupe (pcall par ennemi, instantané hors du bloc protégé) ; le groupe garde sa copie de la liste des
+  joueurs, `removePlayer` retire un joueur du groupe, un groupe sans joueur présent est libéré ; instantanés quantifiés et liste vide envoyée une seule fois.
+- **À faire par les modules suivants** : l'attaque lit l'origine et le regard sur le personnage SERVEUR (jamais dans un argument de Remote) et borne la portée ; le service d'expédition borne la vitesse et le déplacement
+  par tick (anti-téléportation : un joueur qui s'éloigne pendant l'annonce d'un coup n'est pas touché) et ramène à la dernière position valide ; les ennemis se superposent sur une même cible (cosmétique).

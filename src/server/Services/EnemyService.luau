@@ -33,6 +33,7 @@ type Group = {
 	enemies: { [number]: Enemy },
 	nextId: number,
 	floorY: number, -- hauteur du sol de l'arène (le centre de l'ennemi est posé dessus)
+	sentEmpty: boolean, -- la dernière liste envoyée était vide (on ne la renvoie pas en boucle)
 }
 
 type KilledListener = (groupId: string, enemyTypeId: string, killer: Player?) -> ()
@@ -91,7 +92,24 @@ end
 
 -- Crée un groupe (une expédition). players : ses joueurs ; floorY : hauteur du sol de son arène.
 function EnemyService.createGroup(groupId: string, players: { Player }, floorY: number)
-	groups[groupId] = { players = players, enemies = {}, nextId = 1, floorY = floorY }
+	-- Le groupe garde SA copie de la liste : l'appelant ne peut pas la modifier sans passer par removePlayer.
+	groups[groupId] = { players = table.clone(players), enemies = {}, nextId = 1, floorY = floorY, sentEmpty = false }
+end
+
+-- Un joueur quitte l'expédition (départ, élimination) : il n'est plus ciblé, ne reçoit plus d'instantanés et ne compte plus pour la difficulté.
+function EnemyService.removePlayer(groupId: string, player: Player)
+	local group = groups[groupId]
+	if group == nil then
+		return
+	end
+	local index = table.find(group.players, player)
+	if index ~= nil then
+		table.remove(group.players, index)
+	end
+end
+
+local function quantize(value: number, step: number): number
+	return math.floor(value / step + 0.5) * step
 end
 
 local function sendSnapshot(group: Group)
@@ -100,13 +118,22 @@ local function sendSnapshot(group: Group)
 		table.insert(list, {
 			id = enemy.id,
 			type = enemy.def.id,
-			x = enemy.position.X,
-			y = enemy.position.Y,
-			z = enemy.position.Z,
-			yaw = enemy.yaw,
-			hp = enemy.health / enemy.maxHealth,
+			x = quantize(enemy.position.X, 0.1),
+			y = quantize(enemy.position.Y, 0.1),
+			z = quantize(enemy.position.Z, 0.1),
+			yaw = quantize(enemy.yaw, 0.02),
+			hp = quantize(enemy.health / enemy.maxHealth, 0.01),
 			windup = enemy.state == "windup",
 		})
+	end
+	-- Une liste vide n'est envoyée qu'UNE fois (le client a déjà tout effacé).
+	if #list == 0 then
+		if group.sentEmpty then
+			return
+		end
+		group.sentEmpty = true
+	else
+		group.sentEmpty = false
 	end
 	for _, player in group.players do
 		if player.Parent == Players then
@@ -279,15 +306,27 @@ end
 local function tick(dt: number)
 	local now = os.clock()
 	for groupId, group in groups do
-		local ok, err = pcall(function()
-			for _, enemy in group.enemies do
-				stepEnemy(group, enemy, dt, now)
+		-- Plus aucun joueur du groupe sur le serveur : l'expédition est abandonnée, on libère le groupe (pas de simulation sans fin).
+		local present = false
+		for _, player in group.players do
+			if player.Parent == Players then
+				present = true
+				break
 			end
-			sendSnapshot(group)
-		end)
-		if not ok then
-			warn(`[EnemyService] groupe {groupId} : {err}`)
 		end
+		if not present then
+			groups[groupId] = nil
+			continue
+		end
+		-- Une erreur sur UN ennemi ne fige ni les autres ni l'instantané envoyé aux joueurs.
+		for enemyId, enemy in group.enemies do
+			local ok, err = pcall(stepEnemy, group, enemy, dt, now)
+			if not ok then
+				warn(`[EnemyService] groupe {groupId}, ennemi {enemyId} supprimé : {err}`)
+				group.enemies[enemyId] = nil
+			end
+		end
+		sendSnapshot(group)
 	end
 end
 
