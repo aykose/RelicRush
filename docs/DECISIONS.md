@@ -269,3 +269,15 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
 - Aucun problème moyen ou grave. Corrigé : le délai de 20 s survit à une reconnexion (horodatage par UserId, purgé une fois écoulé).
 - Accepté : une relique dont le socle devient inutilisable (pass remboursé, sauvegarde corrompue) est conservée mais bloquée (ni revenu, ni vente, ni vol) ;
   à traiter quand le pass existera (étape 4).
+
+## Étape 3 : Rebirth (décidé le 2026-11-01, après /conseil)
+
+- **Option B choisie** (utilisateur) : le Rebirth se déclenche par un **bouton dans l'interface** avec écran de confirmation (liste de ce qui est perdu et gardé), pas
+  d'autel physique pour l'instant (l'autel pourra plus tard ouvrir le même écran). Avis du conseil : A préférée par optimiste, pessimiste et rentabilité ; B par
+  pragmatique ; performance neutre. La logique serveur est la même dans les deux cas.
+- **Règles** (brief, pas de C) : reset des pièces et des reliques d'ordre < 5 (jusqu'à Épique), en vitrine comme en coffre ; Légendaire et plus gardées ; +25 % de revenu
+  par niveau (additif) ; +2 vitrines ; seuil 1 M puis x2,5. Un item inconnu de la config est toujours gardé.
+- **Garde-fous exigés** : reset atomique en une seule section sans yield, drapeau anti double Rebirth, sauvegarde forcée juste avant et après, confirmation claire. Vitrines
+  construites à la demande (+2 par Rebirth) plutôt que 30 socles d'avance dans 12 musées.
+- **Cosmétique : repoussé.** Table `Config/Cosmetics` avec des titres provisoires (Conservateur I à III), à remplacer à la passe esthétique. Purement visuel, jamais
+  vendu pour contourner le Rebirth. Matchmaking par niveau reporté (on affiche seulement le niveau).

@@ -35,6 +35,18 @@ Settings.Vault = {
 	moveHold = 1.5, -- secondes de maintien (confirmation côté client)
 }
 
+-- Rebirth (étape 3). Seuil 1 000 000 pièces puis x2,5 ; chaque Rebirth : +25 % de revenu permanent, +2 vitrines, un cosmétique.
+-- Reset des pièces et des reliques d'ordre < keepFromOrder (jusqu'à Épique), en vitrine comme en coffre. Valeurs à régler après un
+-- test chronométré (cible : Rebirth 1 en 30 à 40 min).
+Settings.Rebirth = {
+	baseThreshold = 1000000,
+	thresholdFactor = 2.5,
+	incomeBonus = 0.25, -- par Rebirth, additif : revenu x (1 + 0,25 x niveau)
+	slotsPerRebirth = 2,
+	keepFromOrder = 5, -- les raretés d'ordre >= 5 (Légendaire et plus) survivent au Rebirth
+	cooldown = 5, -- secondes entre deux demandes d'un même joueur
+}
+
 -- Vol (étape 2). Valeurs du brief : maintien 3 s, port 90 s à -20 % de vitesse, 3 vols / 10 min par voleur, 3 min de
 -- protection après un vol, aucun vol sur un joueur avec moins de 10 min de jeu, 90 s de protection à l'arrivée.
 Settings.Steal = {
