@@ -15,6 +15,7 @@ local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
+local VaultRules = require(ReplicatedStorage.Shared.VaultRules)
 
 local DISPLAY_HEIGHT = 3.4 -- hauteur du centre de la relique au-dessus du centre du socle
 local MODEL_SIZE = Vector3.new(2.2, 2.2, 2.2)
@@ -74,6 +75,25 @@ local function createModel(): BasePart
 		end
 	end)
 
+	-- Coffre : maintien = confirmation du déplacement vitrine <-> coffre. Le client n'envoie que le numéro du socle et l'item
+	-- qu'il y voit ; le serveur choisit la destination et décide de tout (distance, délai, vol en cours).
+	local move = Instance.new("ProximityPrompt")
+	move.Name = "MovePrompt"
+	move.HoldDuration = Settings.Vault.moveHold
+	move.KeyboardKeyCode = Enum.KeyCode.R
+	move.MaxActivationDistance = Settings.Vault.moveRange
+	move.RequiresLineOfSight = false
+	move.Enabled = false
+	move.UIOffset = Vector2.new(0, 0)
+	move.Parent = part
+	move.Triggered:Connect(function()
+		local slot = part:GetAttribute("Slot")
+		local itemId = part:GetAttribute("ItemId")
+		if type(slot) == "number" and type(itemId) == "string" then
+			Remotes.get(Remotes.Names.MoveRelic):FireServer(slot, itemId)
+		end
+	end)
+
 	-- Vol : maintien de 3 s sur la relique d'un AUTRE joueur. Le client signale seulement le début, la fin et l'abandon ;
 	-- le serveur mesure lui-même la durée, la distance et les protections, puis décide.
 	local steal = Instance.new("ProximityPrompt")
@@ -113,7 +133,7 @@ local function clear(pedestal: Instance)
 	if model ~= nil then
 		models[pedestal] = nil
 		phases[pedestal] = nil
-		for _, name in { "SellPrompt", "StealPrompt" } do
+		for _, name in { "SellPrompt", "StealPrompt", "MovePrompt" } do
 			local prompt = model:FindFirstChild(name)
 			if prompt ~= nil and prompt:IsA("ProximityPrompt") then
 				prompt.Enabled = false
@@ -129,8 +149,10 @@ local function applyStealPrompt(model: BasePart)
 	local prompt = model:FindFirstChild("StealPrompt") :: ProximityPrompt
 	local player = Players.LocalPlayer
 	local owner = model:GetAttribute("OwnerUserId")
+	local slot = model:GetAttribute("Slot")
 	local canSteal = type(owner) == "number"
 		and owner ~= 0
+		and not (type(slot) == "number" and VaultRules.isVaultSlot(slot)) -- un coffre n'est jamais volable
 		and owner ~= player.UserId
 		and model:GetAttribute("Stolen") ~= true
 		and player:GetAttribute("CarriedItemId") == nil
@@ -144,6 +166,12 @@ end
 -- Reconstruit l'affichage d'un socle depuis ses attributs.
 local function update(pedestal: Instance)
 	clear(pedestal) -- l'ancien modèle part toujours d'abord : pas de fantôme après un vol ou un retrait
+
+	-- Coffre non débloqué (pass absent) : socle grisé et translucide, pour que le joueur voie qu'il n'est pas utilisable.
+	local slotId = pedestal:GetAttribute("Slot")
+	if type(slotId) == "number" and VaultRules.isVaultSlot(slotId) and pedestal:IsA("BasePart") then
+		pedestal.Transparency = if pedestal:GetAttribute("Locked") == true then 0.65 else 0
+	end
 
 	local itemId = pedestal:GetAttribute("ItemId")
 	if type(itemId) ~= "string" then
@@ -186,6 +214,19 @@ local function update(pedestal: Instance)
 		prompt.Enabled = false
 	end
 	applyStealPrompt(model)
+
+	-- Coffre : l'invite n'existe que sur MES reliques, hors vol en cours (le serveur re-vérifie tout).
+	local movePrompt = model:FindFirstChild("MovePrompt") :: ProximityPrompt
+	local slotNumber = pedestal:GetAttribute("Slot")
+	local mine = pedestal:GetAttribute("OwnerUserId") == Players.LocalPlayer.UserId and not stolen
+	if mine and type(slotNumber) == "number" then
+		movePrompt.ObjectText = description.name
+		movePrompt.ActionText = Locale.get(
+			Players.LocalPlayer.LocaleId,
+			if VaultRules.isVaultSlot(slotNumber) then "ui.vault.out" else "ui.vault.in"
+		)
+	end
+	movePrompt.Enabled = mine
 	models[pedestal] = model
 	phases[pedestal] = math.random() * math.pi * 2
 end
@@ -232,6 +273,12 @@ local function watch(pedestal: Instance)
 	table.insert(
 		connections,
 		pedestal:GetAttributeChangedSignal("Stolen"):Connect(function()
+			scheduleUpdate(pedestal)
+		end)
+	)
+	table.insert(
+		connections,
+		pedestal:GetAttributeChangedSignal("Locked"):Connect(function()
 			scheduleUpdate(pedestal)
 		end)
 	)
