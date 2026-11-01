@@ -126,6 +126,8 @@ Combat.Expedition = {
 	arenas = 3, -- pool d'arènes (un serveur de 12 joueurs = 3 groupes de 4)
 	reconnectSeconds = 60, -- une place est gardée si le joueur se reconnecte
 	cooldownSeconds = 1800, -- délai entre deux expéditions (30 min) ; un ticket permet de l'ignorer
+	leaveCountsAfterSeconds = 60, -- quitter une expédition APRÈS ce délai compte comme terminée pour celui qui part (ni gratuite ni délai évités)
+	groupTimeoutMargin = 90, -- marge de sécurité au-delà de la durée : un groupe plus vieux est libéré d'office
 	minPlayersToStart = 1, -- l'expédition solo est possible
 	queueWaitSeconds = 20, -- attente maximale de la file anonyme avant de partir avec le groupe déjà formé
 }

@@ -70,6 +70,11 @@ local lastNet: { [Player]: number } = {}
 local guardRefundAt: { [number]: number } = {} -- par UserId : dernier vol rendu après un dépassement de mouvement (os.time)
 local started = false
 
+-- Règle « joueur absent » (en expédition) : branchée par ExpeditionLobbyService. Un joueur absent ne vole pas et n'est pas volé.
+local isAway: (Player) -> boolean = function(_player: Player)
+	return false
+end
+
 local notifyRemote: RemoteEvent
 
 local function notify(player: Player, key: string)
@@ -145,6 +150,13 @@ local function evaluate(thief: Player, victimUserId: any, slot: any, ignoredLock
 	end
 	if relicId == nil or record == nil then
 		return nil, "err.alreadyTaken"
+	end
+
+	if isAway(thief) then
+		return nil, "err.steal.busy"
+	end
+	if isAway(victim) then
+		return nil, "err.steal.protected" -- la victime est en expédition : elle ne peut pas se défendre
 	end
 
 	local pedestalPosition = MuseumService.getPedestalPosition(victim, slot)
@@ -476,6 +488,10 @@ local function handleNet(victim: Player)
 	endCarry(carry, "err.steal.netted")
 	MovementService.stun(thief, Settings.Net.stunSeconds)
 	notify(victim, "ok.netted")
+end
+
+function StealService.setAwayCheck(check: (Player) -> boolean)
+	isAway = check
 end
 
 -- Le joueur est impliqué dans un vol (maintien ou port en cours, ou victime d'un port) : consulté par le Rebirth.

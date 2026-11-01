@@ -397,3 +397,10 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
   tous partis) = aucun coût, aucun délai. `reserved` n'est jamais conservé d'une session à l'autre (nettoyé au chargement et à la sortie).
 - **File anonyme** : un groupe complet (4) part tout de suite ; sinon le plus ancien attend `queueWaitSeconds` (20 s) puis le groupe part avec ce qui est là ; au plus 3 expéditions simultanées par serveur (arènes).
   Départ en solo possible. L'invitation d'amis reste à faire.
+
+### Fouilles, module 5 : relecture anti-triche de la salle d'attente
+
+- Aucun défaut grave : pas d'expédition gratuite en plus, pas de contournement du délai, pas de double dépense de ticket, le mode solo respecte la limite d'arènes. **Corrigé** : un groupe plus vieux que la durée
+  d'une expédition plus 90 s, ou sans joueur présent, est libéré d'office (annulation sans coût) ; un écouteur qui plante annule l'expédition ; **quitter une expédition après 60 s compte comme terminée pour celui qui part**
+  (gratuite du jour et délai appliqués), avant 60 s aucun coût ; la gratuite compte pour le jour du DÉPART ; un joueur en expédition ne vole pas et n'est pas volé (`StealService.setAwayCheck`) ; la sortie de file est limitée.
+- **À respecter par le service d'expédition** : verser les récompenses UNIQUEMENT à la fin validée (`finish(groupId, true)`), jamais en cours de route, sinon un départ juste avant la fin garderait le butin.

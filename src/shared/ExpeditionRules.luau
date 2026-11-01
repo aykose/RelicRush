@@ -51,9 +51,10 @@ function ExpeditionRules.check(digs: Digs, now: number): Check
 end
 
 -- État après une expédition TERMINÉE (validée) : la gratuite du jour est prise, le délai repart, un ticket est consommé s'il a servi.
-function ExpeditionRules.afterCompletion(digs: Digs, now: number, kind: string): Digs
+function ExpeditionRules.afterCompletion(digs: Digs, now: number, kind: string, startedAt: number?): Digs
 	return {
-		freeDay = if kind == "free" then ExpeditionRules.dayNumber(now) else digs.freeDay,
+		-- La gratuite compte pour le jour du DÉPART (une expédition qui franchit minuit ne se trompe pas de jour).
+		freeDay = if kind == "free" then ExpeditionRules.dayNumber(startedAt or now) else digs.freeDay,
 		cooldownUntil = now + Combat.Expedition.cooldownSeconds,
 		tickets = if kind == "ticket" then math.max(0, digs.tickets - 1) else digs.tickets,
 		reserved = false,
