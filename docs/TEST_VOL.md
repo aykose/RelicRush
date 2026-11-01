@@ -40,3 +40,18 @@ Après chaque scénario : console serveur sans erreur (`get_console_output`), pi
 ## Résultats
 
 Noter ici ce qui casse (scénario, message, correctif) avant de corriger.
+
+## Salle de coffres (tranche 2c)
+
+Mêmes préparatifs. Rappel : touche R (maintien 1,5 s) sur une relique pour la mettre au coffre ou l'en sortir ; les coffres sont dans la salle derrière le
+musée (ouverture dans le mur du fond) ; 2 coffres au départ, les 3 autres sont grisés.
+
+- [ ] J2 met une relique au coffre : elle apparaît dans la salle, le revenu baisse de moitié pour cette relique.
+- [ ] J2 sort la relique du coffre dans les 20 s : refusé (message de délai) ; après 20 s : accepté.
+- [ ] J2 depuis trop loin du socle : refusé.
+- [ ] 3e coffre (grisé) : impossible d'y mettre une relique.
+- [ ] J1 devant un coffre de J2 : aucune invite « Voler » ; une demande forcée est refusée.
+- [ ] J1 commence un maintien de 3 s sur une vitrine de J2 : J2 ne peut pas mettre CETTE relique au coffre (relique visée).
+- [ ] Pendant un port (relique volée) : J2 ne peut déplacer aucune relique.
+- [ ] J2 vend une relique depuis un coffre : accepté (si vendable), le coffre se libère.
+- [ ] Quitter et revenir : les reliques sont toujours dans leurs coffres (sauvegarde).
