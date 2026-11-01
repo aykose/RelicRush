@@ -9,6 +9,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
+local RebirthRules = require(ReplicatedStorage.Shared.RebirthRules)
+local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Tutorial = require(ReplicatedStorage.Shared.Config.Tutorial)
@@ -62,6 +64,81 @@ local function findMySpawn(): BasePart?
 		end
 	end
 	return nil
+end
+
+-- Reliques posées dans MON musée (socles dont j'ai l'attribut ItemId).
+local function myRelics(): { { itemId: string, mutationId: string? } }
+	local list = {}
+	local museums = workspace:FindFirstChild("Museums")
+	for _, museum in if museums then museums:GetChildren() else {} do
+		if museum:GetAttribute("OwnerUserId") == player.UserId then
+			local pedestals = museum:FindFirstChild("Pedestals")
+			for _, pedestal in if pedestals then pedestals:GetChildren() else {} do
+				local itemId = pedestal:GetAttribute("ItemId")
+				if type(itemId) == "string" then
+					local mutationId = pedestal:GetAttribute("MutationId")
+					table.insert(
+						list,
+						{ itemId = itemId, mutationId = if type(mutationId) == "string" then mutationId else nil }
+					)
+				end
+			end
+		end
+	end
+	return list
+end
+
+-- Contextes qui déclenchent une astuce (clé = Tutorial.Hints[i].trigger). Tout est lu sur l'état déjà répliqué : aucun appel serveur.
+local TRIGGERS: { [string]: () -> boolean } = {
+	sellable = function()
+		for _, relic in myRelics() do
+			if RelicInfo.getSellPrice(relic.itemId, relic.mutationId) ~= nil then
+				return true
+			end
+		end
+		return false
+	end,
+	secondRelic = function()
+		return #myRelics() >= 2
+	end,
+	playerNearby = function()
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if root == nil or not root:IsA("BasePart") then
+			return false
+		end
+		for _, other in Players:GetPlayers() do
+			local otherRoot = if other ~= player and other.Character
+				then other.Character:FindFirstChild("HumanoidRootPart")
+				else nil
+			if
+				otherRoot ~= nil
+				and otherRoot:IsA("BasePart")
+				and (otherRoot.Position - root.Position).Magnitude < 40
+			then
+				return true
+			end
+		end
+		return false
+	end,
+	beingRobbed = function()
+		return player:GetAttribute("StealerUserId") ~= nil
+	end,
+	nearRebirth = function()
+		local level = player:GetAttribute("Rebirths")
+		local coins = player:GetAttribute("Coins")
+		return type(level) == "number" and type(coins) == "number" and coins >= RebirthRules.threshold(level) * 0.5
+	end,
+}
+
+local function readSeen(): { [string]: boolean }
+	local seen = {}
+	local raw = player:GetAttribute("TutorialSeen")
+	if type(raw) == "string" then
+		for id in string.gmatch(raw, "[^,]+") do
+			seen[id] = true
+		end
+	end
+	return seen
 end
 
 -- Mannequin d'entraînement : dessiné en LOCAL à la position publiée par le serveur (attribut TutorialDummy). Personne d'autre ne le
@@ -240,6 +317,116 @@ function TutorialUI.start()
 	player:GetAttributeChangedSignal("TutorialDummy"):Connect(refreshDummy)
 	refresh()
 	refreshDummy()
+
+	-- Trait au sol : une bande lumineuse posée au sol entre moi et la cible de l'étape (une seule pièce réutilisée, locale).
+	local pathLine = new("Part", {
+		Name = "TutorialPath",
+		Anchored = true,
+		CanCollide = false,
+		CanQuery = false,
+		CanTouch = false,
+		CastShadow = false,
+		Material = Enum.Material.Neon,
+		Color = COLOR_GOLD,
+		Transparency = 0.45,
+		Size = Vector3.new(0.8, 0.1, 1),
+	})
+	local rayParams = RaycastParams.new()
+	rayParams.FilterType = Enum.RaycastFilterType.Exclude
+	local pathElapsed = 0
+	RunService.Heartbeat:Connect(function(dt)
+		pathElapsed += dt
+		if pathElapsed < 0.1 then
+			return
+		end
+		pathElapsed = 0
+		local target = arrow.Adornee
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if currentStepId == nil or target == nil or root == nil or not root:IsA("BasePart") then
+			pathLine.Parent = nil
+			return
+		end
+		rayParams.FilterDescendantsInstances = { character :: Instance, pathLine, dummy :: any }
+		local hit = workspace:Raycast(root.Position, Vector3.new(0, -12, 0), rayParams)
+		local y = (if hit then hit.Position.Y else root.Position.Y - 3) + 0.12
+		local from = Vector3.new(root.Position.X, y, root.Position.Z)
+		local to = Vector3.new(target.Position.X, y, target.Position.Z)
+		local length = (to - from).Magnitude
+		if length < 5 then
+			pathLine.Parent = nil
+			return
+		end
+		pathLine.Size = Vector3.new(0.8, 0.1, length)
+		pathLine.CFrame = CFrame.lookAt(from:Lerp(to, 0.5), to)
+		pathLine.Parent = workspace
+	end)
+
+	-- Astuces contextuelles : après les étapes forcées, une à la fois, une seule fois par compte (le serveur retient les vues).
+	local hintGui = new("ScreenGui", {
+		Name = "TutorialHints",
+		ResetOnSpawn = false,
+		DisplayOrder = 8,
+		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
+	}, player:WaitForChild("PlayerGui"))
+	local hintBubble = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 84),
+		Size = UDim2.new(0.8, 0, 0, 64),
+		BackgroundColor3 = COLOR_PANEL,
+		BackgroundTransparency = 0.1,
+		Visible = false,
+	}, hintGui)
+	new("UICorner", { CornerRadius = UDim.new(0, 14) }, hintBubble)
+	new("UIStroke", { Color = COLOR_MUTED, Thickness = 2 }, hintBubble)
+	new("UISizeConstraint", { MaxSize = Vector2.new(420, 100) }, hintBubble)
+	local hintLabel = new("TextLabel", {
+		Position = UDim2.fromOffset(14, 4),
+		Size = UDim2.new(1, -28, 1, -8),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamMedium,
+		TextSize = 20,
+		TextColor3 = COLOR_TEXT,
+		TextWrapped = true,
+	}, hintBubble)
+
+	local seen = readSeen()
+	local activeHint: string? = nil
+	local function showHint(id: string, textKey: string)
+		activeHint = id
+		hintLabel.Text = text(textKey)
+		hintBubble.Visible = true
+		task.delay(8, function()
+			hintBubble.Visible = false
+			seen[id] = true
+			Remotes.get(Remotes.Names.TutorialHintSeen):FireServer(id)
+			task.delay(4, function()
+				activeHint = nil
+			end)
+		end)
+	end
+	player:GetAttributeChangedSignal("TutorialSeen"):Connect(function()
+		seen = readSeen()
+	end)
+	local hintElapsed = 0
+	RunService.Heartbeat:Connect(function(dt)
+		hintElapsed += dt
+		if hintElapsed < 1 then
+			return
+		end
+		hintElapsed = 0
+		local step = player:GetAttribute("TutorialStep")
+		if activeHint ~= nil or type(step) ~= "number" or step <= #Tutorial.Steps then
+			return -- jamais pendant les étapes forcées, ni deux astuces en même temps
+		end
+		for _, hint in Tutorial.Hints do
+			local check = TRIGGERS[hint.trigger]
+			if not seen[hint.id] and check ~= nil and check() then
+				showHint(hint.id, hint.textKey)
+				return
+			end
+		end
+	end)
 
 	-- La cible peut apparaître après l'étape (musée assigné, tapis chargé) : on la cherche à chaque pas, à faible fréquence.
 	local elapsed = 0

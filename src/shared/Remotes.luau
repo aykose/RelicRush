@@ -25,6 +25,7 @@ Remotes.Names = {
 	RequestRebirth = "RequestRebirth", -- () demande de Rebirth (le serveur vérifie le seuil, l'état du joueur et applique le reset)
 	TutorialSkip = "TutorialSkip", -- () passer le tutoriel (le serveur seul valide les étapes)
 	TutorialDummy = "TutorialDummy", -- (action: "begin" | "commit" | "cancel") vol d'entraînement du mannequin (le serveur vérifie tout)
+	TutorialHintSeen = "TutorialHintSeen", -- (hintId: string) une astuce a été affichée (le serveur vérifie l'identifiant)
 	GoHome = "GoHome", -- () téléportation vers son musée (bouton « Maison »)
 	RequestSnapshot = "RequestSnapshot", -- () le client est prêt et demande l'état du tapis (un push à l'arrivée serait perdu)
 	-- Serveur -> client

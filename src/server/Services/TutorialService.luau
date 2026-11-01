@@ -20,6 +20,13 @@ local STEP_DONE = #Tutorial.Steps + 1 -- valeur de data.tutorial.step quand tout
 
 local function publish(player: Player, data: DataService.PlayerData)
 	player:SetAttribute("TutorialStep", data.tutorial.step)
+	-- Astuces déjà vues, en une chaîne « a,b,c » (affichage seulement).
+	local ids = {}
+	for id in data.tutorial.seen do
+		table.insert(ids, id)
+	end
+	table.sort(ids)
+	player:SetAttribute("TutorialSeen", table.concat(ids, ","))
 end
 
 -- Rend l'identifiant de l'étape en cours, nil si le tutoriel est fini.
@@ -104,9 +111,25 @@ local function handleSkip(player: Player)
 	publish(player, data)
 end
 
+-- Une astuce a été affichée : seul un identifiant de la config est retenu (le client ne peut rien inventer ni grossir le profil).
+local function handleHintSeen(player: Player, hintId: any)
+	local data = DataService.get(player)
+	if data == nil or type(hintId) ~= "string" or data.tutorial.seen[hintId] then
+		return
+	end
+	for _, hint in Tutorial.Hints do
+		if hint.id == hintId then
+			data.tutorial.seen[hintId] = true
+			publish(player, data)
+			return
+		end
+	end
+end
+
 -- À appeler après Remotes.create() et après MuseumService.init().
 function TutorialService.init()
 	Remotes.get(Remotes.Names.TutorialSkip).OnServerEvent:Connect(handleSkip)
+	Remotes.get(Remotes.Names.TutorialHintSeen).OnServerEvent:Connect(handleHintSeen)
 	Players.PlayerRemoving:Connect(function(player)
 		early[player] = nil
 	end)
