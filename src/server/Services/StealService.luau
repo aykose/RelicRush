@@ -109,7 +109,8 @@ local function evaluate(thief: Player, victimUserId: any, slot: any, ignoredLock
 	if type(victimUserId) ~= "number" or victimUserId ~= math.floor(victimUserId) then
 		return nil, nil
 	end
-	if victimUserId < 1 or victimUserId > MAX_USER_ID then
+	-- Les clients de test de Studio ont des identifiants négatifs : seul le seuil haut est un garde-fou, GetPlayerByUserId tranche.
+	if victimUserId == 0 or math.abs(victimUserId) > MAX_USER_ID then
 		return nil, nil
 	end
 	if type(slot) ~= "number" or slot ~= math.floor(slot) or slot < 1 or slot > MAX_SLOT then
