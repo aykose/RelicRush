@@ -24,7 +24,7 @@ local WALL_MARGIN = 2 -- studs gardés devant un mur pendant l'esquive
 
 local lastAttackAt: { [Player]: number } = {}
 local lastPowerAt: { [Player]: number } = {}
-local lastRequestAt: { [Player]: number } = {}
+local lastRequestAt: { [Player]: { [string]: number } } = {} -- par joueur puis par type de demande : pouvoir et esquive ne se bloquent pas entre eux
 local dodging: { [Player]: boolean } = {}
 local started = false
 
@@ -38,12 +38,17 @@ local function canAct(player: Player): boolean
 	return HealthService.isTargetable(player) and getRoot(player) ~= nil and MovementGuard.checkNow(player)
 end
 
-local function throttled(player: Player): boolean
+local function throttled(player: Player, kind: string): boolean
 	local now = os.clock()
-	if now - (lastRequestAt[player] or -math.huge) < REQUEST_THROTTLE then
+	local byKind = lastRequestAt[player]
+	if byKind == nil then
+		byKind = {}
+		lastRequestAt[player] = byKind
+	end
+	if now - (byKind[kind] or -math.huge) < REQUEST_THROTTLE then
 		return true
 	end
-	lastRequestAt[player] = now
+	byKind[kind] = now
 	return false
 end
 
@@ -77,7 +82,7 @@ local function autoAttack(player: Player, now: number)
 end
 
 local function handlePower(player: Player)
-	if throttled(player) or not canAct(player) then
+	if throttled(player, "power") or not canAct(player) then
 		return
 	end
 	local now = os.clock()
@@ -109,7 +114,7 @@ end
 -- Esquive : direction lue sur le serveur (mouvement demandé, sinon regard), distance et durée FIXES, arrêt devant un mur. Le déplacement est fait
 -- par le serveur en petits pas déclarés au garde de mouvement (jamais une position envoyée par le client).
 local function handleDodge(player: Player)
-	if throttled(player) or dodging[player] or not canAct(player) then
+	if throttled(player, "dodge") or dodging[player] or not canAct(player) then
 		return
 	end
 	if not HealthService.beginDodge(player) then
@@ -129,9 +134,17 @@ local function handleDodge(player: Player)
 	end
 	direction = direction.Unit
 
+	-- Les personnages (le sien et ceux des autres) ne bloquent pas l'esquive ; seuls les murs solides l'arrêtent.
+	local characters: { Instance } = {}
+	for _, other in Players:GetPlayers() do
+		if other.Character ~= nil then
+			table.insert(characters, other.Character)
+		end
+	end
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { character }
+	params.FilterDescendantsInstances = characters
+	params.RespectCanCollide = true
 	local distance = Combat.Player.dodgeDistance
 	local hit = workspace:Raycast(root.Position, direction * (distance + WALL_MARGIN), params)
 	if hit ~= nil then
@@ -140,15 +153,25 @@ local function handleDodge(player: Player)
 
 	dodging[player] = true
 	task.spawn(function()
-		local startCFrame = root.CFrame
-		for step = 1, DODGE_STEPS do
-			task.wait(Combat.Player.dodgeDuration / DODGE_STEPS)
-			if player.Parent ~= Players or player.Character ~= character or not HealthService.isTargetable(player) then
-				break
+		-- Protégé : une erreur ne doit jamais laisser le drapeau levé (le joueur ne pourrait plus esquiver de la session).
+		local ok, err = pcall(function()
+			local startCFrame = root.CFrame
+			for step = 1, DODGE_STEPS do
+				task.wait(Combat.Player.dodgeDuration / DODGE_STEPS)
+				if
+					player.Parent ~= Players
+					or player.Character ~= character
+					or not HealthService.isTargetable(player)
+				then
+					break
+				end
+				local destination = startCFrame + direction * (distance * step / DODGE_STEPS)
+				character:PivotTo(destination)
+				MovementGuard.noteTeleport(player, destination)
 			end
-			local destination = startCFrame + direction * (distance * step / DODGE_STEPS)
-			character:PivotTo(destination)
-			MovementGuard.noteTeleport(player, destination)
+		end)
+		if not ok then
+			warn(`[CombatService] esquive de {player.Name} : {err}`)
 		end
 		dodging[player] = nil
 	end)

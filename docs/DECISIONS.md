@@ -381,3 +381,10 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
   joueurs, `removePlayer` retire un joueur du groupe, un groupe sans joueur présent est libéré ; instantanés quantifiés et liste vide envoyée une seule fois.
 - **À faire par les modules suivants** : l'attaque lit l'origine et le regard sur le personnage SERVEUR (jamais dans un argument de Remote) et borne la portée ; le service d'expédition borne la vitesse et le déplacement
   par tick (anti-téléportation : un joueur qui s'éloigne pendant l'annonce d'un coup n'est pas touché) et ramène à la dernière position valide ; les ennemis se superposent sur une même cible (cosmétique).
+
+### Fouilles, module 4 (CombatService) : relecture anti-triche
+
+- Aucun problème grave. **Corrigé** : un délai de fréquence PAR type de demande (pouvoir et esquive ne se bloquent plus) ; le raycast de l'esquive ignore tous les personnages et respecte CanCollide (un coéquipier collé
+  ne raccourcit plus l'esquive, seuls les murs solides l'arrêtent : mesuré 3,5 studs pour un mur à 6 studs) ; la coroutine d'esquive est protégée par un pcall et le drapeau retombe toujours.
+- **Accepté** : l'attaque automatique prend son regard dans le personnage (position client) : le cône de 140° peut être contourné par un client modifié (auto-visé à 360°), cadence bornée par `attackInterval`, impact
+  négligeable ; l'esquive part de la position client jugée plausible par le garde (gain borné par ce que le garde tolère déjà).
