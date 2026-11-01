@@ -23,6 +23,18 @@ Settings.Museum = {
 	maxSlots = 30,
 }
 
+-- Salle de coffres (tranche 2c). Les coffres sont des socles numérotés vaultBase + 1, + 2... (la vitrine 1..30 n'est jamais confondue
+-- avec un coffre). Un coffre n'est jamais volable et rapporte vaultIncomeRate du revenu de la relique.
+Settings.Vault = {
+	vaultBase = 100, -- numéro de socle du coffre n = vaultBase + n
+	startingVaults = 2, -- coffres au départ (le pass Coffres +3 en ajoutera, étape 4)
+	maxVaults = 5, -- nombre de socles construits dans la salle (2 + 3 du pass)
+	incomeRate = 0.5, -- part du revenu d'une relique en coffre
+	moveCooldown = 20, -- secondes entre deux déplacements vitrine <-> coffre d'un même joueur (anti-esquive d'un vol)
+	moveRange = 8, -- distance max joueur - socle, vérifiée par le serveur
+	moveHold = 1.5, -- secondes de maintien (confirmation côté client)
+}
+
 -- Vol (étape 2). Valeurs du brief : maintien 3 s, port 90 s à -20 % de vitesse, 3 vols / 10 min par voleur, 3 min de
 -- protection après un vol, aucun vol sur un joueur avec moins de 10 min de jeu, 90 s de protection à l'arrivée.
 Settings.Steal = {

@@ -252,3 +252,14 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
 - **Mineur non traité** : avertissements et violations perdus quand le joueur quitte (se reconnecter remet le compteur à zéro ; son port est de toute façon terminé) ;
   un voleur peut provoquer exprès un dépassement modéré pour récupérer une tentative (une seule fois par fenêtre de 10 min, chaque tentative alerte la victime :
   harcèlement borné) ; un déplacement physique subi (tapis physique, siège, plateforme mobile) compterait comme de la vitesse : à vérifier avec de vrais joueurs.
+
+## Tranche 2c : salle de coffres (décidé le 2026-11-01, après /conseil)
+
+- **Option A choisie** (salle physique, déplacement manuel), l'option B (quota + bouton) restant le repli si A s'avère trop lourd. Avis du conseil : B préférée par
+  pragmatique, performance, rentabilité et pessimiste ; A par l'optimiste. L'utilisateur préfère A si faisable.
+- **Numérotation** : un coffre est un socle `Slot_101`, `Slot_102`... (`Settings.Vault.vaultBase`), dans le même dossier `Pedestals` que les vitrines. Les attributs, le
+  vol, l'affichage et le transfert existants fonctionnent donc sans second chemin de code.
+- **2 coffres au départ** (choix de l'utilisateur entre 2 et 3), 5 socles construits (2 + 3 du pass Coffres +3, achat à l'étape 4). Revenu en coffre : 50 %. Jamais volable.
+- **Délai de 20 s** entre deux déplacements d'un joueur (anti-esquive d'un vol, et pas d'immunité de fait). Déplacement refusé si la relique est visée ou portée,
+  ou si un vol est en cours contre le joueur. Le serveur vérifie la distance au socle ; pas d'échange (coffre plein = refus) : déplacement atomique d'une relique.
+- **Le pass ne vend jamais d'immunité** : vocabulaire « stockage sûr ». À suivre en bêta : achat du pass, reliques en coffre par joueur, plaintes « trop de vols ».
