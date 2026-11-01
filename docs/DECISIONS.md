@@ -292,3 +292,13 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
 - **Idée de l'utilisateur (2026-11-01) : agrandir les musées en hauteur avec des étages** pour dépasser 20 vitrines (jusqu'à 30). À faire avec la passe de carte : `MuseumLayout`
   devra donner aussi la hauteur d'un étage ; `isPointInsideOwnMuseum` (limite verticale de 14 studs) et la distance de vol/déplacement (en 3D, déjà mesurée en 3D) devront
   couvrir tous les étages ; escalier ou rampe lisible sur mobile ; le garde de mouvement ne protège pas la position verticale (limite connue). À valider par un /conseil au moment de le faire.
+
+## Étape 3 : tutoriel d'accueil (décidé le 2026-11-01, après deux /conseil)
+
+- **Option C** (hybride) avec ta zone d'entraînement (D1) gardée en réserve : si moins d'environ 40 % des joueurs tentent un vol dans leurs 10 premières minutes en bêta,
+  ou si les plaintes sur l'incompréhension dominent, on construit D1. D2 (serveur séparé) écartée (chargement mobile).
+- **Le tutoriel de vol est FORCÉ** (choix de l'utilisateur), contre un **mannequin** serveur visible seulement du joueur, géré par un script séparé qui ne passe jamais par
+  `StealService` (pas de quota anti-grief, aucun vrai vol). Les étapes : relique offerte (privée, une fois par compte), premier achat, revenu, vol du mannequin et retour.
+  Vente, coffres, alarme, filet, Rebirth : astuces contextuelles non bloquantes. Aucune offre Robux en première session.
+- **Les Ailes et les Fouilles n'ont pas de tutoriel pour l'instant** : seule l'Aile 1 existe (aucun module `Wings`, aucun portail), les Fouilles sont prévues en MAJ 2, l'Aile 2
+  « Abysses » au mois 3. Le tutoriel est une table d'étapes et d'astuces en config : ajouter un tutoriel d'Aile ou de Fouilles = ajouter des lignes quand ces systèmes existeront.
