@@ -499,3 +499,13 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
   fermée tant que les 3 combats ne sont pas vaincus, et se referme pendant le combat contre Anubis. Un joueur trouvé dans la salle du boss avant la fin des combats est ramené au départ.
 - **Vérifié en jeu** (profil vierge, vie et dégâts gonflés le temps du test, rien commité) : parcours des 3 combats dans l'ordre du chemin puis victoire (40 Fragments + 1 caisse), labyrinthe remis à zéro.
 - **Accepté** : les types de cellule sont lisibles côté client (attribut `Kind`, qui servira à la mini-carte) : un client modifié peut voir où est le trésor ; le gain est de 10 Fragments, vérifié par le serveur.
+
+### Labyrinthe, module 7e (mini-carte et flèche vers le boss)
+
+- **Carte dévoilée au fil de l'exploration (choix proposé et validé)** : le serveur envoie au groupe, par le remote `LabyrinthMap`, UNIQUEMENT les cellules déjà visitées par au moins un joueur (type, vaincue ou non, passages) ; les
+  voisines encore inconnues apparaissent en carrés sombres « ? ». Le boss n'apparaît sur la carte qu'une fois les 3 combats vaincus. `MazeMapUI` (client) dessine : carrés colorés (départ doré, combat rouge, vaincu vert, boss violet,
+  trésor jaune, piège orange), une lettre provisoire par type (D ! B $ x, à remplacer par des icônes à la passe esthétique) et un point blanc pour le joueur.
+- **Flèche** : une fois les combats vaincus, le serveur calcule pour chaque joueur la PROCHAINE cellule du chemin le plus court vers le boss (`LabyrinthRules.nextStep`, testée) et la publie dans l'attribut `ExpeditionHint` ;
+  le client oriente la flèche d'après sa caméra. Pas de flèche avant (le labyrinthe se découvre) ni pendant le combat contre Anubis.
+- **Vérifié en jeu** : la carte passe de 2 à 20 carrés au fil du parcours, le boss apparaît après les combats, la flèche suit le chemin, victoire normale.
+- **À polir** : icônes à la place des lettres, taille de la carte sur petit écran, position (haut droite) à valider sur un vrai téléphone.

@@ -1,0 +1,257 @@
+--!strict
+
+-- Mini-carte du labyrinthe et flèche vers le boss (module 7e). La carte ne montre que les cellules DÉCOUVERTES par le groupe, telles que le serveur les envoie
+-- (remote LabyrinthMap) : un carré par cellule, coloré selon son type, avec les passages qui mènent vers des cellules encore inconnues (carrés sombres). Un point
+-- blanc marque le joueur (position calculée à partir de sa position dans le monde). Quand les combats sont vaincus, le serveur publie ExpeditionHint (prochaine cellule
+-- du chemin vers le boss) : la flèche en haut de l'écran s'oriente vers elle d'après la caméra. Le client ne décide rien, il dessine. Gros éléments, lisibles à un pouce.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Locale = require(ReplicatedStorage.Shared.Config.Locale)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+
+local CELL = 30 -- côté d'une cellule de la carte (pixels)
+local GAP = 7 -- espace entre deux cellules (là où passe un passage)
+local PADDING = 8
+local COLOR_PANEL = Color3.fromRGB(24, 26, 34)
+local COLOR_TEXT = Color3.fromRGB(245, 245, 250)
+local COLOR_UNKNOWN = Color3.fromRGB(52, 55, 70)
+local COLOR_PASSAGE = Color3.fromRGB(110, 114, 134)
+local COLORS: { [string]: Color3 } = {
+	start = Color3.fromRGB(230, 200, 90),
+	hall = Color3.fromRGB(120, 124, 144),
+	combat = Color3.fromRGB(205, 70, 70),
+	boss = Color3.fromRGB(150, 80, 230),
+	treasure = Color3.fromRGB(255, 205, 60),
+	trap = Color3.fromRGB(235, 140, 50),
+}
+local COLOR_CLEARED = Color3.fromRGB(70, 150, 90)
+-- Une lettre par type (provisoire, remplacée par des icônes à la passe esthétique) : D départ, ! combat, B boss, $ trésor, x piège.
+local GLYPHS: { [string]: string } = { start = "D", combat = "!", boss = "B", treasure = "$", trap = "x" }
+
+local MazeMapUI = {}
+
+local player = Players.LocalPlayer
+
+type MapCell = { c: number, r: number, k: string, cl: boolean, ex: { { number } } }
+type MapData = {
+	cols: number,
+	rows: number,
+	ox: number,
+	oz: number,
+	pitchX: number,
+	pitchZ: number,
+	cells: { MapCell },
+	boss: { number }?,
+}
+
+local function new(className: string, props: { [string]: any }, parent: Instance?): any
+	local instance = Instance.new(className)
+	for key, value in props do
+		(instance :: any)[key] = value
+	end
+	instance.Parent = parent
+	return instance
+end
+
+-- Position d'une cellule dans la carte (la rangée 0, au sud, est en bas).
+local function cellPosition(data: MapData, col: number, row: number): Vector2
+	return Vector2.new(PADDING + col * (CELL + GAP), PADDING + (data.rows - 1 - row) * (CELL + GAP))
+end
+
+function MazeMapUI.start()
+	local gui = new("ScreenGui", {
+		Name = "MazeMapGui",
+		ResetOnSpawn = false,
+		DisplayOrder = 5,
+		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
+		Enabled = false,
+	}, player:WaitForChild("PlayerGui"))
+
+	local frame = new("Frame", {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -10, 0, 64),
+		BackgroundColor3 = COLOR_PANEL,
+		BackgroundTransparency = 0.25,
+		Visible = false,
+	}, gui)
+	new("UICorner", { CornerRadius = UDim.new(0, 12) }, frame)
+	local canvas = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, frame)
+	local marker = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Size = UDim2.fromOffset(12, 12),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		ZIndex = 10,
+		Visible = false,
+	}, frame)
+	new("UICorner", { CornerRadius = UDim.new(1, 0) }, marker)
+	new("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 2 }, marker)
+
+	-- Flèche vers le boss : un triangle (texte) au centre-haut, avec le mot « Boss ».
+	local arrowHolder = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 46),
+		Size = UDim2.fromOffset(84, 64),
+		BackgroundTransparency = 1,
+		Visible = false,
+	}, gui)
+	local arrow = new("TextLabel", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0),
+		Size = UDim2.fromOffset(46, 40),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBlack,
+		TextSize = 44,
+		TextColor3 = COLORS.boss,
+		Text = "▲",
+	}, arrowHolder)
+	new("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 2 }, arrow)
+	local arrowText = new("TextLabel", {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromScale(0.5, 1),
+		Size = UDim2.fromOffset(84, 20),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBold,
+		TextSize = 16,
+		TextColor3 = COLOR_TEXT,
+		Text = Locale.get(player.LocaleId, "labyrinth.hint.boss"),
+	}, arrowHolder)
+	new("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 2 }, arrowText)
+
+	local data: MapData? = nil
+
+	local function redraw()
+		canvas:ClearAllChildren()
+		local map = data
+		if map == nil then
+			frame.Visible = false
+			return
+		end
+		frame.Size = UDim2.fromOffset(
+			PADDING * 2 + map.cols * CELL + (map.cols - 1) * GAP,
+			PADDING * 2 + map.rows * CELL + (map.rows - 1) * GAP
+		)
+		local known: { [string]: boolean } = {}
+		for _, cell in map.cells do
+			known[cell.c .. "," .. cell.r] = true
+		end
+		local function square(col: number, row: number, color: Color3, glyph: string?)
+			local at = cellPosition(map, col, row)
+			local box = new("Frame", {
+				Position = UDim2.fromOffset(at.X, at.Y),
+				Size = UDim2.fromOffset(CELL, CELL),
+				BackgroundColor3 = color,
+			}, canvas)
+			new("UICorner", { CornerRadius = UDim.new(0, 6) }, box)
+			if glyph ~= nil then
+				new("TextLabel", {
+					Size = UDim2.fromScale(1, 1),
+					BackgroundTransparency = 1,
+					Font = Enum.Font.GothamBlack,
+					TextSize = 20,
+					TextColor3 = Color3.new(1, 1, 1),
+					Text = glyph,
+				}, box)
+			end
+		end
+		for _, cell in map.cells do
+			-- Passages : un trait de la cellule vers chaque voisine ; une voisine inconnue apparaît en carré sombre.
+			for _, exit in cell.ex do
+				local ec, er = exit[1], exit[2]
+				local from, to = cellPosition(map, cell.c, cell.r), cellPosition(map, ec, er)
+				local mid = (from + to) / 2 + Vector2.new(CELL / 2, CELL / 2)
+				local horizontal = er == cell.r
+				new("Frame", {
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = UDim2.fromOffset(mid.X, mid.Y),
+					Size = if horizontal then UDim2.fromOffset(GAP + 4, 8) else UDim2.fromOffset(8, GAP + 4),
+					BackgroundColor3 = COLOR_PASSAGE,
+					BorderSizePixel = 0,
+				}, canvas)
+				if not known[ec .. "," .. er] then
+					local isBoss = map.boss ~= nil and map.boss[1] == ec and map.boss[2] == er
+					square(ec, er, if isBoss then COLORS.boss else COLOR_UNKNOWN, if isBoss then GLYPHS.boss else "?")
+				end
+			end
+		end
+		for _, cell in map.cells do
+			local color = COLORS[cell.k] or COLORS.hall
+			if cell.cl then
+				color = COLOR_CLEARED
+			end
+			square(cell.c, cell.r, color, GLYPHS[cell.k])
+		end
+		frame.Visible = true
+	end
+
+	local remote = Remotes.get(Remotes.Names.LabyrinthMap)
+	remote.OnClientEvent:Connect(function(payload: any)
+		-- Données du serveur : on vérifie la forme avant de dessiner (un champ manquant ne doit jamais planter l'interface).
+		if
+			type(payload) == "table"
+			and type(payload.cols) == "number"
+			and type(payload.rows) == "number"
+			and type(payload.cells) == "table"
+		then
+			data = payload :: MapData
+			redraw()
+		end
+	end)
+
+	local accumulator = 0
+	RunService.Heartbeat:Connect(function(dt)
+		accumulator += dt
+		if accumulator < 0.1 then
+			return
+		end
+		accumulator = 0
+		local inRun = player:GetAttribute("ExpeditionState") == "inExpedition"
+		gui.Enabled = inRun
+		if not inRun then
+			if data ~= nil then
+				data = nil
+				canvas:ClearAllChildren()
+			end
+			frame.Visible = false
+			marker.Visible = false
+			arrowHolder.Visible = false
+			return
+		end
+		local character = player.Character
+		local root = if character ~= nil then character:FindFirstChild("HumanoidRootPart") else nil
+		if root == nil or not root:IsA("BasePart") then
+			return
+		end
+		-- Point du joueur sur la carte.
+		local map = data
+		if map ~= nil and frame.Visible then
+			local col = (root.Position.X - map.ox) / map.pitchX
+			local row = -(root.Position.Z - map.oz) / map.pitchZ
+			local at = cellPosition(map, col, row) + Vector2.new(CELL / 2, CELL / 2)
+			marker.Position = UDim2.fromOffset(at.X, at.Y)
+			marker.Visible = col >= -0.6 and col <= map.cols - 0.4 and row >= -0.6 and row <= map.rows - 0.4
+		else
+			marker.Visible = false
+		end
+		-- Flèche : de la position du joueur vers le prochain point donné par le serveur, relativement à la caméra.
+		local hint = player:GetAttribute("ExpeditionHint")
+		local camera = workspace.CurrentCamera
+		if typeof(hint) == "Vector3" and camera ~= nil and player:GetAttribute("ExpeditionBossHealth") == nil then
+			local toHint = Vector3.new(hint.X - root.Position.X, 0, hint.Z - root.Position.Z)
+			local look = Vector3.new(camera.CFrame.LookVector.X, 0, camera.CFrame.LookVector.Z)
+			if toHint.Magnitude > 3 and look.Magnitude > 0.01 then
+				local angle = math.atan2(toHint.X, -toHint.Z) - math.atan2(look.X, -look.Z)
+				arrow.Rotation = math.deg(angle)
+				arrowHolder.Visible = true
+			else
+				arrowHolder.Visible = false
+			end
+		else
+			arrowHolder.Visible = false
+		end
+	end)
+end
+
+return MazeMapUI

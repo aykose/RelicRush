@@ -39,6 +39,11 @@ type Run = {
 	queue: { string }, -- ennemis de la salle encore à faire apparaître
 	spawnAt: number, -- os.clock() avant lequel la salle engagée ne fait rien apparaître (temps de voir la salle)
 	bossSpawned: boolean, -- Anubis est apparu (un joueur est entré dans sa salle)
+	discovered: { [string]: boolean }, -- cellules visitées par au moins un joueur (la carte du groupe ne montre que celles-là)
+	mapDirty: boolean, -- la carte a changé : à renvoyer au groupe
+	bossRevealed: boolean, -- tous les combats sont vaincus : la carte montre le boss et la flèche guide vers lui
+	bossDepths: { [string]: number }?, -- profondeurs depuis le boss (pour la flèche), calculées une fois
+	lastCell: { [Player]: string }, -- dernière cellule connue de chaque joueur (dans un couloir, on garde la précédente)
 	bossKilled: boolean, -- un coup du joueur a VRAIMENT tué Anubis (signal d'EnemyService) : seule condition de victoire
 	ended: boolean,
 }
@@ -55,6 +60,7 @@ local ExpeditionService = {}
 
 local runs: { [string]: Run } = {}
 local notifyRemote: RemoteEvent
+local mapRemote: RemoteEvent
 local started = false
 
 local function notify(player: Player, key: string)
@@ -88,7 +94,14 @@ end
 
 local function clearRunAttributes(player: Player)
 	for _, name in
-		{ "ExpeditionWave", "ExpeditionWaves", "ExpeditionEndsAt", "ExpeditionBossHealth", "ExpeditionBossPhase" }
+		{
+			"ExpeditionWave",
+			"ExpeditionWaves",
+			"ExpeditionEndsAt",
+			"ExpeditionBossHealth",
+			"ExpeditionBossPhase",
+			"ExpeditionHint",
+		}
 	do
 		player:SetAttribute(name, nil)
 	end
@@ -169,6 +182,44 @@ local function endRun(run: Run, completed: boolean, messageKey: string?)
 		completed,
 		if messageKey == "ok.expedition.victory" then "victory" else "defeat"
 	)
+end
+
+-- Carte du groupe : seulement les cellules DÉCOUVERTES (avec leur type, si elles sont vaincues et leurs passages), jamais le plan entier. Le boss n'apparaît
+-- qu'une fois tous les combats vaincus. Le client ne fait que dessiner ce qu'il reçoit.
+local function sendMap(run: Run)
+	local pitchX, pitchZ = LabyrinthRules.pitch()
+	local cells = {}
+	for id in run.discovered do
+		local room = run.layout.rooms[id]
+		local exits = {}
+		for _, other in LabyrinthRules.neighbours(run.layout, id) do
+			local o = run.layout.rooms[other]
+			table.insert(exits, { o.col, o.row })
+		end
+		table.insert(cells, {
+			c = room.col,
+			r = room.row,
+			k = room.kind,
+			cl = run.roomState[id] == "cleared",
+			ex = exits,
+		})
+	end
+	local boss = run.layout.rooms[run.layout.bossId]
+	local payload = {
+		cols = Labyrinth.Maze.cols,
+		rows = Labyrinth.Maze.rows,
+		ox = run.origin.X,
+		oz = run.origin.Z,
+		pitchX = pitchX,
+		pitchZ = pitchZ,
+		cells = cells,
+		boss = if run.bossRevealed then { boss.col, boss.row } else nil,
+	}
+	for _, player in run.players do
+		if player.Parent == Players then
+			mapRemote:FireClient(player, payload)
+		end
+	end
 end
 
 -- Toutes les salles de combat du plan sont-elles vaincues ?
@@ -286,6 +337,11 @@ local function startRun(groupId: string, players: { Player })
 		spawnAt = 0,
 		bossSpawned = false,
 		bossKilled = false,
+		discovered = { [layout.startId] = true },
+		mapDirty = true,
+		bossRevealed = false,
+		bossDepths = nil,
+		lastCell = {},
 		ended = false,
 	}
 	-- La préparation est protégée : si elle plante, on défait tout (joueurs ramenés, labyrinthe libéré) et l'expédition est annulée sans coût.
@@ -388,6 +444,18 @@ local function tickRun(run: Run)
 		return
 	end
 
+	-- Découverte : toute cellule où se tient un joueur debout entre dans la carte du groupe.
+	for _, player in run.players do
+		local roomId = roomOf(run, player)
+		if roomId ~= nil then
+			run.lastCell[player] = roomId
+			if not run.discovered[roomId] then
+				run.discovered[roomId] = true
+				run.mapDirty = true
+			end
+		end
+	end
+
 	-- Entrée dans une salle : une seule salle de combat est active à la fois ; le boss se déclenche quand un joueur entre chez lui (sa porte n'a pu
 	-- s'ouvrir qu'après la dernière salle de combat vaincue).
 	if run.activeRoom == nil and not run.bossSpawned then
@@ -426,6 +494,7 @@ local function tickRun(run: Run)
 		end
 		if #run.queue == 0 and EnemyService.countEnemies(run.groupId) == 0 then
 			run.roomState[active] = "cleared"
+			run.mapDirty = true
 			run.activeRoom = nil
 			EnemyService.setBounds(run.groupId, nil)
 			for _, player in run.players do
@@ -436,6 +505,31 @@ local function tickRun(run: Run)
 
 	-- Portes : ouvertes ou refermées selon la salle en cours et l'avancement des combats.
 	refreshDoors(run)
+
+	-- Tous les combats vaincus : la carte révèle le boss et une flèche guide chaque joueur vers la prochaine cellule du chemin (calculée ici, par le serveur).
+	if not run.bossRevealed and allCombatCleared(run) then
+		run.bossRevealed = true
+		run.bossDepths = LabyrinthRules.depths(run.layout, run.layout.bossId)
+		run.mapDirty = true
+	end
+	if run.mapDirty then
+		run.mapDirty = false
+		sendMap(run)
+	end
+	local depths = run.bossDepths
+	for _, player in run.players do
+		local waypoint: Vector3? = nil
+		local cell = run.lastCell[player]
+		if depths ~= nil and not run.bossSpawned and cell ~= nil then
+			local nextId = LabyrinthRules.nextStep(run.layout, depths, cell)
+			if nextId ~= nil then
+				waypoint = LabyrinthRules.roomCenter(run.layout, nextId, run.origin) + Vector3.new(0, 3, 0)
+			end
+		end
+		if player:GetAttribute("ExpeditionHint") ~= waypoint then
+			player:SetAttribute("ExpeditionHint", waypoint)
+		end
+	end
 
 	-- Combat de boss : on publie sa vie pour l'interface. La VICTOIRE vient uniquement du signal « Anubis tué » ; si le boss disparaît sans avoir été tué
 	-- (erreur interne), l'expédition est annulée sans coût plutôt que déclarée gagnée. Ses invocations restantes sont effacées avec le groupe.
@@ -459,6 +553,7 @@ end
 -- À appeler après Remotes.create() et HealthService / EnemyService / ExpeditionLobbyService.
 function ExpeditionService.init()
 	notifyRemote = Remotes.get(Remotes.Names.Notify)
+	mapRemote = Remotes.get(Remotes.Names.LabyrinthMap)
 	ExpeditionLobbyService.onGroupReady(startRun)
 	EnemyService.onKilled(function(groupId, enemyTypeId)
 		local run = runs[groupId]

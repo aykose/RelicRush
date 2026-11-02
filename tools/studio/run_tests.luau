@@ -606,6 +606,18 @@ for seed = 1, 200 do
 	end
 end
 check("200 plans : chaque porte et chaque cellule existent dans le décor", decorModel ~= nil and missingDecor == 0, true)
+local depthsFromBoss = LabyrinthRules.depths(lay, lay.bossId)
+local stepOk, stepCount = true, 0
+local cursor = lay.startId
+while cursor ~= lay.bossId and stepCount < 40 do
+	local nextId = LabyrinthRules.nextStep(lay, depthsFromBoss, cursor)
+	if nextId == nil or depthsFromBoss[nextId] ~= depthsFromBoss[cursor] - 1 then stepOk = false break end
+	cursor = nextId
+	stepCount += 1
+end
+check("la flèche mène du départ au boss en suivant le chemin le plus court", stepOk and cursor == lay.bossId and stepCount == #lay.mainPath - 1, true)
+check("sur la cible : plus de prochaine étape", LabyrinthRules.nextStep(lay, depthsFromBoss, lay.bossId), nil)
+check("cellule inconnue : pas de prochaine étape", LabyrinthRules.nextStep(lay, depthsFromBoss, "inconnue"), nil)
 local boundsRoom
 for _, room in lay.rooms do if room.kind == "combat" then boundsRoom = room.id end end
 local pb = LabyrinthRules.roomBounds(lay, boundsRoom, origin, 3)

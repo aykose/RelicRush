@@ -375,6 +375,21 @@ function LabyrinthRules.validate(layout: Layout): (boolean, string?)
 	return true, nil
 end
 
+-- Prochaine cellule à emprunter depuis `fromId` pour se rapprocher de la cible dont `depthsFromTarget` (LabyrinthRules.depths depuis la cible) donne les profondeurs.
+-- nil si on y est déjà ou si la cellule est hors du plan. Sert à la flèche vers le boss.
+function LabyrinthRules.nextStep(layout: Layout, depthsFromTarget: { [string]: number }, fromId: string): string?
+	local here = depthsFromTarget[fromId]
+	if here == nil or here == 0 then
+		return nil
+	end
+	for _, other in LabyrinthRules.neighbours(layout, fromId) do
+		if depthsFromTarget[other] == here - 1 then
+			return other
+		end
+	end
+	return nil
+end
+
 -- Pas de la grille (distance entre les centres de deux cellules voisines).
 function LabyrinthRules.pitch(): (number, number)
 	local size = Labyrinth.Layout.roomSize

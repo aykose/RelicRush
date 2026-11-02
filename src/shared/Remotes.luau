@@ -42,6 +42,7 @@ Remotes.Names = {
 	RelicSpawned = "RelicSpawned", -- ({id, itemId, mutationId, spawnTime}) à tous
 	RelicTaken = "RelicTaken", -- (relicId: string, takerUserId: number) à tous
 	Announce = "Announce", -- ({itemId, mutationId}) à tous : une relique Divine ou Secrète vient d'apparaître
+	LabyrinthMap = "LabyrinthMap", -- ({ cols, rows, ox, oz, pitchX, pitchZ, cells = { {c, r, k, cl, ex} }, boss? }) plan DÉCOUVERT du labyrinthe, aux joueurs du groupe
 	Notify = "Notify", -- (key: string) clé de traduction, au joueur concerné
 }
 
