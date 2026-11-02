@@ -527,66 +527,91 @@ for _, e in CombatCfg.Enemies do if Locale.Strings.en[e.nameKey] == nil or Local
 for _, p in CombatCfg.Powers do if Locale.Strings.en[p.nameKey] == nil or Locale.Strings.fr[p.nameKey] == nil then locMissing += 1 end end
 check("noms du combat traduits EN/FR", locMissing, 0)
 
-section("Labyrinthe : graphe de salles (LabyrinthRules)")
+section("Labyrinthe : plan en grille tiré par une graine (LabyrinthRules)")
 local LabyrinthRules = require(RS.Shared.LabyrinthRules)
 local LabyrinthCfg = require(Config.Labyrinth)
-local badSeeds, sameLayout, seenShapes = 0, true, {}
+local Maze = LabyrinthCfg.Maze
+local badSeeds, sameLayout, shapes, withLoop, minPath, maxPath, treasureDeadEnd = 0, true, {}, 0, math.huge, 0, true
+local firstReason
 for seed = 1, 500 do
 	local layout = LabyrinthRules.generate(seed)
-	local ok = LabyrinthRules.validate(layout)
-	if not ok then badSeeds += 1 end
+	local ok, why = LabyrinthRules.validate(layout)
+	if not ok then
+		badSeeds += 1
+		firstReason = firstReason or why
+	end
 	local again = LabyrinthRules.generate(seed)
+	if #again.doors ~= #layout.doors then sameLayout = false end
 	for id, room in layout.rooms do
 		local other = again.rooms[id]
 		if other == nil or other.kind ~= room.kind or other.col ~= room.col or other.row ~= room.row then sameLayout = false end
 	end
-	local shape = {}
-	for _, id in layout.order do local r = layout.rooms[id]; if not r.main then table.insert(shape, r.kind .. r.col .. "@" .. r.row) end end
-	seenShapes[table.concat(shape, "|")] = true
+	local signature = {}
+	for _, door in layout.doors do table.insert(signature, door[1] .. door[2]) end
+	shapes[table.concat(signature)] = true
+	if #layout.doors > Maze.cols * Maze.rows - 1 then withLoop += 1 end
+	minPath = math.min(minPath, #layout.mainPath)
+	maxPath = math.max(maxPath, #layout.mainPath)
+	for _, room in layout.rooms do
+		if (room.kind == "treasure" or room.kind == "trap") and #LabyrinthRules.neighbours(layout, room.id) ~= 1 then treasureDeadEnd = false end
+	end
 end
-check("500 graines : tous les plans sont valides", badSeeds, 0)
+check("500 graines : tous les plans sont valides " .. tostring(firstReason or ""), badSeeds, 0)
 check("même graine, même plan", sameLayout, true)
 local variety = 0
-for _ in seenShapes do variety += 1 end
-check("la graine varie vraiment le plan (au moins 6 plans)", variety >= 6, true)
+for _ in shapes do variety += 1 end
+check("la graine varie vraiment le labyrinthe (au moins 300 plans sur 500)", variety >= 300, true)
+check("des boucles existent (plus de passages qu'un labyrinthe parfait)", withLoop > 400, true)
+check("le chemin vers le boss est toujours assez long", minPath >= Maze.minSolutionLength, true)
+check("le chemin ne remplit pas tout le labyrinthe (il y a des culs-de-sac à explorer)", maxPath < Maze.cols * Maze.rows, true)
+check("trésor et salle piégée toujours au fond d'un cul-de-sac", treasureDeadEnd, true)
 local lay = LabyrinthRules.generate(42)
+check("la grille est complète", #lay.order, Maze.cols * Maze.rows)
 check("le boss est atteignable depuis le départ", LabyrinthRules.reachable(lay, lay.startId)[lay.bossId], true)
-check("au moins 3 salles de combat", #lay.mainPath - 2 >= 3, true)
-check("chemin principal = départ + combats + boss", #lay.mainPath, #LabyrinthCfg.MainPath)
+local combatOnPath, combatTotal = 0, 0
+for _, id in lay.mainPath do if lay.rooms[id].kind == "combat" then combatOnPath += 1 end end
+for _, room in lay.rooms do if room.kind == "combat" then combatTotal += 1 end end
+check("les salles de combat sont toutes sur le chemin du boss", combatOnPath, combatTotal)
+check("nombre de salles de combat selon la config", combatTotal, Maze.combatRooms)
+check("autant de vagues que de salles de combat", #CombatCfg.Waves >= combatTotal, true)
+check("le départ est sur la rangée du bas", lay.rooms[lay.startId].row, 0)
 local broken = LabyrinthRules.generate(42)
-broken.doors[2] = nil
-check("porte supprimée : plan refusé", (LabyrinthRules.validate(broken)), false)
-local clash = LabyrinthRules.generate(42)
-for _, room in clash.rooms do if not room.main then room.col = 0 end end
-check("salle optionnelle sur le chemin : plan refusé", (LabyrinthRules.validate(clash)), false)
-local origin = Vector3.new(0, 0, 0)
-local startPos = LabyrinthRules.roomCenter(lay, lay.startId, origin)
-check("la salle de départ est à l'origine", startPos, origin)
-check("une salle du centre est trouvée par sa position", LabyrinthRules.roomAt(lay, LabyrinthRules.roomCenter(lay, lay.bossId, origin), origin), lay.bossId)
-check("un couloir n'est dans aucune salle", LabyrinthRules.roomAt(lay, LabyrinthRules.doorCenter(lay, lay.mainPath[1], lay.mainPath[2], origin), origin), nil)
+for index, door in broken.doors do
+	if (door[1] == broken.mainPath[1] and door[2] == broken.mainPath[2]) or (door[2] == broken.mainPath[1] and door[1] == broken.mainPath[2]) then
+		table.remove(broken.doors, index)
+		break
+	end
+end
+check("passage du chemin supprimé : plan refusé", (LabyrinthRules.validate(broken)), false)
+local shifted = LabyrinthRules.generate(42)
+for _, room in shifted.rooms do if room.kind == "treasure" then room.main = true end end
+check("trésor sur le chemin : plan refusé", (LabyrinthRules.validate(shifted)), false)
 check("nom de couloir : le plus au sud en premier", LabyrinthRules.corridorName(lay, lay.mainPath[2], lay.mainPath[1]), LabyrinthRules.corridorName(lay, lay.mainPath[1], lay.mainPath[2]))
-check("nom de couloir attendu", LabyrinthRules.corridorName(lay, lay.mainPath[1], lay.mainPath[2]), "Corridor_c0r0_c0r1")
-local missingCorridors = 0
+local origin = Vector3.new(0, 0, 0)
+local startRoom = lay.rooms[lay.startId]
+local pitchX, pitchZ = LabyrinthRules.pitch()
+check("centre de la cellule de départ", LabyrinthRules.roomCenter(lay, lay.startId, origin), Vector3.new(startRoom.col * pitchX, 0, 0))
+check("une salle est trouvée par sa position", LabyrinthRules.roomAt(lay, LabyrinthRules.roomCenter(lay, lay.bossId, origin), origin), lay.bossId)
+check("un couloir n'est dans aucune salle", LabyrinthRules.roomAt(lay, LabyrinthRules.doorCenter(lay, lay.mainPath[1], lay.mainPath[2], origin), origin), nil)
+local missingDecor = 0
 local decor = workspace:FindFirstChild("Labyrinths")
+local decorModel = if decor ~= nil then decor:FindFirstChild("Labyrinth_1") else nil
 for seed = 1, 200 do
 	local l = LabyrinthRules.generate(seed)
 	for _, door in l.doors do
-		local name = LabyrinthRules.corridorName(l, door[1], door[2])
-		if decor ~= nil and decor:FindFirstChild("Labyrinth_1") ~= nil and decor.Labyrinth_1:FindFirstChild(name) == nil then missingCorridors += 1 end
+		if decorModel ~= nil and decorModel:FindFirstChild(LabyrinthRules.corridorName(l, door[1], door[2])) == nil then missingDecor += 1 end
 	end
 	for _, room in l.rooms do
-		if decor ~= nil and decor:FindFirstChild("Labyrinth_1") ~= nil and decor.Labyrinth_1:FindFirstChild("Room_" .. LabyrinthRules.cellId(room)) == nil then missingCorridors += 1 end
+		if decorModel ~= nil and decorModel:FindFirstChild("Room_" .. LabyrinthRules.cellId(room)) == nil then missingDecor += 1 end
 	end
 end
-check("200 plans : chaque porte et chaque salle existent dans le décor", missingCorridors, 0)
-check("le départ n'a qu'un voisin", #LabyrinthRules.neighbours(lay, lay.startId), 1)
-local bnd = LabyrinthRules.roomBounds(lay, lay.startId, origin, 3)
-check("bornes de salle : largeur", bnd.maxX - bnd.minX, LabyrinthCfg.Layout.roomSize.X - 6)
-check("bornes de salle : profondeur", bnd.maxZ - bnd.minZ, LabyrinthCfg.Layout.roomSize.Z - 6)
-local pillarRoom = lay.mainPath[2]
-local pb = LabyrinthRules.roomBounds(lay, pillarRoom, origin, 3)
+check("200 plans : chaque porte et chaque cellule existent dans le décor", decorModel ~= nil and missingDecor == 0, true)
+local boundsRoom
+for _, room in lay.rooms do if room.kind == "combat" then boundsRoom = room.id end end
+local pb = LabyrinthRules.roomBounds(lay, boundsRoom, origin, 3)
 check("salle de combat : 4 piliers", #pb.obstacles, 4)
 check("salle de départ : aucun pilier", #LabyrinthRules.roomBounds(lay, lay.startId, origin, 3).obstacles, 0)
+check("bornes : largeur", pb.maxX - pb.minX, LabyrinthCfg.Layout.roomSize.X - 6)
 local ob = pb.obstacles[1]
 local px, pz = LabyrinthRules.pushOut(ob.x + 0.5, ob.z, pb.obstacles)
 check("un point dans un pilier est repoussé dehors", math.sqrt((px - ob.x) ^ 2 + (pz - ob.z) ^ 2) >= ob.r - 0.01, true)
@@ -597,7 +622,6 @@ check("un point pile au centre est repoussé aussi", math.sqrt((cx - ob.x) ^ 2 +
 local labLoc = 0
 for _, k in LabyrinthCfg.RoomKinds do if Locale.Strings.en[k.nameKey] == nil or Locale.Strings.fr[k.nameKey] == nil then labLoc += 1 end end
 check("noms des salles traduits EN/FR", labLoc, 0)
-check("autant de vagues que de salles de combat", #CombatCfg.Waves, #lay.mainPath - 2)
 
 table.insert(out, string.format("=> %d vérifications, %d échec(s)", total, fails))
 return table.concat(out, "\n")

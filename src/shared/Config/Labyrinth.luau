@@ -1,43 +1,52 @@
 --!strict
 
--- Données du labyrinthe des Fouilles (module 7). Aucune logique ici : le plan est un GRAPHE de salles décrit en données (voir LabyrinthRules).
--- Chemin principal obligatoire (départ, salles de combat, boss) + salles optionnelles en cul-de-sac accrochées à des salles de combat.
--- Ajouter une salle de combat = ajouter "combat" dans MainPath (et une vague dans Combat.Waves) ; ajouter une salle optionnelle = une ligne dans Optional.
--- Valeurs PROVISOIRES, à régler avec l'équilibrage (durée cible : chemin minimal d'environ 5 minutes dans une expédition de 8 à 10 minutes).
+-- Données du labyrinthe des Fouilles (module 7). Aucune logique ici : le labyrinthe est une GRILLE de cellules (cols x rows) dont une graine serveur tire les
+-- passages (voir LabyrinthRules.generate) : un vrai labyrinthe avec des chemins, des culs-de-sac et quelques boucles. Le départ est sur la rangée du bas (sud), le
+-- boss dans la cellule la plus lointaine. Les salles de combat sont sur le chemin le plus court vers le boss ; le trésor et la salle piégée sont au fond de
+-- culs-de-sac hors de ce chemin (donc cachés : il faut explorer). Ajouter une salle de combat = changer `combatRooms` ET ajouter une vague dans Combat.Waves.
+-- Valeurs PROVISOIRES, à régler avec l'équilibrage (durée cible : environ 5 minutes pour le chemin le plus court dans une expédition de 10 minutes).
 
 export type RoomKind = {
 	id: string,
 	nameKey: string, -- nom affiché sur la mini-carte (traduit)
-	optional: boolean, -- salle hors du chemin principal (cul-de-sac)
+	optional: boolean, -- salle cachée au fond d'un cul-de-sac, hors du chemin vers le boss
 }
 
 local Labyrinth = {}
 
 Labyrinth.RoomKinds = {
 	{ id = "start", nameKey = "labyrinth.room.start", optional = false },
+	{ id = "hall", nameKey = "labyrinth.room.hall", optional = false },
 	{ id = "combat", nameKey = "labyrinth.room.combat", optional = false },
 	{ id = "boss", nameKey = "labyrinth.room.boss", optional = false },
 	{ id = "treasure", nameKey = "labyrinth.room.treasure", optional = true },
 	{ id = "trap", nameKey = "labyrinth.room.trap", optional = true },
 } :: { RoomKind }
 
--- Chemin principal, du départ (sud) au boss (nord). Les salles « combat » prennent les vagues de Combat.Waves dans l'ordre.
-Labyrinth.MainPath = { "start", "combat", "combat", "combat", "boss" } :: { string }
+Labyrinth.Maze = {
+	cols = 4,
+	rows = 5,
+	minSolutionLength = 8, -- nombre minimal de cellules du chemin le plus court départ -> boss (départ et boss compris)
+	combatRooms = 3, -- salles de combat sur ce chemin (une vague de Combat.Waves chacune, dans l'ordre du chemin)
+	combatPositions = { 0.3, 0.55, 0.8 } :: { number }, -- où elles tombent sur le chemin (fraction de sa longueur)
+	extraLoops = 2, -- passages supplémentaires ouverts après le labyrinthe parfait (créent des boucles et des raccourcis)
+	maxAttempts = 200, -- essais de la graine pour obtenir un plan qui respecte tout ce qui précède
+}
 
--- Salles optionnelles de CHAQUE expédition : une de chaque type listé, accrochées à des salles de combat distinctes (côté gauche ou droit tiré par la graine).
--- Il doit y avoir au plus autant de salles optionnelles que de salles de combat.
+-- Salles cachées : une de chaque type listé, chacune au fond d'un cul-de-sac distinct hors du chemin vers le boss.
 Labyrinth.Optional = { "treasure", "trap" } :: { string }
 
--- Géométrie : toutes les salles sont des rectangles de même taille posés sur une grille ; un couloir court de longueur `gap` relie deux salles voisines.
+-- Géométrie : toutes les cellules sont des carrés de même taille ; un couloir court de longueur `gap` relie deux cellules voisines ouvertes.
 Labyrinth.Layout = {
-	roomSize = Vector3.new(44, 16, 44), -- largeur (X), hauteur (Y), profondeur (Z)
-	gap = 16, -- longueur du couloir entre deux salles
-	doorWidth = 10,
-	pillarSize = 4, -- côté d'un pilier carré (studs)
-	-- Piliers des salles de combat et du boss : décalage (X, Z) depuis le centre de la salle. Solides pour les joueurs ; les ennemis (déplacés par le serveur sans
+	roomSize = Vector3.new(34, 16, 34), -- largeur (X), hauteur (Y), profondeur (Z)
+	gap = 10, -- longueur du couloir entre deux cellules
+	doorWidth = 8,
+	pillarSize = 3.5, -- côté d'un pilier carré (studs)
+	-- Piliers : décalage (X, Z) depuis le centre de la cellule. Présents dans TOUTES les cellules du décor, mais seulement visibles et solides dans les salles de
+	-- combat et du boss (le serveur masque les autres, voir LabyrinthService.prepare). Solides pour les joueurs ; les ennemis (déplacés par le serveur sans
 	-- collision) en sont écartés par LabyrinthRules.pushOut sur un cercle de rayon `pillarKeepOut` (demi-diagonale du pilier + rayon d'un ennemi).
-	pillars = { { -12, -10 }, { 12, -10 }, { -12, 10 }, { 12, 10 } } :: { { number } },
-	pillarKeepOut = 3.8,
+	pillars = { { -8, -7 }, { 8, -7 }, { -8, 7 }, { 8, 7 } } :: { { number } },
+	pillarKeepOut = 3.4,
 }
 
 return Labyrinth

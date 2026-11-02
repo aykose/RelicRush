@@ -1,11 +1,13 @@
 --!strict
 
--- Règles PURES du labyrinthe des Fouilles : construit le graphe de salles à partir d'une graine, le vérifie, calcule les positions.
--- Aucun accès au jeu : la graine arrive en argument (le SERVEUR la tire), donc tout est testable et reproductible. Aucune géométrie n'est
--- générée ici : seulement un plan sur une grille (colonne, rangée) que le serveur transforme en décor préconstruit.
+-- Règles PURES du labyrinthe des Fouilles : tire un vrai labyrinthe à partir d'une graine, le vérifie, calcule les positions. Aucun accès au jeu : la graine
+-- arrive en argument (le SERVEUR la tire), donc tout est testable et reproductible. Aucune géométrie n'est générée ici : seulement un plan sur une grille
+-- (colonne, rangée) que le serveur applique à un décor préconstruit.
 --
--- Plan : le chemin principal monte en ligne droite (rangée 0 = départ, au sud). Chaque salle optionnelle est un cul-de-sac accroché à une salle de
--- combat, une colonne à gauche (-1) ou à droite (+1). La graine choisit les salles de combat qui reçoivent une branche, le côté et le type.
+-- Plan : une grille cols x rows ; un labyrinthe PARFAIT (parcours en profondeur aléatoire depuis la cellule de départ, sur la rangée du bas) auquel on ajoute
+-- quelques passages (boucles). Le boss est la cellule la plus lointaine (un cul-de-sac) ; les salles de combat sont sur le chemin le plus court vers lui ;
+-- le trésor et la salle piégée sont au fond de culs-de-sac hors de ce chemin. Si une graine donne un plan qui ne respecte pas la config (chemin trop court,
+-- pas assez de culs-de-sac), on retire dans la même suite aléatoire : le résultat reste déterminé par la graine.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -13,19 +15,19 @@ local Labyrinth = require(ReplicatedStorage.Shared.Config.Labyrinth)
 
 export type Room = {
 	id: string,
-	kind: string,
+	kind: string, -- start | hall | combat | boss | treasure | trap
 	col: number,
 	row: number,
-	main: boolean, -- sur le chemin principal
-	combatIndex: number?, -- rang parmi les salles de combat (1 = première) : sert à choisir la vague
+	main: boolean, -- sur le chemin le plus court départ -> boss
+	combatIndex: number?, -- rang parmi les salles de combat sur ce chemin (1 = la plus proche du départ) : sert à choisir la vague
 }
 
 export type Layout = {
 	seed: number,
 	rooms: { [string]: Room },
-	order: { string }, -- identifiants dans l'ordre de création (stable)
-	doors: { { string } }, -- paires { a, b } de salles voisines
-	mainPath: { string },
+	order: { string }, -- identifiants dans l'ordre de création (rangée par rangée, stable)
+	doors: { { string } }, -- passages ouverts : paires { a, b } de cellules voisines
+	mainPath: { string }, -- chemin le plus court départ -> boss
 	startId: string,
 	bossId: string,
 }
@@ -44,57 +46,41 @@ local function shuffled<T>(list: { T }, rng: Random): { T }
 	return copy
 end
 
-function LabyrinthRules.generate(seed: number): Layout
-	local rng = Random.new(seed)
-	local layout: Layout = { seed = seed, rooms = {}, order = {}, doors = {}, mainPath = {}, startId = "", bossId = "" }
-
-	local function add(kind: string, col: number, row: number, main: boolean, combatIndex: number?): Room
-		local id = "R" .. (#layout.order + 1)
-		local room: Room = { id = id, kind = kind, col = col, row = row, main = main, combatIndex = combatIndex }
-		layout.rooms[id] = room
-		table.insert(layout.order, id)
-		return room
-	end
-
-	local combatCount = 0
-	local combatRooms: { Room } = {}
-	for i, kind in Labyrinth.MainPath do
-		local combatIndex = nil
-		if kind == "combat" then
-			combatCount += 1
-			combatIndex = combatCount
-		end
-		local room = add(kind, 0, i - 1, true, combatIndex)
-		table.insert(layout.mainPath, room.id)
-		if kind == "combat" then
-			table.insert(combatRooms, room)
-		elseif kind == "start" then
-			layout.startId = room.id
-		elseif kind == "boss" then
-			layout.bossId = room.id
-		end
-		if i > 1 then
-			table.insert(layout.doors, { layout.mainPath[i - 1], room.id })
-		end
-	end
-
-	-- Branches optionnelles : on ne tire que si l'on peut les loger (la validation signale le reste).
-	local anchors = shuffled(combatRooms, rng)
-	local kinds = shuffled(Labyrinth.Optional, rng)
-	for i, kind in kinds do
-		local anchor = anchors[i]
-		if anchor == nil then
-			break
-		end
-		local side = if rng:NextInteger(0, 1) == 0 then -1 else 1
-		local room = add(kind, side, anchor.row, false, nil)
-		table.insert(layout.doors, { anchor.id, room.id })
-	end
-	return layout
+local function cellKey(col: number, row: number): string
+	return col .. "," .. row
 end
 
--- Salles joignables depuis `fromId` en passant par les portes (parcours en largeur).
-function LabyrinthRules.reachable(layout: Layout, fromId: string): { [string]: boolean }
+local function edgeKey(a: string, b: string): string
+	return if a < b then a .. "|" .. b else b .. "|" .. a
+end
+
+-- Cellules voisines (haut, bas, gauche, droite) d'une cellule dans la grille.
+local function gridNeighbours(col: number, row: number): { { number } }
+	local list = {}
+	for _, step in { { 0, 1 }, { 1, 0 }, { 0, -1 }, { -1, 0 } } do
+		local c, r = col + step[1], row + step[2]
+		if c >= 0 and c < Labyrinth.Maze.cols and r >= 0 and r < Labyrinth.Maze.rows then
+			table.insert(list, { c, r })
+		end
+	end
+	return list
+end
+
+-- Salles reliées à `id` par une porte du plan.
+function LabyrinthRules.neighbours(layout: Layout, id: string): { string }
+	local list = {}
+	for _, door in layout.doors do
+		if door[1] == id then
+			table.insert(list, door[2])
+		elseif door[2] == id then
+			table.insert(list, door[1])
+		end
+	end
+	return list
+end
+
+-- Profondeur (nombre de passages) de chaque cellule joignable depuis `fromId`.
+function LabyrinthRules.depths(layout: Layout, fromId: string): { [string]: number }
 	local neighbours: { [string]: { string } } = {}
 	for _, door in layout.doors do
 		neighbours[door[1]] = neighbours[door[1]] or {}
@@ -102,44 +88,234 @@ function LabyrinthRules.reachable(layout: Layout, fromId: string): { [string]: b
 		table.insert(neighbours[door[1]], door[2])
 		table.insert(neighbours[door[2]], door[1])
 	end
-	local seen: { [string]: boolean } = { [fromId] = true }
+	local depth: { [string]: number } = { [fromId] = 0 }
 	local queue = { fromId }
 	local head = 1
 	while head <= #queue do
 		local current = queue[head]
 		head += 1
 		for _, other in neighbours[current] or {} do
-			if not seen[other] then
-				seen[other] = true
+			if depth[other] == nil then
+				depth[other] = depth[current] + 1
 				table.insert(queue, other)
 			end
 		end
 	end
+	return depth
+end
+
+-- Salles joignables depuis `fromId` en passant par les portes.
+function LabyrinthRules.reachable(layout: Layout, fromId: string): { [string]: boolean }
+	local seen: { [string]: boolean } = {}
+	for id in LabyrinthRules.depths(layout, fromId) do
+		seen[id] = true
+	end
 	return seen
+end
+
+-- Un essai : rend le plan et vrai s'il respecte la config (chemin assez long, assez de culs-de-sac), faux sinon.
+local function build(rng: Random, seed: number): (Layout, boolean)
+	local maze = Labyrinth.Maze
+	local open: { [string]: boolean } = {} -- passages ouverts : clé d'arête
+	local visited: { [string]: boolean } = {}
+	local startCol = rng:NextInteger(0, maze.cols - 1)
+
+	-- Labyrinthe parfait : parcours en profondeur aléatoire (aucune boucle, toutes les cellules reliées).
+	local stack = { { startCol, 0 } }
+	visited[cellKey(startCol, 0)] = true
+	while #stack > 0 do
+		local top = stack[#stack]
+		local fresh = {}
+		for _, n in gridNeighbours(top[1], top[2]) do
+			if not visited[cellKey(n[1], n[2])] then
+				table.insert(fresh, n)
+			end
+		end
+		if #fresh == 0 then
+			table.remove(stack)
+		else
+			local pick = fresh[rng:NextInteger(1, #fresh)]
+			open[edgeKey(cellKey(top[1], top[2]), cellKey(pick[1], pick[2]))] = true
+			visited[cellKey(pick[1], pick[2])] = true
+			table.insert(stack, pick)
+		end
+	end
+
+	-- Quelques passages en plus : des boucles et des raccourcis.
+	local closed: { { string } } = {}
+	for row = 0, maze.rows - 1 do
+		for col = 0, maze.cols - 1 do
+			for _, n in gridNeighbours(col, row) do
+				if n[1] > col or n[2] > row then
+					local a, b = cellKey(col, row), cellKey(n[1], n[2])
+					if not open[edgeKey(a, b)] then
+						table.insert(closed, { a, b })
+					end
+				end
+			end
+		end
+	end
+	for index, edge in shuffled(closed, rng) do
+		if index > maze.extraLoops then
+			break
+		end
+		open[edgeKey(edge[1], edge[2])] = true
+	end
+
+	-- Cellules (rangée par rangée), identifiants stables.
+	local layout: Layout = { seed = seed, rooms = {}, order = {}, doors = {}, mainPath = {}, startId = "", bossId = "" }
+	local idAt: { [string]: string } = {}
+	for row = 0, maze.rows - 1 do
+		for col = 0, maze.cols - 1 do
+			local id = "R" .. (#layout.order + 1)
+			idAt[cellKey(col, row)] = id
+			layout.rooms[id] = { id = id, kind = "hall", col = col, row = row, main = false, combatIndex = nil }
+			table.insert(layout.order, id)
+		end
+	end
+	for _, id in layout.order do
+		local room = layout.rooms[id]
+		for _, n in gridNeighbours(room.col, room.row) do
+			if
+				(n[1] > room.col or n[2] > room.row)
+				and open[edgeKey(cellKey(room.col, room.row), cellKey(n[1], n[2]))]
+			then
+				table.insert(layout.doors, { id, idAt[cellKey(n[1], n[2])] })
+			end
+		end
+	end
+	layout.startId = idAt[cellKey(startCol, 0)]
+	layout.rooms[layout.startId].kind = "start"
+
+	-- Boss : la cellule la plus lointaine du départ (au hasard parmi les ex æquo), qui doit être un cul-de-sac.
+	local depth = LabyrinthRules.depths(layout, layout.startId)
+	local deepest = -1
+	local candidates: { string } = {}
+	for _, id in layout.order do
+		local d = depth[id] or -1
+		if d > deepest then
+			deepest, candidates = d, { id }
+		elseif d == deepest then
+			table.insert(candidates, id)
+		end
+	end
+	layout.bossId = candidates[rng:NextInteger(1, #candidates)]
+	layout.rooms[layout.bossId].kind = "boss"
+	local meets = deepest + 1 >= maze.minSolutionLength and #LabyrinthRules.neighbours(layout, layout.bossId) == 1
+
+	-- Chemin le plus court départ -> boss (en remontant les profondeurs décroissantes).
+	local path = { layout.bossId }
+	local current = layout.bossId
+	while current ~= layout.startId do
+		local previous: string? = nil
+		for _, other in LabyrinthRules.neighbours(layout, current) do
+			if depth[other] == depth[current] - 1 then
+				previous = other
+				break
+			end
+		end
+		if previous == nil then
+			meets = false
+			break
+		end
+		table.insert(path, 1, previous)
+		current = previous
+	end
+	layout.mainPath = path
+	for _, id in path do
+		layout.rooms[id].main = true
+	end
+
+	-- Salles de combat sur le chemin, aux fractions de la config (jamais sur le départ ni le boss, jamais deux sur la même cellule).
+	local taken: { [number]: boolean } = {}
+	for number, fraction in maze.combatPositions do
+		if number > maze.combatRooms then
+			break
+		end
+		local index = math.clamp(math.floor(fraction * (#path - 1)) + 1, 2, math.max(2, #path - 1))
+		while taken[index] and index < #path - 1 do
+			index += 1
+		end
+		if taken[index] or index >= #path then
+			meets = false
+		else
+			taken[index] = true
+			layout.rooms[path[index]].kind = "combat"
+		end
+	end
+	local combatCount = 0
+	for _, id in path do
+		local room = layout.rooms[id]
+		if room.kind == "combat" then
+			combatCount += 1
+			room.combatIndex = combatCount
+		end
+	end
+	if combatCount ~= maze.combatRooms then
+		meets = false
+	end
+
+	-- Salles cachées : au fond de culs-de-sac hors du chemin.
+	local deadEnds: { string } = {}
+	for _, id in layout.order do
+		local room = layout.rooms[id]
+		if not room.main and #LabyrinthRules.neighbours(layout, id) == 1 then
+			table.insert(deadEnds, id)
+		end
+	end
+	deadEnds = shuffled(deadEnds, rng)
+	for index, kind in shuffled(Labyrinth.Optional, rng) do
+		if deadEnds[index] == nil then
+			meets = false
+			break
+		end
+		layout.rooms[deadEnds[index]].kind = kind
+	end
+	return layout, meets
+end
+
+function LabyrinthRules.generate(seed: number): Layout
+	local rng = Random.new(seed)
+	local layout, meets = build(rng, seed)
+	local attempts = 1
+	while not meets and attempts < Labyrinth.Maze.maxAttempts do
+		layout, meets = build(rng, seed)
+		attempts += 1
+	end
+	return layout -- si aucun essai ne convient, validate() le refusera et l'expédition sera annulée sans coût
 end
 
 -- Le plan est-il jouable ? Renvoie (vrai, nil) ou (faux, raison). Garde-fou : le boss doit toujours être atteignable depuis le départ.
 function LabyrinthRules.validate(layout: Layout): (boolean, string?)
+	local maze = Labyrinth.Maze
 	local counts: { [string]: number } = {}
 	local cells: { [string]: boolean } = {}
 	local degree: { [string]: number } = {}
+	local total = 0
 	for _, room in layout.rooms do
+		total += 1
 		counts[room.kind] = (counts[room.kind] or 0) + 1
-		local cell = room.col .. "," .. room.row
+		if room.col < 0 or room.col >= maze.cols or room.row < 0 or room.row >= maze.rows then
+			return false, "cellule hors de la grille"
+		end
+		local cell = cellKey(room.col, room.row)
 		if cells[cell] then
 			return false, "deux salles sur la même case"
 		end
 		cells[cell] = true
 	end
+	if total ~= maze.cols * maze.rows then
+		return false, "toutes les cellules de la grille doivent exister"
+	end
 	if counts.start ~= 1 or counts.boss ~= 1 then
 		return false, "il faut exactement un départ et un boss"
 	end
-	if (counts.combat or 0) < 3 then
-		return false, "moins de 3 salles de combat"
+	if (counts.combat or 0) ~= maze.combatRooms then
+		return false, "nombre de salles de combat incorrect"
 	end
 	for _, kind in Labyrinth.Optional do
 		if (counts[kind] or 0) ~= 1 then
-			return false, "salle optionnelle manquante : " .. kind
+			return false, "salle cachée manquante : " .. kind
 		end
 	end
 	for _, door in layout.doors do
@@ -154,34 +330,63 @@ function LabyrinthRules.validate(layout: Layout): (boolean, string?)
 		degree[b.id] = (degree[b.id] or 0) + 1
 	end
 	for _, room in layout.rooms do
-		if not room.main and degree[room.id] ~= 1 then
-			return false, "une salle optionnelle doit être un cul-de-sac"
+		if (room.kind == "treasure" or room.kind == "trap") and (degree[room.id] ~= 1 or room.main) then
+			return false, "une salle cachée doit être un cul-de-sac hors du chemin"
 		end
 	end
-	local seen = LabyrinthRules.reachable(layout, layout.startId)
+	local depth = LabyrinthRules.depths(layout, layout.startId)
 	for id in layout.rooms do
-		if not seen[id] then
+		if depth[id] == nil then
 			return false, "salle inaccessible : " .. id
 		end
 	end
-	if not seen[layout.bossId] then
+	local bossDepth = depth[layout.bossId]
+	if bossDepth == nil then
 		return false, "boss inaccessible"
+	end
+	if bossDepth + 1 < maze.minSolutionLength then
+		return false, "chemin vers le boss trop court"
+	end
+	-- Le chemin annoncé est bien un chemin le plus court, et chaque salle de combat est dessus dans l'ordre.
+	local path = layout.mainPath
+	if #path ~= bossDepth + 1 or path[1] ~= layout.startId or path[#path] ~= layout.bossId then
+		return false, "chemin principal incohérent"
+	end
+	for index = 2, #path do
+		if depth[path[index]] ~= index - 1 then
+			return false, "chemin principal incohérent"
+		end
+	end
+	local expectedCombat = 0
+	for _, id in path do
+		local room = layout.rooms[id]
+		if room.kind == "combat" then
+			expectedCombat += 1
+			if room.combatIndex ~= expectedCombat then
+				return false, "salles de combat dans le désordre"
+			end
+		end
+	end
+	for _, room in layout.rooms do
+		if room.kind == "combat" and not room.main then
+			return false, "salle de combat hors du chemin"
+		end
 	end
 	return true, nil
 end
 
--- Pas de la grille (distance entre les centres de deux salles voisines).
+-- Pas de la grille (distance entre les centres de deux cellules voisines).
 function LabyrinthRules.pitch(): (number, number)
 	local size = Labyrinth.Layout.roomSize
 	return size.X + Labyrinth.Layout.gap, size.Z + Labyrinth.Layout.gap
 end
 
--- Centre d'une salle dans le monde, la salle de départ étant à `origin`. Les rangées montent vers le nord (-Z), les colonnes vers l'est (+X).
+-- Centre d'une cellule dans le monde ; `origin` est le centre de la cellule (colonne 0, rangée 0), au sud-ouest. Les rangées montent vers le nord (-Z), les
+-- colonnes vers l'est (+X).
 function LabyrinthRules.roomCenter(layout: Layout, id: string, origin: Vector3): Vector3
 	local room = layout.rooms[id]
 	local pitchX, pitchZ = LabyrinthRules.pitch()
-	local start = layout.rooms[layout.startId]
-	return origin + Vector3.new((room.col - start.col) * pitchX, 0, -(room.row - start.row) * pitchZ)
+	return origin + Vector3.new(room.col * pitchX, 0, -room.row * pitchZ)
 end
 
 -- Milieu d'une porte entre deux salles voisines (là où le serveur pose le battant).
@@ -215,20 +420,7 @@ function LabyrinthRules.corridorName(layout: Layout, idA: string, idB: string): 
 	return "Corridor_" .. LabyrinthRules.cellId(a) .. "_" .. LabyrinthRules.cellId(b)
 end
 
--- Salles reliées à `id` par une porte du plan.
-function LabyrinthRules.neighbours(layout: Layout, id: string): { string }
-	local list = {}
-	for _, door in layout.doors do
-		if door[1] == id then
-			table.insert(list, door[2])
-		elseif door[2] == id then
-			table.insert(list, door[1])
-		end
-	end
-	return list
-end
-
--- Rectangle intérieur d'une salle (monde, plan XZ), réduit de `margin` : là où les ennemis de la salle ont le droit d'être.
+-- Rectangle intérieur d'une salle (monde, plan XZ), réduit de `margin` : là où les ennemis de la salle ont le droit d'être, avec ses piliers comme obstacles.
 function LabyrinthRules.roomBounds(layout: Layout, id: string, origin: Vector3, margin: number): Bounds
 	local center = LabyrinthRules.roomCenter(layout, id, origin)
 	local half = Labyrinth.Layout.roomSize / 2

@@ -486,3 +486,16 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
   (un ennemi pile en face d'un pilier le contourne au lieu de rester collé), `EnemyService` l'applique à chaque déplacement et à l'apparition (boss compris). Simulation : l'ennemi contourne et rejoint le joueur derrière le pilier.
 - **Limite connue** : seuls les piliers arrêtent les ennemis ; les murs de la salle les arrêtent déjà (bornes). Un obstacle d'une autre forme demandera un autre type d'obstacle.
 - **Trésor (décidé)** : salle optionnelle, UNE par expédition (accrochée à une des 3 salles de combat), 10 Fragments fixes, jamais de caisse ; une salle piégée par expédition aussi. À trancher : porte secrète à trouver ou porte visible.
+
+### Labyrinthe : un VRAI labyrinthe (refonte du 2026-11-02, remarque de l'utilisateur)
+
+- **Constat** : le premier plan (colonne droite du départ au boss, deux salles collées sur le côté) n'était pas un labyrinthe : aucun choix de route, personne ne pouvait se perdre. Remplacé, avec l'accord de l'utilisateur.
+- **Nouveau plan** : grille **4 x 5** de cellules de 34 studs (couloirs de 10). Labyrinthe PARFAIT (parcours en profondeur aléatoire depuis le départ, rangée du bas, colonne tirée) + **2 passages en plus** (boucles et raccourcis).
+  Boss = cellule la plus lointaine (un cul-de-sac), chemin le plus court d'au moins 8 cellules (mesuré : 8 à 16) ; 3 salles de combat sur CE chemin (aux fractions 0,3 / 0,55 / 0,8, une vague chacune dans l'ordre du chemin) ;
+  trésor et salle piégée au fond de culs-de-sac HORS du chemin (donc cachés : il faut explorer). Mesuré sur 500 graines : tous les plans valides, 496 distincts, tous avec boucle.
+- **Décor fixe** : 20 cellules et 31 couloirs avec porte, 387 Parts par labyrinthe (budget 1 500). Le serveur laisse fermées les portes du plan (puis les ouvre), SCELLE les autres (un passage non tiré = un mur) et masque les piliers
+  des cellules qui ne sont ni salle de combat ni boss. `Origin` = centre de la cellule (colonne 0, rangée 0).
+- **Progression** : tout le labyrinthe s'explore librement ; entrer dans une salle de combat la déclenche et **verrouille ses portes** jusqu'à la fin du combat (une porte ne se referme jamais sur un joueur) ; la porte du boss reste
+  fermée tant que les 3 combats ne sont pas vaincus, et se referme pendant le combat contre Anubis. Un joueur trouvé dans la salle du boss avant la fin des combats est ramené au départ.
+- **Vérifié en jeu** (profil vierge, vie et dégâts gonflés le temps du test, rien commité) : parcours des 3 combats dans l'ordre du chemin puis victoire (40 Fragments + 1 caisse), labyrinthe remis à zéro.
+- **Accepté** : les types de cellule sont lisibles côté client (attribut `Kind`, qui servira à la mini-carte) : un client modifié peut voir où est le trésor ; le gain est de 10 Fragments, vérifié par le serveur.

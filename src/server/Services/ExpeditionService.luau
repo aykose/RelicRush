@@ -46,6 +46,7 @@ type Run = {
 local TICK = 0.5
 local ROOM_GRACE = 1.5 -- secondes entre l'entrée dans une salle et l'apparition de ses ennemis
 local ROOM_MARGIN = 3 -- les ennemis restent à cette distance des murs de leur salle
+local DOOR_CLEARANCE = 6 -- distance sous laquelle une porte ne se referme pas (un joueur y est encore)
 local ROOM_HEIGHT_TOLERANCE = 30 -- écart de hauteur maximal entre un joueur et le sol du labyrinthe pour compter comme « dans la salle »
 local MIN_SPAWN_DISTANCE = 12 -- un ennemi n'apparaît pas sur un joueur
 local ENTRY_SPACING = 4
@@ -170,10 +171,55 @@ local function endRun(run: Run, completed: boolean, messageKey: string?)
 	)
 end
 
--- Ouvre les portes du plan entre une salle et tous ses voisins (la porte déjà ouverte derrière les joueurs le reste).
-local function openDoorsAround(run: Run, roomId: string)
-	for _, other in LabyrinthRules.neighbours(run.layout, roomId) do
-		LabyrinthService.setDoor(run.labyrinth, run.layout, roomId, other, true)
+-- Toutes les salles de combat du plan sont-elles vaincues ?
+local function allCombatCleared(run: Run): boolean
+	for id, state in run.roomState do
+		if run.layout.rooms[id].kind == "combat" and state ~= "cleared" then
+			return false
+		end
+	end
+	return true
+end
+
+-- Une porte du plan est OUVERTE sauf : celles du boss tant que toutes les salles de combat ne sont pas vaincues (et pendant le combat contre lui), et celles de la
+-- salle de combat en cours (on ne fuit pas un combat, et personne ne vient en aide de l'extérieur avant la fin).
+local function shouldBeOpen(run: Run, idA: string, idB: string): boolean
+	local bossId = run.layout.bossId
+	if idA == bossId or idB == bossId then
+		if run.bossSpawned or not allCombatCleared(run) then
+			return false
+		end
+	end
+	local active = run.activeRoom
+	if active ~= nil and (idA == active or idB == active) then
+		return false
+	end
+	return true
+end
+
+-- Applique l'état voulu à toutes les portes du plan. On ne REFERME jamais une porte sur un joueur (il reste dans l'embrasure) : la fermeture est reportée au tour suivant.
+local function refreshDoors(run: Run)
+	for _, door in run.layout.doors do
+		if shouldBeOpen(run, door[1], door[2]) then
+			LabyrinthService.setDoor(run.labyrinth, run.layout, door[1], door[2], true)
+		else
+			local center = LabyrinthRules.doorCenter(run.layout, door[1], door[2], run.origin)
+			local blocked = false
+			for _, player in run.players do
+				local root = getRoot(player)
+				if
+					root ~= nil
+					and Vector3.new(root.Position.X - center.X, 0, root.Position.Z - center.Z).Magnitude
+						< DOOR_CLEARANCE
+				then
+					blocked = true
+					break
+				end
+			end
+			if not blocked then
+				LabyrinthService.setDoor(run.labyrinth, run.layout, door[1], door[2], false)
+			end
+		end
 	end
 end
 
@@ -251,7 +297,7 @@ local function startRun(groupId: string, players: { Player })
 			local offset = (position - (#present + 1) / 2) * ENTRY_SPACING
 			teleport(player, CFrame.new(startCenter + Vector3.new(offset, 3, Labyrinth.Layout.roomSize.Z / 4)))
 		end
-		openDoorsAround(run, layout.startId) -- la salle de départ est sûre : sa porte s'ouvre tout de suite
+		refreshDoors(run) -- tous les passages du plan s'ouvrent, sauf ceux du boss
 		publishRun(run)
 	end)
 	if not ok then
@@ -274,23 +320,13 @@ local function roomOf(run: Run, player: Player): string?
 	return LabyrinthRules.roomAt(run.layout, root.Position, run.origin)
 end
 
--- Une salle de combat n'est accessible que si elle touche (par une porte du plan) la salle de départ ou une salle vaincue ; le boss exige en plus que TOUTES
--- les salles de combat soient vaincues. Un joueur trouvé ailleurs (téléportation, mur franchi) ne déclenche rien et est ramené au départ.
+-- Le labyrinthe est libre à explorer : une salle de combat se déclenche quand on y entre, dans n'importe quel ordre. Le boss exige que TOUTES les salles de combat
+-- soient vaincues (sa porte est fermée jusque-là) : un joueur trouvé dans sa salle avant (téléportation, mur franchi) ne déclenche rien et est ramené au départ.
 local function isRoomUnlocked(run: Run, roomId: string): boolean
-	local room = run.layout.rooms[roomId]
-	if room.kind == "boss" then
-		for id, state in run.roomState do
-			if run.layout.rooms[id].kind == "combat" and state ~= "cleared" then
-				return false
-			end
-		end
+	if run.layout.rooms[roomId].kind == "boss" then
+		return allCombatCleared(run)
 	end
-	for _, other in LabyrinthRules.neighbours(run.layout, roomId) do
-		if other == run.layout.startId or run.roomState[other] == "cleared" then
-			return true
-		end
-	end
-	return false
+	return true
 end
 
 -- Un joueur entre dans une salle de combat ou du boss encore intacte : la vague (ou Anubis) se déclenche. Rend false si l'expédition doit être annulée.
@@ -365,7 +401,7 @@ local function tickRun(run: Run)
 					end
 					break
 				else
-					-- Salle interdite (porte fermée) : le joueur est ramené dans la salle de départ, rien ne se déclenche.
+					-- Boss avant la fin des combats : le joueur est ramené dans la salle de départ, rien ne se déclenche.
 					teleport(
 						player,
 						CFrame.new(
@@ -392,12 +428,14 @@ local function tickRun(run: Run)
 			run.roomState[active] = "cleared"
 			run.activeRoom = nil
 			EnemyService.setBounds(run.groupId, nil)
-			openDoorsAround(run, active)
 			for _, player in run.players do
 				notify(player, "ok.expedition.roomCleared")
 			end
 		end
 	end
+
+	-- Portes : ouvertes ou refermées selon la salle en cours et l'avancement des combats.
+	refreshDoors(run)
 
 	-- Combat de boss : on publie sa vie pour l'interface. La VICTOIRE vient uniquement du signal « Anubis tué » ; si le boss disparaît sans avoir été tué
 	-- (erreur interne), l'expédition est annulée sans coût plutôt que déclarée gagnée. Ses invocations restantes sont effacées avec le groupe.

@@ -51,17 +51,21 @@ function LabyrinthService.release(model: Model, index: number)
 			descendant:SetAttribute("Sealed", nil)
 		elseif descendant:IsA("Model") and string.sub(descendant.Name, 1, 5) == "Room_" then
 			descendant:SetAttribute("Kind", nil)
+		elseif descendant.Name == "Pillar" and descendant:IsA("BasePart") then
+			descendant.CanCollide = true
+			descendant.Transparency = 0
 		end
 	end
 end
 
--- Centre de la salle de départ (argument `origin` de LabyrinthRules) : sa hauteur est celle du dessus du sol.
+-- Centre de la cellule (colonne 0, rangée 0) (argument `origin` de LabyrinthRules) : sa hauteur est celle du dessus du sol.
 function LabyrinthService.origin(model: Model): Vector3?
 	local part = model:FindFirstChild("Origin")
 	return if part ~= nil and part:IsA("BasePart") then part.Position else nil
 end
 
--- Applique le plan : les portes du plan restent fermées, toutes les autres sont scellées (jamais ouvertes), les salles utilisées reçoivent leur type.
+-- Applique le plan : les portes du plan restent fermées (ExpeditionService les ouvre selon la progression), toutes les autres sont scellées (jamais ouvertes), chaque
+-- cellule reçoit son type, et les piliers ne restent visibles et solides que dans les salles de combat et du boss.
 -- Rend false si le décor ne correspond pas au plan (porte ou salle introuvable) : l'appelant annule l'expédition sans coût.
 function LabyrinthService.prepare(model: Model, layout: LabyrinthRules.Layout): boolean
 	local planned: { [string]: boolean } = {}
@@ -89,6 +93,13 @@ function LabyrinthService.prepare(model: Model, layout: LabyrinthRules.Layout): 
 			return false
 		end
 		roomModel:SetAttribute("Kind", room.kind)
+		local pillars = room.kind == "combat" or room.kind == "boss"
+		for _, child in roomModel:GetChildren() do
+			if child.Name == "Pillar" and child:IsA("BasePart") then
+				child.CanCollide = pillars
+				child.Transparency = if pillars then 0 else 1
+			end
+		end
 	end
 	return true
 end
