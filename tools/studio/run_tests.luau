@@ -527,5 +527,47 @@ for _, e in CombatCfg.Enemies do if Locale.Strings.en[e.nameKey] == nil or Local
 for _, p in CombatCfg.Powers do if Locale.Strings.en[p.nameKey] == nil or Locale.Strings.fr[p.nameKey] == nil then locMissing += 1 end end
 check("noms du combat traduits EN/FR", locMissing, 0)
 
+section("Labyrinthe : graphe de salles (LabyrinthRules)")
+local LabyrinthRules = require(RS.Shared.LabyrinthRules)
+local LabyrinthCfg = require(Config.Labyrinth)
+local badSeeds, sameLayout, seenShapes = 0, true, {}
+for seed = 1, 500 do
+	local layout = LabyrinthRules.generate(seed)
+	local ok = LabyrinthRules.validate(layout)
+	if not ok then badSeeds += 1 end
+	local again = LabyrinthRules.generate(seed)
+	for id, room in layout.rooms do
+		local other = again.rooms[id]
+		if other == nil or other.kind ~= room.kind or other.col ~= room.col or other.row ~= room.row then sameLayout = false end
+	end
+	local shape = {}
+	for _, id in layout.order do local r = layout.rooms[id]; if not r.main then table.insert(shape, r.kind .. r.col .. "@" .. r.row) end end
+	seenShapes[table.concat(shape, "|")] = true
+end
+check("500 graines : tous les plans sont valides", badSeeds, 0)
+check("même graine, même plan", sameLayout, true)
+local variety = 0
+for _ in seenShapes do variety += 1 end
+check("la graine varie vraiment le plan (au moins 6 plans)", variety >= 6, true)
+local lay = LabyrinthRules.generate(42)
+check("le boss est atteignable depuis le départ", LabyrinthRules.reachable(lay, lay.startId)[lay.bossId], true)
+check("au moins 3 salles de combat", #lay.mainPath - 2 >= 3, true)
+check("chemin principal = départ + combats + boss", #lay.mainPath, #LabyrinthCfg.MainPath)
+local broken = LabyrinthRules.generate(42)
+broken.doors[2] = nil
+check("porte supprimée : plan refusé", (LabyrinthRules.validate(broken)), false)
+local clash = LabyrinthRules.generate(42)
+for _, room in clash.rooms do if not room.main then room.col = 0 end end
+check("salle optionnelle sur le chemin : plan refusé", (LabyrinthRules.validate(clash)), false)
+local origin = Vector3.new(0, 0, 0)
+local startPos = LabyrinthRules.roomCenter(lay, lay.startId, origin)
+check("la salle de départ est à l'origine", startPos, origin)
+check("une salle du centre est trouvée par sa position", LabyrinthRules.roomAt(lay, LabyrinthRules.roomCenter(lay, lay.bossId, origin), origin), lay.bossId)
+check("un couloir n'est dans aucune salle", LabyrinthRules.roomAt(lay, LabyrinthRules.doorCenter(lay, lay.mainPath[1], lay.mainPath[2], origin), origin), nil)
+local labLoc = 0
+for _, k in LabyrinthCfg.RoomKinds do if Locale.Strings.en[k.nameKey] == nil or Locale.Strings.fr[k.nameKey] == nil then labLoc += 1 end end
+check("noms des salles traduits EN/FR", labLoc, 0)
+check("autant de vagues que de salles de combat", #CombatCfg.Waves, #lay.mainPath - 2)
+
 table.insert(out, string.format("=> %d vérifications, %d échec(s)", total, fails))
 return table.concat(out, "\n")
