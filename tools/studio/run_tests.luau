@@ -564,6 +564,25 @@ local startPos = LabyrinthRules.roomCenter(lay, lay.startId, origin)
 check("la salle de départ est à l'origine", startPos, origin)
 check("une salle du centre est trouvée par sa position", LabyrinthRules.roomAt(lay, LabyrinthRules.roomCenter(lay, lay.bossId, origin), origin), lay.bossId)
 check("un couloir n'est dans aucune salle", LabyrinthRules.roomAt(lay, LabyrinthRules.doorCenter(lay, lay.mainPath[1], lay.mainPath[2], origin), origin), nil)
+check("nom de couloir : le plus au sud en premier", LabyrinthRules.corridorName(lay, lay.mainPath[2], lay.mainPath[1]), LabyrinthRules.corridorName(lay, lay.mainPath[1], lay.mainPath[2]))
+check("nom de couloir attendu", LabyrinthRules.corridorName(lay, lay.mainPath[1], lay.mainPath[2]), "Corridor_c0r0_c0r1")
+local missingCorridors = 0
+local decor = workspace:FindFirstChild("Labyrinths")
+for seed = 1, 200 do
+	local l = LabyrinthRules.generate(seed)
+	for _, door in l.doors do
+		local name = LabyrinthRules.corridorName(l, door[1], door[2])
+		if decor ~= nil and decor:FindFirstChild("Labyrinth_1") ~= nil and decor.Labyrinth_1:FindFirstChild(name) == nil then missingCorridors += 1 end
+	end
+	for _, room in l.rooms do
+		if decor ~= nil and decor:FindFirstChild("Labyrinth_1") ~= nil and decor.Labyrinth_1:FindFirstChild("Room_" .. LabyrinthRules.cellId(room)) == nil then missingCorridors += 1 end
+	end
+end
+check("200 plans : chaque porte et chaque salle existent dans le décor", missingCorridors, 0)
+check("le départ n'a qu'un voisin", #LabyrinthRules.neighbours(lay, lay.startId), 1)
+local bnd = LabyrinthRules.roomBounds(lay, lay.startId, origin, 3)
+check("bornes de salle : largeur", bnd.maxX - bnd.minX, LabyrinthCfg.Layout.roomSize.X - 6)
+check("bornes de salle : profondeur", bnd.maxZ - bnd.minZ, LabyrinthCfg.Layout.roomSize.Z - 6)
 local labLoc = 0
 for _, k in LabyrinthCfg.RoomKinds do if Locale.Strings.en[k.nameKey] == nil or Locale.Strings.fr[k.nameKey] == nil then labLoc += 1 end end
 check("noms des salles traduits EN/FR", labLoc, 0)

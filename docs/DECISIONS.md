@@ -463,6 +463,18 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
 
 - **Décor FIXE préconstruit** (`tools/studio/build_labyrinth.luau`, `Workspace.Labyrinths.Labyrinth_N`, un par arène simultanée) : toutes les salles possibles (colonne centrale + une case de chaque côté de chaque salle de combat, soit 11)
   et tous les couloirs/portes possibles existent déjà. Le serveur choisit le plan avec `LabyrinthRules.generate(graine)` puis OUVRE ou SCELLE les portes et allume les salles utilisées (7c) : rien n'est créé ni détruit en expédition.
-- **Mesuré** : 178 Parts par labyrinthe (budget 1 500), 3 labyrinthes à 420 studs d'écart. Les anciennes arènes (`Workspace.Arenas`) restent en place jusqu'à 7c, qui bascule `ExpeditionService` sur les labyrinthes.
+- **Mesuré** : 178 Parts par labyrinthe (budget 1 500), 3 labyrinthes à 420 studs d'écart. Les anciennes arènes (`Workspace.Arenas`, `build_arenas.luau`) ont été supprimées au module 7c.
 - **Repères pour 7c** : `Origin` = centre de la salle de départ (argument `origin` de `LabyrinthRules`) ; `Room_c{col}r{row}` (attributs `Col`, `Row`, `BaseKind`) ; `Corridor_<a>_<b>` avec attributs `A`, `B` et une `Door` (attribut `Closed`).
 - **À faire** : enregistrer la place Studio (Ctrl+S) pour garder le décor.
+
+### Labyrinthe, module 7c (progression serveur) : règles et relecture anti-triche
+
+- **Déroulé** : plan tiré par une graine SERVEUR (`Random.new()`), vérifié par `LabyrinthRules.validate` puis appliqué par `LabyrinthService.prepare` (portes du plan fermées, toutes les autres SCELLÉES) ; la porte du départ s'ouvre
+  tout de suite ; un joueur entrant dans une salle de combat déclenche sa vague (rang de la salle = rang de la vague de `Combat.Waves`), ennemis confinés à la salle (`EnemyService.setBounds`) ; salle vaincue =
+  toutes ses portes du plan s'ouvrent (y compris vers la salle optionnelle) ; entrer dans la salle du boss le fait apparaître ; victoire uniquement sur le signal « Anubis tué ». Durée portée à 10 minutes.
+- **Corrigé après relecture** : une salle ne s'engage que si elle touche le départ ou une salle vaincue, le boss seulement quand TOUTES les salles de combat sont vaincues (sinon une téléportation ou un mur franchi sauterait des
+  salles) ; un joueur trouvé dans une salle interdite est ramené au départ ; contrôle de hauteur ; si plus personne n'est dans la salle active les ennemis ciblent quand même (pas de blocage, pas de tir sans riposte) ;
+  zone sûre du bord réduite (la marge couvre toute la salle) ; plan refusé si moins de vagues que de salles de combat ; ennemi jamais perdu quand `spawn` refuse ; signal du boss ignoré avant son apparition ; attributs d'expédition effacés pour un joueur retiré.
+- **Vérifié en jeu** (profil vierge, vie et dégâts gonflés le temps du test, rien commité) : parcours complet des 3 salles puis Anubis, victoire, 40 Fragments + 1 caisse, labyrinthe remis à zéro (14 portes refermées) ; défaite aussi.
+- **Accepté / à décider** : un joueur resté dans le décor si son retour au musée échoue (le prochain respawn le ramène) ; les piliers n'arrêtent pas les ennemis (déplacement en ligne droite) ; une expédition qui finit au TEMPS
+  compte comme terminée et paie la récompense « défaite » (10 Fragments) même sans ennemi tué : à trancher avec l'équilibrage (se faire porter par un groupe actif).

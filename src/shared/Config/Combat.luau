@@ -145,7 +145,7 @@ Combat.Waves = {
 } :: { { { type: string, count: number } } }
 
 Combat.Expedition = {
-	durationSeconds = 480, -- 8 minutes
+	durationSeconds = 600, -- 10 minutes (labyrinthe : chemin minimal d'environ 5 minutes)
 	maxPlayers = 4,
 	arenas = 3, -- pool d'arènes (un serveur de 12 joueurs = 3 groupes de 4)
 	reconnectSeconds = 60, -- une place est gardée si le joueur se reconnecte

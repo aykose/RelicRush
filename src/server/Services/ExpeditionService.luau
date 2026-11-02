@@ -1,47 +1,58 @@
 --!strict
 
--- Déroulé d'une expédition (version MINIMALE jouable) : quand le salon forme un groupe, ce service l'emmène dans une arène du pool, enregistre ses
--- joueurs dans HealthService et EnemyService, fait apparaître les vagues d'ennemis (nombre adapté au groupe, plafond simultané), puis ramène tout le
--- monde chez soi à la fin. Fins possibles : toutes les vagues vaincues (victoire), temps écoulé, ou plus aucun joueur debout (défaite). Dans tous
--- les cas AUCUNE relique n'est perdue. L'expédition est « terminée » (ticket consommé, délai appliqué) via ExpeditionLobbyService.finish(groupId, true) ;
--- si elle ne peut pas démarrer, finish(groupId, false) l'annule sans coût. Les récompenses (module suivant) ne seront versées qu'à la fin validée.
--- L'arène est un décor préconstruit (Workspace.Arenas.Arena_N, outil tools/studio/build_arenas.luau) ; le boss Anubis viendra avec son propre module.
+-- Déroulé d'une expédition dans un LABYRINTHE (module 7c) : quand le salon forme un groupe, ce service l'emmène dans un labyrinthe du pool (décor
+-- préconstruit, voir LabyrinthService), tire un plan avec une graine serveur (LabyrinthRules), enregistre ses joueurs dans HealthService et EnemyService,
+-- puis suit la progression : les portes du plan sont fermées ; la première porte (départ) s'ouvre tout de suite ; quand un joueur entre dans une salle
+-- de combat, la vague de cette salle apparaît (ennemis confinés à la salle) ; salle vaincue = portes voisines ouvertes ; entrer dans la salle du boss
+-- fait apparaître Anubis. Fins possibles : Anubis tué (victoire), temps écoulé, ou plus aucun joueur debout (défaite). Dans tous les cas AUCUNE relique
+-- n'est perdue. L'expédition est « terminée » (ticket consommé, délai appliqué) via ExpeditionLobbyService.finish(groupId, true) ; si elle ne peut
+-- pas démarrer, finish(groupId, false) l'annule sans coût. Les récompenses ne sont versées qu'à la fin validée. Tout est décidé ici, côté serveur :
+-- le client ne choisit ni la salle active, ni les portes, ni la graine.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Combat = require(ReplicatedStorage.Shared.Config.Combat)
+local Labyrinth = require(ReplicatedStorage.Shared.Config.Labyrinth)
+local LabyrinthRules = require(ReplicatedStorage.Shared.LabyrinthRules)
 local CombatRules = require(ReplicatedStorage.Shared.CombatRules)
 local EnemyService = require(script.Parent.EnemyService)
 local ExpeditionLobbyService = require(script.Parent.ExpeditionLobbyService)
 local HealthService = require(script.Parent.HealthService)
+local LabyrinthService = require(script.Parent.LabyrinthService)
 local MovementGuard = require(script.Parent.MovementGuard)
 local MuseumService = require(script.Parent.MuseumService)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
 type Run = {
 	groupId: string,
-	arena: Model,
-	arenaIndex: number,
+	labyrinth: Model,
+	labyrinthIndex: number,
+	layout: LabyrinthRules.Layout, -- plan tiré par la graine
+	origin: Vector3, -- centre de la salle de départ (dessus du sol)
+	roomState: { [string]: string }, -- "idle" | "active" | "cleared" (salles de combat et du boss)
+	activeRoom: string?, -- salle de combat en cours (une seule à la fois)
+	combatTotal: number,
 	players: { Player }, -- joueurs encore dans l'expédition (les éliminés en sortent)
 	startedAt: number, -- os.clock()
-	wave: number, -- vague en cours (0 = pas commencée)
-	queue: { string }, -- ennemis de la vague encore à faire apparaître
-	nextWaveAt: number, -- os.clock() de la prochaine vague
-	bossSpawned: boolean, -- Anubis est apparu après la dernière vague
+	wave: number, -- rang de la salle de combat en cours ou dernière engagée (0 = pas commencée), affiché comme « vague »
+	queue: { string }, -- ennemis de la salle encore à faire apparaître
+	spawnAt: number, -- os.clock() avant lequel la salle engagée ne fait rien apparaître (temps de voir la salle)
+	bossSpawned: boolean, -- Anubis est apparu (un joueur est entré dans sa salle)
 	bossKilled: boolean, -- un coup du joueur a VRAIMENT tué Anubis (signal d'EnemyService) : seule condition de victoire
 	ended: boolean,
 }
 
 local TICK = 0.5
-local WAVE_PAUSE = 3 -- secondes entre deux vagues
+local ROOM_GRACE = 1.5 -- secondes entre l'entrée dans une salle et l'apparition de ses ennemis
+local ROOM_MARGIN = 3 -- les ennemis restent à cette distance des murs de leur salle
+local ROOM_HEIGHT_TOLERANCE = 30 -- écart de hauteur maximal entre un joueur et le sol du labyrinthe pour compter comme « dans la salle »
 local MIN_SPAWN_DISTANCE = 12 -- un ennemi n'apparaît pas sur un joueur
 local ENTRY_SPACING = 4
 
 local ExpeditionService = {}
 
 local runs: { [string]: Run } = {}
-local arenaUsed: { [number]: boolean } = {}
 local notifyRemote: RemoteEvent
 local started = false
 
@@ -54,25 +65,6 @@ end
 local function getRoot(player: Player): BasePart?
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	return if root ~= nil and root:IsA("BasePart") then root else nil
-end
-
-local function arenaFolder(): Instance?
-	return workspace:FindFirstChild("Arenas")
-end
-
-local function claimArena(): (Model?, number)
-	local folder = arenaFolder()
-	if folder == nil then
-		return nil, 0
-	end
-	for index = 1, Combat.Expedition.arenas do
-		local arena = folder:FindFirstChild("Arena_" .. index)
-		if arena ~= nil and arena:IsA("Model") and not arenaUsed[index] then
-			arenaUsed[index] = true
-			return arena, index
-		end
-	end
-	return nil, 0
 end
 
 local function teleport(player: Player, destination: CFrame)
@@ -88,7 +80,7 @@ local function publishRun(run: Run)
 		+ math.max(0, Combat.Expedition.durationSeconds - (os.clock() - run.startedAt))
 	for _, player in run.players do
 		player:SetAttribute("ExpeditionWave", run.wave)
-		player:SetAttribute("ExpeditionWaves", #Combat.Waves)
+		player:SetAttribute("ExpeditionWaves", run.combatTotal)
 		player:SetAttribute("ExpeditionEndsAt", endsAt)
 	end
 end
@@ -101,16 +93,17 @@ local function clearRunAttributes(player: Player)
 	end
 end
 
--- Point d'apparition d'un ennemi dans la moitié « fond » de l'arène, loin des joueurs.
-local function spawnPoint(run: Run): Vector3?
-	local floor = run.arena:FindFirstChild("Floor")
-	if floor == nil or not floor:IsA("BasePart") then
-		return nil
-	end
-	local half = floor.Size / 2
+-- Point d'apparition d'un ennemi dans la salle engagée (moitié « fond », au nord), loin des joueurs.
+local function spawnPoint(run: Run, roomId: string): Vector3
+	local bounds = LabyrinthRules.roomBounds(run.layout, roomId, run.origin, ROOM_MARGIN)
+	local fallback =
+		Vector3.new((bounds.minX + bounds.maxX) / 2, run.origin.Y, bounds.minZ + (bounds.maxZ - bounds.minZ) * 0.2)
 	for _ = 1, 8 do
-		local local3 = Vector3.new((math.random() * 2 - 1) * (half.X - 6), 0, -half.Z * (0.2 + math.random() * 0.7))
-		local world = floor.CFrame:PointToWorldSpace(local3)
+		local world = Vector3.new(
+			bounds.minX + math.random() * (bounds.maxX - bounds.minX),
+			run.origin.Y,
+			bounds.minZ + math.random() * (bounds.maxZ - bounds.minZ) * 0.7
+		)
 		local far = true
 		for _, player in run.players do
 			local root = getRoot(player)
@@ -127,7 +120,7 @@ local function spawnPoint(run: Run): Vector3?
 			return world
 		end
 	end
-	return floor.CFrame:PointToWorldSpace(Vector3.new(0, 0, -half.Z * 0.8))
+	return fallback
 end
 
 local function buildWaveQueue(wave: number, playerCount: number): { string }
@@ -165,7 +158,11 @@ local function endRun(run: Run, completed: boolean, messageKey: string?)
 			warn(`[ExpeditionService] fin d'expédition, joueur {player.Name} : {err}`)
 		end
 	end
-	arenaUsed[run.arenaIndex] = nil
+	-- Le labyrinthe est remis à zéro (portes fermées, sceaux retirés) puis libéré ; une erreur ici ne bloque pas la suite.
+	local released, releaseErr = pcall(LabyrinthService.release, run.labyrinth, run.labyrinthIndex)
+	if not released then
+		warn(`[ExpeditionService] libération du labyrinthe : {releaseErr}`)
+	end
 	ExpeditionLobbyService.finish(
 		run.groupId,
 		completed,
@@ -173,15 +170,29 @@ local function endRun(run: Run, completed: boolean, messageKey: string?)
 	)
 end
 
+-- Ouvre les portes du plan entre une salle et tous ses voisins (la porte déjà ouverte derrière les joueurs le reste).
+local function openDoorsAround(run: Run, roomId: string)
+	for _, other in LabyrinthRules.neighbours(run.layout, roomId) do
+		LabyrinthService.setDoor(run.labyrinth, run.layout, roomId, other, true)
+	end
+end
+
 local function startRun(groupId: string, players: { Player })
-	local arena, index = claimArena()
-	local entry = if arena then arena:FindFirstChild("Entry") else nil
-	local floor = if arena then arena:FindFirstChild("Floor") else nil
-	if arena == nil or entry == nil or not entry:IsA("BasePart") or floor == nil or not floor:IsA("BasePart") then
-		if arena ~= nil then
-			arenaUsed[index] = nil
+	local model, index = LabyrinthService.claim()
+	local origin = if model ~= nil then LabyrinthService.origin(model) else nil
+	if model == nil or origin == nil then
+		if model ~= nil then
+			LabyrinthService.release(model, index)
 		end
-		ExpeditionLobbyService.finish(groupId, false) -- pas d'arène : annulée sans aucun coût
+		ExpeditionLobbyService.finish(groupId, false) -- pas de labyrinthe libre : annulée sans aucun coût
+		return
+	end
+	-- Plan tiré par une graine SERVEUR, puis vérifié (boss atteignable) et appliqué au décor ; tout écart annule sans coût.
+	local layout = LabyrinthRules.generate(Random.new():NextInteger(1, 2147483646))
+	if not LabyrinthRules.validate(layout) or not LabyrinthService.prepare(model, layout) then
+		warn(`[ExpeditionService] plan de labyrinthe invalide ou décor incomplet (graine {layout.seed})`)
+		LabyrinthService.release(model, index)
+		ExpeditionLobbyService.finish(groupId, false)
 		return
 	end
 	local present: { Player } = {}
@@ -191,31 +202,56 @@ local function startRun(groupId: string, players: { Player })
 		end
 	end
 	if #present == 0 then
-		arenaUsed[index] = nil
+		LabyrinthService.release(model, index)
+		ExpeditionLobbyService.finish(groupId, false)
+		return
+	end
+	local combatTotal = 0
+	local roomState: { [string]: string } = {}
+	for id, room in layout.rooms do
+		if room.kind == "combat" or room.kind == "boss" then
+			roomState[id] = "idle"
+		end
+		if room.kind == "combat" then
+			combatTotal += 1
+		end
+	end
+	if #Combat.Waves < combatTotal then
+		warn(
+			`[ExpeditionService] {combatTotal} salles de combat mais {#Combat.Waves} vagues en config : expédition annulée`
+		)
+		LabyrinthService.release(model, index)
 		ExpeditionLobbyService.finish(groupId, false)
 		return
 	end
 	local run: Run = {
 		groupId = groupId,
-		arena = arena,
-		arenaIndex = index,
+		labyrinth = model,
+		labyrinthIndex = index,
+		layout = layout,
+		origin = origin,
+		roomState = roomState,
+		activeRoom = nil,
+		combatTotal = combatTotal,
 		players = present,
 		startedAt = os.clock(),
 		wave = 0,
 		queue = {},
-		nextWaveAt = os.clock() + WAVE_PAUSE,
+		spawnAt = 0,
 		bossSpawned = false,
 		bossKilled = false,
 		ended = false,
 	}
-	-- La préparation est protégée : si elle plante, on défait tout (joueurs ramenés, arène libérée) et l'expédition est annulée sans coût.
+	-- La préparation est protégée : si elle plante, on défait tout (joueurs ramenés, labyrinthe libéré) et l'expédition est annulée sans coût.
 	local ok, err = pcall(function()
-		EnemyService.createGroup(groupId, present, floor.Position.Y + floor.Size.Y / 2)
+		EnemyService.createGroup(groupId, present, origin.Y)
+		local startCenter = LabyrinthRules.roomCenter(layout, layout.startId, origin)
 		for position, player in present do
 			HealthService.enter(player, groupId)
 			local offset = (position - (#present + 1) / 2) * ENTRY_SPACING
-			teleport(player, entry.CFrame * CFrame.new(offset, 3, 0))
+			teleport(player, CFrame.new(startCenter + Vector3.new(offset, 3, Labyrinth.Layout.roomSize.Z / 4)))
 		end
+		openDoorsAround(run, layout.startId) -- la salle de départ est sûre : sa porte s'ouvre tout de suite
 		publishRun(run)
 	end)
 	if not ok then
@@ -226,6 +262,62 @@ local function startRun(groupId: string, players: { Player })
 	runs[groupId] = run -- la boucle ne suit l'expédition qu'une fois sa préparation réussie
 end
 
+-- Salle (du plan) où se trouve un joueur debout, nil s'il est dans un couloir ou hors du plan.
+local function roomOf(run: Run, player: Player): string?
+	local root = getRoot(player)
+	if root == nil or not HealthService.isTargetable(player) then
+		return nil
+	end
+	if math.abs(root.Position.Y - run.origin.Y) > ROOM_HEIGHT_TOLERANCE then
+		return nil -- au-dessus ou sous le décor : pas dans une salle
+	end
+	return LabyrinthRules.roomAt(run.layout, root.Position, run.origin)
+end
+
+-- Une salle de combat n'est accessible que si elle touche (par une porte du plan) la salle de départ ou une salle vaincue ; le boss exige en plus que TOUTES
+-- les salles de combat soient vaincues. Un joueur trouvé ailleurs (téléportation, mur franchi) ne déclenche rien et est ramené au départ.
+local function isRoomUnlocked(run: Run, roomId: string): boolean
+	local room = run.layout.rooms[roomId]
+	if room.kind == "boss" then
+		for id, state in run.roomState do
+			if run.layout.rooms[id].kind == "combat" and state ~= "cleared" then
+				return false
+			end
+		end
+	end
+	for _, other in LabyrinthRules.neighbours(run.layout, roomId) do
+		if other == run.layout.startId or run.roomState[other] == "cleared" then
+			return true
+		end
+	end
+	return false
+end
+
+-- Un joueur entre dans une salle de combat ou du boss encore intacte : la vague (ou Anubis) se déclenche. Rend false si l'expédition doit être annulée.
+local function engageRoom(run: Run, roomId: string, now: number): boolean
+	local room = run.layout.rooms[roomId]
+	run.roomState[roomId] = "active"
+	EnemyService.setBounds(run.groupId, LabyrinthRules.roomBounds(run.layout, roomId, run.origin, ROOM_MARGIN))
+	if room.kind == "combat" then
+		run.activeRoom = roomId
+		run.wave = room.combatIndex or run.wave
+		run.queue = buildWaveQueue(run.wave, #run.players)
+		run.spawnAt = now + ROOM_GRACE
+		publishRun(run)
+		return true
+	end
+	-- Salle du boss : Anubis apparaît dans sa moitié nord. S'il ne peut pas apparaître, l'expédition est annulée sans coût (jamais une fausse victoire).
+	local center = LabyrinthRules.roomCenter(run.layout, roomId, run.origin)
+	local point = center + Vector3.new(0, 0, -Labyrinth.Layout.roomSize.Z * 0.25)
+	if EnemyService.spawn(run.groupId, Combat.Boss.id, point) == nil then
+		return false
+	end
+	run.bossSpawned = true
+	run.wave = run.combatTotal
+	publishRun(run)
+	return true
+end
+
 local function tickRun(run: Run)
 	local now = os.clock()
 	-- Tous les joueurs de la liste encore présents et en expédition ; ceux qui sont partis sortent du compte.
@@ -234,6 +326,7 @@ local function tickRun(run: Run)
 		if player.Parent ~= Players or not HealthService.isActive(player) then
 			table.remove(run.players, index)
 			EnemyService.removePlayer(run.groupId, player)
+			clearRunAttributes(player)
 		end
 	end
 	if #run.players == 0 then
@@ -259,14 +352,53 @@ local function tickRun(run: Run)
 		return
 	end
 
-	-- Vagues : on fait apparaître la file de la vague en cours sous le plafond d'ennemis simultanés.
-	while #run.queue > 0 and EnemyService.countEnemies(run.groupId) < Combat.Scaling.maxEnemiesPerGroup do
-		local point = spawnPoint(run)
-		local typeId = table.remove(run.queue, 1)
-		if point ~= nil and typeId ~= nil then
-			EnemyService.spawn(run.groupId, typeId, point)
+	-- Entrée dans une salle : une seule salle de combat est active à la fois ; le boss se déclenche quand un joueur entre chez lui (sa porte n'a pu
+	-- s'ouvrir qu'après la dernière salle de combat vaincue).
+	if run.activeRoom == nil and not run.bossSpawned then
+		for _, player in run.players do
+			local roomId = roomOf(run, player)
+			if roomId ~= nil and run.roomState[roomId] == "idle" then
+				if isRoomUnlocked(run, roomId) then
+					if not engageRoom(run, roomId, now) then
+						endRun(run, false, "err.tryAgain")
+						return
+					end
+					break
+				else
+					-- Salle interdite (porte fermée) : le joueur est ramené dans la salle de départ, rien ne se déclenche.
+					teleport(
+						player,
+						CFrame.new(
+							LabyrinthRules.roomCenter(run.layout, run.layout.startId, run.origin)
+								+ Vector3.new(0, 3, Labyrinth.Layout.roomSize.Z / 4)
+						)
+					)
+				end
+			end
 		end
 	end
+
+	-- Salle de combat en cours : les ennemis apparaissent dans la salle sous le plafond simultané ; vaincue = portes voisines ouvertes.
+	local active = run.activeRoom
+	if active ~= nil and now >= run.spawnAt then
+		while #run.queue > 0 and EnemyService.countEnemies(run.groupId) < Combat.Scaling.maxEnemiesPerGroup do
+			local typeId = run.queue[1]
+			if typeId == nil or EnemyService.spawn(run.groupId, typeId, spawnPoint(run, active)) == nil then
+				break -- refusé (plafond atteint) : l'ennemi reste dans la file, on réessaie au prochain tour
+			end
+			table.remove(run.queue, 1)
+		end
+		if #run.queue == 0 and EnemyService.countEnemies(run.groupId) == 0 then
+			run.roomState[active] = "cleared"
+			run.activeRoom = nil
+			EnemyService.setBounds(run.groupId, nil)
+			openDoorsAround(run, active)
+			for _, player in run.players do
+				notify(player, "ok.expedition.roomCleared")
+			end
+		end
+	end
+
 	-- Combat de boss : on publie sa vie pour l'interface. La VICTOIRE vient uniquement du signal « Anubis tué » ; si le boss disparaît sans avoir été tué
 	-- (erreur interne), l'expédition est annulée sans coût plutôt que déclarée gagnée. Ses invocations restantes sont effacées avec le groupe.
 	if run.bossSpawned then
@@ -283,28 +415,6 @@ local function tickRun(run: Run)
 			player:SetAttribute("ExpeditionBossHealth", boss.health)
 			player:SetAttribute("ExpeditionBossPhase", boss.phase)
 		end
-		return
-	end
-	if #run.queue == 0 and EnemyService.countEnemies(run.groupId) == 0 and now >= run.nextWaveAt then
-		if run.wave >= #Combat.Waves then
-			-- Dernière vague vaincue : Anubis apparaît au fond de l'arène.
-			local floor = run.arena:FindFirstChild("Floor")
-			if floor ~= nil and floor:IsA("BasePart") then
-				local point = floor.CFrame:PointToWorldSpace(Vector3.new(0, 0, -floor.Size.Z * 0.35))
-				if EnemyService.spawn(run.groupId, Combat.Boss.id, point) ~= nil then
-					run.bossSpawned = true
-					return
-				end
-			end
-			endRun(run, true, "ok.expedition.victory") -- arène sans sol ou boss impossible à faire apparaître : on termine plutôt que de bloquer
-			return
-		end
-		run.wave += 1
-		run.queue = buildWaveQueue(run.wave, #run.players)
-		run.nextWaveAt = now + WAVE_PAUSE
-		publishRun(run)
-	elseif #run.queue == 0 and EnemyService.countEnemies(run.groupId) > 0 then
-		run.nextWaveAt = now + WAVE_PAUSE -- la pause ne court qu'une fois la vague vaincue
 	end
 end
 
@@ -314,7 +424,7 @@ function ExpeditionService.init()
 	ExpeditionLobbyService.onGroupReady(startRun)
 	EnemyService.onKilled(function(groupId, enemyTypeId)
 		local run = runs[groupId]
-		if run ~= nil and enemyTypeId == Combat.Boss.id then
+		if run ~= nil and run.bossSpawned and enemyTypeId == Combat.Boss.id then
 			run.bossKilled = true
 		end
 	end)

@@ -30,6 +30,8 @@ type Enemy = {
 	boss: BossAI.State?, -- état du boss (nil pour un ennemi ordinaire)
 }
 
+export type Bounds = { minX: number, maxX: number, minZ: number, maxZ: number }
+
 type Group = {
 	id: string,
 	players: { Player },
@@ -37,6 +39,7 @@ type Group = {
 	nextId: number,
 	floorY: number, -- hauteur du sol de l'arène (le centre de l'ennemi est posé dessus)
 	sentEmpty: boolean, -- la dernière liste envoyée était vide (on ne la renvoie pas en boucle)
+	bounds: Bounds?, -- salle où les ennemis sont confinés (labyrinthe) ; nil = pas de limite
 }
 
 type KilledListener = (groupId: string, enemyTypeId: string, killer: Player?) -> ()
@@ -66,14 +69,26 @@ local function horizontalDistance(a: Vector3, b: Vector3): number
 	return Vector3.new(a.X - b.X, 0, a.Z - b.Z).Magnitude
 end
 
--- Joueur debout le plus proche (plus petite distance horizontale), nil si personne n'est ciblable.
-local function nearestTarget(group: Group, from: Vector3): (Player?, number)
+local function insideBounds(bounds: Bounds?, position: Vector3): boolean
+	return bounds == nil
+		or (
+			position.X >= bounds.minX - 5
+			and position.X <= bounds.maxX + 5
+			and position.Z >= bounds.minZ - 5
+			and position.Z <= bounds.maxZ + 5
+		)
+end
+
+-- Joueur debout le plus proche (plus petite distance horizontale), nil si personne n'est ciblable. Les joueurs hors de la salle des ennemis sont ignorés
+-- (la marge de insideBounds couvre toute la salle, murs compris), SAUF si plus personne n'est dedans : alors tous sont ciblables, pour qu'un joueur
+-- resté dehors ne puisse ni bloquer la salle ni attaquer sans riposte.
+local function nearestTarget(group: Group, from: Vector3, ignoreBounds: boolean?): (Player?, number)
 	local best: Player? = nil
 	local bestDistance = math.huge
 	for _, player in group.players do
 		if player.Parent == Players and HealthService.isTargetable(player) then
 			local root = getRoot(player)
-			if root ~= nil then
+			if root ~= nil and (ignoreBounds == true or insideBounds(group.bounds, root.Position)) then
 				local distance = horizontalDistance(root.Position, from)
 				if distance < bestDistance then
 					best, bestDistance = player, distance
@@ -82,6 +97,15 @@ local function nearestTarget(group: Group, from: Vector3): (Player?, number)
 		end
 	end
 	return best, bestDistance
+end
+
+-- Cible d'un ennemi : un joueur de la salle, sinon (salle vide de joueurs) le plus proche où qu'il soit.
+local function pickTarget(group: Group, from: Vector3): (Player?, number)
+	local player, distance = nearestTarget(group, from, false)
+	if player == nil then
+		return nearestTarget(group, from, true)
+	end
+	return player, distance
 end
 
 local function aliveCount(group: Group): number
@@ -104,7 +128,28 @@ function EnemyService.createGroup(groupId: string, players: { Player }, floorY: 
 		nextId = 1,
 		floorY = floorY,
 		sentEmpty = false,
+		bounds = nil,
 	}
+end
+
+local function clampToBounds(bounds: Bounds?, position: Vector3): Vector3
+	if bounds == nil then
+		return position
+	end
+	return Vector3.new(
+		math.clamp(position.X, bounds.minX, bounds.maxX),
+		position.Y,
+		math.clamp(position.Z, bounds.minZ, bounds.maxZ)
+	)
+end
+
+-- Confine les ennemis du groupe à une salle (rectangle du plan XZ) : ils n'y apparaissent que dedans, n'en sortent jamais (même poussés par une poursuite
+-- en ligne droite) et ne visent que les joueurs qui s'y trouvent. nil retire la limite. Remplace le pathfinding : chaque salle est un rectangle ouvert.
+function EnemyService.setBounds(groupId: string, bounds: Bounds?)
+	local group = groups[groupId]
+	if group ~= nil then
+		group.bounds = bounds
+	end
 end
 
 -- Un joueur quitte l'expédition (départ, élimination) : il n'est plus ciblé, ne reçoit plus d'instantanés et ne compte plus pour la difficulté.
@@ -190,7 +235,7 @@ function EnemyService.spawn(groupId: string, enemyTypeId: string, position: Vect
 		id = id,
 		typeIndex = typeIndex,
 		def = def,
-		position = Vector3.new(position.X, group.floorY + def.size.Y / 2, position.Z),
+		position = clampToBounds(group.bounds, Vector3.new(position.X, group.floorY + def.size.Y / 2, position.Z)),
 		yaw = 0,
 		health = health,
 		maxHealth = health,
@@ -286,7 +331,7 @@ end
 local function bossContext(group: Group): BossAI.Context
 	return {
 		nearestTarget = function(from: Vector3)
-			local player, distance = nearestTarget(group, from)
+			local player, distance = pickTarget(group, from)
 			local root = if player ~= nil then getRoot(player) else nil
 			return player, if root ~= nil then root.Position else nil, distance
 		end,
@@ -320,6 +365,7 @@ end
 local function stepEnemy(group: Group, enemy: Enemy, dt: number, now: number)
 	if enemy.boss ~= nil then
 		BossAI.step(enemy, enemy.boss, bossContext(group), dt, now)
+		enemy.position = clampToBounds(group.bounds, enemy.position)
 		return
 	end
 	if enemy.state == "windup" then
@@ -349,7 +395,7 @@ local function stepEnemy(group: Group, enemy: Enemy, dt: number, now: number)
 	end
 
 	-- Poursuite en ligne droite vers le joueur debout le plus proche.
-	local target, distance = nearestTarget(group, enemy.position)
+	local target, distance = pickTarget(group, enemy.position)
 	local root = if target ~= nil then getRoot(target) else nil
 	if target == nil or root == nil then
 		return
@@ -366,7 +412,7 @@ local function stepEnemy(group: Group, enemy: Enemy, dt: number, now: number)
 	end
 	local stepLength = math.min(enemy.def.speed * dt, math.max(0, distance - enemy.def.attackRange * 0.8))
 	if stepLength > 0 and toTarget.Magnitude > 0.001 then
-		enemy.position += toTarget.Unit * stepLength
+		enemy.position = clampToBounds(group.bounds, enemy.position + toTarget.Unit * stepLength)
 	end
 end
 

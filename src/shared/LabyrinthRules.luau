@@ -198,4 +198,48 @@ function LabyrinthRules.roomAt(layout: Layout, position: Vector3, origin: Vector
 	return nil
 end
 
+-- Nom d'une case dans le décor préconstruit (Room_<id>) : « c{colonne}r{rangée} ».
+function LabyrinthRules.cellId(room: Room): string
+	return "c" .. room.col .. "r" .. room.row
+end
+
+-- Nom du couloir (Corridor_<a>_<b>) entre deux salles voisines : a est la case la plus au sud (rangée la plus basse), ou la plus à l'ouest à rangée égale.
+function LabyrinthRules.corridorName(layout: Layout, idA: string, idB: string): string
+	local a, b = layout.rooms[idA], layout.rooms[idB]
+	if b.row < a.row or (b.row == a.row and b.col < a.col) then
+		a, b = b, a
+	end
+	return "Corridor_" .. LabyrinthRules.cellId(a) .. "_" .. LabyrinthRules.cellId(b)
+end
+
+-- Salles reliées à `id` par une porte du plan.
+function LabyrinthRules.neighbours(layout: Layout, id: string): { string }
+	local list = {}
+	for _, door in layout.doors do
+		if door[1] == id then
+			table.insert(list, door[2])
+		elseif door[2] == id then
+			table.insert(list, door[1])
+		end
+	end
+	return list
+end
+
+-- Rectangle intérieur d'une salle (monde, plan XZ), réduit de `margin` : là où les ennemis de la salle ont le droit d'être.
+function LabyrinthRules.roomBounds(
+	layout: Layout,
+	id: string,
+	origin: Vector3,
+	margin: number
+): { minX: number, maxX: number, minZ: number, maxZ: number }
+	local center = LabyrinthRules.roomCenter(layout, id, origin)
+	local half = Labyrinth.Layout.roomSize / 2
+	return {
+		minX = center.X - half.X + margin,
+		maxX = center.X + half.X - margin,
+		minZ = center.Z - half.Z + margin,
+		maxZ = center.Z + half.Z - margin,
+	}
+end
+
 return LabyrinthRules
