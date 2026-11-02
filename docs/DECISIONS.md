@@ -570,3 +570,12 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
 
 - **Bonus des coffres : 15 Fragments POUR CHAQUE membre présent à la fin** (validé : « 15 chacun c'est bien »), pas un partage.
 - Le compteur du haut devient « Salles 0/3 » (EN : « Rooms 0/3 ») et le message de victoire « Anubis est vaincu » : il n'y a plus de vagues, seulement des salles gardées.
+
+### UI module 10a : écran de fin d'expédition (2026-11-02)
+
+- **Pas de Figma** : l'utilisateur ne sait pas s'en servir ; le serveur MCP de Figma est quasi inutilisable en gratuit (20 appels par mois) et demande un siège Full ou Dev payant (200 appels par jour sur Professional) pour des limites réelles. Décision : les interfaces sont construites
+  directement dans le jeu (Luau, formes et textes), l'utilisateur donne ses retours sur capture. Les images (icônes) viendront plus tard, par export PNG ou par les outils de Studio.
+- **Écran de fin** (`EndScreenUI`, modal centré 380 x 340 au plus, jamais plus haut que 92 % de l'écran) : titre (VICTOIRE ! doré, « Expédition terminée » bleu doux, sans reproche en cas de défaite), Fragments qui comptent jusqu'au total, détail (récompense de base, bonus des coffres),
+  caisse obtenue ou « stock plein : converti en N Fragments », boutons « Ouvrir la caisse » et « Continuer » (52 px de haut). Il remplace le bandeau de `CrateUI`.
+- **Contrat** : `RewardSummary` envoie maintenant `{ outcome, base, bonus, converted, crate }` = ce qui a VRAIMENT été versé (le serveur a déjà tout payé). Le client lit prudemment (valeurs non finies ou absurdes ramenées à 0).
+- **Vérifié en jeu** : 3 cas (victoire + caisse + bonus, fin sans caisse, caisse convertie) et données absurdes ; carte dans l'écran, sans défilement ; vraie défaite : écran reçu avec +10 Fragments.

@@ -22,7 +22,6 @@ local COLOR_GOLD = Color3.fromRGB(255, 215, 90)
 local COLOR_BUY = Color3.fromRGB(46, 160, 87)
 local COLOR_OPEN = Color3.fromRGB(90, 140, 220)
 local COLOR_LOCKED = Color3.fromRGB(80, 84, 100)
-local BANNER_SECONDS = 7
 
 local CrateUI = {}
 
@@ -342,49 +341,6 @@ function CrateUI.start()
 		end
 		resultDim.Visible = true
 	end)
-
-	-- Bandeau de récompense à la fin d'une expédition.
-	local banner = new("TextLabel", {
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 100),
-		Size = UDim2.fromOffset(380, 0),
-		AutomaticSize = Enum.AutomaticSize.Y,
-		BackgroundColor3 = COLOR_PANEL,
-		BackgroundTransparency = 0.1,
-		Font = Enum.Font.GothamBold,
-		TextSize = 22,
-		TextColor3 = COLOR_GOLD,
-		TextWrapped = true,
-		Visible = false,
-	}, gui)
-	new("UICorner", { CornerRadius = UDim.new(0, 14) }, banner)
-	new("UIPadding", {
-		PaddingTop = UDim.new(0, 10),
-		PaddingBottom = UDim.new(0, 10),
-		PaddingLeft = UDim.new(0, 14),
-		PaddingRight = UDim.new(0, 14),
-	}, banner)
-	local bannerToken = 0
-	Remotes.get(Remotes.Names.RewardSummary).OnClientEvent
-		:Connect(function(outcome: any, fragments: any, gotCrate: any, converted: any)
-			local message = if outcome == "victory"
-				then text("ui.reward.victory", fragments)
-				else text("ui.reward.defeat", fragments)
-			if gotCrate == true then
-				message ..= "\n" .. text("ui.reward.crate")
-			elseif converted == true then
-				message ..= "\n" .. text("ui.reward.converted")
-			end
-			banner.Text = message
-			banner.Visible = true
-			bannerToken += 1
-			local token = bannerToken
-			task.delay(BANNER_SECONDS, function()
-				if token == bannerToken then
-					banner.Visible = false
-				end
-			end)
-		end)
 
 	-- Garde-fou de configuration : les chances affichées doivent faire 100 % (sinon on n'affiche rien de faux en silence).
 	if not CrateRules.weightsValid(crate) then

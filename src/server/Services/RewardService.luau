@@ -50,7 +50,7 @@ function RewardService.grant(player: Player, runId: string, outcome: string, bon
 	local gotFragments = FragmentService.add(player, fragments)
 
 	local gotCrate = false
-	local converted = false
+	local convertedFragments = 0
 	if outcome == "victory" then
 		local today = ExpeditionRules.dayNumber(os.time())
 		if loot.day ~= today then
@@ -65,12 +65,19 @@ function RewardService.grant(player: Player, runId: string, outcome: string, bon
 				local crate = CrateRules.getCrate(Crates.Rewards.victoryCrate)
 				if crate ~= nil and FragmentService.add(player, crate.priceFragments) then
 					fragments += crate.priceFragments
-					converted = true
+					convertedFragments = crate.priceFragments
 				end
 			end
 		end
 	end
-	summaryRemote:FireClient(player, outcome, if gotFragments or converted then fragments else 0, gotCrate, converted)
+	-- Détail affiché par l'écran de fin : ce qui a VRAIMENT été versé (rien si le versement de Fragments a échoué).
+	summaryRemote:FireClient(player, {
+		outcome = outcome,
+		base = if gotFragments then CrateRules.fragmentsFor(outcome) else 0,
+		bonus = if gotFragments then bonus else 0,
+		converted = convertedFragments,
+		crate = gotCrate,
+	})
 	return true
 end
 
