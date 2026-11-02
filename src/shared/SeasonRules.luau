@@ -109,7 +109,10 @@ function SeasonRules.grantXp(state: State, source: string, detail: string?, now:
 		end
 		amount = sources.login
 	end
-	amount = math.min(amount, sources.dailyCap - state.dayXp)
+	-- Le Rebirth (une fois par saison) n'est pas rogné par le plafond du jour : sinon son bonus unique serait gâché.
+	if source ~= "rebirth" then
+		amount = math.min(amount, sources.dailyCap - state.dayXp)
+	end
 	amount = math.min(amount, Season.tierCount * Season.xpPerTier - state.xp)
 	if amount <= 0 then
 		return 0

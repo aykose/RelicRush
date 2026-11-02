@@ -811,11 +811,12 @@ check("source inconnue (ex. vol) : 0 XP", SeasonRules.grantXp(st3, "vol", nil, d
 check("hors saison : aucun XP", SeasonRules.grantXp(SeasonRules.newState(SeasonCfg.Current.id), "login", nil, startT - 10), 0)
 check("saison périmée : aucun XP", SeasonRules.grantXp(SeasonRules.newState(999), "login", nil, day1), 0)
 local daily = SeasonRules.newState(SeasonCfg.Current.id)
-SeasonRules.grantXp(daily, "rebirth", nil, day1)
 SeasonRules.grantXp(daily, "expedition", "victory", day1)
 SeasonRules.grantXp(daily, "expedition", "victory", day1)
 SeasonRules.grantXp(daily, "relic", "Mythic", day1)
+SeasonRules.grantXp(daily, "relic", "Mythic", day1)
 check("plafond total par jour", daily.dayXp <= SeasonCfg.Sources.dailyCap, true)
+check("Rebirth : bonus entier même près du plafond du jour", SeasonRules.grantXp(daily, "rebirth", nil, day1), SeasonCfg.Sources.rebirth)
 -- Réclamation
 local cl = SeasonRules.newState(SeasonCfg.Current.id)
 cl.xp = 5000

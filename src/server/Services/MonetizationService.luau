@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Products = require(ReplicatedStorage.Shared.Config.Products)
 local ProductRules = require(ReplicatedStorage.Shared.ProductRules)
 local Season = require(ReplicatedStorage.Shared.Config.Season)
+local SeasonRules = require(ReplicatedStorage.Shared.SeasonRules)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
@@ -199,8 +200,11 @@ local function handleBuy(player: Player, kind: any, id: any)
 		if id ~= "premium" then
 			return
 		end
+		local phase = SeasonRules.phase(os.time())
 		if Season.Current.premiumGamePassId <= 0 then
 			notify(player, "err.shop.unavailable")
+		elseif phase ~= "active" and phase ~= "grace" then
+			notify(player, "err.season.closed")
 		elseif data.season.premium then
 			notify(player, "err.shop.owned")
 		else
