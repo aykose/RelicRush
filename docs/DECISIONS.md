@@ -627,3 +627,14 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
 - Le panneau devient une carte modale du thème égyptien (`EgyptUI.modal`), CRÉÉE à l'ouverture et détruite à la fermeture : titre « Faille » (provisoire) dans le cartouche, statut (gratuite du jour, délai, tickets, ou « recherche de coéquipiers… » avec le temps), puis de gros boutons empilés :
   [Expédition solo] (or) et [Trouver une équipe] côte à côte tant qu'on est libre, [Quitter la file] quand on attend, [Caisses], [Fermer]. Se ferme tout seul en s'éloignant du portail (32 studs) ou en partant en expédition. `ExpeditionUI.open()` est exposé.
 - Vérifié en capture (état libre et état en file). Le test de l'ouverture réelle par l'invite du portail n'est pas possible depuis un script (le garde de mouvement ramène le personnage) : à confirmer à la main.
+
+### Équilibrage des Fouilles : constat chiffré (2026-11-02, AUCUNE valeur modifiée ; à décider avec les mesures de la bêta)
+
+Calculs faits à partir des données actuelles (`Config/Relics`, `Config/Crates`) :
+- **Revenu moyen par relique** : tapis 101 /s, caisse d'Égypte 147 /s (x1,45, sans compter la pitié). **Valeur moyenne** d'une relique de caisse en pièces du tapis : environ 47 000 (une relique du tapis coûte 31 600 en moyenne).
+- **Une victoire** = 1 caisse garantie + 55 Fragments (40 + 15 de coffres, soit 0,46 caisse) = **1,46 caisse**, soit environ **69 000 pièces de valeur** et +214 /s de revenu moyen. En comparaison, 6 vitrines de Communes rapportent 12 /s.
+- **Rythme** : si une expédition dure ~10 min, une victoire vaut ~7 000 pièces de valeur par minute ; le rythme visé du tapis (Rebirth 1 = 1 000 000 en 30 à 40 min) est ~28 600 par minute. Les Fouilles ajoutent donc de l'ordre de **un quart** de la vitesse du tapis : raisonnable, pas dominant.
+- **Queue de loterie** : médiane d'une caisse = Commune ; au moins Rare 23 %, Épique+ 10,5 %, Légendaire+ 4,5 %, Mythique+ 1,5 % ; Divine ou Secrète : 3 % sur 10 caisses, 14 % sur 50, 26 % sur 100 (pitié garantie à 500). Une Secrète rapporte 100 000 /s : le seuil du Rebirth 1 en 10 secondes. La variance est forte.
+- **Plafonds** : 8 caisses garanties par jour, 8 victoires utiles par jour (440 Fragments), 1 expédition gratuite par jour puis délai de 30 min ou ticket.
+- **À mesurer en bêta** : revenu moyen avant/après les caisses, durée médiane d'une expédition, taux de victoire (le boss a 1 500 PV, valeur provisoire), part des joueurs qui abandonnent, nombre de Divines/Secrètes par semaine.
+- **Questions ouvertes (à trancher par l'utilisateur)** : durée visée d'une expédition (aujourd'hui limite à 10 min, chemin minimal ~5 min) ; la caisse garantie à chaque victoire est-elle trop généreuse (option : une sur deux, ou plafond plus bas) ; prix d'une caisse en Fragments (120 = ~2,2 victoires) ; difficulté du boss et des vagues (jamais testées avec de vrais joueurs, seulement avec un joueur renforcé).
