@@ -211,7 +211,7 @@ check("ordre des refus : soi-même avant tout", StealRules.check(ctx({ thiefIsVi
 
 section("Vol : transfert atomique (transferData)")
 local function newData(slots)
-	return { version = 1, coins = 0, slots = slots, relics = {}, playTime = 0, lastSeen = 0 }
+	return { version = 1, coins = 0, slots = slots, relics = {}, codex = {}, playTime = 0, lastSeen = 0 }
 end
 local from, to = newData(6), newData(6)
 from.relics.r1 = { item = "egypt_book_dead", mutation = "Sand", slot = 2 }
@@ -701,6 +701,39 @@ if basicCrateAll ~= nil then
 	end
 end
 check("caisse basique : aucun tirage ne retombe sur nil", nilRolls, 0)
+
+section("Catalogue : règles pures (CodexRules)")
+local CodexRules = require(RS.Shared.CodexRules)
+local CodexCfg = require(Config.Codex)
+local codexT = {}
+check("découverte d'un item inconnu : refusée", CodexRules.discover(codexT, "nexiste_pas"), false)
+local egyptItems = {}
+for _, item in Relics.Items do
+	if item.wing == "Egypt" then table.insert(egyptItems, item.id) end
+end
+check("catalogue : l'Égypte compte 24 reliques", #egyptItems, 24)
+check("première découverte : vraie", CodexRules.discover(codexT, egyptItems[1]), true)
+check("redécouverte : fausse (déjà dans le catalogue)", CodexRules.discover(codexT, egyptItems[1]), false)
+check("1 relique : aucun set, bonus 0", CodexRules.bonus(codexT), 0)
+for index = 2, CodexCfg.setSize - 1 do CodexRules.discover(codexT, egyptItems[index]) end
+check("7 reliques : toujours aucun set", CodexRules.sets(codexT), 0)
+CodexRules.discover(codexT, egyptItems[CodexCfg.setSize])
+check("8 reliques : 1 set", CodexRules.sets(codexT), 1)
+near("8 reliques : +5 %", CodexRules.bonus(codexT), 0.05, 1e-9)
+for index = CodexCfg.setSize + 1, 24 do CodexRules.discover(codexT, egyptItems[index]) end
+check("24 reliques : 3 sets", CodexRules.sets(codexT), 3)
+near("24 reliques : +15 % (maximum actuel)", CodexRules.bonus(codexT), 0.15, 1e-9)
+near("multiplicateur = 1 + bonus", CodexRules.multiplier(codexT), 1.15, 1e-9)
+check("le plafond n'est pas atteint avec la seule Égypte", CodexRules.bonus(codexT) <= CodexCfg.maxBonus, true)
+local decoded = CodexRules.decode(CodexRules.encode(codexT))
+local decodedCount = 0
+for _ in decoded do decodedCount += 1 end
+check("encodage puis décodage : 24 items", decodedCount, 24)
+check("décodage d'une valeur invalide : catalogue vide", next(CodexRules.decode(nil)), nil)
+local fromData, toData = newData(6), newData(6)
+fromData.relics.rx = { item = egyptItems[2], mutation = nil, slot = 1 }
+MuseumService.transferData(fromData, toData, "rx")
+check("un vol fait découvrir l'item au voleur", toData.codex[egyptItems[2]], true)
 
 section("Textes : parité EN/FR")
 local function placeholders(textValue)

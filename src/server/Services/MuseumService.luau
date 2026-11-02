@@ -11,6 +11,7 @@ local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local CodexRules = require(ReplicatedStorage.Shared.CodexRules)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
@@ -236,6 +237,11 @@ end
 function MuseumService.refreshDisplay(player: Player)
 	local model = assigned[player]
 	local data = DataService.get(player)
+	if data ~= nil then
+		-- Catalogue publié pour l'affichage (liste des items découverts et bonus de revenu) ; le serveur ne le relit jamais.
+		player:SetAttribute("Codex", CodexRules.encode(data.codex))
+		player:SetAttribute("CodexBonus", CodexRules.bonus(data.codex))
+	end
 	if model == nil or data == nil then
 		return
 	end
@@ -354,6 +360,7 @@ function MuseumService.transferData(
 	end
 	fromData.relics[relicId] = nil
 	toData.relics[relicId] = { item = record.item, mutation = record.mutation, slot = slot }
+	CodexRules.discover(toData.codex, record.item)
 	return true, nil
 end
 
@@ -439,6 +446,7 @@ function MuseumService.addRelic(player: Player, itemId: string, mutationId: stri
 	end
 	local relicId = HttpService:GenerateGUID(false)
 	data.relics[relicId] = { item = itemId, mutation = mutationId, slot = slot }
+	CodexRules.discover(data.codex, itemId)
 	MuseumService.refreshDisplay(player)
 	return relicId, nil
 end

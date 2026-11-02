@@ -12,6 +12,8 @@ local RunService = game:GetService("RunService")
 local ProfileStore = require(script.Parent.Parent.Libs.ProfileStore)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
+local CodexRules = require(ReplicatedStorage.Shared.CodexRules)
+local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 
 export type RelicRecord = {
 	item: string, -- identifiant dans Relics.Items ; la rareté et le revenu sont recalculés depuis la config
@@ -53,6 +55,7 @@ export type PlayerData = {
 	loot: LootData,
 	rebirths: number, -- niveau de Rebirth
 	cosmetics: { [string]: boolean }, -- cosmétiques possédés (id -> true), jamais perdus au Rebirth
+	codex: { [string]: boolean }, -- Catalogue : items de relique déjà possédés une fois (id -> true), jamais retirés (ni vente, ni vol, ni Rebirth)
 	extraVaults: number, -- coffres achetés en plus de ceux de départ (pass Coffres +3)
 	relics: { [string]: RelicRecord }, -- clé = GUID unique
 	playTime: number, -- secondes jouées cumulées
@@ -71,6 +74,7 @@ local TEMPLATE: PlayerData = {
 	extraVaults = 0,
 	rebirths = 0,
 	cosmetics = {},
+	codex = {},
 	tutorial = { step = 1, giftGiven = false, rewardGiven = false, seen = {} },
 	digs = { freeDay = 0, cooldownUntil = 0, tickets = 0, reserved = false },
 	loot = { fragments = 0, crates = {}, pity = {}, reserve = {}, log = {}, history = {}, day = 0, dayCount = 0 },
@@ -238,6 +242,24 @@ local function sanitize(data: PlayerData)
 		end
 	end
 	data.cosmetics = cosmetics
+	-- Catalogue : on ne garde que les items connus de la config, puis on y ajoute tout ce que le joueur possède déjà (migration : une relique possédée est une relique découverte).
+	local codex: { [string]: boolean } = {}
+	if type(data.codex) == "table" then
+		for id, found in data.codex do
+			if type(id) == "string" and found == true and RelicInfo.getItem(id) ~= nil then
+				codex[id] = true
+			end
+		end
+	end
+	for _, record in data.relics do
+		if type(record) == "table" and type(record.item) == "string" then
+			CodexRules.discover(codex, record.item)
+		end
+	end
+	for _, entry in data.loot.reserve do
+		CodexRules.discover(codex, entry.item)
+	end
+	data.codex = codex
 	data.extraVaults = cleanNumber(data.extraVaults, 0, Settings.Vault.maxVaults)
 	data.playTime = cleanNumber(data.playTime, 0, maxInt)
 	data.lastSeen = cleanNumber(data.lastSeen, 0, maxInt)
