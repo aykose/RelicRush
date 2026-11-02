@@ -13,6 +13,7 @@ local TweenService = game:GetService("TweenService")
 
 local ConveyorView = require(script.Parent.ConveyorView)
 local BaseUI = require(script.Parent.BaseUI)
+local CrateRevealUI = require(script.Parent.CrateRevealUI)
 local EgyptUI = require(script.Parent.EgyptUI)
 local Crates = require(ReplicatedStorage.Shared.Config.Crates)
 local Format = require(ReplicatedStorage.Shared.Format)
@@ -303,7 +304,7 @@ function CrateRouletteUI.play(crateId: string, list: any)
 			run()
 		end
 		hint.Visible = false
-		buttons.Visible = true
+		buttons.Visible = not single -- une seule relique : l'écran de révélation prend le relais
 		-- Texte de fin.
 		if single then
 			local info, entry = infos[1], entries[1]
@@ -315,6 +316,20 @@ function CrateRouletteUI.play(crateId: string, list: any)
 				table.insert(lines, text("ui.crates.placedWait"))
 			end
 			result.Text = table.concat(lines, "\n")
+			task.delay(0.8, function()
+				if gui.Parent == nil then
+					return
+				end
+				CrateRouletteUI.close()
+				CrateRevealUI.show(crateId, {
+					name = info.name,
+					color = info.shown,
+					rarityName = info.rarityName,
+					order = info.order,
+					income = info.income,
+					placed = entry.placed,
+				})
+			end)
 		else
 			local counts: { [string]: { info: CardInfo, count: number } } = {}
 			local waiting = 0
