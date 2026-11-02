@@ -24,9 +24,8 @@ local BaseUI = require(script.Parent.BaseUI)
 local COLOR_PANEL = Color3.fromRGB(40, 29, 23)
 local COLOR_TEXT = Color3.fromRGB(243, 234, 214)
 local COLOR_MUTED = Color3.fromRGB(190, 176, 150)
-local COLOR_GOOD = Color3.fromRGB(36, 104, 78) -- fond des boutons positifs (vert de musée)
 local COLOR_GOOD_TEXT = Color3.fromRGB(128, 206, 156) -- le même vert, éclairci pour être LISIBLE comme texte sur le noyer sombre
-local COLOR_LOCKED = Color3.fromRGB(86, 72, 62)
+local COLOR_LOCKED_FILL = Color3.fromRGB(50, 64, 58) -- bouton de confirmation encore indisponible (vert éteint)
 local COLOR_LOSS = Color3.fromRGB(235, 110, 110)
 local COLOR_GOLD = Color3.fromRGB(236, 206, 132)
 
@@ -102,6 +101,7 @@ function RebirthUI.start()
 		Name = "RebirthGui",
 		ResetOnSpawn = false,
 		DisplayOrder = 9,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
 	}, player:WaitForChild("PlayerGui"))
 
@@ -116,113 +116,239 @@ function RebirthUI.start()
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -12, 0, 8),
 		Size = UDim2.fromOffset(150, 46),
-		BackgroundColor3 = COLOR_LOCKED,
-		Font = Enum.Font.GothamBold,
-		TextSize = 24,
-		TextColor3 = COLOR_TEXT,
+		Font = Enum.Font.GothamBlack,
+		TextSize = 22,
 		Text = text("ui.rebirth"),
 	}, gui)
-	rounded(openButton, 14)
-	BaseUI.brass(openButton)
+	BaseUI.skinButton(openButton, "bois")
 
-	-- Écran de confirmation.
+	-- Écran de confirmation : carte de 540 x 376 (conception), mise à l'échelle de l'écran.
 	local dim = new("TextButton", {
 		Name = "Dim",
 		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Color3.new(0, 0, 0),
-		BackgroundTransparency = 0.45,
+		BackgroundColor3 = Color3.fromRGB(14, 9, 6),
+		BackgroundTransparency = 0.35,
 		AutoButtonColor = false,
 		Text = "",
 		Visible = false,
 	}, gui)
-	-- Défilable : sur un petit téléphone en paysage, tout le contenu reste accessible.
-	local panel = new("ScrollingFrame", {
+	local panel = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.92, 0.92),
+		Size = UDim2.fromOffset(540, 376),
 		BackgroundColor3 = COLOR_PANEL,
-		Active = true,
-		CanvasSize = UDim2.new(),
-		AutomaticCanvasSize = Enum.AutomaticSize.Y,
-		ScrollBarThickness = 4,
-		BorderSizePixel = 0,
 	}, dim)
 	rounded(panel, 18)
 	new("UIStroke", { Color = BaseUI.Colors.BRASS, Thickness = 3 }, panel)
-	new("UISizeConstraint", { MaxSize = Vector2.new(440, 540) }, panel)
-
-	new("UIListLayout", {
-		Padding = UDim.new(0, 6),
-		HorizontalAlignment = Enum.HorizontalAlignment.Center,
-		SortOrder = Enum.SortOrder.LayoutOrder,
+	local inner = new("Frame", {
+		Position = UDim2.fromOffset(6, 6),
+		Size = UDim2.new(1, -12, 1, -12),
+		BackgroundTransparency = 1,
 	}, panel)
-	new("UIPadding", {
-		PaddingTop = UDim.new(0, 14),
-		PaddingBottom = UDim.new(0, 14),
-		PaddingLeft = UDim.new(0, 16),
-		PaddingRight = UDim.new(0, 16),
-	}, panel)
+	rounded(inner, 13)
+	new("UIStroke", { Color = BaseUI.Colors.BRASS_DARK, Thickness = 1.5, Transparency = 0.2 }, inner)
+	local fitScale = new("UIScale", {}, panel)
+	local function fit()
+		local size = gui.AbsoluteSize
+		fitScale.Scale = math.clamp(math.min(size.X * 0.96 / 540, size.Y * 0.94 / 376), 0.4, 2)
+	end
+	fit()
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 
-	local order = 0
-	local function line(size: number, font: Enum.Font, color: Color3, height: number): TextLabel
-		order += 1
-		return new("TextLabel", {
-			LayoutOrder = order,
-			Size = UDim2.new(1, 0, 0, height),
-			BackgroundTransparency = 1,
-			Font = font,
-			TextSize = size,
-			TextColor3 = color,
-			TextWrapped = true,
-			TextXAlignment = Enum.TextXAlignment.Left,
-		}, panel)
+	local function label(props: { [string]: any }): TextLabel
+		props.BackgroundTransparency = 1
+		props.Font = props.Font or Enum.Font.GothamBold
+		props.TextColor3 = props.TextColor3 or COLOR_TEXT
+		props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Center
+		return new("TextLabel", props, panel)
 	end
 
-	local titleLabel = line(28, Enum.Font.GothamBlack, COLOR_GOLD, 36)
-	local needLabel = line(20, Enum.Font.GothamBold, COLOR_TEXT, 28)
-	local incomeLabel = line(19, Enum.Font.GothamMedium, COLOR_TEXT, 26)
-	local slotsLabel = line(19, Enum.Font.GothamMedium, COLOR_TEXT, 26)
-	local rewardLabel = line(19, Enum.Font.GothamMedium, COLOR_TEXT, 26)
-	local coinsLabel = line(17, Enum.Font.GothamMedium, COLOR_MUTED, 24)
-	local lostLabel = line(19, Enum.Font.GothamBold, COLOR_LOSS, 84)
-	lostLabel.TextYAlignment = Enum.TextYAlignment.Top
-	local keptLabel = line(19, Enum.Font.GothamBold, COLOR_GOOD_TEXT, 48)
-	keptLabel.TextYAlignment = Enum.TextYAlignment.Top
-
-	order += 1
-	local confirm = new("TextButton", {
-		LayoutOrder = order,
-		Size = UDim2.new(1, 0, 0, 64),
-		BackgroundColor3 = COLOR_LOCKED,
-		AutoButtonColor = false,
-		Font = Enum.Font.GothamBlack,
-		TextSize = 26,
-		TextColor3 = COLOR_TEXT,
-		Text = text("ui.rebirth.hold"),
-		ClipsDescendants = true,
-	}, panel)
-	rounded(confirm, 14)
-	BaseUI.brass(confirm)
-	local progress = new("Frame", {
-		Size = UDim2.fromScale(0, 1),
-		BackgroundColor3 = COLOR_GOOD,
-		BorderSizePixel = 0,
-		ZIndex = 1,
-	}, confirm)
-	confirm.ZIndex = 2
-
-	order += 1
-	local cancel = new("TextButton", {
-		LayoutOrder = order,
-		Size = UDim2.new(1, 0, 0, 52),
-		BackgroundColor3 = COLOR_PANEL,
-		Font = Enum.Font.GothamBold,
-		TextSize = 22,
+	label({
+		Position = UDim2.fromOffset(0, 14),
+		Size = UDim2.new(1, 0, 0, 16),
+		TextSize = 13,
+		TextColor3 = BaseUI.Colors.BRASS,
+		Text = text("ui.rebirth.caption"),
+	})
+	local titleLabel = label({
+		Position = UDim2.fromOffset(0, 30),
+		Size = UDim2.new(1, 0, 0, 40),
+		Font = Enum.Font.Merriweather,
+		TextSize = 34,
+		TextColor3 = BaseUI.Colors.CREAM,
+	})
+	label({
+		Position = UDim2.fromOffset(0, 72),
+		Size = UDim2.new(1, 0, 0, 18),
+		Font = Enum.Font.GothamMedium,
+		TextSize = 14,
 		TextColor3 = COLOR_MUTED,
+		Text = text("ui.rebirth.sub"),
+	})
+
+	-- Multiplicateur : actuel -> après le Rebirth (flèche dessinée avec deux traits).
+	label({
+		Position = UDim2.fromOffset(110, 98),
+		Size = UDim2.fromOffset(120, 14),
+		TextSize = 12,
+		TextColor3 = COLOR_MUTED,
+		Text = text("ui.rebirth.current"),
+	})
+	local currentLabel = label({
+		Position = UDim2.fromOffset(110, 110),
+		Size = UDim2.fromOffset(120, 40),
+		Font = Enum.Font.Merriweather,
+		TextSize = 34,
+		TextColor3 = COLOR_MUTED,
+	})
+	label({
+		Position = UDim2.fromOffset(310, 98),
+		Size = UDim2.fromOffset(120, 14),
+		TextSize = 12,
+		TextColor3 = COLOR_MUTED,
+		Text = text("ui.rebirth.after"),
+	})
+	local nextLabel = label({
+		Position = UDim2.fromOffset(310, 110),
+		Size = UDim2.fromOffset(120, 40),
+		Font = Enum.Font.Merriweather,
+		TextSize = 34,
+		TextColor3 = COLOR_GOLD,
+	})
+	new("Frame", {
+		Position = UDim2.fromOffset(244, 128),
+		Size = UDim2.fromOffset(42, 3),
+		BackgroundColor3 = BaseUI.Colors.BRASS,
+		BorderSizePixel = 0,
+	}, panel)
+	new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset(286, 129.5),
+		Size = UDim2.fromOffset(11, 11),
+		Rotation = 45,
+		BackgroundColor3 = BaseUI.Colors.BRASS,
+		BorderSizePixel = 0,
+	}, panel)
+
+	-- Objectif : barre de progression des pièces vers le seuil.
+	local goalLabel = label({
+		Position = UDim2.fromOffset(24, 158),
+		Size = UDim2.fromOffset(300, 16),
+		TextSize = 13,
+		TextColor3 = COLOR_MUTED,
+		TextXAlignment = Enum.TextXAlignment.Left,
+	})
+	local goalValue = label({
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromOffset(516, 158),
+		Size = UDim2.fromOffset(200, 16),
+		TextSize = 13,
+		TextColor3 = COLOR_GOLD,
+		TextXAlignment = Enum.TextXAlignment.Right,
+	})
+	local track = new("Frame", {
+		Position = UDim2.fromOffset(24, 178),
+		Size = UDim2.fromOffset(492, 12),
+		BackgroundColor3 = Color3.fromRGB(22, 15, 11),
+		BorderSizePixel = 0,
+	}, panel)
+	rounded(track, 6)
+	new(
+		"UIStroke",
+		{ Color = BaseUI.Colors.BRASS_DARK, Thickness = 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border },
+		track
+	)
+	local fill = new("Frame", {
+		Size = UDim2.fromScale(0, 1),
+		BackgroundColor3 = BaseUI.Colors.BRASS,
+		BorderSizePixel = 0,
+	}, track)
+	rounded(fill, 6)
+
+	-- Bonus de ce Rebirth : vitrines et récompense.
+	local bonusLabel = label({
+		Position = UDim2.fromOffset(24, 196),
+		Size = UDim2.fromOffset(492, 18),
+		Font = Enum.Font.GothamBold,
+		TextSize = 14,
+		TextColor3 = COLOR_GOOD_TEXT,
+	})
+
+	-- Deux colonnes : ce qu'on garde, ce qui repart à zéro.
+	local function column(x: number, head: string, headColor: Color3, mark: string): ({ TextLabel }, { TextLabel })
+		label({
+			Position = UDim2.fromOffset(x, 222),
+			Size = UDim2.fromOffset(240, 16),
+			TextSize = 13,
+			TextColor3 = headColor,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Text = head,
+		})
+		local rows: { TextLabel } = {}
+		local marks: { TextLabel } = {}
+		for index = 1, 3 do
+			local y = 240 + (index - 1) * 24
+			marks[index] = label({
+				Position = UDim2.fromOffset(x, y),
+				Size = UDim2.fromOffset(20, 22),
+				TextSize = 16,
+				TextColor3 = headColor,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Text = mark,
+			})
+			rows[index] = label({
+				Position = UDim2.fromOffset(x + 20, y),
+				Size = UDim2.fromOffset(222, 22),
+				TextSize = 15,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+			})
+			new("Frame", {
+				Position = UDim2.fromOffset(x, y + 22),
+				Size = UDim2.fromOffset(240, 1),
+				BackgroundColor3 = BaseUI.Colors.BRASS_DARK,
+				BackgroundTransparency = 0.5,
+				BorderSizePixel = 0,
+			}, panel)
+		end
+		return rows, marks
+	end
+	local keepRows = column(24, text("ui.rebirth.keepHead"), COLOR_GOOD_TEXT, "+")
+	local loseRows, loseMarks = column(276, text("ui.rebirth.loseHead"), COLOR_LOSS, "x")
+
+	-- Boutons : « Plus tard » et le bouton de confirmation à MAINTENIR (la barre se remplit dessus).
+	local cancel = new("TextButton", {
+		Position = UDim2.fromOffset(24, 318),
+		Size = UDim2.fromOffset(190, 44),
+		Font = Enum.Font.GothamBlack,
+		TextSize = 18,
 		Text = text("ui.rebirth.cancel"),
 	}, panel)
-	rounded(cancel, 14)
-	new("UIStroke", { Color = COLOR_MUTED, Thickness = 1.5 }, cancel)
+	BaseUI.skinButton(cancel, "bronze")
+	local confirmFace = new("Frame", {
+		Position = UDim2.fromOffset(226, 318),
+		Size = UDim2.fromOffset(290, 44),
+		BackgroundColor3 = COLOR_LOCKED_FILL,
+		ClipsDescendants = true,
+	}, panel)
+	rounded(confirmFace, 12)
+	BaseUI.brass(confirmFace, 2, BaseUI.Colors.BRASS_DARK)
+	local progress = new("Frame", {
+		Size = UDim2.fromScale(0, 1),
+		BackgroundColor3 = BaseUI.Colors.GREEN,
+		BorderSizePixel = 0,
+	}, confirmFace)
+	local confirm = new("TextButton", {
+		Position = confirmFace.Position,
+		Size = confirmFace.Size,
+		BackgroundTransparency = 1,
+		AutoButtonColor = false,
+		Font = Enum.Font.GothamBlack,
+		TextSize = 17,
+		TextColor3 = COLOR_TEXT,
+		TextWrapped = true,
+		Text = text("ui.rebirth.hold"),
+	}, panel)
 
 	local canConfirm = false
 	local holdingSince: number? = nil
@@ -233,34 +359,41 @@ function RebirthUI.start()
 		local coins = number("Coins")
 		canConfirm = coins >= threshold and level < Settings.Rebirth.maxLevel
 
-		openButton.BackgroundColor3 = if canConfirm then COLOR_GOOD else COLOR_LOCKED
+		BaseUI.skinButton(openButton, if canConfirm then "vert" else "bois")
 		titleLabel.Text = text("ui.rebirth.title", level + 1)
-		needLabel.Text = text("ui.rebirth.need", Format.number(threshold))
-		needLabel.TextColor3 = if canConfirm then COLOR_GOOD_TEXT else COLOR_LOSS
-		coinsLabel.Text = text("ui.rebirth.have", Format.number(coins), Format.number(Settings.Economy.startingCoins))
-		incomeLabel.Text = text(
-			"ui.rebirth.income",
-			string.format("%g", RebirthRules.incomeMultiplier(level)),
-			string.format("%g", RebirthRules.incomeMultiplier(level + 1))
-		)
-		slotsLabel.Text = text(
-			"ui.rebirth.slots",
-			math.min(RebirthRules.slotsFor(level), MuseumLayout.capacity),
-			math.min(RebirthRules.slotsFor(level + 1), MuseumLayout.capacity)
-		)
+		currentLabel.Text = "x" .. string.format("%g", RebirthRules.incomeMultiplier(level))
+		nextLabel.Text = "x" .. string.format("%g", RebirthRules.incomeMultiplier(level + 1))
+		goalLabel.Text = text("ui.rebirth.goal", Format.number(threshold))
+		goalValue.Text = Format.number(coins) .. " / " .. Format.number(threshold)
+		fill.Size = UDim2.fromScale(math.clamp(coins / math.max(1, threshold), 0, 1), 1)
+
+		local slotsNow = math.min(RebirthRules.slotsFor(level), MuseumLayout.capacity)
+		local slotsNext = math.min(RebirthRules.slotsFor(level + 1), MuseumLayout.capacity)
 		local reward = RebirthRules.rewardFor(level + 1)
-		rewardLabel.Text = if reward ~= nil then text("ui.rebirth.reward", text(reward.nameKey)) else ""
-		rewardLabel.Visible = reward ~= nil
+		local bonus = text("ui.rebirth.slots", slotsNow, slotsNext)
+		if reward ~= nil then
+			bonus ..= "   ·   " .. text("ui.rebirth.reward", text(reward.nameKey))
+		end
+		bonusLabel.Text = bonus
 
 		local lost, kept = readMuseum()
 		local parts = {}
 		for _, entry in lost do
 			table.insert(parts, `{entry.count} {entry.name}`)
 		end
-		lostLabel.Text =
-			text("ui.rebirth.lost", if #parts > 0 then table.concat(parts, ", ") else text("ui.rebirth.nothing"))
-		keptLabel.Text = text("ui.rebirth.kept", kept)
-		confirm.BackgroundColor3 = if canConfirm then COLOR_PANEL else COLOR_LOCKED
+		keepRows[1].Text = text("ui.rebirth.keepRelics", kept)
+		keepRows[2].Text = text("ui.rebirth.keepCodex")
+		keepRows[3].Text = text("ui.rebirth.keepFragments")
+		loseRows[1].Text = text("ui.rebirth.loseCoins")
+		loseRows[2].Text = text("ui.rebirth.loseRelics", if #parts > 0 then table.concat(parts, ", ") else "0")
+		loseRows[3].Text = ""
+		loseMarks[3].Text = ""
+
+		confirmFace.BackgroundColor3 = if canConfirm then BaseUI.Colors.GREEN else COLOR_LOCKED_FILL
+		confirm.TextColor3 = if canConfirm then COLOR_TEXT else COLOR_MUTED
+		confirm.Text = if canConfirm
+			then text("ui.rebirth.hold")
+			else text("ui.rebirth.remaining", Format.number(math.max(0, threshold - coins)))
 		confirm.Active = canConfirm
 	end
 
@@ -320,10 +453,12 @@ function RebirthUI.start()
 			refresh()
 		else
 			local level = number("Rebirths")
-			openButton.BackgroundColor3 = if number("Coins") >= RebirthRules.threshold(level)
-					and level < Settings.Rebirth.maxLevel
-				then COLOR_GOOD
-				else COLOR_LOCKED
+			BaseUI.skinButton(
+				openButton,
+				if number("Coins") >= RebirthRules.threshold(level) and level < Settings.Rebirth.maxLevel
+					then "vert"
+					else "bois"
+			)
 		end
 	end
 	player:GetAttributeChangedSignal("Coins"):Connect(onChange)
