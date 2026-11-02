@@ -579,3 +579,12 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
   caisse obtenue ou « stock plein : converti en N Fragments », boutons « Ouvrir la caisse » et « Continuer » (52 px de haut). Il remplace le bandeau de `CrateUI`.
 - **Contrat** : `RewardSummary` envoie maintenant `{ outcome, base, bonus, converted, crate }` = ce qui a VRAIMENT été versé (le serveur a déjà tout payé). Le client lit prudemment (valeurs non finies ou absurdes ramenées à 0).
 - **Vérifié en jeu** : 3 cas (victoire + caisse + bonus, fin sans caisse, caisse convertie) et données absurdes ; carte dans l'écran, sans défilement ; vraie défaite : écran reçu avec +10 Fragments.
+
+### UI module 10a, passe d'identité : thème ÉGYPTE (retour de l'utilisateur : « c'est l'écran le plus basique du monde », 2026-11-02)
+
+- **Direction artistique retenue (proposée par Claude, à valider sur capture)** : nuit de lapis-lazuli, or, sable, turquoise ; titres en police `Antique` dans un cartouche couleur sable ; cadre doré à double filet avec ornements en équerre aux quatre coins ; soleil ailé en haut ; rayons de lumière dorés qui tournent
+  lentement derrière la carte ; éclats dorés qui montent à la victoire ; gemme turquoise devant les Fragments ; chiffre doré qui brille une fois le total atteint ; coffre doré dessiné en formes pour la caisse ; défaite = soleil argenté, sans rouge ni reproche.
+- **Tout est dessiné en code** (cadres, dégradés, formes) : aucune image importée, donc net à toutes les tailles. Les outils de Studio ne génèrent pas d'images d'interface (`generate_texture` retexture des modèles 3D) ; de vraies illustrations (œil d'Horus, scarabée, hiéroglyphes) demanderont des images
+  faites ailleurs (Figma ou autre), à importer par `upload_image`. Limite assumée : le rendu n'est pas jugé à l'écran par Claude, seulement mesuré ; les retours de l'utilisateur sur capture pilotent la suite.
+- **Réutilisable** : `cornerOrnament`, `gem`, `wingedSun`, `chestIcon`, `rays`, `sparkles` sont des briques pour les prochains écrans (roulette des caisses, panneau du portail) : même cadre, même palette.
+- Vérifié en jeu : 3 cas + données absurdes, tout visible après l'animation, rien ne déborde, aucun défilement nécessaire à 380 x 340.
