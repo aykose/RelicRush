@@ -621,3 +621,9 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
 - « Pas d'icône, juste des couleurs, c'est mieux pour les joueurs mobile » : les icônes dessinées en formes sont retirées (trop petites pour être lues sur téléphone). Une couleur par type, teintes bien écartées : départ sable clair, couloir bleu nuit, **combat rouge**, boss violet, trésor jaune vif,
   piège magenta, salle vaincue vert, inconnu presque noir (sans « ? »). Le bandeau de départ dit « Vaincs les 3 salles rouges » (la couleur remplace le « ! »). Vérifié en capture.
 - **Règle** : sur mobile, privilégier la COULEUR et la taille plutôt que les petites icônes ou le texte fin.
+
+### UI module 10d : panneau de départ du portail (2026-11-02)
+
+- Le panneau devient une carte modale du thème égyptien (`EgyptUI.modal`), CRÉÉE à l'ouverture et détruite à la fermeture : titre « Faille » (provisoire) dans le cartouche, statut (gratuite du jour, délai, tickets, ou « recherche de coéquipiers… » avec le temps), puis de gros boutons empilés :
+  [Expédition solo] (or) et [Trouver une équipe] côte à côte tant qu'on est libre, [Quitter la file] quand on attend, [Caisses], [Fermer]. Se ferme tout seul en s'éloignant du portail (32 studs) ou en partant en expédition. `ExpeditionUI.open()` est exposé.
+- Vérifié en capture (état libre et état en file). Le test de l'ouverture réelle par l'invite du portail n'est pas possible depuis un script (le garde de mouvement ramène le personnage) : à confirmer à la main.
