@@ -565,3 +565,8 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
   touche les Fragments de défaite sans le bonus. **Vérifié en jeu** : 55 Fragments = 40 (victoire) + 10 + 5, une caisse, accessoires détruits.
 - **Relecture anti-triche** : aucun problème critique ; ouverture seulement par un joueur du groupe, debout, présent dans la salle du coffre, une fois (drapeau posé avant tout). **Corrigé** : un joueur croisant plusieurs dalles frappées ensemble ne prend plus qu'un coup par vague.
 - **Accepté / à décider** : le bonus est versé EN ENTIER à chaque membre présent à la fin (4 joueurs = 15 chacun, pas 15 partagés) ; la durée du maintien n'est vérifiée que par le client (sans impact : coffre unique, joueur dans la salle).
+
+### Textes du labyrinthe et bonus des coffres (retour de l'utilisateur, 2026-11-02)
+
+- **Bonus des coffres : 15 Fragments POUR CHAQUE membre présent à la fin** (validé : « 15 chacun c'est bien »), pas un partage.
+- Le compteur du haut devient « Salles 0/3 » (EN : « Rooms 0/3 ») et le message de victoire « Anubis est vaincu » : il n'y a plus de vagues, seulement des salles gardées.
