@@ -1,14 +1,13 @@
 --!strict
 
 -- Interface des caisses, mobile d'abord : stock, Fragments, TOUTES les chances de la caisse (somme 100 %) affichées avant l'ouverture, compteur de pitié,
--- boutons d'achat (en Fragments) et d'ouverture, écran de résultat, et bandeau de récompense en fin d'expédition. Les chiffres viennent d'attributs écrits
+-- boutons d'achat (en Fragments) et d'ouverture. Le résultat d'une ouverture est montré par CrateRouletteUI. Les chiffres viennent d'attributs écrits
 -- par le serveur (Fragments, Crate_<id>, Pity_<id>, ReserveCount) et de la config partagée (chances, prix). Le client n'envoie que CrateBuy / CrateOpen
 -- (identifiant de caisse + nombre) ; le serveur contrôle le prix, le stock, le tirage et la pose des reliques.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local ConveyorView = require(script.Parent.ConveyorView)
 local CrateRules = require(ReplicatedStorage.Shared.CrateRules)
 local Crates = require(ReplicatedStorage.Shared.Config.Crates)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
@@ -246,101 +245,6 @@ function CrateUI.start()
 		player:GetAttributeChangedSignal(name):Connect(refresh)
 	end
 	refresh()
-
-	-- Résultat d'une ouverture : ce qu'on a gagné, avec la rareté en couleur et la mention « en attente d'une vitrine » le cas échéant.
-	local resultDim = new("TextButton", {
-		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Color3.new(0, 0, 0),
-		BackgroundTransparency = 0.35,
-		AutoButtonColor = false,
-		Text = "",
-		Visible = false,
-		ZIndex = 5,
-	}, gui)
-	local resultPanel = new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(380, 0),
-		AutomaticSize = Enum.AutomaticSize.Y,
-		BackgroundColor3 = COLOR_PANEL,
-		ZIndex = 6,
-	}, resultDim)
-	new("UICorner", { CornerRadius = UDim.new(0, 16) }, resultPanel)
-	new("UIStroke", { Color = COLOR_GOLD, Thickness = 3 }, resultPanel)
-	new("UISizeConstraint", { MaxSize = Vector2.new(380, 600) }, resultPanel)
-	new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, resultPanel)
-	new("UIPadding", {
-		PaddingTop = UDim.new(0, 12),
-		PaddingBottom = UDim.new(0, 12),
-		PaddingLeft = UDim.new(0, 14),
-		PaddingRight = UDim.new(0, 14),
-	}, resultPanel)
-	local resultTitle = new("TextLabel", {
-		LayoutOrder = 0,
-		Size = UDim2.new(1, 0, 0, 32),
-		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBlack,
-		TextSize = 24,
-		TextColor3 = COLOR_GOLD,
-		ZIndex = 7,
-	}, resultPanel)
-	local resultRows = new("Frame", {
-		LayoutOrder = 1,
-		Size = UDim2.fromScale(1, 0),
-		AutomaticSize = Enum.AutomaticSize.Y,
-		BackgroundTransparency = 1,
-		ZIndex = 7,
-	}, resultPanel)
-	new("UIListLayout", { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder }, resultRows)
-	local resultOk = new("TextButton", {
-		LayoutOrder = 2,
-		Size = UDim2.new(1, 0, 0, 46),
-		BackgroundColor3 = COLOR_OPEN,
-		Font = Enum.Font.GothamBlack,
-		TextSize = 20,
-		TextColor3 = COLOR_TEXT,
-		Text = text("ui.ok"),
-		ZIndex = 7,
-	}, resultPanel)
-	new("UICorner", { CornerRadius = UDim.new(0, 12) }, resultOk)
-	resultOk.Activated:Connect(function()
-		resultDim.Visible = false
-	end)
-
-	Remotes.get(Remotes.Names.CrateResult).OnClientEvent:Connect(function(_crateId: any, list: any)
-		if type(list) ~= "table" then
-			return
-		end
-		for _, child in resultRows:GetChildren() do
-			if child:IsA("TextLabel") then
-				child:Destroy()
-			end
-		end
-		resultTitle.Text = text("ui.crates.result")
-		for index, entry in list do
-			if type(entry) == "table" and type(entry.itemId) == "string" then
-				local description = ConveyorView.describe({
-					itemId = entry.itemId,
-					mutationId = if type(entry.mutationId) == "string" then entry.mutationId else nil,
-				})
-				if description ~= nil then
-					new("TextLabel", {
-						LayoutOrder = index,
-						Size = UDim2.new(1, 0, 0, 22),
-						BackgroundTransparency = 1,
-						Font = Enum.Font.GothamBold,
-						TextSize = 18,
-						TextColor3 = description.color,
-						TextXAlignment = Enum.TextXAlignment.Left,
-						Text = description.name
-							.. (if entry.placed == true then "" else "  " .. text("ui.crates.placedWait")),
-						ZIndex = 7,
-					}, resultRows)
-				end
-			end
-		end
-		resultDim.Visible = true
-	end)
 
 	-- Garde-fou de configuration : les chances affichées doivent faire 100 % (sinon on n'affiche rien de faux en silence).
 	if not CrateRules.weightsValid(crate) then
