@@ -125,8 +125,10 @@ for index = 1, COUNT do
 
 		-- Piliers (obstacles) dans les salles de combat et du boss ; torches dans toutes.
 		if cell.kind == "combat" or cell.kind == "boss" then
-			for _, o in { Vector3.new(-12, 0, -10), Vector3.new(12, 0, -10), Vector3.new(-12, 0, 10), Vector3.new(12, 0, 10) } do
-				part(room, "Pillar", Vector3.new(4, SIZE.Y - 2, 4), c + o + Vector3.new(0, (SIZE.Y - 2) / 2 + 1, 0), sand)
+			for _, offset in Labyrinth.Layout.pillars do
+				local o = Vector3.new(offset[1], 0, offset[2])
+				local side = Labyrinth.Layout.pillarSize
+				part(room, "Pillar", Vector3.new(side, SIZE.Y - 2, side), c + o + Vector3.new(0, (SIZE.Y - 2) / 2 + 1, 0), sand)
 			end
 		end
 		for _, x in { -SIZE.X / 2 + 3, SIZE.X / 2 - 3 } do

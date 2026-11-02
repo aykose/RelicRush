@@ -478,3 +478,11 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
 - **Vérifié en jeu** (profil vierge, vie et dégâts gonflés le temps du test, rien commité) : parcours complet des 3 salles puis Anubis, victoire, 40 Fragments + 1 caisse, labyrinthe remis à zéro (14 portes refermées) ; défaite aussi.
 - **Accepté / à décider** : un joueur resté dans le décor si son retour au musée échoue (le prochain respawn le ramène) ; les piliers n'arrêtent pas les ennemis (déplacement en ligne droite) ; une expédition qui finit au TEMPS
   compte comme terminée et paie la récompense « défaite » (10 Fragments) même sans ennemi tué : à trancher avec l'équilibrage (se faire porter par un groupe actif).
+
+### Labyrinthe : piliers solides pour les ennemis aussi (2026-11-02, demande de l'utilisateur)
+
+- Les piliers étaient solides pour les joueurs mais PAS pour les ennemis (déplacés par le serveur, sans collision). Corrigé : `Config/Labyrinth` décrit les piliers (positions, taille, `pillarKeepOut` 3,8 studs),
+  `LabyrinthRules.roomBounds` les renvoie comme obstacles circulaires pour les salles de combat et du boss, `LabyrinthRules.pushOut` (pure, testée) repousse un point hors du cercle avec un léger décalage de côté
+  (un ennemi pile en face d'un pilier le contourne au lieu de rester collé), `EnemyService` l'applique à chaque déplacement et à l'apparition (boss compris). Simulation : l'ennemi contourne et rejoint le joueur derrière le pilier.
+- **Limite connue** : seuls les piliers arrêtent les ennemis ; les murs de la salle les arrêtent déjà (bornes). Un obstacle d'une autre forme demandera un autre type d'obstacle.
+- **Trésor (décidé)** : salle optionnelle, UNE par expédition (accrochée à une des 3 salles de combat), 10 Fragments fixes, jamais de caisse ; une salle piégée par expédition aussi. À trancher : porte secrète à trouver ou porte visible.

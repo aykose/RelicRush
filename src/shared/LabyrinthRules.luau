@@ -30,6 +30,9 @@ export type Layout = {
 	bossId: string,
 }
 
+export type Obstacle = { x: number, z: number, r: number } -- cercle interdit aux ennemis (pilier)
+export type Bounds = { minX: number, maxX: number, minZ: number, maxZ: number, obstacles: { Obstacle } }
+
 local LabyrinthRules = {}
 
 local function shuffled<T>(list: { T }, rng: Random): { T }
@@ -226,20 +229,44 @@ function LabyrinthRules.neighbours(layout: Layout, id: string): { string }
 end
 
 -- Rectangle intérieur d'une salle (monde, plan XZ), réduit de `margin` : là où les ennemis de la salle ont le droit d'être.
-function LabyrinthRules.roomBounds(
-	layout: Layout,
-	id: string,
-	origin: Vector3,
-	margin: number
-): { minX: number, maxX: number, minZ: number, maxZ: number }
+function LabyrinthRules.roomBounds(layout: Layout, id: string, origin: Vector3, margin: number): Bounds
 	local center = LabyrinthRules.roomCenter(layout, id, origin)
 	local half = Labyrinth.Layout.roomSize / 2
+	local obstacles: { Obstacle } = {}
+	local kind = layout.rooms[id].kind
+	if kind == "combat" or kind == "boss" then
+		for _, offset in Labyrinth.Layout.pillars do
+			table.insert(
+				obstacles,
+				{ x = center.X + offset[1], z = center.Z + offset[2], r = Labyrinth.Layout.pillarKeepOut }
+			)
+		end
+	end
 	return {
+		obstacles = obstacles,
 		minX = center.X - half.X + margin,
 		maxX = center.X + half.X - margin,
 		minZ = center.Z - half.Z + margin,
 		maxZ = center.Z + half.Z - margin,
 	}
+end
+
+-- Écarte un point (plan XZ) des obstacles circulaires : s'il est dedans, il est repoussé sur le bord du cercle, avec un léger décalage de côté pour qu'un ennemi
+-- arrivant pile en face d'un pilier le contourne au lieu de rester collé. Rend le nouveau (x, z).
+function LabyrinthRules.pushOut(x: number, z: number, obstacles: { Obstacle }): (number, number)
+	for _, o in obstacles do
+		local dx, dz = x - o.x, z - o.z
+		local distance = math.sqrt(dx * dx + dz * dz)
+		if distance < o.r then
+			if distance < 1e-4 then
+				dx, dz, distance = 1, 0, 1
+			end
+			local nx, nz = dx / distance, dz / distance
+			x = o.x + nx * o.r - nz * 0.5
+			z = o.z + nz * o.r + nx * 0.5
+		end
+	end
+	return x, z
 end
 
 return LabyrinthRules

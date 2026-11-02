@@ -33,6 +33,11 @@ Labyrinth.Layout = {
 	roomSize = Vector3.new(44, 16, 44), -- largeur (X), hauteur (Y), profondeur (Z)
 	gap = 16, -- longueur du couloir entre deux salles
 	doorWidth = 10,
+	pillarSize = 4, -- côté d'un pilier carré (studs)
+	-- Piliers des salles de combat et du boss : décalage (X, Z) depuis le centre de la salle. Solides pour les joueurs ; les ennemis (déplacés par le serveur sans
+	-- collision) en sont écartés par LabyrinthRules.pushOut sur un cercle de rayon `pillarKeepOut` (demi-diagonale du pilier + rayon d'un ennemi).
+	pillars = { { -12, -10 }, { 12, -10 }, { -12, 10 }, { 12, 10 } } :: { { number } },
+	pillarKeepOut = 3.8,
 }
 
 return Labyrinth

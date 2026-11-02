@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Combat = require(ReplicatedStorage.Shared.Config.Combat)
 local CombatRules = require(ReplicatedStorage.Shared.CombatRules)
+local LabyrinthRules = require(ReplicatedStorage.Shared.LabyrinthRules)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local BossAI = require(script.Parent.BossAI)
 local HealthService = require(script.Parent.HealthService)
@@ -30,7 +31,7 @@ type Enemy = {
 	boss: BossAI.State?, -- état du boss (nil pour un ennemi ordinaire)
 }
 
-export type Bounds = { minX: number, maxX: number, minZ: number, maxZ: number }
+export type Bounds = LabyrinthRules.Bounds
 
 type Group = {
 	id: string,
@@ -136,15 +137,16 @@ local function clampToBounds(bounds: Bounds?, position: Vector3): Vector3
 	if bounds == nil then
 		return position
 	end
-	return Vector3.new(
-		math.clamp(position.X, bounds.minX, bounds.maxX),
-		position.Y,
-		math.clamp(position.Z, bounds.minZ, bounds.maxZ)
-	)
+	-- Dans le rectangle de la salle, puis hors des piliers (les ennemis n'ont pas de collision : c'est le serveur qui les écarte).
+	local x = math.clamp(position.X, bounds.minX, bounds.maxX)
+	local z = math.clamp(position.Z, bounds.minZ, bounds.maxZ)
+	x, z = LabyrinthRules.pushOut(x, z, bounds.obstacles)
+	return Vector3.new(math.clamp(x, bounds.minX, bounds.maxX), position.Y, math.clamp(z, bounds.minZ, bounds.maxZ))
 end
 
 -- Confine les ennemis du groupe à une salle (rectangle du plan XZ) : ils n'y apparaissent que dedans, n'en sortent jamais (même poussés par une poursuite
--- en ligne droite) et ne visent que les joueurs qui s'y trouvent. nil retire la limite. Remplace le pathfinding : chaque salle est un rectangle ouvert.
+-- en ligne droite), contournent ses piliers et ne visent que les joueurs qui s'y trouvent. nil retire la limite. Remplace le pathfinding : chaque salle est un
+-- rectangle ouvert avec quelques piliers circulaires.
 function EnemyService.setBounds(groupId: string, bounds: Bounds?)
 	local group = groups[groupId]
 	if group ~= nil then

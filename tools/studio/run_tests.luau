@@ -583,6 +583,17 @@ check("le départ n'a qu'un voisin", #LabyrinthRules.neighbours(lay, lay.startId
 local bnd = LabyrinthRules.roomBounds(lay, lay.startId, origin, 3)
 check("bornes de salle : largeur", bnd.maxX - bnd.minX, LabyrinthCfg.Layout.roomSize.X - 6)
 check("bornes de salle : profondeur", bnd.maxZ - bnd.minZ, LabyrinthCfg.Layout.roomSize.Z - 6)
+local pillarRoom = lay.mainPath[2]
+local pb = LabyrinthRules.roomBounds(lay, pillarRoom, origin, 3)
+check("salle de combat : 4 piliers", #pb.obstacles, 4)
+check("salle de départ : aucun pilier", #LabyrinthRules.roomBounds(lay, lay.startId, origin, 3).obstacles, 0)
+local ob = pb.obstacles[1]
+local px, pz = LabyrinthRules.pushOut(ob.x + 0.5, ob.z, pb.obstacles)
+check("un point dans un pilier est repoussé dehors", math.sqrt((px - ob.x) ^ 2 + (pz - ob.z) ^ 2) >= ob.r - 0.01, true)
+local fx, fz = LabyrinthRules.pushOut(ob.x + 20, ob.z, pb.obstacles)
+check("un point loin des piliers ne bouge pas", fx == ob.x + 20 and fz == ob.z, true)
+local cx, cz = LabyrinthRules.pushOut(ob.x, ob.z, pb.obstacles)
+check("un point pile au centre est repoussé aussi", math.sqrt((cx - ob.x) ^ 2 + (cz - ob.z) ^ 2) >= ob.r - 0.01, true)
 local labLoc = 0
 for _, k in LabyrinthCfg.RoomKinds do if Locale.Strings.en[k.nameKey] == nil or Locale.Strings.fr[k.nameKey] == nil then labLoc += 1 end end
 check("noms des salles traduits EN/FR", labLoc, 0)
