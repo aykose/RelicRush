@@ -615,3 +615,9 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
 - **Bandeaux d'événements** (`RunBannerUI`) : cartouche sable à liseré d'or sous la flèche (y = 118, largeur écran moins 472, entre la carte et les boutons de combat), file de 4 au plus, 3 s chacun. Le serveur n'envoie qu'une CLÉ (préfixe `run.`) : `run.start`, `run.roomCleared`, `run.treasure`,
   `run.bossOpen` (nouveau : quand les 3 combats sont vaincus). Le toast du musée (`BuyUI`) ignore ces clés.
 - **Vérifié** : captures de l'écran d'expédition, du bandeau (déclenché depuis le serveur) et de la carte avec toutes les icônes (plan de test envoyé par le serveur).
+
+### Carte : couleurs seulement, sans icônes (retour de l'utilisateur, 2026-11-02, mobile d'abord)
+
+- « Pas d'icône, juste des couleurs, c'est mieux pour les joueurs mobile » : les icônes dessinées en formes sont retirées (trop petites pour être lues sur téléphone). Une couleur par type, teintes bien écartées : départ sable clair, couloir bleu nuit, **combat rouge**, boss violet, trésor jaune vif,
+  piège magenta, salle vaincue vert, inconnu presque noir (sans « ? »). Le bandeau de départ dit « Vaincs les 3 salles rouges » (la couleur remplace le « ! »). Vérifié en capture.
+- **Règle** : sur mobile, privilégier la COULEUR et la taille plutôt que les petites icônes ou le texte fin.

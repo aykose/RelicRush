@@ -1,7 +1,7 @@
 --!strict
 
 -- Mini-carte du labyrinthe et flèche vers le boss (module 7e). La carte ne montre que les cellules DÉCOUVERTES par le groupe, telles que le serveur les envoie
--- (remote LabyrinthMap) : un carré par cellule, coloré selon son type, avec les passages qui mènent vers des cellules encore inconnues (carrés sombres). Un point
+-- (remote LabyrinthMap) : un carré par cellule, d'UNE couleur selon son type (sans icône), avec les passages qui mènent vers des cellules encore inconnues (carrés sombres). Un point
 -- blanc marque le joueur (position calculée à partir de sa position dans le monde). Quand les combats sont vaincus, le serveur publie ExpeditionHint (prochaine cellule
 -- du chemin vers le boss) : la flèche en haut de l'écran s'oriente vers elle d'après la caméra. Le client ne décide rien, il dessine. Gros éléments, lisibles à un pouce.
 
@@ -21,18 +21,18 @@ local CELL = 20 -- côté d'une cellule (pixels), recalculé à chaque dessin
 local GAP = 5 -- espace entre deux cellules (là où passe un passage)
 local PADDING = 6
 local C = EgyptUI.Colors
--- Couleur de fond de chaque type de cellule ; l'icône dessinée dessus (en formes, voir drawIcon) dit le reste : départ = soleil, combat = épées croisées, boss = pyramide,
--- trésor = coffre, piège = pointes, vaincu = coche verte.
+-- UNE COULEUR PAR TYPE DE CELLULE, sans icône (décision de l'utilisateur : plus lisible sur mobile). Teintes bien écartées les unes des autres : départ = sable clair, couloir = bleu nuit,
+-- combat = rouge, boss = violet, trésor = jaune vif, piège = magenta, salle vaincue = vert, inconnu = presque noir.
 local COLORS: { [string]: Color3 } = {
-	start = Color3.fromRGB(214, 168, 60),
-	hall = Color3.fromRGB(66, 80, 124),
-	combat = Color3.fromRGB(176, 58, 58),
-	boss = Color3.fromRGB(122, 62, 196),
-	treasure = Color3.fromRGB(196, 146, 36),
-	trap = Color3.fromRGB(208, 108, 40),
+	start = Color3.fromRGB(236, 226, 196),
+	hall = Color3.fromRGB(62, 82, 140),
+	combat = Color3.fromRGB(212, 48, 48),
+	boss = Color3.fromRGB(140, 68, 224),
+	treasure = Color3.fromRGB(255, 204, 32),
+	trap = Color3.fromRGB(214, 62, 168),
 }
-local COLOR_UNKNOWN = Color3.fromRGB(34, 42, 72)
-local COLOR_CLEARED = Color3.fromRGB(48, 138, 86)
+local COLOR_UNKNOWN = Color3.fromRGB(28, 34, 60)
+local COLOR_CLEARED = Color3.fromRGB(46, 160, 92)
 
 local MazeMapUI = {}
 
@@ -127,63 +127,6 @@ function MazeMapUI.start()
 
 	local data: MapData? = nil
 
-	-- Petite barre centrée (positions et tailles en FRACTIONS de la tuile, donc l'icône suit la taille de la carte).
-	local function bar(
-		parent: Instance,
-		x: number,
-		y: number,
-		w: number,
-		h: number,
-		color: Color3,
-		rotation: number?,
-		anchor: Vector2?
-	): Frame
-		local b = new("Frame", {
-			AnchorPoint = anchor or Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(x, y),
-			Size = UDim2.fromScale(w, h),
-			Rotation = rotation or 0,
-			BackgroundColor3 = color,
-			BorderSizePixel = 0,
-		}, parent)
-		return b
-	end
-
-	-- Icône d'une tuile, dessinée en formes.
-	local function drawIcon(tile: Frame, kind: string, cleared: boolean)
-		local white = Color3.fromRGB(250, 246, 236)
-		if cleared then
-			-- Coche : un trait court qui descend vers la droite, puis un trait long qui remonte (barres verticales tournées : -45 = « \ », +45 = « / »).
-			bar(tile, 0.3, 0.6, 0.14, 0.3, white, -45)
-			bar(tile, 0.6, 0.51, 0.14, 0.55, white, 45)
-		elseif kind == "start" then
-			local disk = bar(tile, 0.5, 0.5, 0.5, 0.5, C.GOLD_LIGHT)
-			new("UICorner", { CornerRadius = UDim.new(1, 0) }, disk)
-			local core = bar(tile, 0.5, 0.5, 0.2, 0.2, white)
-			new("UICorner", { CornerRadius = UDim.new(1, 0) }, core)
-		elseif kind == "combat" then
-			-- Épées croisées : deux lames et leurs gardes (barres perpendiculaires près du bas).
-			bar(tile, 0.5, 0.46, 0.11, 0.8, white, 45)
-			bar(tile, 0.5, 0.46, 0.11, 0.8, white, -45)
-			bar(tile, 0.27, 0.72, 0.1, 0.3, C.GOLD_LIGHT, -45)
-			bar(tile, 0.73, 0.72, 0.1, 0.3, C.GOLD_LIGHT, 45)
-		elseif kind == "boss" then
-			bar(tile, 0.5, 0.74, 0.7, 0.17, white)
-			bar(tile, 0.5, 0.55, 0.48, 0.17, white)
-			bar(tile, 0.5, 0.36, 0.26, 0.17, white)
-		elseif kind == "treasure" then
-			bar(tile, 0.5, 0.38, 0.64, 0.26, C.GOLD_LIGHT)
-			bar(tile, 0.5, 0.64, 0.64, 0.3, Color3.fromRGB(120, 76, 28))
-			bar(tile, 0.5, 0.52, 0.16, 0.16, C.TURQUOISE, 45)
-		elseif kind == "trap" then
-			-- Mini-grille de dalles (comme la vraie salle) dont une est rouge vif.
-			bar(tile, 0.3, 0.3, 0.28, 0.28, white)
-			bar(tile, 0.7, 0.3, 0.28, 0.28, white)
-			bar(tile, 0.3, 0.7, 0.28, 0.28, white)
-			bar(tile, 0.7, 0.7, 0.28, 0.28, Color3.fromRGB(150, 24, 24))
-		end
-	end
-
 	local function redraw()
 		canvas:ClearAllChildren()
 		local map = data
@@ -204,8 +147,8 @@ function MazeMapUI.start()
 		for _, cell in map.cells do
 			known[cell.c .. "," .. cell.r] = true
 		end
-		-- Une tuile : fond en dégradé aux couleurs du type, filet doré, icône ; « ? » pour une cellule encore inconnue.
-		local function tile(col: number, row: number, color: Color3, kind: string?, cleared: boolean, unknown: boolean)
+		-- Une tuile : un carré arrondi en dégradé à la couleur du type, avec un filet doré (plus discret pour une cellule inconnue).
+		local function tile(col: number, row: number, color: Color3, unknown: boolean)
 			local at = cellPosition(map, col, row)
 			local box = new("Frame", {
 				Position = UDim2.fromOffset(at.X, at.Y),
@@ -216,21 +159,9 @@ function MazeMapUI.start()
 			new("UIStroke", {
 				Color = if unknown then C.GOLD_DARK else C.GOLD,
 				Thickness = 1.5,
-				Transparency = if unknown then 0.4 else 0,
+				Transparency = if unknown then 0.5 else 0,
 			}, box)
-			EgyptUI.vertical(box, color:Lerp(Color3.new(1, 1, 1), 0.22), color:Lerp(Color3.new(0, 0, 0), 0.25))
-			if unknown then
-				new("TextLabel", {
-					Size = UDim2.fromScale(1, 1),
-					BackgroundTransparency = 1,
-					Font = Enum.Font.Antique,
-					TextSize = math.max(10, math.floor(CELL * 0.7)),
-					TextColor3 = C.SAND_DARK,
-					Text = "?",
-				}, box)
-			elseif kind ~= nil then
-				drawIcon(box, kind, cleared)
-			end
+			EgyptUI.vertical(box, color:Lerp(Color3.new(1, 1, 1), 0.2), color:Lerp(Color3.new(0, 0, 0), 0.2))
 		end
 		for _, cell in map.cells do
 			-- Passages : un trait sable de la cellule vers chaque voisine ; une voisine inconnue apparaît en tuile sombre (le boss, une fois révélé, en violet).
@@ -250,23 +181,12 @@ function MazeMapUI.start()
 				}, canvas)
 				if not known[ec .. "," .. er] then
 					local isBoss = map.boss ~= nil and map.boss[1] == ec and map.boss[2] == er
-					if isBoss then
-						tile(ec, er, COLORS.boss, "boss", false, false)
-					else
-						tile(ec, er, COLOR_UNKNOWN, nil, false, true)
-					end
+					tile(ec, er, if isBoss then COLORS.boss else COLOR_UNKNOWN, not isBoss)
 				end
 			end
 		end
 		for _, cell in map.cells do
-			tile(
-				cell.c,
-				cell.r,
-				if cell.cl then COLOR_CLEARED else (COLORS[cell.k] or COLORS.hall),
-				cell.k,
-				cell.cl,
-				false
-			)
+			tile(cell.c, cell.r, if cell.cl then COLOR_CLEARED else (COLORS[cell.k] or COLORS.hall), false)
 		end
 		frame.Visible = true
 	end
