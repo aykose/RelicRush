@@ -638,3 +638,8 @@ Calculs faits à partir des données actuelles (`Config/Relics`, `Config/Crates`
 - **Plafonds** : 8 caisses garanties par jour, 8 victoires utiles par jour (440 Fragments), 1 expédition gratuite par jour puis délai de 30 min ou ticket.
 - **À mesurer en bêta** : revenu moyen avant/après les caisses, durée médiane d'une expédition, taux de victoire (le boss a 1 500 PV, valeur provisoire), part des joueurs qui abandonnent, nombre de Divines/Secrètes par semaine.
 - **Questions ouvertes (à trancher par l'utilisateur)** : durée visée d'une expédition (aujourd'hui limite à 10 min, chemin minimal ~5 min) ; la caisse garantie à chaque victoire est-elle trop généreuse (option : une sur deux, ou plafond plus bas) ; prix d'une caisse en Fragments (120 = ~2,2 victoires) ; difficulté du boss et des vagues (jamais testées avec de vrais joueurs, seulement avec un joueur renforcé).
+
+### Suite de tests : relancée en entier (2026-11-02) : 366 vérifications, 0 échec
+
+- Méthode (sans coller le fichier à la main) : copier `tools/studio/run_tests.luau` dans `src/server/Services/ZZTempTests.luau` (NE PAS commiter), laisser Rojo synchroniser Studio arrêté, lancer Play, puis `require(ServerScriptService.Server.Services.ZZTempTests)` côté serveur ; supprimer la copie ensuite.
+- Défauts de test corrigés : `VaultRules` utilisé avant sa déclaration ; trois attentes de revenu périmées (la mutation « Dorée » vaut x3 depuis le réordonnancement des mutations d'Égypte : les tests utilisent « Sable » x2) ; le test des musées exigeait exactement 6 vitrines alors que le musée d'un joueur ayant fait des Rebirths en a davantage (maintenant « au moins 6 »).

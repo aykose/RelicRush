@@ -11,6 +11,7 @@ local Mutations = require(Config.Mutations)
 local Settings = require(Config.Settings)
 local Locale = require(Config.Locale)
 local Format = require(RS.Shared.Format)
+local VaultRules = require(RS.Shared.VaultRules)
 local ConveyorPath = require(RS.Shared.ConveyorPath)
 local RelicInfo = require(RS.Shared.RelicInfo)
 local RelicFactory = require(SSS.Server.Services.RelicFactory)
@@ -145,7 +146,7 @@ section("MuseumService (données pures)")
 local data = { version = 1, coins = 0, slots = 3, relics = {}, playTime = 0, lastSeen = 0 }
 check("vitrine libre (vide)", MuseumService.findFreeSlot(data), 1)
 data.relics.a = { item = "egypt_scarab", slot = 1 }
-data.relics.b = { item = "egypt_book_dead", mutation = "Golden", slot = 2 }
+data.relics.b = { item = "egypt_book_dead", mutation = "Sand", slot = 2 }
 check("vitrine libre (1,2 prises)", MuseumService.findFreeSlot(data), 3)
 data.relics.c = { item = "egypt_was", slot = 3 }
 check("musée plein", MuseumService.findFreeSlot(data), nil)
@@ -213,12 +214,12 @@ local function newData(slots)
 	return { version = 1, coins = 0, slots = slots, relics = {}, playTime = 0, lastSeen = 0 }
 end
 local from, to = newData(6), newData(6)
-from.relics.r1 = { item = "egypt_book_dead", mutation = "Golden", slot = 2 }
+from.relics.r1 = { item = "egypt_book_dead", mutation = "Sand", slot = 2 }
 local ok, key = MuseumService.transferData(from, to, "r1")
 check("transfert réussi", ok, true)
 check("retirée chez la victime", from.relics.r1, nil)
 check("ajoutée chez le voleur, même GUID", to.relics.r1 ~= nil and to.relics.r1.item == "egypt_book_dead", true)
-check("mutation conservée", to.relics.r1.mutation, "Golden")
+check("mutation conservée", to.relics.r1.mutation, "Sand")
 check("posée dans la première vitrine libre", to.relics.r1.slot, 1)
 check("revenu transféré (30 x 2 = 60)", MuseumService.getIncomeData(to), 60)
 check("revenu victime à zéro", MuseumService.getIncomeData(from), 0)
@@ -313,7 +314,7 @@ if museums then
 			for _, ped in m.Pedestals:GetChildren() do
 				if VaultRules.isVaultSlot(ped:GetAttribute("Slot")) then vaults += 1 else vitrines += 1 end
 			end
-			if vitrines ~= 6 or vaults ~= Settings.Vault.maxVaults then badPedestals += 1 end
+			if vitrines < 6 or vaults ~= Settings.Vault.maxVaults then badPedestals += 1 end -- au moins 6 vitrines : le musée d'un joueur qui a fait des Rebirths en a davantage
 			if not m:FindFirstChild("Spawn") then badSpawn += 1 end
 		end
 	end
