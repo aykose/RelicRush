@@ -319,7 +319,7 @@ function BuyUI.start()
 	end)
 
 	Remotes.get(Remotes.Names.Notify).OnClientEvent:Connect(function(key: any)
-		if type(key) == "string" then
+		if type(key) == "string" and string.sub(key, 1, 4) ~= "run." then -- les événements d'expédition (« run. ») ont leur propre bandeau (RunBannerUI)
 			showToast(text(key))
 		end
 	end)

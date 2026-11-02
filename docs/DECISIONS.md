@@ -605,3 +605,13 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
   flash et éclats dans la couleur de la rareté dès Épique ; boutons « Ouvrir N » (si du stock reste) et « OK ». Lecture prudente des données (entrées invalides ignorées).
 - **Échelle des cartes modales** : 1 sur téléphone, jusqu'à 1,7 sur grand écran, réduite si la carte ne tient pas dans 92 % de la hauteur (au lieu de tasser le contenu).
 - **Vérifié en jeu** (captures) : bande en cours de défilement et à l'arrêt sur la relique du serveur, lot de 10 en cours de retournement et terminé, écran de fin inchangé après refactor. **Non testé** : le chemin réel `CrateOpen` -> `CrateResult` de bout en bout (pas assez de Fragments dans le profil de test) ; la rotation est montrée par appel direct du module.
+
+### UI module 10c : HUD d'expédition dans le thème égyptien (2026-11-02)
+
+- **Combat** : POUVOIR (or) et ESQUIVE (lapis) sont des disques cerclés d'or avec filet intérieur, texte porté par un bouton TRANSPARENT par-dessus (l'ancien texte était brouillé par un contour qui s'appliquait au texte) ; barre de santé et barre du boss cerclées d'or, remplissage à dégradé BLANC (il multiplie la
+  couleur de base qui change avec la vie) ; message de KO cerclé d'or. Compteur « Salles x/3 - temps » en cartouche sombre doré.
+- **Carte** : cadre doré, tuiles en dégradé aux couleurs du type avec filet d'or, **icônes dessinées en formes** à la place des lettres : soleil (départ), épées croisées (combat), pyramide (boss), coffre (trésor), mini-grille de dalles avec une case rouge (piège), coche blanche sur vert (vaincu), « ? » pour l'inconnu ; passages en sable.
+  Vérifié en capture agrandie ; à taille de téléphone les icônes restent petites mais distinctes par la couleur.
+- **Bandeaux d'événements** (`RunBannerUI`) : cartouche sable à liseré d'or sous la flèche (y = 118, largeur écran moins 472, entre la carte et les boutons de combat), file de 4 au plus, 3 s chacun. Le serveur n'envoie qu'une CLÉ (préfixe `run.`) : `run.start`, `run.roomCleared`, `run.treasure`,
+  `run.bossOpen` (nouveau : quand les 3 combats sont vaincus). Le toast du musée (`BuyUI`) ignore ces clés.
+- **Vérifié** : captures de l'écran d'expédition, du bandeau (déclenché depuis le serveur) et de la carte avec toutes les icônes (plan de test envoyé par le serveur).

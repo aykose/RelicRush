@@ -378,6 +378,9 @@ local function startRun(groupId: string, players: { Player })
 		end
 		refreshDoors(run) -- tous les passages du plan s'ouvrent, sauf ceux du boss
 		publishRun(run)
+		for _, member in present do
+			notify(member, "run.start")
+		end
 	end)
 	if not ok then
 		warn(`[ExpeditionService] démarrage de {groupId} impossible : {err}`)
@@ -428,7 +431,7 @@ openChest = function(run: Run, chest: LabyrinthService.Chest, player: Player)
 	run.roomState[chest.roomId] = "cleared" -- la carte l'affiche en vert
 	run.mapDirty = true
 	for _, member in run.players do
-		notify(member, "ok.expedition.treasure")
+		notify(member, "run.treasure")
 	end
 end
 
@@ -611,7 +614,7 @@ local function tickRun(run: Run)
 			run.activeRoom = nil
 			EnemyService.setBounds(run.groupId, nil)
 			for _, player in run.players do
-				notify(player, "ok.expedition.roomCleared")
+				notify(player, "run.roomCleared")
 			end
 		end
 	end
@@ -622,6 +625,9 @@ local function tickRun(run: Run)
 	-- Tous les combats vaincus : la carte révèle le boss et une flèche guide chaque joueur vers la prochaine cellule du chemin (calculée ici, par le serveur).
 	if not run.bossRevealed and allCombatCleared(run) then
 		run.bossRevealed = true
+		for _, member in run.players do
+			notify(member, "run.bossOpen")
+		end
 		run.bossDepths = LabyrinthRules.depths(run.layout, run.layout.bossId)
 		run.mapDirty = true
 	end

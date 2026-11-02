@@ -10,16 +10,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local EgyptUI = require(script.Parent.EgyptUI)
 local Combat = require(ReplicatedStorage.Shared.Config.Combat)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
-local COLOR_PANEL = Color3.fromRGB(24, 26, 34)
-local COLOR_TEXT = Color3.fromRGB(245, 245, 250)
+local C = EgyptUI.Colors
 local COLOR_HEALTH = Color3.fromRGB(70, 190, 100)
 local COLOR_LOW = Color3.fromRGB(220, 80, 70)
-local COLOR_POWER = Color3.fromRGB(240, 190, 70)
-local COLOR_DODGE = Color3.fromRGB(90, 160, 235)
 local PRESS_DEBOUNCE = 0.15
 
 local CombatUI = {}
@@ -39,38 +37,57 @@ local function text(key: string, ...: any): string
 	return Locale.get(player.LocaleId, key, ...)
 end
 
--- Un bouton rond avec une jauge de recharge (un voile qui se vide).
+-- Un bouton rond égyptien avec une jauge de recharge : un disque (dégradé or pour le pouvoir, lapis pour l'esquive) cerclé d'or, avec un second filet intérieur ; le texte est
+-- porté par un bouton TRANSPARENT par-dessus (un dégradé ou un contour posé sur le bouton lui-même abîmerait son texte) et un voile noir circulaire s'éclaircit pendant la recharge.
 local function makeButton(
 	parent: Instance,
 	name: string,
 	label: string,
-	color: Color3,
+	primary: boolean,
 	size: number,
 	position: UDim2
 ): (TextButton, Frame)
-	local button = new("TextButton", {
+	local face = new("Frame", {
 		Name = name,
 		AnchorPoint = Vector2.new(1, 1),
 		Position = position,
 		Size = UDim2.fromOffset(size, size),
-		BackgroundColor3 = color,
-		AutoButtonColor = true,
-		Font = Enum.Font.GothamBlack,
-		TextSize = if size >= 96 then 22 else 18,
-		TextColor3 = COLOR_TEXT,
-		Text = label,
-		ClipsDescendants = true,
+		BackgroundColor3 = if primary then C.GOLD else C.LAPIS,
 	}, parent)
-	new("UICorner", { CornerRadius = UDim.new(1, 0) }, button)
-	new("UIStroke", { Color = COLOR_TEXT, Thickness = 2, Transparency = 0.4 }, button)
-	-- Voile de recharge : un disque (coins arrondis comme le bouton) dont l'opacité décroît jusqu'à la fin de la recharge (un rectangle débordait du rond).
+	new("UICorner", { CornerRadius = UDim.new(1, 0) }, face)
+	new("UIStroke", { Color = if primary then C.GOLD_DARK else C.GOLD, Thickness = 3 }, face)
+	if primary then
+		EgyptUI.vertical(face, C.GOLD_LIGHT, C.GOLD)
+	else
+		EgyptUI.vertical(face, C.LAPIS_LIGHT, C.NIGHT)
+	end
+	local ring = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(1, -12, 1, -12),
+		BackgroundTransparency = 1,
+	}, face)
+	new("UICorner", { CornerRadius = UDim.new(1, 0) }, ring)
+	new(
+		"UIStroke",
+		{ Color = if primary then C.GOLD_DARK else C.GOLD_LIGHT, Thickness = 1.5, Transparency = 0.45 },
+		ring
+	)
+	local button = new("TextButton", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBlack,
+		TextSize = if size >= 96 then 20 else 17,
+		TextColor3 = if primary then C.INK else C.SAND,
+		Text = label,
+		TextWrapped = true,
+	}, face)
 	local veil = new("Frame", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = Color3.new(0, 0, 0),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
-		ZIndex = 3,
-	}, button)
+	}, face)
 	new("UICorner", { CornerRadius = UDim.new(1, 0) }, veil)
 	return button, veil
 end
@@ -80,75 +97,83 @@ function CombatUI.start()
 		Name = "CombatGui",
 		ResetOnSpawn = false,
 		DisplayOrder = 6,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
 		Enabled = false,
 	}, player:WaitForChild("PlayerGui"))
 
-	-- Barre de santé, en haut au centre.
+	-- Barre de santé, en haut au centre : cadre doré, fond de nuit, remplissage en dégradé, gemme à gauche, chiffres au centre.
 	local bar = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 12),
 		Size = UDim2.fromOffset(280, 26),
-		BackgroundColor3 = COLOR_PANEL,
-		BackgroundTransparency = 0.2,
+		BackgroundColor3 = C.NIGHT,
+		BackgroundTransparency = 0.1,
 	}, gui)
 	new("UICorner", { CornerRadius = UDim.new(0, 10) }, bar)
+	new("UIStroke", { Color = C.GOLD, Thickness = 2 }, bar)
 	local fill = new("Frame", {
-		Size = UDim2.fromScale(1, 1),
+		Position = UDim2.fromOffset(2, 2),
+		Size = UDim2.new(1, -4, 1, -4),
 		BackgroundColor3 = COLOR_HEALTH,
 		BorderSizePixel = 0,
 	}, bar)
-	new("UICorner", { CornerRadius = UDim.new(0, 10) }, fill)
+	new("UICorner", { CornerRadius = UDim.new(0, 8) }, fill)
+	EgyptUI.vertical(fill, Color3.new(1, 1, 1), Color3.fromRGB(165, 165, 165)) -- gradient blanc : il multiplie la couleur de base, qui change avec la vie
 	local healthLabel = new("TextLabel", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamBold,
-		TextSize = 17,
-		TextColor3 = COLOR_TEXT,
-		ZIndex = 3,
+		TextSize = 16,
+		TextColor3 = C.TEXT,
 	}, bar)
+	new("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 1.5, Transparency = 0.3 }, healthLabel)
 
 	-- Barre de vie du boss, sous celle du joueur (visible seulement pendant le combat de boss).
 	local bossBar = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 44),
 		Size = UDim2.fromOffset(340, 22),
-		BackgroundColor3 = COLOR_PANEL,
-		BackgroundTransparency = 0.2,
+		BackgroundColor3 = C.NIGHT,
+		BackgroundTransparency = 0.1,
 		Visible = false,
 	}, gui)
 	new("UICorner", { CornerRadius = UDim.new(0, 8) }, bossBar)
+	new("UIStroke", { Color = C.GOLD, Thickness = 2 }, bossBar)
 	local bossFill = new("Frame", {
-		Size = UDim2.fromScale(1, 1),
+		Position = UDim2.fromOffset(2, 2),
+		Size = UDim2.new(1, -4, 1, -4),
 		BackgroundColor3 = COLOR_LOW,
 		BorderSizePixel = 0,
 	}, bossBar)
-	new("UICorner", { CornerRadius = UDim.new(0, 8) }, bossFill)
-	new("TextLabel", {
+	new("UICorner", { CornerRadius = UDim.new(0, 6) }, bossFill)
+	EgyptUI.vertical(bossFill, Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 150))
+	local bossName = new("TextLabel", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBlack,
-		TextSize = 15,
-		TextColor3 = COLOR_TEXT,
+		Font = Enum.Font.Antique,
+		TextSize = 17,
+		TextColor3 = C.TEXT,
 		Text = text("combat.boss.anubis"),
-		ZIndex = 3,
 	}, bossBar)
+	new("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 1.5, Transparency = 0.3 }, bossName)
 
 	-- Message de KO + progression de réanimation.
 	local downedLabel = new("TextLabel", {
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 48),
 		Size = UDim2.fromOffset(360, 56),
-		BackgroundColor3 = COLOR_PANEL,
-		BackgroundTransparency = 0.2,
+		BackgroundColor3 = C.NIGHT,
+		BackgroundTransparency = 0.1,
 		Font = Enum.Font.GothamBold,
 		TextSize = 20,
-		TextColor3 = COLOR_TEXT,
+		TextColor3 = C.SAND,
 		TextWrapped = true,
 		Text = text("combat.downed"),
 		Visible = false,
 	}, gui)
 	new("UICorner", { CornerRadius = UDim.new(0, 12) }, downedLabel)
+	new("UIStroke", { Color = C.GOLD, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, downedLabel)
 	local reviveFill = new("Frame", {
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.fromScale(0, 1),
@@ -159,9 +184,9 @@ function CombatUI.start()
 
 	-- Boutons : pouvoir (grand) et esquive, côté droit, au-dessus de la zone du bouton de saut.
 	local powerButton, powerVeil =
-		makeButton(gui, "PowerButton", text("combat.power"), COLOR_POWER, 104, UDim2.new(1, -24, 1, -190))
+		makeButton(gui, "PowerButton", text("combat.power"), true, 104, UDim2.new(1, -24, 1, -190))
 	local dodgeButton, dodgeVeil =
-		makeButton(gui, "DodgeButton", text("combat.dodge"), COLOR_DODGE, 84, UDim2.new(1, -140, 1, -150))
+		makeButton(gui, "DodgeButton", text("combat.dodge"), false, 84, UDim2.new(1, -140, 1, -150))
 
 	local powerReadyAt, dodgeReadyAt = 0, 0
 	local lastPress = -math.huge
@@ -264,7 +289,7 @@ function CombatUI.start()
 			return
 		end
 		local fraction = math.clamp((health :: number) / (maxHealth :: number), 0, 1)
-		fill.Size = UDim2.fromScale(fraction, 1)
+		fill.Size = UDim2.new(fraction, -4 * fraction, 1, -4)
 		fill.BackgroundColor3 = if fraction < 0.3 then COLOR_LOW else COLOR_HEALTH
 		healthLabel.Text = `{math.ceil(health :: number)} / {maxHealth}`
 		local downed = player:GetAttribute("Downed") == true
@@ -274,7 +299,7 @@ function CombatUI.start()
 		local boss = player:GetAttribute("ExpeditionBossHealth")
 		bossBar.Visible = type(boss) == "number"
 		if type(boss) == "number" then
-			bossFill.Size = UDim2.fromScale(math.clamp(boss, 0, 1), 1)
+			bossFill.Size = UDim2.new(math.clamp(boss, 0, 1), -4 * math.clamp(boss, 0, 1), 1, -4)
 		end
 		local revive = player:GetAttribute("ReviveProgress")
 		reviveFill.Size = UDim2.new(if type(revive) == "number" then revive else 0, 0, 0, 5)

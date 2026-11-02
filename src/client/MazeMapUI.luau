@@ -9,6 +9,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local EgyptUI = require(script.Parent.EgyptUI)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
@@ -19,21 +20,19 @@ local CELL_MIN, CELL_MAX = 14, 28
 local CELL = 20 -- côté d'une cellule (pixels), recalculé à chaque dessin
 local GAP = 5 -- espace entre deux cellules (là où passe un passage)
 local PADDING = 6
-local COLOR_PANEL = Color3.fromRGB(24, 26, 34)
-local COLOR_TEXT = Color3.fromRGB(245, 245, 250)
-local COLOR_UNKNOWN = Color3.fromRGB(52, 55, 70)
-local COLOR_PASSAGE = Color3.fromRGB(110, 114, 134)
+local C = EgyptUI.Colors
+-- Couleur de fond de chaque type de cellule ; l'icône dessinée dessus (en formes, voir drawIcon) dit le reste : départ = soleil, combat = épées croisées, boss = pyramide,
+-- trésor = coffre, piège = pointes, vaincu = coche verte.
 local COLORS: { [string]: Color3 } = {
-	start = Color3.fromRGB(230, 200, 90),
-	hall = Color3.fromRGB(120, 124, 144),
-	combat = Color3.fromRGB(205, 70, 70),
-	boss = Color3.fromRGB(150, 80, 230),
-	treasure = Color3.fromRGB(255, 205, 60),
-	trap = Color3.fromRGB(235, 140, 50),
+	start = Color3.fromRGB(214, 168, 60),
+	hall = Color3.fromRGB(66, 80, 124),
+	combat = Color3.fromRGB(176, 58, 58),
+	boss = Color3.fromRGB(122, 62, 196),
+	treasure = Color3.fromRGB(196, 146, 36),
+	trap = Color3.fromRGB(208, 108, 40),
 }
-local COLOR_CLEARED = Color3.fromRGB(70, 150, 90)
--- Une lettre par type (provisoire, remplacée par des icônes à la passe esthétique) : D départ, ! combat, B boss, $ trésor, x piège.
-local GLYPHS: { [string]: string } = { start = "D", combat = "!", boss = "B", treasure = "$", trap = "x" }
+local COLOR_UNKNOWN = Color3.fromRGB(34, 42, 72)
+local COLOR_CLEARED = Color3.fromRGB(48, 138, 86)
 
 local MazeMapUI = {}
 
@@ -70,6 +69,7 @@ function MazeMapUI.start()
 		Name = "MazeMapGui",
 		ResetOnSpawn = false,
 		DisplayOrder = 5,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
 		Enabled = false,
 	}, player:WaitForChild("PlayerGui"))
@@ -77,11 +77,12 @@ function MazeMapUI.start()
 	local frame = new("Frame", {
 		AnchorPoint = Vector2.new(0, 0),
 		Position = UDim2.fromOffset(12, 62), -- sous les boutons Roblox (menu, chat) en haut à gauche
-		BackgroundColor3 = COLOR_PANEL,
-		BackgroundTransparency = 0.25,
+		BackgroundColor3 = C.NIGHT,
+		BackgroundTransparency = 0.15,
 		Visible = false,
 	}, gui)
-	new("UICorner", { CornerRadius = UDim.new(0, 12) }, frame)
+	new("UICorner", { CornerRadius = UDim.new(0, 10) }, frame)
+	new("UIStroke", { Color = C.GOLD, Thickness = 2 }, frame)
 	local canvas = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, frame)
 	local marker = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -108,7 +109,7 @@ function MazeMapUI.start()
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamBlack,
 		TextSize = 44,
-		TextColor3 = COLORS.boss,
+		TextColor3 = C.GOLD_LIGHT,
 		Text = "▲",
 	}, arrowHolder)
 	new("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 2 }, arrow)
@@ -117,14 +118,71 @@ function MazeMapUI.start()
 		Position = UDim2.fromScale(0.5, 1),
 		Size = UDim2.fromOffset(84, 20),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBold,
-		TextSize = 16,
-		TextColor3 = COLOR_TEXT,
+		Font = Enum.Font.Antique,
+		TextSize = 17,
+		TextColor3 = C.SAND,
 		Text = Locale.get(player.LocaleId, "labyrinth.hint.boss"),
 	}, arrowHolder)
 	new("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 2 }, arrowText)
 
 	local data: MapData? = nil
+
+	-- Petite barre centrée (positions et tailles en FRACTIONS de la tuile, donc l'icône suit la taille de la carte).
+	local function bar(
+		parent: Instance,
+		x: number,
+		y: number,
+		w: number,
+		h: number,
+		color: Color3,
+		rotation: number?,
+		anchor: Vector2?
+	): Frame
+		local b = new("Frame", {
+			AnchorPoint = anchor or Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(x, y),
+			Size = UDim2.fromScale(w, h),
+			Rotation = rotation or 0,
+			BackgroundColor3 = color,
+			BorderSizePixel = 0,
+		}, parent)
+		return b
+	end
+
+	-- Icône d'une tuile, dessinée en formes.
+	local function drawIcon(tile: Frame, kind: string, cleared: boolean)
+		local white = Color3.fromRGB(250, 246, 236)
+		if cleared then
+			-- Coche : un trait court qui descend vers la droite, puis un trait long qui remonte (barres verticales tournées : -45 = « \ », +45 = « / »).
+			bar(tile, 0.3, 0.6, 0.14, 0.3, white, -45)
+			bar(tile, 0.6, 0.51, 0.14, 0.55, white, 45)
+		elseif kind == "start" then
+			local disk = bar(tile, 0.5, 0.5, 0.5, 0.5, C.GOLD_LIGHT)
+			new("UICorner", { CornerRadius = UDim.new(1, 0) }, disk)
+			local core = bar(tile, 0.5, 0.5, 0.2, 0.2, white)
+			new("UICorner", { CornerRadius = UDim.new(1, 0) }, core)
+		elseif kind == "combat" then
+			-- Épées croisées : deux lames et leurs gardes (barres perpendiculaires près du bas).
+			bar(tile, 0.5, 0.46, 0.11, 0.8, white, 45)
+			bar(tile, 0.5, 0.46, 0.11, 0.8, white, -45)
+			bar(tile, 0.27, 0.72, 0.1, 0.3, C.GOLD_LIGHT, -45)
+			bar(tile, 0.73, 0.72, 0.1, 0.3, C.GOLD_LIGHT, 45)
+		elseif kind == "boss" then
+			bar(tile, 0.5, 0.74, 0.7, 0.17, white)
+			bar(tile, 0.5, 0.55, 0.48, 0.17, white)
+			bar(tile, 0.5, 0.36, 0.26, 0.17, white)
+		elseif kind == "treasure" then
+			bar(tile, 0.5, 0.38, 0.64, 0.26, C.GOLD_LIGHT)
+			bar(tile, 0.5, 0.64, 0.64, 0.3, Color3.fromRGB(120, 76, 28))
+			bar(tile, 0.5, 0.52, 0.16, 0.16, C.TURQUOISE, 45)
+		elseif kind == "trap" then
+			-- Mini-grille de dalles (comme la vraie salle) dont une est rouge vif.
+			bar(tile, 0.3, 0.3, 0.28, 0.28, white)
+			bar(tile, 0.7, 0.3, 0.28, 0.28, white)
+			bar(tile, 0.3, 0.7, 0.28, 0.28, white)
+			bar(tile, 0.7, 0.7, 0.28, 0.28, Color3.fromRGB(150, 24, 24))
+		end
+	end
 
 	local function redraw()
 		canvas:ClearAllChildren()
@@ -146,7 +204,8 @@ function MazeMapUI.start()
 		for _, cell in map.cells do
 			known[cell.c .. "," .. cell.r] = true
 		end
-		local function square(col: number, row: number, color: Color3, glyph: string?)
+		-- Une tuile : fond en dégradé aux couleurs du type, filet doré, icône ; « ? » pour une cellule encore inconnue.
+		local function tile(col: number, row: number, color: Color3, kind: string?, cleared: boolean, unknown: boolean)
 			local at = cellPosition(map, col, row)
 			local box = new("Frame", {
 				Position = UDim2.fromOffset(at.X, at.Y),
@@ -154,19 +213,27 @@ function MazeMapUI.start()
 				BackgroundColor3 = color,
 			}, canvas)
 			new("UICorner", { CornerRadius = UDim.new(0, math.max(3, math.floor(CELL / 5))) }, box)
-			if glyph ~= nil then
+			new("UIStroke", {
+				Color = if unknown then C.GOLD_DARK else C.GOLD,
+				Thickness = 1.5,
+				Transparency = if unknown then 0.4 else 0,
+			}, box)
+			EgyptUI.vertical(box, color:Lerp(Color3.new(1, 1, 1), 0.22), color:Lerp(Color3.new(0, 0, 0), 0.25))
+			if unknown then
 				new("TextLabel", {
 					Size = UDim2.fromScale(1, 1),
 					BackgroundTransparency = 1,
-					Font = Enum.Font.GothamBlack,
-					TextSize = math.max(10, math.floor(CELL * 0.65)),
-					TextColor3 = Color3.new(1, 1, 1),
-					Text = glyph,
+					Font = Enum.Font.Antique,
+					TextSize = math.max(10, math.floor(CELL * 0.7)),
+					TextColor3 = C.SAND_DARK,
+					Text = "?",
 				}, box)
+			elseif kind ~= nil then
+				drawIcon(box, kind, cleared)
 			end
 		end
 		for _, cell in map.cells do
-			-- Passages : un trait de la cellule vers chaque voisine ; une voisine inconnue apparaît en carré sombre.
+			-- Passages : un trait sable de la cellule vers chaque voisine ; une voisine inconnue apparaît en tuile sombre (le boss, une fois révélé, en violet).
 			for _, exit in cell.ex do
 				local ec, er = exit[1], exit[2]
 				local from, to = cellPosition(map, cell.c, cell.r), cellPosition(map, ec, er)
@@ -178,21 +245,28 @@ function MazeMapUI.start()
 					Size = if horizontal
 						then UDim2.fromOffset(GAP + 4, math.max(4, GAP))
 						else UDim2.fromOffset(math.max(4, GAP), GAP + 4),
-					BackgroundColor3 = COLOR_PASSAGE,
+					BackgroundColor3 = C.SAND_DARK,
 					BorderSizePixel = 0,
 				}, canvas)
 				if not known[ec .. "," .. er] then
 					local isBoss = map.boss ~= nil and map.boss[1] == ec and map.boss[2] == er
-					square(ec, er, if isBoss then COLORS.boss else COLOR_UNKNOWN, if isBoss then GLYPHS.boss else "?")
+					if isBoss then
+						tile(ec, er, COLORS.boss, "boss", false, false)
+					else
+						tile(ec, er, COLOR_UNKNOWN, nil, false, true)
+					end
 				end
 			end
 		end
 		for _, cell in map.cells do
-			local color = COLORS[cell.k] or COLORS.hall
-			if cell.cl then
-				color = COLOR_CLEARED
-			end
-			square(cell.c, cell.r, color, GLYPHS[cell.k])
+			tile(
+				cell.c,
+				cell.r,
+				if cell.cl then COLOR_CLEARED else (COLORS[cell.k] or COLORS.hall),
+				cell.k,
+				cell.cl,
+				false
+			)
 		end
 		frame.Visible = true
 	end

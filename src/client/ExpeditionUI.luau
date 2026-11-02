@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local CrateUI = require(script.Parent.CrateUI)
+local EgyptUI = require(script.Parent.EgyptUI)
 local ExpeditionRules = require(ReplicatedStorage.Shared.ExpeditionRules)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -170,14 +171,19 @@ function ExpeditionUI.start()
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -12, 0, 12), -- ancré au bord droit : ne sort jamais de l'écran
 		Size = UDim2.fromOffset(176, 26),
-		BackgroundColor3 = COLOR_PANEL,
-		BackgroundTransparency = 0.2,
+		BackgroundColor3 = EgyptUI.Colors.NIGHT,
+		BackgroundTransparency = 0.1,
 		Font = Enum.Font.GothamBold,
-		TextSize = 17,
-		TextColor3 = COLOR_TEXT,
+		TextSize = 16,
+		TextColor3 = EgyptUI.Colors.SAND,
 		Visible = false,
 	}, gui)
 	new("UICorner", { CornerRadius = UDim.new(0, 10) }, runLabel)
+	new(
+		"UIStroke",
+		{ Color = EgyptUI.Colors.GOLD, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border },
+		runLabel
+	)
 
 	local accumulator = 0
 	RunService.Heartbeat:Connect(function(dt)
