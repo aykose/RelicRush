@@ -349,10 +349,11 @@ function BuyUI.start()
 
 	local elapsed = 0
 	RunService.Heartbeat:Connect(function(dt)
-		-- Pendant une expédition : ni achat au tapis ni « Maison » (refusé par le serveur), pour libérer l'écran ; les pièces restent affichées.
+		-- Pendant une expédition : ni achat au tapis ni « Maison » (refusé par le serveur) ni pièces (inutiles en expédition, et elles chevauchaient les boutons Roblox), pour libérer l'écran.
 		local inExpedition = player:GetAttribute("ExpeditionState") == "inExpedition"
 		button.Visible = not inExpedition
 		homeButton.Visible = not inExpedition
+		hud.Visible = not inExpedition
 		if inExpedition then
 			card.Visible = false
 			return

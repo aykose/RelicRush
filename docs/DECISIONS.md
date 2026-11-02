@@ -528,3 +528,10 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
 
 - `Settings.Dev.studioTickets = 9999` (le plafond de `DataService`) : au chargement du profil, `ExpeditionLobbyService` remonte les tickets à ce nombre SEULEMENT si `RunService:IsStudio()`. Le profil de test (`..._Studio`) est séparé
   du vrai : rien ne passe en production. Le délai de 30 min reste affiché mais un ticket permet de l'ignorer. Vérifié : 9999 tickets au chargement. Pour l'enlever : supprimer `Settings.Dev` et le bloc dans `onLoaded`.
+
+### Mini-carte : taille et place sur téléphone (capture de l'utilisateur, 2026-11-02, mobile d'abord)
+
+- La capture (émulateur paysage ~310 px de haut) montrait la carte (157 x 194) géante et cachée derrière les boutons POUVOIR et ESQUIVE, qui occupent tout le côté DROIT en paysage. Maintenant : carte à GAUCHE, sous les boutons Roblox
+  (position 12, 56), cellules = 5 % de la hauteur de l'écran (14 à 28 px), soit environ 87 x 107 px sur ce téléphone ; l'affichage des pièces est masqué pendant l'expédition (il chevauchait les boutons Roblox).
+- **Règle de placement** : droite = combat (pouvoir, esquive, saut) ; haut centre = santé, temps, flèche ; haut gauche sous le menu Roblox = carte ; bas gauche = joystick. Toute nouvelle interface d'expédition doit respecter ce découpage.
+- **À valider sur la capture suivante** : lisibilité des lettres sur de si petites cellules. Constaté sur la capture : le bouton ESQUIVE a un fond rectangulaire sombre (défaut visuel de `CombatUI`, à voir à la passe esthétique).

@@ -12,9 +12,13 @@ local RunService = game:GetService("RunService")
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
-local CELL = 30 -- côté d'une cellule de la carte (pixels)
-local GAP = 7 -- espace entre deux cellules (là où passe un passage)
-local PADDING = 8
+-- Taille de la carte : proportionnelle à la HAUTEUR de l'écran (un téléphone en paysage n'a que ~300 pixels de haut), bornée pour rester lisible. La carte est à
+-- GAUCHE : le côté droit est pris par les boutons de combat (pouvoir, esquive) et le saut.
+local CELL_FRACTION = 0.05 -- côté d'une cellule = 5 % de la hauteur de l'écran
+local CELL_MIN, CELL_MAX = 14, 28
+local CELL = 20 -- côté d'une cellule (pixels), recalculé à chaque dessin
+local GAP = 5 -- espace entre deux cellules (là où passe un passage)
+local PADDING = 6
 local COLOR_PANEL = Color3.fromRGB(24, 26, 34)
 local COLOR_TEXT = Color3.fromRGB(245, 245, 250)
 local COLOR_UNKNOWN = Color3.fromRGB(52, 55, 70)
@@ -71,8 +75,8 @@ function MazeMapUI.start()
 	}, player:WaitForChild("PlayerGui"))
 
 	local frame = new("Frame", {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -10, 0, 64),
+		AnchorPoint = Vector2.new(0, 0),
+		Position = UDim2.fromOffset(12, 56), -- sous les boutons Roblox (menu, chat) en haut à gauche
 		BackgroundColor3 = COLOR_PANEL,
 		BackgroundTransparency = 0.25,
 		Visible = false,
@@ -129,6 +133,11 @@ function MazeMapUI.start()
 			frame.Visible = false
 			return
 		end
+		local camera = workspace.CurrentCamera
+		local height = if camera ~= nil then camera.ViewportSize.Y else 600
+		CELL = math.clamp(math.floor(height * CELL_FRACTION), CELL_MIN, CELL_MAX)
+		GAP = math.max(3, math.floor(CELL / 4))
+		marker.Size = UDim2.fromOffset(math.max(8, math.floor(CELL * 0.45)), math.max(8, math.floor(CELL * 0.45)))
 		frame.Size = UDim2.fromOffset(
 			PADDING * 2 + map.cols * CELL + (map.cols - 1) * GAP,
 			PADDING * 2 + map.rows * CELL + (map.rows - 1) * GAP
@@ -144,13 +153,13 @@ function MazeMapUI.start()
 				Size = UDim2.fromOffset(CELL, CELL),
 				BackgroundColor3 = color,
 			}, canvas)
-			new("UICorner", { CornerRadius = UDim.new(0, 6) }, box)
+			new("UICorner", { CornerRadius = UDim.new(0, math.max(3, math.floor(CELL / 5))) }, box)
 			if glyph ~= nil then
 				new("TextLabel", {
 					Size = UDim2.fromScale(1, 1),
 					BackgroundTransparency = 1,
 					Font = Enum.Font.GothamBlack,
-					TextSize = 20,
+					TextSize = math.max(10, math.floor(CELL * 0.65)),
 					TextColor3 = Color3.new(1, 1, 1),
 					Text = glyph,
 				}, box)
@@ -166,7 +175,9 @@ function MazeMapUI.start()
 				new("Frame", {
 					AnchorPoint = Vector2.new(0.5, 0.5),
 					Position = UDim2.fromOffset(mid.X, mid.Y),
-					Size = if horizontal then UDim2.fromOffset(GAP + 4, 8) else UDim2.fromOffset(8, GAP + 4),
+					Size = if horizontal
+						then UDim2.fromOffset(GAP + 4, math.max(4, GAP))
+						else UDim2.fromOffset(math.max(4, GAP), GAP + 4),
 					BackgroundColor3 = COLOR_PASSAGE,
 					BorderSizePixel = 0,
 				}, canvas)
