@@ -448,3 +448,13 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
 - **Interface des caisses** (`CrateUI`) : toutes les chances affichées (somme 100 %), pitié en « Une Rare ou mieux est garantie dans N caisse(s) », achat 1 ou 10 en Fragments, ouverture 1 ou 10, écran de résultat avec la
   rareté en couleur et « en attente d'une vitrine », bandeau de récompense en fin d'expédition (caisse convertie en Fragments si le stock est plein). Le client n'écrit rien : seulement `CrateBuy` / `CrateOpen`.
 - **À polir à la passe esthétique** : séparateur décimal français (12,5 au lieu de 12.5), animation d'ouverture, rendu sur petit écran.
+
+## Fouilles, module 7 : le labyrinthe (décidé le 2026-11-02, après /conseil)
+
+- **Option B** (4 avis sur 5 ; l'optimiste préférait C, livré en deux temps) : labyrinthe en **graphe de salles décrit en données**, 3 salles de combat obligatoires + salle du boss Anubis sur le chemin principal,
+  2 salles optionnelles en cul-de-sac (trésor, piège ; pas d'énigme), ordre des branches tiré par une petite graine serveur, AUCUNE génération de géométrie. Clés/leviers (option C) se brancheront plus tard sur le même graphe.
+- **Contraintes retenues** : salles rectangulaires ouvertes de moins de 250 Parts, ennemis confinés à leur salle (pas de pathfinding), IA et réplication seulement pour la salle active, salles optionnelles de moins de 60 s,
+  chemin minimal d'environ 5 min dans une expédition de 8 à 10 min (durée cible allongée, validée par l'utilisateur), mini-carte et flèche vers le boss, test automatisé « le boss est toujours atteignable »,
+  protégé par `Features.expeditions`. Estimation 10 à 13 jours.
+- **Repli** : si la durée dépasse 10 min ou l'abandon 20 % en bêta, retour à la chaîne linéaire (A). Estimation initiale des avis : A 4-6 j, B 9-13 j, C 15-22 j.
+- **Ordre des sous-modules** : 7a config + règles pures du graphe (testées) ; 7b construction des salles ; 7c progression serveur (portes, salle active, vagues par salle) ; 7d salles optionnelles ; 7e mini-carte et flèche.
