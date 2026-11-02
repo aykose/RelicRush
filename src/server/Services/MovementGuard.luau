@@ -151,6 +151,12 @@ local function newState(reference: CFrame, now: number): State
 	}
 end
 
+-- Jeton opaque de la référence actuelle : il change dès que le serveur repose la référence (téléportation, réapparition, correction). Un service qui juge un
+-- déplacement un peu plus tard (esquive) le compare : si le jeton a changé, un autre service a déplacé le joueur entre-temps et il ne faut rien corriger.
+function MovementGuard.referenceToken(player: Player): any?
+	return states[player]
+end
+
 -- Téléportation voulue par le serveur : la référence devient la destination SERVEUR (jamais la position du client).
 function MovementGuard.noteTeleport(player: Player, destination: CFrame)
 	if player.Parent ~= Players then

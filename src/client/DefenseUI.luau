@@ -59,24 +59,25 @@ function DefenseUI.start()
 	local banner = new("TextLabel", {
 		Name = "StealAlert",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 140),
-		Size = UDim2.fromOffset(460, 54),
+		Position = UDim2.new(0.5, 0, 0, 78), -- centre, sous la rangée du haut (pièces, Rebirth)
+		Size = UDim2.new(1, -472, 0, 56),
 		BackgroundColor3 = COLOR_ALERT,
 		BackgroundTransparency = 0.1,
 		Font = Enum.Font.GothamBlack,
-		TextSize = 24,
+		TextSize = 22,
 		TextColor3 = COLOR_TEXT,
 		TextWrapped = true,
 		Visible = false,
 	}, gui)
 	rounded(banner, 12)
+	new("UISizeConstraint", { MaxSize = Vector2.new(460, 56) }, banner)
 
-	-- Filet : gros bouton à gauche, au milieu (loin du joystick en bas à gauche), visible seulement pendant un vol.
+	-- Filet : gros bouton colonne droite, sous Rebirth (loin du joystick en bas à gauche et du saut en bas à droite), visible seulement pendant un vol.
 	local netButton = new("TextButton", {
 		Name = "NetButton",
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 16, 0.5, 0),
-		Size = UDim2.fromOffset(180, 96),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -12, 0, 62),
+		Size = UDim2.fromOffset(150, 84),
 		BackgroundColor3 = COLOR_ALERT,
 		Font = Enum.Font.GothamBlack,
 		TextScaled = true,
@@ -87,12 +88,12 @@ function DefenseUI.start()
 	rounded(netButton, 18)
 	new("UITextSizeConstraint", { MaxTextSize = 40 }, netButton)
 
-	-- Alarme : milieu droit, sous le bouton Maison.
+	-- Alarme : colonne gauche, sous le bouton Maison.
 	local alarmButton = new("TextButton", {
 		Name = "AlarmButton",
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -16, 0.5, 74),
-		Size = UDim2.fromOffset(170, 60),
+		AnchorPoint = Vector2.new(0, 0),
+		Position = UDim2.fromOffset(12, 116),
+		Size = UDim2.fromOffset(150, 46),
 		BackgroundColor3 = COLOR_PANEL,
 		BackgroundTransparency = 0.2,
 		Font = Enum.Font.GothamBold,

@@ -165,10 +165,11 @@ function ExpeditionUI.start()
 		end
 	end)
 
-	-- Pendant l'expédition : vague et temps restant, en haut de l'écran (à droite de la barre de santé).
+	-- Pendant l'expédition : salle et temps restant, en haut à droite (la barre de santé est au centre).
 	local runLabel = new("TextLabel", {
-		Position = UDim2.new(0.5, 150, 0, 12),
-		Size = UDim2.fromOffset(190, 26),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -12, 0, 12), -- ancré au bord droit : ne sort jamais de l'écran
+		Size = UDim2.fromOffset(176, 26),
 		BackgroundColor3 = COLOR_PANEL,
 		BackgroundTransparency = 0.2,
 		Font = Enum.Font.GothamBold,

@@ -63,15 +63,15 @@ local function makeButton(
 	}, parent)
 	new("UICorner", { CornerRadius = UDim.new(1, 0) }, button)
 	new("UIStroke", { Color = COLOR_TEXT, Thickness = 2, Transparency = 0.4 }, button)
+	-- Voile de recharge : un disque (coins arrondis comme le bouton) dont l'opacité décroît jusqu'à la fin de la recharge (un rectangle débordait du rond).
 	local veil = new("Frame", {
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.fromScale(0, 1),
-		Size = UDim2.fromScale(1, 0),
+		Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = Color3.new(0, 0, 0),
-		BackgroundTransparency = 0.45,
+		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		ZIndex = 3,
 	}, button)
+	new("UICorner", { CornerRadius = UDim.new(1, 0) }, veil)
 	return button, veil
 end
 
@@ -186,6 +186,65 @@ function CombatUI.start()
 	end
 	powerButton.Activated:Connect(usePower)
 	dodgeButton.Activated:Connect(useDodge)
+
+	-- Élan de l'esquive : accordé par le serveur (direction, distance, durée), joué ICI à chaque image pour rester fluide et sans délai. Chaque image, on règle la
+	-- vitesse pour rejoindre la position visée (démarrage vif, freinage doux) : la distance accordée est atteinte malgré le frottement ; les murs arrêtent le
+	-- personnage par la physique. Le serveur vérifie le déplacement à la fin et ramène le joueur s'il a triché sur la distance.
+	local dashConnection: RBXScriptConnection? = nil
+	Remotes.get(Remotes.Names.DodgeStart).OnClientEvent
+		:Connect(function(dirX: any, dirZ: any, distance: any, duration: any)
+			-- Valeurs numériques FINIES seulement (NaN ou infini ne doivent jamais projeter le personnage).
+			local function finite(value: any): boolean
+				return type(value) == "number" and value == value and math.abs(value) < 1e6
+			end
+			if not (finite(dirX) and finite(dirZ) and finite(distance) and finite(duration)) then
+				return
+			end
+			local character = player.Character
+			local root = if character ~= nil then character:FindFirstChild("HumanoidRootPart") else nil
+			local direction = Vector3.new(dirX, 0, dirZ)
+			if root == nil or not root:IsA("BasePart") or direction.Magnitude < 0.001 or not (duration > 0.05) then
+				return
+			end
+			direction = direction.Unit
+			distance = math.clamp(distance, 0, 40)
+			duration = math.clamp(duration, 0.05, 0.6)
+			if dashConnection ~= nil then
+				dashConnection:Disconnect()
+			end
+			local startedAt = os.clock()
+			local startPosition = root.Position
+			local connection: RBXScriptConnection
+			connection = RunService.Heartbeat:Connect(function(dt)
+				local elapsed = os.clock() - startedAt
+				if elapsed >= duration or root.Parent == nil then
+					connection:Disconnect()
+					if dashConnection == connection then
+						dashConnection = nil
+					end
+					return
+				end
+				local fraction = elapsed / duration
+				local wanted = startPosition + direction * (distance * (1 - (1 - fraction) * (1 - fraction)))
+				local gap = (wanted - root.Position) * Vector3.new(1, 0, 1)
+				local velocity = root.AssemblyLinearVelocity
+				-- Arrêt si le personnage a été déplacé de force pendant l'élan (écart énorme), vitesse bornée sinon.
+				if gap.Magnitude > distance + 4 then
+					connection:Disconnect()
+					if dashConnection == connection then
+						dashConnection = nil
+					end
+					return
+				end
+				local horizontal = gap / math.max(dt, 1 / 120)
+				local ceiling = 3 * distance / duration
+				if horizontal.Magnitude > ceiling then
+					horizontal = horizontal.Unit * ceiling
+				end
+				root.AssemblyLinearVelocity = Vector3.new(horizontal.X, velocity.Y, horizontal.Z)
+			end)
+			dashConnection = connection
+		end)
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed then
 			return
@@ -231,8 +290,9 @@ function CombatUI.start()
 			return
 		end
 		local now = os.clock()
-		powerVeil.Size = UDim2.fromScale(1, math.clamp((powerReadyAt - now) / Combat.Powers[1].cooldown, 0, 1))
-		dodgeVeil.Size = UDim2.fromScale(1, math.clamp((dodgeReadyAt - now) / Combat.Player.dodgeCooldown, 0, 1))
+		powerVeil.BackgroundTransparency = 1 - 0.55 * math.clamp((powerReadyAt - now) / Combat.Powers[1].cooldown, 0, 1)
+		dodgeVeil.BackgroundTransparency = 1
+			- 0.55 * math.clamp((dodgeReadyAt - now) / Combat.Player.dodgeCooldown, 0, 1)
 	end)
 end
 

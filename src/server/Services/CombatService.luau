@@ -14,13 +14,16 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local EnemyService = require(script.Parent.EnemyService)
 local HealthService = require(script.Parent.HealthService)
 local MovementGuard = require(script.Parent.MovementGuard)
+local MovementService = require(script.Parent.MovementService)
 
 local CombatService = {}
 
 local TICK = 0.1 -- cadence de l'attaque automatique
 local REQUEST_THROTTLE = 0.15 -- secondes minimum entre deux demandes d'un même joueur (tous Remotes confondus)
-local DODGE_STEPS = 5 -- l'esquive est jouée en petits pas faits par le serveur
 local WALL_MARGIN = 2 -- studs gardés devant un mur pendant l'esquive
+local DODGE_SETTLE = 0.15 -- secondes de plus après la durée de l'esquive avant la vérification du déplacement (latence)
+local DODGE_SLACK = 3 -- studs de marge sur la distance permise
+local DODGE_TOLERANCE = 1.25 -- facteur sur la marche normale pendant la fenêtre de vérification
 
 local lastAttackAt: { [Player]: number } = {}
 local lastPowerAt: { [Player]: number } = {}
@@ -112,13 +115,10 @@ local function handlePower(player: Player)
 end
 
 -- Esquive : direction lue sur le serveur (mouvement demandé, sinon regard), distance et durée FIXES, arrêt devant un mur. Le déplacement est fait
--- par le serveur en petits pas déclarés au garde de mouvement (jamais une position envoyée par le client).
+-- par le client mais ACCORDÉ et vérifié par le serveur (jamais une position envoyée par le client).
 local function handleDodge(player: Player)
-	if throttled(player, "dodge") or dodging[player] or not canAct(player) then
-		return
-	end
-	if not HealthService.beginDodge(player) then
-		return -- délai non écoulé
+	if throttled(player, "dodge") or dodging[player] or not canAct(player) or MovementService.isStunned(player) then
+		return -- un joueur étourdi ou immobilisé n'esquive pas
 	end
 	local character, root = player.Character, getRoot(player)
 	local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
@@ -133,6 +133,10 @@ local function handleDodge(player: Player)
 		return
 	end
 	direction = direction.Unit
+	-- Le délai de recharge n'est consommé qu'une fois l'esquive validée (direction, personnage) : jamais brûlé pour rien.
+	if not HealthService.beginDodge(player) then
+		return -- délai non écoulé
+	end
 
 	-- Les personnages (le sien et ceux des autres) ne bloquent pas l'esquive ; seuls les murs solides l'arrêtent.
 	local characters: { Instance } = {}
@@ -151,23 +155,40 @@ local function handleDodge(player: Player)
 		distance = math.max(0, hit.Distance - WALL_MARGIN)
 	end
 
+	-- L'ÉLAN est joué par le CLIENT (fluide, sans délai : un personnage déplacé par le serveur saccade chez le joueur qui le contrôle). Le serveur décide de tout
+	-- (direction lue ici, distance raccourcie devant un mur, durée fixe) et VÉRIFIE ensuite : si le joueur s'est déplacé de plus que la distance accordée (plus sa
+	-- marche normale pendant la fenêtre), il est ramené à la destination autorisée. Le garde de mouvement continue de surveiller la vitesse pendant l'élan.
+	local startCFrame = root.CFrame
+	local duration = Combat.Player.dodgeDuration
+	local walkAllowance = MovementService.getExpectedSpeed(player) * (duration + DODGE_SETTLE) * DODGE_TOLERANCE
+	local referenceAtStart = MovementGuard.referenceToken(player)
 	dodging[player] = true
-	task.spawn(function()
-		-- Protégé : une erreur ne doit jamais laisser le drapeau levé (le joueur ne pourrait plus esquiver de la session).
+	-- Protégé : une erreur (envoi, vérification) ne doit jamais laisser le drapeau levé (le joueur ne pourrait plus esquiver de la session).
+	local sent, sendErr = pcall(function()
+		Remotes.get(Remotes.Names.DodgeStart):FireClient(player, direction.X, direction.Z, distance, duration)
+	end)
+	if not sent then
+		warn(`[CombatService] esquive de {player.Name} : {sendErr}`)
+	end
+	task.delay(duration + DODGE_SETTLE, function()
 		local ok, err = pcall(function()
-			local startCFrame = root.CFrame
-			for step = 1, DODGE_STEPS do
-				task.wait(Combat.Player.dodgeDuration / DODGE_STEPS)
-				if
-					player.Parent ~= Players
-					or player.Character ~= character
-					or not HealthService.isTargetable(player)
-				then
-					break
-				end
-				local destination = startCFrame + direction * (distance * step / DODGE_STEPS)
+			if player.Parent ~= Players or player.Character ~= character or root.Parent == nil then
+				return
+			end
+			-- Un autre service a déplacé le joueur depuis (fin d'expédition, changement de salle, « Maison », correction du garde) : rien à juger ni à corriger.
+			if MovementGuard.referenceToken(player) ~= referenceAtStart then
+				return
+			end
+			local position = root.Position
+			local moved = Vector3.new(position.X - startCFrame.X, 0, position.Z - startCFrame.Z).Magnitude
+			-- Hors de la distance accordée, OU à travers un mur (le trajet réel est contrôlé, pas seulement la direction annoncée) : retour à la destination autorisée.
+			local blocked = workspace:Raycast(startCFrame.Position, position - startCFrame.Position, params) ~= nil
+			if moved > distance + walkAllowance + DODGE_SLACK or blocked then
+				local target = startCFrame.Position + direction * distance
+				local destination = CFrame.new(target.X, position.Y, target.Z) * startCFrame.Rotation
 				character:PivotTo(destination)
-				MovementGuard.noteTeleport(player, destination)
+				root.AssemblyLinearVelocity = Vector3.zero
+				MovementGuard.noteTeleport(player, destination) -- référence = destination SERVEUR
 			end
 		end)
 		if not ok then

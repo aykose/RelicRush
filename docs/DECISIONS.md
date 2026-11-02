@@ -535,3 +535,23 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
   (position 12, 56), cellules = 5 % de la hauteur de l'écran (14 à 28 px), soit environ 87 x 107 px sur ce téléphone ; l'affichage des pièces est masqué pendant l'expédition (il chevauchait les boutons Roblox).
 - **Règle de placement** : droite = combat (pouvoir, esquive, saut) ; haut centre = santé, temps, flèche ; haut gauche sous le menu Roblox = carte ; bas gauche = joystick. Toute nouvelle interface d'expédition doit respecter ce découpage.
 - **À valider sur la capture suivante** : lisibilité des lettres sur de si petites cellules. Constaté sur la capture : le bouton ESQUIVE a un fond rectangulaire sombre (défaut visuel de `CombatUI`, à voir à la passe esthétique).
+
+### Interface : découpage de l'écran sur les 2 états (retour de l'utilisateur, captures, 2026-11-02)
+
+- **Audit automatique** (rectangles de chaque élément visible, zones réservées Roblox : menu/chat en haut à gauche jusqu'à x = 210, saut en bas à droite, joystick en bas à gauche) dans le musée ET en expédition, écran 750 x 381
+  (la taille de l'émulateur de l'utilisateur) : **aucun chevauchement** après correction. Avant : l'Alarme tombait sur la zone du saut, les pièces recouvraient les boutons Roblox, le message temporaire recouvrait la santé et le compteur.
+- **Musée** : pièces (214, 8) à droite des boutons Roblox ; colonne GAUCHE sous eux : Maison (y 64) puis Alarme (y 116), 150 x 46 ; colonne DROITE en haut : Rebirth (y 8), le filet pendant un vol dessous ; bas centre : carte de relique puis bouton d'achat
+  (le « [E] » n'apparaît plus sur écran tactile) ; messages centrés sous la rangée du haut, largeur écran moins 472 (jamais sur les colonnes ni les boutons de combat). Noms de reliques du tapis : visibles à moins de 30 studs seulement (ils se chevauchaient).
+- **Expédition** : santé au centre, compteur de salle et temps en haut à DROITE (ancré au bord, ne sort plus de l'écran), carte en haut à gauche sous les boutons Roblox, flèche au centre, boutons de combat à droite ; le HUD du musée est masqué.
+  Le voile de recharge des boutons de combat est un disque (le rectangle sombre débordait du bouton rond de l'esquive).
+- **Règle** : toute nouvelle interface se place dans ce découpage et repasse l'audit ; le mobile en paysage d'abord, le PC ensuite.
+
+### Esquive fluide (retour de l'utilisateur : « l'esquive bug un peu »)
+
+- **Cause mesurée** : le serveur déplaçait le personnage par 5 gros sauts (2,2 studs) alors que le client le contrôle en physique : saccade visible. Un premier essai (serveur à chaque image, propriété réseau retirée) restait en marches d'escalier chez le client.
+- **Nouvelle méthode** : le SERVEUR décide (direction lue sur lui, distance raccourcie devant un mur, durée fixe, recharge, invulnérabilité) et envoie `DodgeStart` ; le CLIENT joue l'élan à chaque image en suivant une position visée (démarrage vif, freinage doux) ;
+  le serveur VÉRIFIE à la fin (durée + 0,15 s) : déplacement au-delà de la distance accordée plus la marche normale, ou trajet à travers un mur (raycast du trajet réel) = joueur ramené à la destination autorisée. Mesuré : 14 images au lieu de 5,
+  pas de 1,5 studs au lieu de 2,2, départ en 0,08 s, 10,7 studs sur 11 accordés ; une téléportation de 40 studs ou un mur traversé sont corrigés.
+- **Relecture anti-triche** : pas de faille critique. **Corrigé** : un joueur déplacé par un autre service juste après l'esquive (fin d'expédition, « Maison », garde) n'est plus ramené en arrière (`MovementGuard.referenceToken`) ;
+  recharge consommée seulement après validation ; un joueur étourdi n'esquive pas ; point de correction à la hauteur actuelle, vitesse remise à zéro ; envoi protégé ; client : valeurs non finies refusées, vitesse bornée, élan arrêté si le personnage est déplacé de force.
+- **Accepté** : l'élan n'est pas obligatoire pour la vérification (un client qui l'ignore ne gagne que l'invulnérabilité de 0,35 s, prévue) ; la marge de 22 studs en 0,4 s est la limite haute d'un client modifié, comme le garde le tolère déjà.

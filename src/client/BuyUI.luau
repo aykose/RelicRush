@@ -58,30 +58,33 @@ function BuyUI.start()
 		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
 	}, playerGui)
 
-	-- HUD : pièces et revenu, en haut à gauche.
+	-- DÉCOUPAGE DE L'ÉCRAN (mobile en paysage d'abord) : en haut à gauche, les boutons Roblox (menu, chat) jusqu'à x = 210 ; juste à leur droite, les pièces ;
+	-- colonne gauche sous eux : Maison puis Alarme ; colonne droite en haut : Rebirth (puis le filet pendant un vol) ; bas centre : carte de relique et bouton d'achat ;
+	-- messages au centre sous la rangée du haut. Rien ne doit recouvrir la zone du saut (bas droite) ni celle du joystick (bas gauche).
+	-- HUD : pièces et revenu.
 	local hud = new("Frame", {
 		Name = "Hud",
-		Position = UDim2.fromOffset(16, 16),
-		Size = UDim2.fromOffset(250, 78),
+		Position = UDim2.fromOffset(214, 8),
+		Size = UDim2.fromOffset(214, 64),
 		BackgroundColor3 = COLOR_PANEL,
 		BackgroundTransparency = 0.25,
 	}, gui)
 	rounded(hud, 12)
 	local coinsLabel = new("TextLabel", {
-		Position = UDim2.fromOffset(14, 6),
-		Size = UDim2.new(1, -28, 0, 38),
+		Position = UDim2.fromOffset(12, 3),
+		Size = UDim2.new(1, -24, 0, 34),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamBlack,
-		TextSize = 30,
+		TextSize = 28,
 		TextColor3 = Color3.fromRGB(255, 215, 90),
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, hud)
 	local incomeLabel = new("TextLabel", {
-		Position = UDim2.fromOffset(14, 44),
-		Size = UDim2.new(1, -28, 0, 26),
+		Position = UDim2.fromOffset(12, 37),
+		Size = UDim2.new(1, -24, 0, 24),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamMedium,
-		TextSize = 20,
+		TextSize = 19,
 		TextColor3 = COLOR_TEXT,
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, hud)
@@ -90,8 +93,8 @@ function BuyUI.start()
 	local card = new("Frame", {
 		Name = "Card",
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -124),
-		Size = UDim2.fromOffset(310, 112),
+		Position = UDim2.new(0.5, 0, 1, -118),
+		Size = UDim2.fromOffset(310, 104),
 		BackgroundColor3 = COLOR_PANEL,
 		BackgroundTransparency = 0.15,
 		Visible = false,
@@ -137,7 +140,7 @@ function BuyUI.start()
 
 	-- Gros bouton d'achat, bas centre : cible tactile ample.
 	local buyLabel = text("ui.buy")
-	if UserInputService.KeyboardEnabled then
+	if UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled then -- l'indication de touche n'a de sens que sans écran tactile
 		buyLabel ..= "  [E]"
 	end
 	local button = new("TextButton", {
@@ -154,12 +157,12 @@ function BuyUI.start()
 	}, gui)
 	rounded(button, 18)
 
-	-- Bouton « Maison » : milieu droit, loin du joystick (bas gauche) et du saut (bas droite).
+	-- Bouton « Maison » : colonne gauche, sous les boutons Roblox, au-dessus du joystick et loin du saut.
 	local homeButton = new("TextButton", {
 		Name = "HomeButton",
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -16, 0.5, 0),
-		Size = UDim2.fromOffset(140, 60),
+		AnchorPoint = Vector2.new(0, 0),
+		Position = UDim2.fromOffset(12, 64), -- colonne gauche, sous les boutons Roblox
+		Size = UDim2.fromOffset(150, 46),
 		BackgroundColor3 = COLOR_PANEL,
 		BackgroundTransparency = 0.2,
 		Font = Enum.Font.GothamBold,
@@ -173,17 +176,18 @@ function BuyUI.start()
 	local toast = new("TextLabel", {
 		Name = "Toast",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 20),
-		Size = UDim2.fromOffset(440, 52),
+		Position = UDim2.new(0.5, 0, 0, 140),
+		Size = UDim2.new(1, -472, 0, 56), -- laisse libres les colonnes de côté et les boutons de combat
 		BackgroundColor3 = COLOR_PANEL,
 		BackgroundTransparency = 1,
 		TextTransparency = 1,
 		Font = Enum.Font.GothamBold,
-		TextSize = 22,
+		TextSize = 20,
 		TextColor3 = COLOR_TEXT,
 		TextWrapped = true,
 	}, gui)
 	rounded(toast, 12)
+	new("UISizeConstraint", { MaxSize = Vector2.new(440, 56) }, toast)
 	local toastToken = 0
 	local function showToast(message: string, color: Color3?)
 		toastToken += 1
@@ -352,6 +356,8 @@ function BuyUI.start()
 		-- Pendant une expédition : ni achat au tapis ni « Maison » (refusé par le serveur) ni pièces (inutiles en expédition, et elles chevauchaient les boutons Roblox), pour libérer l'écran.
 		local inExpedition = player:GetAttribute("ExpeditionState") == "inExpedition"
 		button.Visible = not inExpedition
+		-- Les messages passent sous la flèche de guidage pendant une expédition.
+		toast.Position = UDim2.new(0.5, 0, 0, if inExpedition then 118 else 140)
 		homeButton.Visible = not inExpedition
 		hud.Visible = not inExpedition
 		if inExpedition then

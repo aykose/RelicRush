@@ -107,12 +107,12 @@ function RebirthUI.start()
 		gui.Enabled = player:GetAttribute("ExpeditionState") ~= "inExpedition"
 	end)
 
-	-- Bouton du HUD : milieu droit, au-dessus de « Maison » (l alarme est en dessous) (loin du joystick et du saut).
+	-- Bouton du HUD : colonne droite, tout en haut (loin du saut en bas à droite ; le filet vient dessous pendant un vol).
 	local openButton = new("TextButton", {
 		Name = "RebirthButton",
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -16, 0.5, -76),
-		Size = UDim2.fromOffset(140, 60),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -12, 0, 8),
+		Size = UDim2.fromOffset(150, 46),
 		BackgroundColor3 = COLOR_LOCKED,
 		Font = Enum.Font.GothamBold,
 		TextSize = 24,

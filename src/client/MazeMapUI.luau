@@ -76,7 +76,7 @@ function MazeMapUI.start()
 
 	local frame = new("Frame", {
 		AnchorPoint = Vector2.new(0, 0),
-		Position = UDim2.fromOffset(12, 56), -- sous les boutons Roblox (menu, chat) en haut à gauche
+		Position = UDim2.fromOffset(12, 62), -- sous les boutons Roblox (menu, chat) en haut à gauche
 		BackgroundColor3 = COLOR_PANEL,
 		BackgroundTransparency = 0.25,
 		Visible = false,

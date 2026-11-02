@@ -61,10 +61,10 @@ local function createModel(): BasePart
 
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Label"
-	gui.Size = UDim2.fromOffset(190, 44)
+	gui.Size = UDim2.fromOffset(150, 34)
 	gui.StudsOffset = Vector3.new(0, 2.8, 0)
 	gui.AlwaysOnTop = true
-	gui.MaxDistance = 70
+	gui.MaxDistance = 30 -- seuls les noms proches s'affichent : de loin, ils se chevauchaient (la couleur de la relique suffit)
 
 	local text = Instance.new("TextLabel")
 	text.Name = "Text"
