@@ -349,6 +349,14 @@ function BuyUI.start()
 
 	local elapsed = 0
 	RunService.Heartbeat:Connect(function(dt)
+		-- Pendant une expédition : ni achat au tapis ni « Maison » (refusé par le serveur), pour libérer l'écran ; les pièces restent affichées.
+		local inExpedition = player:GetAttribute("ExpeditionState") == "inExpedition"
+		button.Visible = not inExpedition
+		homeButton.Visible = not inExpedition
+		if inExpedition then
+			card.Visible = false
+			return
+		end
 		elapsed += dt
 		if elapsed >= TARGET_REFRESH then
 			elapsed = 0

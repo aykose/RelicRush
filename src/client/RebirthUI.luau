@@ -102,6 +102,11 @@ function RebirthUI.start()
 		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
 	}, player:WaitForChild("PlayerGui"))
 
+	-- Pendant une expédition, le HUD du musée (Rebirth, Maison, alarme, achat) disparaît : il recouvrait la mini-carte et les boutons de combat.
+	RunService.Heartbeat:Connect(function()
+		gui.Enabled = player:GetAttribute("ExpeditionState") ~= "inExpedition"
+	end)
+
 	-- Bouton du HUD : milieu droit, au-dessus de « Maison » (l alarme est en dessous) (loin du joystick et du saut).
 	local openButton = new("TextButton", {
 		Name = "RebirthButton",

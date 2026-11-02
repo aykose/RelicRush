@@ -509,3 +509,9 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
   le client oriente la flèche d'après sa caméra. Pas de flèche avant (le labyrinthe se découvre) ni pendant le combat contre Anubis.
 - **Vérifié en jeu** : la carte passe de 2 à 20 carrés au fil du parcours, le boss apparaît après les combats, la flèche suit le chemin, victoire normale.
 - **À polir** : icônes à la place des lettres, taille de la carte sur petit écran, position (haut droite) à valider sur un vrai téléphone.
+
+### HUD pendant une expédition (retour de l'utilisateur sur une capture, 2026-11-02)
+
+- La capture (émulateur mobile) montrait la mini-carte recouverte par les boutons du musée (Rebirth, Maison, Alarme) et le bouton « Acheter » du tapis en plein labyrinthe. Pendant une expédition (`ExpeditionState = inExpedition`) :
+  `RebirthGui` et `DefenseHud` sont désactivés (aucun vol n'a lieu en expédition, « Maison » y est refusé), le bouton d'achat, la carte de relique et « Maison » sont masqués ; les pièces restent affichées.
+- **Reste à régler sur téléphone** : le coin haut gauche (pièces) chevauche les boutons Roblox ; position de la carte et des boutons de combat à valider sur appareil.
