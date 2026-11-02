@@ -1,0 +1,114 @@
+--!strict
+
+-- Pass de Saison : DONNÉES seulement. Décision (conseil, 2026-11-02) : XP de saison PUR gagné en jouant (jamais lié au niveau de Rebirth), 60 paliers de 1 000 XP, piste gratuite + piste
+-- premium (le premium est rétroactif : il débloque aussi les paliers déjà atteints). Récompenses réservées aux objets DÉTERMINISTES (pièces en minutes de revenu, tickets de Fouille,
+-- cosmétiques, une caisse basique GRATUITE par palier clé) : jamais d'immunité au vol, jamais de Fragments, aucune caisse dans la piste premium (pas de loterie payante), aucun revenu permanent.
+-- Anti-triche : tout l'XP est calculé côté serveur, avec des plafonds par jour et par source ; le vol et le simple temps passé ne donnent JAMAIS d'XP.
+-- Une saison dure 8 semaines ; après la fin, les récompenses atteintes restent réclamables pendant `claimGraceDays` jours, puis la saison est close. Saison suivante = une nouvelle ligne.
+
+export type Reward = {
+	kind: string, -- "coins" (minutes de revenu), "tickets", "crate" (caisse basique), "cosmetic"
+	minutes: number?, -- coins : valeur en minutes du revenu actuel
+	count: number?, -- tickets, crate : quantité
+	id: string?, -- cosmetic : identifiant sauvegardé dans data.cosmetics
+	nameKey: string?, -- cosmetic : nom affiché
+}
+
+export type SeasonDef = {
+	id: number,
+	nameKey: string,
+	startUnix: number, -- 00:00 UTC du premier jour
+	durationDays: number,
+	claimGraceDays: number,
+	premiumGamePassId: number, -- game pass Roblox du premium de CETTE saison (0 = pas encore créé : « Bientôt »)
+	premiumPriceRobux: number,
+}
+
+local Season = {}
+
+Season.Current = {
+	id = 1,
+	nameKey = "season.1.name",
+	startUnix = 1793577600, -- 2026-11-02 00:00 UTC (provisoire : à régler au lancement réel de la saison 1)
+	durationDays = 56,
+	claimGraceDays = 7,
+	premiumGamePassId = 0,
+	premiumPriceRobux = 399,
+} :: SeasonDef
+
+Season.tierCount = 60
+Season.xpPerTier = 1000 -- 60 000 XP au total ; avec ~1 500 XP par jour actif, la piste se termine en ~6 semaines
+
+-- Sources d'XP (valeurs de départ, à équilibrer en bêta fermée).
+Season.Sources = {
+	relicByRarity = {
+		Common = 10,
+		Uncommon = 20,
+		Rare = 40,
+		Epic = 80,
+		Legendary = 160,
+		Mythic = 300,
+		Divine = 300,
+		Secret = 300,
+	},
+	relicDailyCap = 800, -- XP maximum par jour venant des achats de reliques
+	expeditionVictory = 250,
+	expeditionDefeat = 100,
+	expeditionDailyCount = 3, -- expéditions payées en XP par jour
+	rebirth = 1500, -- UNE fois par saison (un Rebirth ne doit pas écraser le reste de la progression)
+	login = 100, -- une fois par jour
+	dailyCap = 2000, -- plafond total d'XP par jour, toutes sources
+}
+
+-- Valeur d'un palier de pièces : `minutes` de revenu actuel, avec ce minimum pour les débutants.
+Season.coinsFloor = 500
+
+local function reward(kind: string, fields: { [string]: any }): Reward
+	fields.kind = kind
+	return fields :: any
+end
+
+-- Piste gratuite et premium : construites palier par palier (une ligne par palier, jamais deux récompenses de même piste sur un palier).
+Season.Tiers = {} :: { { free: Reward?, premium: Reward? } }
+for tier = 1, Season.tierCount do
+	local free: Reward? = reward("coins", { minutes = 3 })
+	local premium: Reward? = nil
+	-- Piste gratuite : tickets, caisses basiques gratuites et deux titres.
+	if tier % 10 == 5 then
+		free = reward("tickets", { count = 1 })
+	end
+	if tier == 20 or tier == 40 or tier == 60 then
+		free = reward("crate", { count = 1 })
+	end
+	if tier == 10 then
+		free = reward("cosmetic", { id = "season1_title_recruit", nameKey = "cosmetic.season1.recruit" })
+	end
+	if tier == 30 then
+		free = reward("cosmetic", { id = "season1_title_regular", nameKey = "cosmetic.season1.regular" })
+	end
+	-- Piste premium : cosmétiques exclusifs, tickets, un peu de pièces.
+	if tier % 3 == 0 then
+		premium = reward("coins", { minutes = 5 })
+	end
+	if tier == 10 or tier == 25 or tier == 40 then
+		premium = reward("tickets", { count = 2 })
+	end
+	if tier == 55 then
+		premium = reward("tickets", { count = 3 })
+	end
+	if tier == 1 then
+		premium = reward("cosmetic", { id = "season1_title_patron", nameKey = "cosmetic.season1.patron" })
+	end
+	if tier == 20 then
+		premium = reward("cosmetic", { id = "season1_frame_gold", nameKey = "cosmetic.season1.frame" })
+	end
+	if tier == 40 then
+		premium = reward("cosmetic", { id = "season1_aura_dawn", nameKey = "cosmetic.season1.aura" })
+	end
+	if tier == 60 then
+		premium = reward("cosmetic", { id = "season1_title_grand", nameKey = "cosmetic.season1.grand" })
+	end
+	Season.Tiers[tier] = { free = free, premium = premium }
+end
+
+return Season

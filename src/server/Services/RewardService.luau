@@ -17,6 +17,7 @@ local CrateService = require(script.Parent.CrateService)
 local DataService = require(script.Parent.DataService)
 local ExpeditionLobbyService = require(script.Parent.ExpeditionLobbyService)
 local FragmentService = require(script.Parent.FragmentService)
+local SeasonService = require(script.Parent.SeasonService)
 
 local RewardService = {}
 
@@ -46,6 +47,7 @@ function RewardService.grant(player: Player, runId: string, outcome: string, bon
 	local bonus = if type(bonusFragments) == "number" and bonusFragments == bonusFragments
 		then math.clamp(math.floor(bonusFragments), 0, maxBonus)
 		else 0
+	SeasonService.onExpedition(player, outcome)
 	local fragments = CrateRules.fragmentsFor(outcome) + bonus
 	local gotFragments = FragmentService.add(player, fragments)
 

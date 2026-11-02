@@ -14,6 +14,8 @@ local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local CodexRules = require(ReplicatedStorage.Shared.CodexRules)
 local ProductRules = require(ReplicatedStorage.Shared.ProductRules)
+local Season = require(ReplicatedStorage.Shared.Config.Season)
+local SeasonRules = require(ReplicatedStorage.Shared.SeasonRules)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 
@@ -57,6 +59,7 @@ export type PlayerData = {
 	loot: LootData,
 	rebirths: number, -- niveau de Rebirth
 	cosmetics: { [string]: boolean }, -- cosmétiques possédés (id -> true), jamais perdus au Rebirth
+	season: SeasonRules.State, -- progression du Pass de Saison (XP, paliers réclamés, plafonds du jour) ; remise à zéro quand une nouvelle saison commence
 	passes: { [string]: boolean }, -- passes Robux possédés (id interne -> true), recopiés depuis Roblox par MonetizationService ; jamais retirés par le jeu
 	receipts: { string }, -- derniers reçus de produits Robux déjà versés (idempotence : jamais deux fois le même achat)
 	codex: { [string]: boolean }, -- Catalogue : items de relique déjà possédés une fois (id -> true), jamais retirés (ni vente, ni vol, ni Rebirth)
@@ -81,6 +84,7 @@ local TEMPLATE: PlayerData = {
 	codex = {},
 	passes = {},
 	receipts = {},
+	season = SeasonRules.newState(Season.Current.id),
 	tutorial = { step = 1, giftGiven = false, rewardGiven = false, seen = {} },
 	digs = { freeDay = 0, cooldownUntil = 0, tickets = 0, reserved = false },
 	loot = { fragments = 0, crates = {}, pity = {}, reserve = {}, log = {}, history = {}, day = 0, dayCount = 0 },
@@ -284,6 +288,42 @@ local function sanitize(data: PlayerData)
 		end
 	end
 	data.receipts = receipts
+	-- Pass de Saison : état validé champ par champ ; une saison différente de la saison active repart de zéro (nouvelle saison).
+	local rawSeason: any = if type(data.season) == "table" then data.season else {}
+	if rawSeason.id ~= Season.Current.id then
+		data.season = SeasonRules.newState(Season.Current.id)
+	else
+		local function cleanTiers(source: any): { [number]: boolean }
+			local tiers: { [number]: boolean } = {}
+			if type(source) == "table" then
+				for tier, claimed in source do
+					if
+						type(tier) == "number"
+						and tier >= 1
+						and tier <= Season.tierCount
+						and tier == math.floor(tier)
+						and claimed == true
+					then
+						tiers[tier] = true
+					end
+				end
+			end
+			return tiers
+		end
+		data.season = {
+			id = Season.Current.id,
+			xp = cleanNumber(rawSeason.xp, 0, Season.tierCount * Season.xpPerTier),
+			premium = rawSeason.premium == true,
+			claimedFree = cleanTiers(rawSeason.claimedFree),
+			claimedPremium = cleanTiers(rawSeason.claimedPremium),
+			day = cleanNumber(rawSeason.day, 0, maxInt),
+			dayXp = cleanNumber(rawSeason.dayXp, 0, Season.Sources.dailyCap),
+			dayRelicXp = cleanNumber(rawSeason.dayRelicXp, 0, Season.Sources.relicDailyCap),
+			dayExpeditions = cleanNumber(rawSeason.dayExpeditions, 0, 100),
+			loginDay = cleanNumber(rawSeason.loginDay, 0, maxInt),
+			rebirthDone = rawSeason.rebirthDone == true,
+		}
+	end
 	data.extraVaults = cleanNumber(data.extraVaults, 0, Settings.Vault.maxVaults)
 	data.playTime = cleanNumber(data.playTime, 0, maxInt)
 	data.lastSeen = cleanNumber(data.lastSeen, 0, maxInt)

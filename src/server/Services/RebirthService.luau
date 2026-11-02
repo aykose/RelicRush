@@ -16,6 +16,7 @@ local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
 local MuseumService = require(script.Parent.MuseumService)
 local StealService = require(script.Parent.StealService)
+local SeasonService = require(script.Parent.SeasonService)
 
 local RebirthService = {}
 
@@ -103,6 +104,7 @@ local function handleRequest(player: Player)
 		MuseumService.ensurePedestals(player)
 		MuseumService.refreshDisplay(player)
 		EconomyService.refreshIncome(player)
+		SeasonService.onRebirth(player)
 		notify(player, "ok.rebirth")
 	end)
 	if not ok then

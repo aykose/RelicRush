@@ -12,10 +12,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Products = require(ReplicatedStorage.Shared.Config.Products)
 local ProductRules = require(ReplicatedStorage.Shared.ProductRules)
+local Season = require(ReplicatedStorage.Shared.Config.Season)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
 local MuseumService = require(script.Parent.MuseumService)
+local SeasonService = require(script.Parent.SeasonService)
 
 local PROMPT_COOLDOWN = 1.5 -- secondes entre deux demandes d'achat d'un même joueur
 
@@ -69,8 +71,9 @@ local function onPassFinished(player: Player, gamePassId: number, wasPurchased: 
 	if not wasPurchased then
 		return
 	end
+	local isSeasonPass = gamePassId > 0 and gamePassId == Season.Current.premiumGamePassId
 	local pass = ProductRules.getPassByGamePassId(gamePassId)
-	if pass == nil then
+	if pass == nil and not isSeasonPass then
 		return
 	end
 	task.spawn(function()
@@ -79,7 +82,10 @@ local function onPassFinished(player: Player, gamePassId: number, wasPurchased: 
 				return
 			end
 			if ownsOnRoblox(player, gamePassId) then
-				if grantPass(player, pass.id) then
+				local granted = if isSeasonPass
+					then SeasonService.setPremium(player)
+					else grantPass(player, (pass :: any).id)
+				if granted then
 					DataService.saveNow(player)
 					notify(player, "ok.shop.purchased")
 				end
@@ -100,6 +106,15 @@ local function onLoaded(player: Player, data: DataService.PlayerData)
 					grantPass(player, pass.id)
 				end
 			end
+		end
+		local seasonPassId = Season.Current.premiumGamePassId
+		if
+			seasonPassId > 0
+			and not data.season.premium
+			and ownsOnRoblox(player, seasonPassId)
+			and player.Parent == Players
+		then
+			SeasonService.setPremium(player)
 		end
 	end)
 end
@@ -179,6 +194,17 @@ local function handleBuy(player: Player, kind: any, id: any)
 			notify(player, "err.shop.owned")
 		else
 			MarketplaceService:PromptGamePassPurchase(player, pass.gamePassId)
+		end
+	elseif kind == "season" then
+		if id ~= "premium" then
+			return
+		end
+		if Season.Current.premiumGamePassId <= 0 then
+			notify(player, "err.shop.unavailable")
+		elseif data.season.premium then
+			notify(player, "err.shop.owned")
+		else
+			MarketplaceService:PromptGamePassPurchase(player, Season.Current.premiumGamePassId)
 		end
 	elseif kind == "pack" then
 		local pack = ProductRules.getPack(id)

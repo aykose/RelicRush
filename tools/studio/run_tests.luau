@@ -773,6 +773,91 @@ for _, pass in ProductsCfg.Passes do
 end
 check("chaque passe a son nom et sa description EN/FR", missingShopTexts, 0)
 
+section("Pass de Saison : règles pures (SeasonRules)")
+local SeasonRules = require(RS.Shared.SeasonRules)
+local SeasonCfg = require(Config.Season)
+local startT = SeasonCfg.Current.startUnix
+local DAYS = 86400
+check("avant le début : upcoming", SeasonRules.phase(startT - 1), "upcoming")
+check("au début : active", SeasonRules.phase(startT), "active")
+check("dernière seconde : active", SeasonRules.phase(SeasonRules.endsAt() - 1), "active")
+check("après la fin : grace", SeasonRules.phase(SeasonRules.endsAt()), "grace")
+check("après la grâce : over", SeasonRules.phase(SeasonRules.graceEndsAt()), "over")
+check("palier 0 sans XP", SeasonRules.tierFor(0), 0)
+check("palier 0 à 999 XP", SeasonRules.tierFor(999), 0)
+check("palier 1 à 1000 XP", SeasonRules.tierFor(1000), 1)
+check("palier plafonné à 60", SeasonRules.tierFor(1e9), SeasonCfg.tierCount)
+check("XP NaN : palier 0", SeasonRules.tierFor(0 / 0), 0)
+local day1 = startT + 100
+local st = SeasonRules.newState(SeasonCfg.Current.id)
+check("achat Commune : 10 XP", SeasonRules.grantXp(st, "relic", "Common", day1), 10)
+check("achat Mythique : 300 XP", SeasonRules.grantXp(st, "relic", "Mythic", day1), 300)
+check("rareté inconnue : 0 XP", SeasonRules.grantXp(st, "relic", "Inconnue", day1), 0)
+local got = 0
+for _ = 1, 100 do got += SeasonRules.grantXp(st, "relic", "Mythic", day1) end
+check("plafond quotidien des achats de reliques", st.dayRelicXp <= SeasonCfg.Sources.relicDailyCap, true)
+check("le jour suivant, les compteurs repartent", SeasonRules.grantXp(st, "relic", "Common", day1 + DAYS) > 0, true)
+local st2 = SeasonRules.newState(SeasonCfg.Current.id)
+check("expédition victoire : 250 XP", SeasonRules.grantXp(st2, "expedition", "victory", day1), 250)
+SeasonRules.grantXp(st2, "expedition", "defeat", day1)
+SeasonRules.grantXp(st2, "expedition", "victory", day1)
+check("4e expédition du jour : 0 XP", SeasonRules.grantXp(st2, "expedition", "victory", day1), 0)
+local st3 = SeasonRules.newState(SeasonCfg.Current.id)
+check("Rebirth : 1500 XP", SeasonRules.grantXp(st3, "rebirth", nil, day1), SeasonCfg.Sources.rebirth)
+check("2e Rebirth de la saison : 0 XP", SeasonRules.grantXp(st3, "rebirth", nil, day1 + DAYS * 3), 0)
+check("connexion : 100 XP", SeasonRules.grantXp(st3, "login", nil, day1 + DAYS * 3), 100)
+check("2e connexion le même jour : 0 XP", SeasonRules.grantXp(st3, "login", nil, day1 + DAYS * 3 + 50), 0)
+check("source inconnue (ex. vol) : 0 XP", SeasonRules.grantXp(st3, "vol", nil, day1 + DAYS * 5), 0)
+check("hors saison : aucun XP", SeasonRules.grantXp(SeasonRules.newState(SeasonCfg.Current.id), "login", nil, startT - 10), 0)
+check("saison périmée : aucun XP", SeasonRules.grantXp(SeasonRules.newState(999), "login", nil, day1), 0)
+local daily = SeasonRules.newState(SeasonCfg.Current.id)
+SeasonRules.grantXp(daily, "rebirth", nil, day1)
+SeasonRules.grantXp(daily, "expedition", "victory", day1)
+SeasonRules.grantXp(daily, "expedition", "victory", day1)
+SeasonRules.grantXp(daily, "relic", "Mythic", day1)
+check("plafond total par jour", daily.dayXp <= SeasonCfg.Sources.dailyCap, true)
+-- Réclamation
+local cl = SeasonRules.newState(SeasonCfg.Current.id)
+cl.xp = 5000
+local ok1 = SeasonRules.canClaim(cl, "free", 1, day1)
+check("palier atteint : réclamable", ok1, true)
+check("palier non atteint : refusé", (SeasonRules.canClaim(cl, "free", 6, day1)), false)
+check("premium sans le pass : refusé", (SeasonRules.canClaim(cl, "premium", 1, day1)), false)
+cl.premium = true
+check("premium avec le pass : réclamable", (SeasonRules.canClaim(cl, "premium", 1, day1)), true)
+cl.claimedFree[1] = true
+check("déjà réclamé : refusé", (SeasonRules.canClaim(cl, "free", 1, day1)), false)
+check("palier 0 : refusé", (SeasonRules.canClaim(cl, "free", 0, day1)), false)
+check("palier 61 : refusé", (SeasonRules.canClaim(cl, "free", 61, day1)), false)
+check("palier fractionnaire : refusé", (SeasonRules.canClaim(cl, "free", 1.5, day1)), false)
+check("piste inconnue : refusée", (SeasonRules.canClaim(cl, "vip", 1, day1)), false)
+check("pendant la grâce : réclamable", (SeasonRules.canClaim(cl, "free", 2, SeasonRules.endsAt() + 10)), true)
+check("saison close : refusé", (SeasonRules.canClaim(cl, "free", 2, SeasonRules.graceEndsAt() + 10)), false)
+check("pièces : minimum pour un débutant", SeasonRules.coinsFor({ kind = "coins", minutes = 3 }, 0), SeasonCfg.coinsFloor)
+check("pièces : minutes de revenu", SeasonRules.coinsFor({ kind = "coins", minutes = 3 }, 1000), 180000)
+check("encodage puis décodage des paliers", SeasonRules.decodeClaimed(SeasonRules.encodeClaimed({ [3] = true, [10] = true }))[10], true)
+-- Configuration : récompenses sûres
+local badKinds, premiumCrates, cosmeticIds, dupCosmetics, missingCosmeticText = 0, 0, {}, 0, 0
+for _, row in SeasonCfg.Tiers do
+	for _, trackName in { "free", "premium" } do
+		local r = row[trackName]
+		if r ~= nil then
+			if r.kind ~= "coins" and r.kind ~= "tickets" and r.kind ~= "crate" and r.kind ~= "cosmetic" then badKinds += 1 end
+			if trackName == "premium" and r.kind == "crate" then premiumCrates += 1 end
+			if r.kind == "cosmetic" then
+				if cosmeticIds[r.id] then dupCosmetics += 1 end
+				cosmeticIds[r.id] = true
+				if r.nameKey == nil or Locale.Strings.en[r.nameKey] == nil or Locale.Strings.fr[r.nameKey] == nil then missingCosmeticText += 1 end
+			end
+		end
+	end
+end
+check("seuls des types de récompense sûrs (aucun Fragment, aucune immunité)", badKinds, 0)
+check("aucune caisse dans la piste premium (pas de loterie payante)", premiumCrates, 0)
+check("cosmétiques de saison : identifiants uniques", dupCosmetics, 0)
+check("cosmétiques de saison : noms EN/FR présents", missingCosmeticText, 0)
+check("60 paliers définis", #SeasonCfg.Tiers, SeasonCfg.tierCount)
+
 section("Textes : parité EN/FR")
 local function placeholders(textValue)
 	local found = {}
