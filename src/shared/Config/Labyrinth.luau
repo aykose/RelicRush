@@ -38,15 +38,15 @@ Labyrinth.Optional = { "treasure", "trap" } :: { string }
 
 -- Géométrie : toutes les cellules sont des carrés de même taille ; un couloir court de longueur `gap` relie deux cellules voisines ouvertes.
 Labyrinth.Layout = {
-	roomSize = Vector3.new(34, 16, 34), -- largeur (X), hauteur (Y), profondeur (Z)
-	gap = 10, -- longueur du couloir entre deux cellules
-	doorWidth = 8,
-	pillarSize = 3.5, -- côté d'un pilier carré (studs)
+	roomSize = Vector3.new(50, 16, 50), -- largeur (X), hauteur (Y), profondeur (Z)
+	gap = 12, -- longueur du couloir entre deux cellules
+	doorWidth = 10, -- assez large pour passer au pouce sur mobile
+	pillarSize = 4, -- côté d'un pilier carré (studs)
 	-- Piliers : décalage (X, Z) depuis le centre de la cellule. Présents dans TOUTES les cellules du décor, mais seulement visibles et solides dans les salles de
 	-- combat et du boss (le serveur masque les autres, voir LabyrinthService.prepare). Solides pour les joueurs ; les ennemis (déplacés par le serveur sans
 	-- collision) en sont écartés par LabyrinthRules.pushOut sur un cercle de rayon `pillarKeepOut` (demi-diagonale du pilier + rayon d'un ennemi).
-	pillars = { { -8, -7 }, { 8, -7 }, { -8, 7 }, { 8, 7 } } :: { { number } },
-	pillarKeepOut = 3.4,
+	pillars = { { -12, -10 }, { 12, -10 }, { -12, 10 }, { 12, 10 } } :: { { number } },
+	pillarKeepOut = 3.8,
 }
 
 return Labyrinth

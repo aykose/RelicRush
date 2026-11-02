@@ -515,3 +515,11 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
 - La capture (émulateur mobile) montrait la mini-carte recouverte par les boutons du musée (Rebirth, Maison, Alarme) et le bouton « Acheter » du tapis en plein labyrinthe. Pendant une expédition (`ExpeditionState = inExpedition`) :
   `RebirthGui` et `DefenseHud` sont désactivés (aucun vol n'a lieu en expédition, « Maison » y est refusé), le bouton d'achat, la carte de relique et « Maison » sont masqués ; les pièces restent affichées.
 - **Reste à régler sur téléphone** : le coin haut gauche (pièces) chevauche les boutons Roblox ; position de la carte et des boutons de combat à valider sur appareil.
+
+### Labyrinthe : salles plus grandes (retour de l'utilisateur, 2026-11-02, priorité mobile puis PC)
+
+- Test de l'utilisateur : le système est bon, mais les salles de 34 studs sont trop petites pour bouger dedans. Cellules passées à **50 x 50** studs, couloirs de 12, portes de **10** (au pouce sur mobile), piliers à 4 studs écartés de 12 x 10.
+  Décor reconstruit (toujours 387 Parts par labyrinthe, pas de grille 62 studs). Toutes les valeurs restent dans `Config/Labyrinth`.
+- **Constaté** : avec des boucles, le chemin le plus court vers le boss a plusieurs variantes ; les salles de combat sont sur celui tiré par la graine mais un joueur peut en prendre un autre et rencontrer les combats dans le désordre
+  (sans conséquence : le boss reste fermé tant que les 3 combats ne sont pas vaincus ; la carte montre les « ! » découverts).
+- **Priorité de conception** : le MOBILE d'abord, puis le PC (voir la mémoire du projet).
