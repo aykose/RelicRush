@@ -588,3 +588,11 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
   faites ailleurs (Figma ou autre), à importer par `upload_image`. Limite assumée : le rendu n'est pas jugé à l'écran par Claude, seulement mesuré ; les retours de l'utilisateur sur capture pilotent la suite.
 - **Réutilisable** : `cornerOrnament`, `gem`, `wingedSun`, `chestIcon`, `rays`, `sparkles` sont des briques pour les prochains écrans (roulette des caisses, panneau du portail) : même cadre, même palette.
 - Vérifié en jeu : 3 cas + données absurdes, tout visible après l'animation, rien ne déborde, aucun défilement nécessaire à 380 x 340.
+
+### UI : défauts de rendu trouvés sur capture (retour de l'utilisateur : « ça bloque là », 2026-11-02)
+
+- **Bug** : la carte s'affichait VIDE (fond et filet seulement). Cause : la carte et son filet avaient un `ZIndex` (2) plus haut que leurs enfants (1) ; ils recouvraient tout leur contenu. **Règle** : ne jamais donner à un parent un `ZIndex` supérieur à ses enfants ; le `ScreenGui` fixe
+  `ZIndexBehavior = Sibling`. Les modules `CombatUI`, `CrateUI` et `MazeMapUI` utilisent des `ZIndex` : à repasser en vérifiant visuellement.
+- **Outil découvert** : `screen_capture` fonctionne aussi en mode Play : Claude peut maintenant VOIR le rendu des interfaces et le juger avant de livrer (à faire systématiquement). Le serveur MCP de Figma reste inutile pour l'instant.
+- **Autres défauts corrigés après capture** : un `UIStroke` sur un bouton contourne son TEXTE (mode `Border` pour la bordure) ; un `UIGradient` sur un bouton teinte aussi son texte (bouton = cadre décoré + bouton transparent par-dessus) ; ornements des coins recouverts par les boutons ; éclats dorés qui passaient devant le texte
+  (ils montent maintenant sur les côtés) ; carte trop petite sur grand écran (échelle selon la hauteur, 1 sur téléphone, jusqu'à 1,7) ; grand vide en cas de défaite (hauteur de la carte selon son contenu).

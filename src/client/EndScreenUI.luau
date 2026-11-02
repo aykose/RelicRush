@@ -272,7 +272,7 @@ local function rays(gui: ScreenGui, color: Color3, strength: number)
 end
 
 -- Éclats dorés qui montent depuis le bas de la carte (victoire seulement), pendant quelques secondes.
-local function sparkles(gui: ScreenGui, card: Frame)
+local function sparkles(gui: ScreenGui, card: Frame, fit: number)
 	task.spawn(function()
 		local rng = Random.new()
 		for _ = 1, 28 do
@@ -282,7 +282,12 @@ local function sparkles(gui: ScreenGui, card: Frame)
 			local size = rng:NextInteger(7, 13)
 			local shard = new("Frame", {
 				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.new(0.5, rng:NextInteger(-190, 190), 0.5, card.AbsoluteSize.Y / 2 - 20),
+				Position = UDim2.new(
+					0.5,
+					(if rng:NextInteger(0, 1) == 0 then -1 else 1) * rng:NextInteger(205, 300) * fit,
+					0.5,
+					(card.AbsoluteSize.Y / 2 - rng:NextInteger(10, 120)) * fit
+				),
 				Size = UDim2.fromOffset(size, size),
 				Rotation = 45,
 				BackgroundColor3 = if rng:NextInteger(0, 2) == 0 then GOLD_LIGHT else GOLD,
@@ -326,6 +331,7 @@ function EndScreenUI.show(payload: any)
 		Name = "EndScreenGui",
 		ResetOnSpawn = false,
 		DisplayOrder = 20,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling, -- un enfant est toujours dessiné AU-DESSUS de son parent ; ne jamais donner à un parent un ZIndex plus haut que ses enfants
 		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
 	}, player:WaitForChild("PlayerGui"))
 	current = gui
@@ -343,21 +349,29 @@ function EndScreenUI.show(payload: any)
 
 	-- Carte : jamais plus haute que 92 % de l'écran (un téléphone en paysage n'a que ~380 pixels de haut).
 	local camera = workspace.CurrentCamera
-	local cardHeight = math.min(340, math.floor((if camera ~= nil then camera.ViewportSize.Y else 400) * 0.92))
+	-- Hauteur selon le contenu (total + base + bonus éventuel + caisse ou conversion éventuelle), plafonnée à 340 et à 92 % de l'écran : pas de grand vide quand il y a peu de lignes.
+	local contentHeight = 50
+		+ 33
+		+ (if summary.bonus > 0 then 33 else 0)
+		+ (if summary.crate then 51 elseif summary.converted > 0 then 45 else 0)
+	local wanted = 86 + contentHeight + BUTTON_HEIGHT + 40
+	local cardHeight = math.min(340, wanted, math.floor((if camera ~= nil then camera.ViewportSize.Y else 400) * 0.92))
 	local card = new("Frame", {
 		Name = "Card",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(380, cardHeight),
 		BackgroundColor3 = LAPIS,
-		ZIndex = 2,
 	}, gui)
 	new("UICorner", { CornerRadius = UDim.new(0, 16) }, card)
 	new("UIStroke", { Color = accent, Thickness = 3 }, card)
 	new("UISizeConstraint", { MaxSize = Vector2.new(420, 420) }, card)
 	new("UIGradient", { Color = ColorSequence.new(LAPIS, NIGHT), Rotation = 90 }, card)
-	local pop = new("UIScale", { Scale = 0.8 }, card)
-	TweenService:Create(pop, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	local screenHeight = if camera ~= nil then camera.ViewportSize.Y else 400
+	local fit = math.clamp(screenHeight / 480, 1, 1.7) -- téléphone en paysage : 1 ; grand écran : jusqu'à 1,7
+	local pop = new("UIScale", { Scale = 0.8 * fit }, card)
+	TweenService:Create(pop, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = fit })
+		:Play()
 
 	-- Second filet intérieur et ornements des quatre coins.
 	local inner = new("Frame", {
@@ -365,7 +379,6 @@ function EndScreenUI.show(payload: any)
 		Position = UDim2.fromOffset(7, 7),
 		Size = UDim2.new(1, -14, 1, -14),
 		BackgroundTransparency = 1,
-		ZIndex = 2,
 	}, card)
 	new("UICorner", { CornerRadius = UDim.new(0, 11) }, inner)
 	new("UIStroke", { Color = GOLD_DARK, Thickness = 1.5, Transparency = 0.2 }, inner)
@@ -402,8 +415,8 @@ function EndScreenUI.show(payload: any)
 	local buttons = new("Frame", {
 		Name = "Buttons",
 		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 16, 1, -16),
-		Size = UDim2.new(1, -32, 0, BUTTON_HEIGHT),
+		Position = UDim2.new(0, 34, 1, -24),
+		Size = UDim2.new(1, -68, 0, BUTTON_HEIGHT),
 		BackgroundTransparency = 1,
 	}, card)
 	new("UIListLayout", {
@@ -412,26 +425,30 @@ function EndScreenUI.show(payload: any)
 		SortOrder = Enum.SortOrder.LayoutOrder,
 		HorizontalAlignment = Enum.HorizontalAlignment.Center,
 	}, buttons)
+	-- Un bouton = un cadre qui porte le décor (dégradé, bordure) + un bouton TRANSPARENT par-dessus qui porte le texte : un dégradé posé sur le bouton lui-même
+	-- teinterait aussi son texte (il devenait terne).
 	local function button(label: string, primary: boolean, order: number, widthScale: number): TextButton
-		local b = new("TextButton", {
+		local face = new("Frame", {
 			LayoutOrder = order,
 			Size = UDim2.new(widthScale, -5, 1, 0),
 			BackgroundColor3 = if primary then GOLD else LAPIS,
+		}, buttons)
+		new("UICorner", { CornerRadius = UDim.new(0, 12) }, face)
+		new("UIStroke", { Color = if primary then GOLD_DARK else GOLD, Thickness = 2 }, face)
+		if primary then
+			vertical(face, GOLD_LIGHT, GOLD)
+		else
+			vertical(face, Color3.fromRGB(46, 78, 150), LAPIS)
+		end
+		return new("TextButton", {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
 			Font = Enum.Font.GothamBlack,
 			TextSize = 19,
 			TextColor3 = if primary then INK else SAND,
 			Text = label,
 			TextWrapped = true,
-			AutoButtonColor = true,
-		}, buttons)
-		new("UICorner", { CornerRadius = UDim.new(0, 12) }, b)
-		new("UIStroke", { Color = if primary then GOLD_DARK else GOLD, Thickness = 2 }, b)
-		if primary then
-			vertical(b, GOLD_LIGHT, GOLD)
-		else
-			vertical(b, Color3.fromRGB(46, 78, 150), LAPIS)
-		end
-		return b
+		}, face)
 	end
 	if summary.crate then
 		local open = button(text("end.openCrate"), true, 1, 0.5)
@@ -447,7 +464,7 @@ function EndScreenUI.show(payload: any)
 	local scroller = new("ScrollingFrame", {
 		Name = "Content",
 		Position = UDim2.fromOffset(18, 86),
-		Size = UDim2.new(1, -36, 1, -86 - BUTTON_HEIGHT - 28),
+		Size = UDim2.new(1, -36, 1, -86 - BUTTON_HEIGHT - 36),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		ScrollBarThickness = 3,
@@ -455,7 +472,7 @@ function EndScreenUI.show(payload: any)
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 		CanvasSize = UDim2.fromScale(0, 0),
 	}, card)
-	new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, scroller)
+	new("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }, scroller)
 
 	-- Tout ce qui doit apparaître en fondu est enregistré avec sa transparence finale.
 	local reveals: { { Instance } } = {}
@@ -590,7 +607,7 @@ function EndScreenUI.show(payload: any)
 	end
 
 	if victory then
-		sparkles(gui, card)
+		sparkles(gui, card, fit)
 	end
 
 	-- Animation : chaque groupe apparaît en fondu l'un après l'autre ; le total compte pendant ce temps, puis brille.
