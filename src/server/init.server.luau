@@ -28,6 +28,7 @@ local ExpeditionLobbyService = require(Services.ExpeditionLobbyService)
 local ExpeditionService = require(Services.ExpeditionService)
 local CrateService = require(Services.CrateService)
 local RewardService = require(Services.RewardService)
+local MonetizationService = require(Services.MonetizationService)
 
 MovementService.init()
 EconomyService.init()
@@ -45,6 +46,7 @@ ExpeditionLobbyService.init()
 CrateService.init()
 ExpeditionService.init()
 RewardService.init()
+MonetizationService.init()
 
 MuseumService.start() -- avant DataService : le musée est assigné avant l'apparition du personnage
 DataService.start()

@@ -1,0 +1,208 @@
+--!strict
+
+-- Boutique Robux côté SERVEUR : passes permanents (game passes) et packs de pièces (produits). Le client n'envoie qu'une intention (ShopBuy : genre + identifiant d'article) ; le serveur
+-- vérifie que l'article existe dans Config/Products, que l'identifiant Roblox est renseigné, que le passe n'est pas déjà possédé, puis ouvre lui-même la fenêtre d'achat de Roblox.
+-- La possession d'un passe vient UNIQUEMENT de Roblox (UserOwnsGamePassAsync à l'arrivée, PromptGamePassPurchaseFinished après un achat) ; elle est recopiée dans data.passes.
+-- Un produit (pack de pièces) est versé dans ProcessReceipt, de façon IDEMPOTENTE : l'identifiant de reçu est noté dans data.receipts AVANT de répondre « accordé », et un reçu déjà noté
+-- n'est jamais versé deux fois. On ne répond « accordé » qu'une fois le profil sauvegardé. Aucune immunité au vol, aucune caisse ni Fragment n'est vendu ici.
+
+local MarketplaceService = game:GetService("MarketplaceService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Products = require(ReplicatedStorage.Shared.Config.Products)
+local ProductRules = require(ReplicatedStorage.Shared.ProductRules)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local DataService = require(script.Parent.DataService)
+local EconomyService = require(script.Parent.EconomyService)
+local MuseumService = require(script.Parent.MuseumService)
+
+local PROMPT_COOLDOWN = 1.5 -- secondes entre deux demandes d'achat d'un même joueur
+
+local MonetizationService = {}
+
+local lastPrompt: { [Player]: number } = {}
+local inFlight: { [string]: boolean } = {} -- reçus dont la sauvegarde est en cours (jamais confirmés deux fois en parallèle)
+local notifyRemote: RemoteEvent
+
+local function notify(player: Player, key: string)
+	notifyRemote:FireClient(player, key)
+end
+
+-- Attributs d'affichage (Pass_<id> = true) : le client grise « Possédé ». Le serveur ne les relit jamais.
+local function publish(player: Player, data: DataService.PlayerData)
+	for _, pass in Products.Passes do
+		player:SetAttribute("Pass_" .. pass.id, if ProductRules.owns(data.passes, pass.id) then true else nil)
+	end
+end
+
+-- Applique tout ce qu'un passe change visiblement : vitrines (socles), revenu affiché.
+local function applyEffects(player: Player)
+	MuseumService.ensurePedestals(player)
+	MuseumService.refreshDisplay(player)
+	EconomyService.refreshIncome(player)
+end
+
+-- Marque un passe comme possédé. Rend true si c'est NOUVEAU.
+local function grantPass(player: Player, passId: string): boolean
+	local data = DataService.get(player)
+	if data == nil or ProductRules.getPass(passId) == nil or data.passes[passId] == true then
+		return false
+	end
+	data.passes[passId] = true
+	publish(player, data)
+	applyEffects(player)
+	return true
+end
+
+-- Possession réelle d'un passe chez Roblox (lecture seule, protégée par pcall). false si l'appel échoue : on n'accorde jamais sur un doute.
+local function ownsOnRoblox(player: Player, gamePassId: number): boolean
+	local ok, owns = pcall(function()
+		return MarketplaceService:UserOwnsGamePassAsync(player.UserId, gamePassId)
+	end)
+	return ok and owns == true
+end
+
+-- Fin de la fenêtre d'achat : l'événement ne prouve RIEN à lui seul (un client truqué peut le simuler) ; on ne l'utilise que comme signal pour
+-- interroger Roblox, et on n'accorde le passe que si Roblox confirme la possession (quelques essais : la mise à jour de leur côté peut tarder).
+local function onPassFinished(player: Player, gamePassId: number, wasPurchased: boolean)
+	if not wasPurchased then
+		return
+	end
+	local pass = ProductRules.getPassByGamePassId(gamePassId)
+	if pass == nil then
+		return
+	end
+	task.spawn(function()
+		for attempt = 1, 4 do
+			if player.Parent ~= Players then
+				return
+			end
+			if ownsOnRoblox(player, gamePassId) then
+				if grantPass(player, pass.id) then
+					DataService.saveNow(player)
+					notify(player, "ok.shop.purchased")
+				end
+				return
+			end
+			task.wait(attempt * 1.5)
+		end
+	end)
+end
+
+-- À l'arrivée : recopie de la possession réelle chez Roblox (un joueur qui a acheté sur une autre session ou un autre serveur).
+local function onLoaded(player: Player, data: DataService.PlayerData)
+	publish(player, data)
+	task.spawn(function()
+		for _, pass in Products.Passes do
+			if pass.gamePassId > 0 and data.passes[pass.id] ~= true then
+				if ownsOnRoblox(player, pass.gamePassId) and player.Parent == Players then
+					grantPass(player, pass.id)
+				end
+			end
+		end
+	end)
+end
+
+-- Reçu d'un produit : verse le pack une seule fois (idempotent), puis sauvegarde avant de répondre.
+local function processReceipt(info: { [string]: any }): Enum.ProductPurchaseDecision
+	local player = Players:GetPlayerByUserId(info.PlayerId)
+	if player == nil then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	local data = DataService.get(player)
+	if data == nil then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	local receiptId = tostring(info.PurchaseId)
+	if inFlight[receiptId] then
+		-- Le même reçu est déjà en cours de sauvegarde (Roblox le rappelle) : on ne confirme rien avant la fin de la première écriture.
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	if table.find(data.receipts, receiptId) ~= nil then
+		-- Déjà versé (reçu noté) : rien à verser, mais on ne confirme qu'une fois le profil réellement sauvegardé.
+		inFlight[receiptId] = true
+		local saved = DataService.saveNow(player)
+		inFlight[receiptId] = nil
+		return if saved
+			then Enum.ProductPurchaseDecision.PurchaseGranted
+			else Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	local pack = ProductRules.getPackByProductId(info.ProductId)
+	if pack == nil then
+		warn(`[MonetizationService] produit inconnu {tostring(info.ProductId)}`)
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	local amount = ProductRules.coinsForPack(pack, EconomyService.getEffectiveIncome(player))
+	-- Versement et notation du reçu dans la même section, SANS yield : jamais l'un sans l'autre.
+	if not EconomyService.add(player, amount) then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	table.insert(data.receipts, receiptId)
+	while #data.receipts > Products.ReceiptLogSize do
+		table.remove(data.receipts, 1)
+	end
+	inFlight[receiptId] = true
+	local saved = DataService.saveNow(player)
+	inFlight[receiptId] = nil
+	if not saved then
+		-- Non sauvegardé : on redemandera le reçu ; il est déjà noté, donc il ne sera pas versé une 2e fois (et ne sera confirmé qu'après une sauvegarde réussie).
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	notify(player, "ok.shop.purchased")
+	return Enum.ProductPurchaseDecision.PurchaseGranted
+end
+
+-- Intention du client : ouvrir la fenêtre d'achat Roblox d'un article de la boutique.
+local function handleBuy(player: Player, kind: any, id: any)
+	if type(kind) ~= "string" or type(id) ~= "string" or #id > 32 then
+		return
+	end
+	local clock = os.clock()
+	if clock - (lastPrompt[player] or -math.huge) < PROMPT_COOLDOWN then
+		return
+	end
+	lastPrompt[player] = clock
+	local data = DataService.get(player)
+	if data == nil then
+		notify(player, "err.tryAgain")
+		return
+	end
+	if kind == "pass" then
+		local pass = ProductRules.getPass(id)
+		if pass == nil then
+			return
+		end
+		if pass.gamePassId <= 0 then
+			notify(player, "err.shop.unavailable")
+		elseif ProductRules.owns(data.passes, id) then
+			notify(player, "err.shop.owned")
+		else
+			MarketplaceService:PromptGamePassPurchase(player, pass.gamePassId)
+		end
+	elseif kind == "pack" then
+		local pack = ProductRules.getPack(id)
+		if pack == nil then
+			return
+		end
+		if pack.productId <= 0 then
+			notify(player, "err.shop.unavailable")
+		else
+			MarketplaceService:PromptProductPurchase(player, pack.productId)
+		end
+	end
+end
+
+-- À appeler après Remotes.create(), avant DataService.start().
+function MonetizationService.init()
+	notifyRemote = Remotes.get(Remotes.Names.Notify)
+	Remotes.get(Remotes.Names.ShopBuy).OnServerEvent:Connect(handleBuy)
+	DataService.onLoaded(onLoaded)
+	Players.PlayerRemoving:Connect(function(player)
+		lastPrompt[player] = nil
+	end)
+	MarketplaceService.PromptGamePassPurchaseFinished:Connect(onPassFinished)
+	MarketplaceService.ProcessReceipt = processReceipt
+end
+
+return MonetizationService

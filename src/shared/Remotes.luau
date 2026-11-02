@@ -34,6 +34,7 @@ Remotes.Names = {
 	CrateOpen = "CrateOpen", -- (crateId: string, count: number) ouvrir des caisses du stock (le serveur tire, pose les reliques, met en réserve si besoin)
 	CrateResult = "CrateResult", -- (crateId, { {itemId, mutationId, rarityId, placed} }) résultat d'une ouverture, au joueur concerné
 	RewardSummary = "RewardSummary", -- ({ outcome, base, bonus, converted, crate }) récompense d'une expédition (déjà versée), au joueur concerné : Fragments de base, bonus des coffres, Fragments à la place d'une caisse, caisse obtenue
+	ShopBuy = "ShopBuy", -- (kind: "pass" | "pack", id: string) demande d'ouvrir la fenêtre d'achat Roblox d'un article de la boutique (le serveur vérifie l'article, l'identifiant Roblox et la possession)
 	GoHome = "GoHome", -- () téléportation vers son musée (bouton « Maison »)
 	RequestSnapshot = "RequestSnapshot", -- () le client est prêt et demande l'état du tapis (un push à l'arrivée serait perdu)
 	-- Serveur -> client

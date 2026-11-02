@@ -12,6 +12,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CodexRules = require(ReplicatedStorage.Shared.CodexRules)
+local ProductRules = require(ReplicatedStorage.Shared.ProductRules)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
@@ -39,8 +40,13 @@ local lockedRelics: { [string]: boolean } = {}
 local homeBlockers: { (Player) -> boolean | string } = {}
 local notifyRemote: RemoteEvent
 
+-- Vitrines débloquées : celles de départ et du Rebirth (data.slots) plus celles d'un passe, dans la limite du maximum du jeu.
+local function unlockedSlots(data: DataService.PlayerData): number
+	return math.min(data.slots + ProductRules.extraSlots(data.passes), Settings.Museum.maxSlots)
+end
+
 local function usableSlots(data: DataService.PlayerData): number
-	return math.min(data.slots, displaySlots)
+	return math.min(unlockedSlots(data), displaySlots)
 end
 
 -- Première vitrine libre parmi celles débloquées et affichables, nil si le musée est plein.
@@ -216,7 +222,7 @@ function MuseumService.ensurePedestals(player: Player)
 	if data == nil or folder == nil or floor == nil or template == nil or not floor:IsA("BasePart") then
 		return
 	end
-	for slot = Settings.Museum.startingSlots + 1, math.min(data.slots, MuseumLayout.capacity) do
+	for slot = Settings.Museum.startingSlots + 1, math.min(unlockedSlots(data), MuseumLayout.capacity) do
 		local position = MuseumLayout.position(slot)
 		if position ~= nil and folder:FindFirstChild("Slot_" .. slot) == nil then
 			local pedestal = template:Clone()
@@ -260,7 +266,7 @@ function MuseumService.refreshDisplay(player: Player)
 			pedestal:SetAttribute("MutationId", if record then record.mutation else nil)
 			pedestal:SetAttribute(
 				"Locked",
-				if VaultRules.isVaultSlot(slot) then not usableVault(data, slot) else slot > data.slots
+				if VaultRules.isVaultSlot(slot) then not usableVault(data, slot) else slot > unlockedSlots(data)
 			)
 		end
 	end

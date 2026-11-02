@@ -735,6 +735,44 @@ fromData.relics.rx = { item = egyptItems[2], mutation = nil, slot = 1 }
 MuseumService.transferData(fromData, toData, "rx")
 check("un vol fait découvrir l'item au voleur", toData.codex[egyptItems[2]], true)
 
+section("Boutique : règles pures (ProductRules)")
+local ProductRules = require(RS.Shared.ProductRules)
+local ProductsCfg = require(Config.Products)
+check("aucun passe : multiplicateur x1", ProductRules.incomeMultiplier({}), 1)
+check("passes nil : multiplicateur x1", ProductRules.incomeMultiplier(nil), 1)
+check("Revenu x2 : x2", ProductRules.incomeMultiplier({ income2 = true }), 2)
+near("Revenu x2 + VIP : x2,5 (ils se multiplient)", ProductRules.incomeMultiplier({ income2 = true, vip = true }), 2.5, 1e-9)
+check("passe inconnu ignoré", ProductRules.incomeMultiplier({ nexiste_pas = true }), 1)
+check("valeur non vraie ignorée", ProductRules.incomeMultiplier({ income2 = false }), 1)
+check("sans passe : aucune vitrine en plus", ProductRules.extraSlots({}), 0)
+check("passe Vitrines : +6", ProductRules.extraSlots({ slots6 = true }), 6)
+check("hors ligne sans passe : base", ProductRules.offlineCapHours({}, 2), 2)
+check("hors ligne avec passe : 8 h", ProductRules.offlineCapHours({ offline8 = true }, 2), 8)
+check("hors ligne : jamais moins que la base", ProductRules.offlineCapHours({ offline8 = true }, 12), 12)
+check("identifiant Roblox 0 : aucun passe trouvé", ProductRules.getPassByGamePassId(0), nil)
+check("identifiant Roblox 0 : aucun produit trouvé", ProductRules.getPackByProductId(0), nil)
+local packS = ProductRules.getPack("coinsS")
+check("pack S défini", packS ~= nil, true)
+if packS ~= nil then
+	check("pack : débutant (revenu 0) reçoit le minimum", ProductRules.coinsForPack(packS, 0), packS.minCoins)
+	check("pack : revenu NaN traité comme 0", ProductRules.coinsForPack(packS, 0 / 0), packS.minCoins)
+	check("pack : revenu élevé = minutes de revenu", ProductRules.coinsForPack(packS, 1000), 1000 * 60 * packS.minutes)
+	check("pack : plafonné", ProductRules.coinsForPack(packS, 1e30), ProductsCfg.MaxPackCoins)
+end
+local seenPassIds, duplicatePasses = {}, 0
+for _, pass in ProductsCfg.Passes do
+	if seenPassIds[pass.id] then duplicatePasses += 1 end
+	seenPassIds[pass.id] = true
+end
+check("identifiants de passes uniques", duplicatePasses, 0)
+local missingShopTexts = 0
+for _, pass in ProductsCfg.Passes do
+	for _, lang in { "en", "fr" } do
+		if Locale.Strings[lang][pass.nameKey] == nil or Locale.Strings[lang][pass.descKey] == nil then missingShopTexts += 1 end
+	end
+end
+check("chaque passe a son nom et sa description EN/FR", missingShopTexts, 0)
+
 section("Textes : parité EN/FR")
 local function placeholders(textValue)
 	local found = {}

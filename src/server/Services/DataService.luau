@@ -13,6 +13,8 @@ local ProfileStore = require(script.Parent.Parent.Libs.ProfileStore)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local CodexRules = require(ReplicatedStorage.Shared.CodexRules)
+local ProductRules = require(ReplicatedStorage.Shared.ProductRules)
+local Products = require(ReplicatedStorage.Shared.Config.Products)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 
 export type RelicRecord = {
@@ -55,6 +57,8 @@ export type PlayerData = {
 	loot: LootData,
 	rebirths: number, -- niveau de Rebirth
 	cosmetics: { [string]: boolean }, -- cosmétiques possédés (id -> true), jamais perdus au Rebirth
+	passes: { [string]: boolean }, -- passes Robux possédés (id interne -> true), recopiés depuis Roblox par MonetizationService ; jamais retirés par le jeu
+	receipts: { string }, -- derniers reçus de produits Robux déjà versés (idempotence : jamais deux fois le même achat)
 	codex: { [string]: boolean }, -- Catalogue : items de relique déjà possédés une fois (id -> true), jamais retirés (ni vente, ni vol, ni Rebirth)
 	extraVaults: number, -- coffres achetés en plus de ceux de départ (pass Coffres +3)
 	relics: { [string]: RelicRecord }, -- clé = GUID unique
@@ -75,6 +79,8 @@ local TEMPLATE: PlayerData = {
 	rebirths = 0,
 	cosmetics = {},
 	codex = {},
+	passes = {},
+	receipts = {},
 	tutorial = { step = 1, giftGiven = false, rewardGiven = false, seen = {} },
 	digs = { freeDay = 0, cooldownUntil = 0, tickets = 0, reserved = false },
 	loot = { fragments = 0, crates = {}, pity = {}, reserve = {}, log = {}, history = {}, day = 0, dayCount = 0 },
@@ -260,6 +266,24 @@ local function sanitize(data: PlayerData)
 		CodexRules.discover(codex, entry.item)
 	end
 	data.codex = codex
+	local passes: { [string]: boolean } = {}
+	if type(data.passes) == "table" then
+		for id, owned in data.passes do
+			if type(id) == "string" and owned == true and ProductRules.getPass(id) ~= nil then
+				passes[id] = true
+			end
+		end
+	end
+	data.passes = passes
+	local receipts: { string } = {}
+	if type(data.receipts) == "table" then
+		for _, id in data.receipts do
+			if type(id) == "string" and #id <= 64 and #receipts < Products.ReceiptLogSize then
+				table.insert(receipts, id)
+			end
+		end
+	end
+	data.receipts = receipts
 	data.extraVaults = cleanNumber(data.extraVaults, 0, Settings.Vault.maxVaults)
 	data.playTime = cleanNumber(data.playTime, 0, maxInt)
 	data.lastSeen = cleanNumber(data.lastSeen, 0, maxInt)

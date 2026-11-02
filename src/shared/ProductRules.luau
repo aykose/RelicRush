@@ -1,0 +1,100 @@
+--!strict
+
+-- Règles PURES de la boutique, partagées serveur / client : effets des passes possédés et valeur des packs de pièces. Aucune écriture de sauvegarde ici.
+-- `passes` est la table de sauvegarde data.passes (identifiant de passe -> true) ; nil ou vide = aucun passe.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Products = require(ReplicatedStorage.Shared.Config.Products)
+
+local ProductRules = {}
+
+export type Passes = { [string]: boolean }
+
+local passById: { [string]: Products.Pass } = {}
+for _, pass in Products.Passes do
+	passById[pass.id] = pass
+end
+local packById: { [string]: Products.CoinPack } = {}
+for _, pack in Products.CoinPacks do
+	packById[pack.id] = pack
+end
+
+function ProductRules.getPass(id: string): Products.Pass?
+	return passById[id]
+end
+
+function ProductRules.getPack(id: string): Products.CoinPack?
+	return packById[id]
+end
+
+-- Le passe dont l'identifiant Roblox est `gamePassId` (0 et inconnus : nil, pour qu'un identifiant vide ne corresponde jamais).
+function ProductRules.getPassByGamePassId(gamePassId: number): Products.Pass?
+	if gamePassId <= 0 then
+		return nil
+	end
+	for _, pass in Products.Passes do
+		if pass.gamePassId == gamePassId then
+			return pass
+		end
+	end
+	return nil
+end
+
+function ProductRules.getPackByProductId(productId: number): Products.CoinPack?
+	if productId <= 0 then
+		return nil
+	end
+	for _, pack in Products.CoinPacks do
+		if pack.productId == productId then
+			return pack
+		end
+	end
+	return nil
+end
+
+function ProductRules.owns(passes: Passes?, id: string): boolean
+	return passes ~= nil and passes[id] == true and passById[id] ~= nil
+end
+
+-- Multiplicateur de revenu des passes possédés (ils se multiplient : x2 puis VIP x1,25 = x2,5).
+function ProductRules.incomeMultiplier(passes: Passes?): number
+	local multiplier = 1
+	for _, pass in Products.Passes do
+		if pass.incomeMultiplier ~= nil and ProductRules.owns(passes, pass.id) then
+			multiplier *= pass.incomeMultiplier
+		end
+	end
+	return multiplier
+end
+
+-- Vitrines en plus données par les passes possédés.
+function ProductRules.extraSlots(passes: Passes?): number
+	local total = 0
+	for _, pass in Products.Passes do
+		if pass.extraSlots ~= nil and ProductRules.owns(passes, pass.id) then
+			total += pass.extraSlots
+		end
+	end
+	return total
+end
+
+-- Plafond du revenu hors ligne en heures : le plus grand entre la base et celui des passes possédés.
+function ProductRules.offlineCapHours(passes: Passes?, baseHours: number): number
+	local hours = baseHours
+	for _, pass in Products.Passes do
+		if pass.offlineCapHours ~= nil and ProductRules.owns(passes, pass.id) then
+			hours = math.max(hours, pass.offlineCapHours)
+		end
+	end
+	return hours
+end
+
+-- Pièces versées par un pack : `minutes` de revenu par seconde actuel, avec un minimum, plafonné. Toujours un entier >= 1.
+function ProductRules.coinsForPack(pack: Products.CoinPack, incomePerSecond: number): number
+	local income = if incomePerSecond == incomePerSecond and incomePerSecond > 0 then incomePerSecond else 0
+	local amount = math.floor(income * 60 * pack.minutes)
+	return math.clamp(math.max(amount, pack.minCoins), 1, Products.MaxPackCoins)
+end
+
+return ProductRules

@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local CodexRules = require(ReplicatedStorage.Shared.CodexRules)
+local ProductRules = require(ReplicatedStorage.Shared.ProductRules)
 local RebirthRules = require(ReplicatedStorage.Shared.RebirthRules)
 local DataService = require(script.Parent.DataService)
 local MuseumService = require(script.Parent.MuseumService)
@@ -26,10 +27,14 @@ function EconomyService.isValidAmount(amount: any): boolean
 		and amount == math.floor(amount)
 end
 
--- Multiplicateur de revenu du joueur : Rebirth (+25 % par niveau) x Catalogue (+5 % par set de 8 reliques, plafonné). Amis, passes et événements viendront ici.
+-- Multiplicateur de revenu du joueur : Rebirth (+25 % par niveau) x Catalogue (+5 % par set de 8 reliques, plafonné) x passes de la boutique (Revenu x2, VIP x1,25). Amis et événements viendront ici.
 local function getMultiplier(player: Player): number
 	local data = DataService.get(player)
-	return if data then RebirthRules.incomeMultiplier(data.rebirths) * CodexRules.multiplier(data.codex) else 1
+	return if data
+		then RebirthRules.incomeMultiplier(data.rebirths)
+			* CodexRules.multiplier(data.codex)
+			* ProductRules.incomeMultiplier(data.passes)
+		else 1
 end
 
 -- Revenu gagné hors ligne : plafonné à offlineCapHours, 0 si l'horodatage est absent ou dans le futur.
@@ -37,12 +42,13 @@ function EconomyService.offlineEarnings(
 	incomePerSecond: number,
 	lastSeen: number,
 	now: number,
-	multiplier: number
+	multiplier: number,
+	capHours: number?
 ): number
 	if lastSeen <= 0 or now <= lastSeen or incomePerSecond <= 0 or multiplier <= 0 then
 		return 0
 	end
-	local seconds = math.min(now - lastSeen, Settings.Economy.offlineCapHours * 3600)
+	local seconds = math.min(now - lastSeen, (capHours or Settings.Economy.offlineCapHours) * 3600)
 	local earned = math.floor(incomePerSecond * seconds * multiplier)
 	if earned ~= earned then -- NaN (configuration erronée)
 		return 0
@@ -117,8 +123,13 @@ local function onLoaded(player: Player, data: DataService.PlayerData)
 	end
 	credited[player] = true
 	local now = os.time()
-	local earned =
-		EconomyService.offlineEarnings(MuseumService.getIncomeData(data), data.lastSeen, now, getMultiplier(player))
+	local earned = EconomyService.offlineEarnings(
+		MuseumService.getIncomeData(data),
+		data.lastSeen,
+		now,
+		getMultiplier(player),
+		ProductRules.offlineCapHours(data.passes, Settings.Economy.offlineCapHours)
+	)
 	-- lastSeen avancé dans la même section sans yield : crédit et horodatage sont sauvegardés ensemble.
 	data.lastSeen = now
 	setCoins(player, data, data.coins + earned)
