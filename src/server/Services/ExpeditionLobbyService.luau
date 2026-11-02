@@ -54,6 +54,19 @@ local function notify(player: Player, key: string)
 	end
 end
 
+-- Nombre de joueurs en file d'équipe, publié à ceux qui attendent (affichage des cases d'équipe ; le serveur ne le relit jamais).
+local function publishQueueCount()
+	local count = 0
+	for _, entry in waiting do
+		if not entry.solo then
+			count += 1
+		end
+	end
+	for queued in waiting do
+		queued:SetAttribute("ExpeditionQueueCount", count)
+	end
+end
+
 -- Recopie l'état des expéditions en attributs du joueur (affichage seulement : le serveur ne les relit jamais).
 local function publish(player: Player)
 	local data = DataService.get(player)
@@ -70,6 +83,10 @@ local function publish(player: Player)
 	end
 	player:SetAttribute("ExpeditionState", state)
 	player:SetAttribute("ExpeditionQueuedAt", if waiting[player] ~= nil then workspace:GetServerTimeNow() else nil)
+	if waiting[player] == nil then
+		player:SetAttribute("ExpeditionQueueCount", nil)
+	end
+	publishQueueCount()
 end
 
 local function countActive(): number
@@ -361,6 +378,7 @@ function ExpeditionLobbyService.init()
 	-- Au départ du joueur : retiré de la file ; une expédition en cours est annulée pour lui (aucun coût).
 	DataService.onRemoving(function(player, data)
 		waiting[player] = nil
+		publishQueueCount()
 		-- Quitter en cours de route APRÈS un moment compte comme une expédition terminée pour celui qui part : sinon on enchaînerait les expéditions
 		-- sans délai en se déconnectant juste avant la fin. Avant ce moment (plantage au chargement, erreur) : aucun coût.
 		local groupId = playerGroup[player]

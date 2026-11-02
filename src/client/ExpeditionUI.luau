@@ -77,7 +77,7 @@ function ExpeditionUI.start()
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 
 	local function label(parent: Instance, props: { [string]: any }): TextLabel
-		props.BackgroundTransparency = 1
+		props.BackgroundTransparency = props.BackgroundTransparency or 1
 		props.TextColor3 = props.TextColor3 or COLOR_TEXT
 		props.Font = props.Font or Enum.Font.GothamBold
 		props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
@@ -246,6 +246,32 @@ function ExpeditionUI.start()
 		BaseUI.skinButton(b, kind)
 		return b
 	end
+	-- Quatre cases d'équipe, visibles pendant la recherche : « TOI » (vert), les autres joueurs déjà en file (bronze), puis « LIBRE ».
+	local slotsRow = new("Frame", {
+		LayoutOrder = 0,
+		Size = UDim2.new(1, 0, 0, 46),
+		BackgroundTransparency = 1,
+		Visible = false,
+	}, buttons)
+	new("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		Padding = UDim.new(0, 6),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}, slotsRow)
+	local slots: { TextLabel } = {}
+	for index = 1, 4 do
+		local slot = label(slotsRow, {
+			LayoutOrder = index,
+			Size = UDim2.new(0.25, -5, 1, 0),
+			BackgroundTransparency = 0,
+			Font = Enum.Font.GothamBlack,
+			TextSize = 13,
+			TextXAlignment = Enum.TextXAlignment.Center,
+		})
+		new("UICorner", { CornerRadius = UDim.new(0, 10) }, slot)
+		BaseUI.brass(slot, 1.5)
+		slots[index] = slot
+	end
 	local soloButton = button(text("expedition.solo"), "vert", 44)
 	local queueButton = button(text("expedition.queue"), "bronze", 44)
 	local leaveButton = button(text("expedition.leave"), "velours", 44)
@@ -340,6 +366,23 @@ function ExpeditionUI.start()
 		queueButton.Visible = state == nil
 		leaveButton.Visible = state == "queued"
 		chips.Visible = state ~= "queued"
+		slotsRow.Visible = state == "queued"
+		local queuedCount = math.clamp(number("ExpeditionQueueCount"), 1, 4)
+		for index, slot in slots do
+			if index == 1 then
+				slot.Text = text("expedition.slotYou")
+				slot.BackgroundColor3 = BaseUI.Colors.GREEN
+				slot.TextColor3 = BaseUI.Colors.CREAM
+			elseif index <= queuedCount then
+				slot.Text = text("expedition.slotPlayer")
+				slot.BackgroundColor3 = BaseUI.Colors.BRONZE
+				slot.TextColor3 = BaseUI.Colors.CREAM
+			else
+				slot.Text = text("expedition.slotFree")
+				slot.BackgroundColor3 = BaseUI.Colors.WOOD
+				slot.TextColor3 = BaseUI.Colors.MUTED
+			end
+		end
 		openingLabel.Visible = state == "queued"
 		fragmentsLabel.Text = text("ui.crates.fragments", number("Fragments"))
 
