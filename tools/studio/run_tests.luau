@@ -661,5 +661,24 @@ local labLoc = 0
 for _, k in LabyrinthCfg.RoomKinds do if Locale.Strings.en[k.nameKey] == nil or Locale.Strings.fr[k.nameKey] == nil then labLoc += 1 end end
 check("noms des salles traduits EN/FR", labLoc, 0)
 
+section("Textes : parité EN/FR")
+local function placeholders(textValue)
+	local found = {}
+	for index in string.gmatch(textValue, "{(%d+)}") do table.insert(found, index) end
+	table.sort(found)
+	return table.concat(found, ",")
+end
+local missingInFr, missingInEn, paramMismatch, emptyTexts = 0, 0, 0, 0
+for key, value in Locale.Strings.en do
+	local other = Locale.Strings.fr[key]
+	if other == nil then missingInFr += 1 elseif placeholders(value) ~= placeholders(other) then paramMismatch += 1 end
+	if string.gsub(value, "%s", "") == "" then emptyTexts += 1 end
+end
+for key in Locale.Strings.fr do if Locale.Strings.en[key] == nil then missingInEn += 1 end end
+check("chaque texte anglais existe en français", missingInFr, 0)
+check("chaque texte français existe en anglais", missingInEn, 0)
+check("mêmes paramètres {n} dans les deux langues", paramMismatch, 0)
+check("aucun texte vide", emptyTexts, 0)
+
 table.insert(out, string.format("=> %d vérifications, %d échec(s)", total, fails))
 return table.concat(out, "\n")
