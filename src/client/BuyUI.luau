@@ -28,6 +28,8 @@ local COLOR_PANEL = Color3.fromRGB(40, 29, 23)
 local COLOR_BUY = Color3.fromRGB(36, 104, 78)
 local COLOR_BUY_POOR = Color3.fromRGB(86, 72, 62)
 local COLOR_TEXT = Color3.fromRGB(243, 234, 214)
+local COLOR_INCOME = Color3.fromRGB(128, 206, 156) -- revenu : vert clair lisible sur noyer
+local COLOR_MUTED = Color3.fromRGB(190, 176, 150)
 
 local BuyUI = {}
 
@@ -67,15 +69,24 @@ function BuyUI.start()
 	local hud = new("Frame", {
 		Name = "Hud",
 		Position = UDim2.fromOffset(214, 8),
-		Size = UDim2.fromOffset(214, 64),
+		Size = UDim2.fromOffset(214, 70),
 		BackgroundColor3 = COLOR_PANEL,
-		BackgroundTransparency = 0.25,
+		BackgroundTransparency = 0.1,
 	}, gui)
 	rounded(hud, 12)
 	BaseUI.brass(hud)
+	local hudCaption = new("TextLabel", {
+		Position = UDim2.fromOffset(14, 4),
+		Size = UDim2.new(1, -28, 0, 16),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBold,
+		TextSize = 14,
+		TextColor3 = BaseUI.Colors.MUTED,
+		TextXAlignment = Enum.TextXAlignment.Left,
+	}, hud)
 	local coinsLabel = new("TextLabel", {
-		Position = UDim2.fromOffset(12, 3),
-		Size = UDim2.new(1, -24, 0, 34),
+		Position = UDim2.fromOffset(14, 18),
+		Size = UDim2.new(1, -28, 0, 32),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamBlack,
 		TextSize = 28,
@@ -83,83 +94,115 @@ function BuyUI.start()
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, hud)
 	local incomeLabel = new("TextLabel", {
-		Position = UDim2.fromOffset(12, 37),
-		Size = UDim2.new(1, -24, 0, 24),
+		Position = UDim2.fromOffset(14, 48),
+		Size = UDim2.new(1, -28, 0, 18),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamMedium,
-		TextSize = 19,
-		TextColor3 = COLOR_TEXT,
+		Font = Enum.Font.GothamBold,
+		TextSize = 17,
+		TextColor3 = COLOR_INCOME,
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, hud)
 
-	-- Carte de la relique visée, au-dessus du bouton.
+	-- Carte de la relique visée = CARTEL de vitrine : nom en serif, rareté entre filets, puis deux colonnes PRIX / REVENU ; si on ne peut pas payer, une barre de progression.
 	local card = new("Frame", {
 		Name = "Card",
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -118),
-		Size = UDim2.fromOffset(310, 104),
+		Size = UDim2.fromOffset(320, 120),
 		BackgroundColor3 = COLOR_PANEL,
-		BackgroundTransparency = 0.15,
+		BackgroundTransparency = 0.05,
 		Visible = false,
 	}, gui)
 	rounded(card, 14)
-	local cardStroke = new("UIStroke", { Thickness = 3 }, card)
-	local nameLabel = new("TextLabel", {
-		Position = UDim2.fromOffset(12, 8),
-		Size = UDim2.new(1, -24, 0, 32),
-		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBlack,
-		TextSize = 24,
-		TextScaled = false,
-		TextColor3 = COLOR_TEXT,
-		TextTruncate = Enum.TextTruncate.AtEnd,
-	}, card)
-	local rarityLabel = new("TextLabel", {
-		Position = UDim2.fromOffset(12, 40),
-		Size = UDim2.new(1, -24, 0, 24),
-		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBold,
-		TextSize = 19,
-	}, card)
-	local priceLabel = new("TextLabel", {
-		Position = UDim2.fromOffset(12, 68),
-		Size = UDim2.new(0.5, -12, 0, 32),
-		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBold,
-		TextSize = 21,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = BaseUI.Colors.BRASS_LIGHT,
-	}, card)
-	local cardIncomeLabel = new("TextLabel", {
-		Position = UDim2.fromScale(0.5, 0),
-		Size = UDim2.new(0.5, -12, 0, 32),
-		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamMedium,
-		TextSize = 19,
-		TextXAlignment = Enum.TextXAlignment.Right,
-		TextColor3 = COLOR_TEXT,
-	}, card)
-	cardIncomeLabel.Position = UDim2.new(0.5, 0, 0, 68)
-
-	-- Gros bouton d'achat, bas centre : cible tactile ample.
-	local buyLabel = text("ui.buy")
-	if UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled then -- l'indication de touche n'a de sens que sans écran tactile
-		buyLabel ..= "  [E]"
+	local cardStroke = new("UIStroke", { Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, card)
+	local function cardLabel(y: number, height: number, font: Enum.Font, size: number, xScale: number, wScale: number)
+		return new("TextLabel", {
+			Position = UDim2.new(xScale, if xScale == 0 then 12 else 0, 0, y),
+			Size = UDim2.new(wScale, if xScale == 0 and wScale == 1 then -24 else 0, 0, height),
+			BackgroundTransparency = 1,
+			Font = font,
+			TextSize = size,
+			TextColor3 = COLOR_TEXT,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+		}, card)
 	end
+	local nameLabel = cardLabel(6, 30, Enum.Font.Merriweather, 22, 0, 1)
+	local rarityLabel = cardLabel(36, 20, Enum.Font.GothamBold, 17, 0, 1)
+	new("Frame", {
+		Position = UDim2.fromOffset(14, 62),
+		Size = UDim2.new(1, -28, 0, 2),
+		BackgroundColor3 = BaseUI.Colors.BRASS_DARK,
+		BorderSizePixel = 0,
+	}, card)
+	new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 70),
+		Size = UDim2.fromOffset(2, 40),
+		BackgroundColor3 = BaseUI.Colors.BRASS_DARK,
+		BorderSizePixel = 0,
+	}, card)
+	local priceCaption = cardLabel(68, 16, Enum.Font.GothamBold, 13, 0, 0.5)
+	priceCaption.TextColor3 = COLOR_MUTED
+	local priceLabel = cardLabel(84, 30, Enum.Font.GothamBlack, 26, 0, 0.5)
+	priceLabel.TextColor3 = BaseUI.Colors.BRASS_LIGHT
+	local incomeCaption = cardLabel(68, 16, Enum.Font.GothamBold, 13, 0.5, 0.5)
+	incomeCaption.TextColor3 = COLOR_MUTED
+	local cardIncomeLabel = cardLabel(84, 30, Enum.Font.GothamBlack, 26, 0.5, 0.5)
+	cardIncomeLabel.TextColor3 = COLOR_INCOME
+	priceCaption.Text = text("ui.priceLabel")
+	incomeCaption.Text = text("ui.incomeLabel")
+	for _, centered in { priceCaption, priceLabel, incomeCaption, cardIncomeLabel } do
+		centered.TextXAlignment = Enum.TextXAlignment.Center
+	end
+	nameLabel.TextXAlignment = Enum.TextXAlignment.Center
+	rarityLabel.TextXAlignment = Enum.TextXAlignment.Center
+	local progressTrack = new("Frame", {
+		Position = UDim2.fromOffset(14, 112),
+		Size = UDim2.new(1, -28, 0, 10),
+		BackgroundColor3 = Color3.fromRGB(22, 15, 11),
+		BorderSizePixel = 0,
+		Visible = false,
+	}, card)
+	rounded(progressTrack, 5)
+	local progressFill = new("Frame", {
+		Size = UDim2.fromScale(0, 1),
+		BackgroundColor3 = BaseUI.Colors.BRASS,
+		BorderSizePixel = 0,
+	}, progressTrack)
+	rounded(progressFill, 5)
+
+	-- Gros bouton d'achat, bas centre : cible tactile ample. Sur PC, une touche « E » crème à droite.
 	local button = new("TextButton", {
 		Name = "BuyButton",
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -24),
-		Size = UDim2.fromOffset(270, 88),
+		Size = UDim2.fromOffset(300, 88),
 		BackgroundColor3 = COLOR_BUY_POOR,
 		AutoButtonColor = true,
 		Font = Enum.Font.GothamBlack,
-		TextSize = 36,
+		TextSize = 34,
 		TextColor3 = COLOR_TEXT,
-		Text = buyLabel,
+		Text = text("ui.buy"),
 	}, gui)
 	rounded(button, 18)
-	BaseUI.brass(button, 3, BaseUI.Colors.BRASS_DARK)
+	BaseUI.brass(button, 3, BaseUI.Colors.BRASS)
+	if UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled then -- l'indication de touche n'a de sens que sans écran tactile
+		local keycap = new("Frame", {
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -16, 0.5, 0),
+			Size = UDim2.fromOffset(36, 36),
+			BackgroundColor3 = BaseUI.Colors.CREAM,
+		}, button)
+		rounded(keycap, 7)
+		new("TextLabel", {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.GothamBlack,
+			TextSize = 24,
+			TextColor3 = BaseUI.Colors.INK,
+			Text = "E",
+		}, keycap)
+	end
 
 	-- Bouton « Maison » : colonne gauche, sous les boutons Roblox, au-dessus du joystick et loin du saut.
 	local homeButton = new("TextButton", {
@@ -168,9 +211,9 @@ function BuyUI.start()
 		Position = UDim2.fromOffset(12, 64), -- colonne gauche, sous les boutons Roblox
 		Size = UDim2.fromOffset(150, 46),
 		BackgroundColor3 = COLOR_PANEL,
-		BackgroundTransparency = 0.2,
-		Font = Enum.Font.GothamBold,
-		TextSize = 24,
+		BackgroundTransparency = 0.1,
+		Font = Enum.Font.GothamBlack,
+		TextSize = 22,
 		TextColor3 = COLOR_TEXT,
 		Text = text("ui.home"),
 	}, gui)
@@ -215,9 +258,10 @@ function BuyUI.start()
 		return if type(value) == "number" then value else 0
 	end
 	local function refreshHud()
-		coinsLabel.Text = text("ui.coins") .. " : " .. Format.number(coins())
+		hudCaption.Text = text("ui.coins")
+		coinsLabel.Text = Format.number(coins())
 		local income = player:GetAttribute("IncomePerSecond")
-		incomeLabel.Text = text("ui.perSecond", Format.number(if type(income) == "number" then income else 0))
+		incomeLabel.Text = "+" .. text("ui.perSecond", Format.number(if type(income) == "number" then income else 0))
 	end
 
 	-- Ciblage : la relique à portée la plus proche, avec hystérésis pour que la carte ne saute pas.
@@ -226,7 +270,20 @@ function BuyUI.start()
 	local targetPrice = 0
 
 	local function refreshButtonColor()
-		button.BackgroundColor3 = if target ~= nil and coins() >= targetPrice then COLOR_BUY else COLOR_BUY_POOR
+		local affordable = target ~= nil and coins() >= targetPrice
+		button.BackgroundColor3 = if affordable then COLOR_BUY else COLOR_BUY_POOR
+		if target ~= nil and not affordable and targetPrice > 0 then
+			button.Text = text("ui.missing", Format.number(targetPrice - coins()))
+			button.TextSize = 26
+			progressTrack.Visible = true
+			progressFill.Size = UDim2.fromScale(math.clamp(coins() / targetPrice, 0, 1), 1)
+			card.Size = UDim2.fromOffset(320, 134)
+		else
+			button.Text = text("ui.buy")
+			button.TextSize = 34
+			progressTrack.Visible = false
+			card.Size = UDim2.fromOffset(320, 120)
+		end
 	end
 
 	local function setTarget(relic: ConveyorView.ViewRelic?)
@@ -246,11 +303,11 @@ function BuyUI.start()
 		end
 		targetPrice = description.price
 		nameLabel.Text = description.name
-		rarityLabel.Text = description.rarityName
+		rarityLabel.Text = "·  " .. description.rarityName .. "  ·"
 		rarityLabel.TextColor3 = description.color
 		cardStroke.Color = description.color
-		priceLabel.Text = text("ui.price", Format.number(description.price))
-		cardIncomeLabel.Text = text("ui.income", Format.number(description.income))
+		priceLabel.Text = Format.number(description.price)
+		cardIncomeLabel.Text = text("ui.perSecond", Format.number(description.income))
 		card.Visible = true
 		refreshButtonColor()
 	end
