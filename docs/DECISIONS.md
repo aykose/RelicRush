@@ -523,3 +523,8 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
 - **Constaté** : avec des boucles, le chemin le plus court vers le boss a plusieurs variantes ; les salles de combat sont sur celui tiré par la graine mais un joueur peut en prendre un autre et rencontrer les combats dans le désordre
   (sans conséquence : le boss reste fermé tant que les 3 combats ne sont pas vaincus ; la carte montre les « ! » découverts).
 - **Priorité de conception** : le MOBILE d'abord, puis le PC (voir la mémoire du projet).
+
+### Outil de test : tickets de fouille illimités dans Studio (2026-11-02)
+
+- `Settings.Dev.studioTickets = 9999` (le plafond de `DataService`) : au chargement du profil, `ExpeditionLobbyService` remonte les tickets à ce nombre SEULEMENT si `RunService:IsStudio()`. Le profil de test (`..._Studio`) est séparé
+  du vrai : rien ne passe en production. Le délai de 30 min reste affiché mais un ticket permet de l'ignorer. Vérifié : 9999 tickets au chargement. Pour l'enlever : supprimer `Settings.Dev` et le bloc dans `onLoaded`.

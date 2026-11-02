@@ -8,6 +8,7 @@
 
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Combat = require(ReplicatedStorage.Shared.Config.Combat)
@@ -348,6 +349,13 @@ function ExpeditionLobbyService.init()
 	Remotes.get(Remotes.Names.ExpeditionJoin).OnServerEvent:Connect(handleJoin)
 	Remotes.get(Remotes.Names.ExpeditionLeave).OnServerEvent:Connect(handleLeave)
 	DataService.onLoaded(function(player)
+		-- Outil de test, JAMAIS en production : dans Studio seulement (profil "_Studio", séparé du vrai), un gros stock de tickets pour enchaîner les expéditions.
+		if RunService:IsStudio() then
+			local data = DataService.get(player)
+			if data ~= nil and data.digs.tickets < Settings.Dev.studioTickets then
+				data.digs.tickets = Settings.Dev.studioTickets
+			end
+		end
 		publish(player)
 	end)
 	-- Au départ du joueur : retiré de la file ; une expédition en cours est annulée pour lui (aucun coût).

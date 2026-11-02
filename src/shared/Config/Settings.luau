@@ -112,6 +112,11 @@ Settings.Features = {
 	expeditions = true, -- Fouilles de combat
 }
 
+-- Outils de TEST, actifs uniquement dans Studio (RunService:IsStudio) : jamais dans le vrai jeu.
+Settings.Dev = {
+	studioTickets = 9999, -- tickets de fouille garantis au chargement du profil de test (9999 = le plafond de DataService)
+}
+
 Settings.Data = {
 	schemaVersion = 1,
 	storeName = "PlayerData_v1",
