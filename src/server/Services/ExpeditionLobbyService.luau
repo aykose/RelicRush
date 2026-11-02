@@ -27,7 +27,7 @@ type Active = {
 	startedClock: number,
 	runId: string,
 }
-type FinishedListener = (runId: string, players: { Player }, outcome: string) -> ()
+type FinishedListener = (runId: string, players: { Player }, outcome: string, bonusFragments: number) -> ()
 type ReleasedListener = (runId: string, player: Player) -> ()
 type ReadyListener = (groupId: string, players: { Player }) -> ()
 
@@ -189,7 +189,7 @@ local function handleLeave(player: Player)
 end
 
 -- À appeler quand l'expédition est TERMINÉE (completed = true : victoire, défaite ou temps écoulé) ou ANNULÉE (false : aucun coût, aucun délai).
-function ExpeditionLobbyService.finish(groupId: string, completed: boolean, outcome: string?)
+function ExpeditionLobbyService.finish(groupId: string, completed: boolean, outcome: string?, bonusFragments: number?)
 	local group = active[groupId]
 	if group == nil then
 		return
@@ -219,7 +219,7 @@ function ExpeditionLobbyService.finish(groupId: string, completed: boolean, outc
 			end
 		end
 		for _, listener in finishedListeners do
-			task.spawn(listener, group.runId, table.clone(paid), outcome or "defeat")
+			task.spawn(listener, group.runId, table.clone(paid), outcome or "defeat", bonusFragments or 0)
 		end
 	end
 end

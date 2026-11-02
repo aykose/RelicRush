@@ -631,6 +631,32 @@ local fx, fz = LabyrinthRules.pushOut(ob.x + 20, ob.z, pb.obstacles)
 check("un point loin des piliers ne bouge pas", fx == ob.x + 20 and fz == ob.z, true)
 local cx, cz = LabyrinthRules.pushOut(ob.x, ob.z, pb.obstacles)
 check("un point pile au centre est repoussé aussi", math.sqrt((cx - ob.x) ^ 2 + (cz - ob.z) ^ 2) >= ob.r - 0.01, true)
+local trapCenter = Vector3.new(100, 0, 200)
+local tileCenters = LabyrinthRules.trapTileCenters(trapCenter)
+check("dalles : grille moins la case du coffre", #tileCenters, LabyrinthCfg.Trap.grid * LabyrinthCfg.Trap.grid - 1)
+local tileOnChest = false
+for _, c in tileCenters do if (c - trapCenter).Magnitude < 0.01 then tileOnChest = true end end
+check("aucune dalle sous le coffre central", tileOnChest, false)
+local rngTiles = Random.new(7)
+local picked = LabyrinthRules.pickTiles(rngTiles, LabyrinthCfg.Trap.tilesPerWave, #tileCenters)
+local distinctPicked = {}
+for _, i in picked do distinctPicked[i] = true end
+local nDistinct = 0
+for _ in distinctPicked do nDistinct += 1 end
+check("tirage de dalles : le bon nombre", #picked, LabyrinthCfg.Trap.tilesPerWave)
+check("tirage de dalles : toutes distinctes", nDistinct, #picked)
+check("tirage : jamais plus que de dalles", #LabyrinthRules.pickTiles(Random.new(1), 99, 4), 4)
+check("sur la dalle : au centre", LabyrinthRules.isOnTile(tileCenters[1], tileCenters[1], 0), true)
+check("sur la dalle : au bord (marge)", LabyrinthRules.isOnTile(tileCenters[1] + Vector3.new(LabyrinthCfg.Trap.tileSize / 2, 0, 0), tileCenters[1], 0), true)
+check("hors de la dalle : voisine", LabyrinthRules.isOnTile(tileCenters[1] + Vector3.new(LabyrinthCfg.Trap.tileSpacing, 0, 0), tileCenters[1], 0.5), false)
+local gapOk = LabyrinthCfg.Trap.tileSpacing > LabyrinthCfg.Trap.tileSize
+check("les dalles ne se touchent pas (un passage entre elles)", gapOk, true)
+local halfRoom = LabyrinthCfg.Layout.roomSize.X / 2
+local reach = (LabyrinthCfg.Trap.grid - 1) / 2 * LabyrinthCfg.Trap.tileSpacing + LabyrinthCfg.Trap.tileSize / 2
+check("la grille de dalles tient dans la salle (marge de 3,5 studs)", reach <= halfRoom - 3.5, true)
+local maxBonus = 0
+for _, chest in LabyrinthCfg.Chests do maxBonus += chest.fragments end
+check("bonus des coffres : au plus 15 Fragments (10 + 5)", maxBonus, 15)
 local labLoc = 0
 for _, k in LabyrinthCfg.RoomKinds do if Locale.Strings.en[k.nameKey] == nil or Locale.Strings.fr[k.nameKey] == nil then labLoc += 1 end end
 check("noms des salles traduits EN/FR", labLoc, 0)

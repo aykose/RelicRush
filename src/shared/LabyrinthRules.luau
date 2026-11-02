@@ -390,6 +390,45 @@ function LabyrinthRules.nextStep(layout: Layout, depthsFromTarget: { [string]: n
 	return nil
 end
 
+-- Centres (plan XZ, Vector3 à la hauteur du centre de la salle) des dalles de la salle piégée : grille grid x grid autour du centre, sans la case centrale (le coffre).
+function LabyrinthRules.trapTileCenters(roomCenter: Vector3): { Vector3 }
+	local trap = Labyrinth.Trap
+	local list: { Vector3 } = {}
+	local middle = (trap.grid + 1) / 2
+	for column = 1, trap.grid do
+		for row = 1, trap.grid do
+			if not (column == middle and row == middle) then
+				table.insert(
+					list,
+					roomCenter + Vector3.new((column - middle) * trap.tileSpacing, 0, (row - middle) * trap.tileSpacing)
+				)
+			end
+		end
+	end
+	return list
+end
+
+-- Indices distincts de `count` dalles parmi `total`, tirés avec le générateur donné (le serveur le fournit : aucune triche côté client).
+function LabyrinthRules.pickTiles(rng: Random, count: number, total: number): { number }
+	local indices: { number } = {}
+	for index = 1, total do
+		table.insert(indices, index)
+	end
+	local picked: { number } = {}
+	for _ = 1, math.min(count, total) do
+		local at = rng:NextInteger(1, #indices)
+		table.insert(picked, indices[at])
+		table.remove(indices, at)
+	end
+	return picked
+end
+
+-- Une position est-elle sur la dalle (carré de côté Labyrinth.Trap.tileSize centré sur tileCenter, plus `margin`) ? La hauteur est ignorée.
+function LabyrinthRules.isOnTile(position: Vector3, tileCenter: Vector3, margin: number): boolean
+	local half = Labyrinth.Trap.tileSize / 2 + margin
+	return math.abs(position.X - tileCenter.X) <= half and math.abs(position.Z - tileCenter.Z) <= half
+end
+
 -- Pas de la grille (distance entre les centres de deux cellules voisines).
 function LabyrinthRules.pitch(): (number, number)
 	local size = Labyrinth.Layout.roomSize

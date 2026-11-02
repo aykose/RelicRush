@@ -44,6 +44,10 @@ type Run = {
 	bossRevealed: boolean, -- tous les combats sont vaincus : la carte montre le boss et la flèche guide vers lui
 	bossDepths: { [string]: number }?, -- profondeurs depuis le boss (pour la flèche), calculées une fois
 	lastCell: { [Player]: string }, -- dernière cellule connue de chaque joueur (dans un couloir, on garde la précédente)
+	props: LabyrinthService.Props?, -- coffres et dalles de cette expédition
+	bonus: number, -- Fragments de coffres trouvés, versés à la fin VALIDÉE avec les autres récompenses
+	trap: { roomId: string, active: boolean, nextAt: number, hurt: { [Player]: boolean } }?, -- salle piégée (nil s'il n'y en a pas)
+	rng: Random, -- tirages du serveur (dalles)
 	bossKilled: boolean, -- un coup du joueur a VRAIMENT tué Anubis (signal d'EnemyService) : seule condition de victoire
 	ended: boolean,
 }
@@ -180,7 +184,8 @@ local function endRun(run: Run, completed: boolean, messageKey: string?)
 	ExpeditionLobbyService.finish(
 		run.groupId,
 		completed,
-		if messageKey == "ok.expedition.victory" then "victory" else "defeat"
+		if messageKey == "ok.expedition.victory" then "victory" else "defeat",
+		run.bonus
 	)
 end
 
@@ -274,6 +279,9 @@ local function refreshDoors(run: Run)
 	end
 end
 
+-- Défini plus bas (il a besoin de roomOf) : ouverture d'un coffre par un joueur.
+local openChest: (Run, LabyrinthService.Chest, Player) -> ()
+
 local function startRun(groupId: string, players: { Player })
 	local model, index = LabyrinthService.claim()
 	local origin = if model ~= nil then LabyrinthService.origin(model) else nil
@@ -337,6 +345,10 @@ local function startRun(groupId: string, players: { Player })
 		spawnAt = 0,
 		bossSpawned = false,
 		bossKilled = false,
+		props = nil,
+		bonus = 0,
+		trap = nil,
+		rng = Random.new(),
 		discovered = { [layout.startId] = true },
 		mapDirty = true,
 		bossRevealed = false,
@@ -352,6 +364,17 @@ local function startRun(groupId: string, players: { Player })
 			HealthService.enter(player, groupId)
 			local offset = (position - (#present + 1) / 2) * ENTRY_SPACING
 			teleport(player, CFrame.new(startCenter + Vector3.new(offset, 3, Labyrinth.Layout.roomSize.Z / 4)))
+		end
+		-- Coffres et dalles des salles cachées : posés ici, détruits avec le labyrinthe à la fin ; chaque coffre s'ouvre par une invite que le SERVEUR contrôle.
+		local props = LabyrinthService.populate(model, layout, origin)
+		run.props = props
+		for _, chest in props.chests do
+			chest.prompt.Triggered:Connect(function(who: Player)
+				openChest(run, chest, who)
+			end)
+		end
+		if #props.tiles > 0 then
+			run.trap = { roomId = props.tiles[1].roomId, active = false, nextAt = 0, hurt = {} }
 		end
 		refreshDoors(run) -- tous les passages du plan s'ouvrent, sauf ceux du boss
 		publishRun(run)
@@ -383,6 +406,96 @@ local function isRoomUnlocked(run: Run, roomId: string): boolean
 		return allCombatCleared(run)
 	end
 	return true
+end
+
+-- Coffre ouvert par un joueur (invite maintenue) : le serveur vérifie tout (expédition en cours, joueur du groupe et debout, présent DANS la salle du coffre,
+-- coffre pas encore ouvert). Les Fragments ne sont PAS versés ici : ils s'ajoutent au bonus versé à la fin validée.
+openChest = function(run: Run, chest: LabyrinthService.Chest, player: Player)
+	if run.ended or chest.opened or table.find(run.players, player) == nil then
+		return
+	end
+	if not HealthService.isTargetable(player) or roomOf(run, player) ~= chest.roomId then
+		return
+	end
+	local config = (Labyrinth.Chests :: any)[chest.kind]
+	if config == nil then
+		return
+	end
+	chest.opened = true -- avant tout le reste : deux joueurs qui déclenchent ensemble ne comptent qu'une fois
+	chest.prompt.Enabled = false
+	chest.part.Transparency = 0.5
+	run.bonus += config.fragments
+	run.roomState[chest.roomId] = "cleared" -- la carte l'affiche en vert
+	run.mapDirty = true
+	for _, member in run.players do
+		notify(member, "ok.expedition.treasure")
+	end
+end
+
+-- Salle piégée : tant qu'un joueur y est, toutes les `intervalSeconds` quelques dalles clignotent (avertissement) puis frappent ; un joueur dessus perd de la vie
+-- (une fois par frappe). Appelée à 10 Hz ; au repos (personne dans la salle) les dalles sont éteintes et rien n'est simulé.
+local function updateTrap(run: Run)
+	local trap, props = run.trap, run.props
+	if trap == nil or props == nil or run.ended then
+		return
+	end
+	local now = os.clock()
+	local present: { Player } = {}
+	for _, player in run.players do
+		if roomOf(run, player) == trap.roomId then
+			table.insert(present, player)
+		end
+	end
+	if #present == 0 then
+		if trap.active then
+			trap.active = false
+			for _, tile in props.tiles do
+				tile.state = "idle"
+				LabyrinthService.setTileLook(tile, "idle")
+			end
+		end
+		return
+	end
+	if not trap.active then
+		trap.active = true
+		trap.nextAt = now + 1 -- un instant de grâce à l'entrée
+	end
+	if now >= trap.nextAt then
+		trap.nextAt = now + Labyrinth.Trap.intervalSeconds
+		trap.hurt = {} -- une nouvelle vague : un joueur ne peut être touché qu'UNE fois par vague, même s'il croise plusieurs dalles
+		for _, index in LabyrinthRules.pickTiles(run.rng, Labyrinth.Trap.tilesPerWave, #props.tiles) do
+			local tile = props.tiles[index]
+			if tile.state == "idle" then
+				tile.state = "warn"
+				tile.untilAt = now + Labyrinth.Trap.warnSeconds
+				LabyrinthService.setTileLook(tile, "warn")
+			end
+		end
+	end
+	for _, tile in props.tiles do
+		if tile.state == "warn" and now >= tile.untilAt then
+			tile.state = "hit"
+			tile.untilAt = now + Labyrinth.Trap.activeSeconds
+			LabyrinthService.setTileLook(tile, "hit")
+		end
+		if tile.state == "hit" then
+			for _, player in present do
+				local root = getRoot(player)
+				if
+					root ~= nil
+					and not trap.hurt[player]
+					and LabyrinthRules.isOnTile(root.Position, tile.center, 0.5)
+				then
+					trap.hurt[player] = true
+					HealthService.damage(player, Labyrinth.Trap.damage)
+				end
+			end
+			if now >= tile.untilAt then
+				tile.state = "idle"
+				LabyrinthService.setTileLook(tile, "idle")
+			end
+		end
+	end
 end
 
 -- Un joueur entre dans une salle de combat ou du boss encore intacte : la vague (ou Anubis) se déclenche. Rend false si l'expédition doit être annulée.
@@ -594,6 +707,20 @@ function ExpeditionService.start()
 				if not ok then
 					warn(`[ExpeditionService] expédition {groupId} annulée : {err}`)
 					endRun(run, false, "err.tryAgain")
+				end
+			end
+		end
+	end)
+	-- Salle piégée : simulée à 10 Hz (les frappes durent une demi-seconde), seulement pour les expéditions qui en ont une.
+	task.spawn(function()
+		while true do
+			task.wait(0.1)
+			for groupId, run in runs do
+				if run.trap ~= nil then
+					local ok, err = pcall(updateTrap, run)
+					if not ok then
+						warn(`[ExpeditionService] salle piégée de {groupId} : {err}`)
+					end
 				end
 			end
 		end

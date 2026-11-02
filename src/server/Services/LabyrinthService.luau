@@ -8,9 +8,26 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Combat = require(ReplicatedStorage.Shared.Config.Combat)
+local Labyrinth = require(ReplicatedStorage.Shared.Config.Labyrinth)
 local LabyrinthRules = require(ReplicatedStorage.Shared.LabyrinthRules)
 
 local OPEN_TRANSPARENCY = 0.85
+
+export type Chest = { roomId: string, kind: string, part: BasePart, prompt: ProximityPrompt, opened: boolean }
+export type Tile = {
+	roomId: string,
+	part: BasePart,
+	center: Vector3,
+	state: string,
+	untilAt: number,
+}
+export type Props = { chests: { Chest }, tiles: { Tile } }
+
+local TILE_COLORS = {
+	idle = { Color3.fromRGB(95, 78, 55), 0.55 },
+	warn = { Color3.fromRGB(255, 170, 40), 0.15 },
+	hit = { Color3.fromRGB(255, 50, 40), 0 },
+}
 
 local LabyrinthService = {}
 
@@ -42,8 +59,12 @@ function LabyrinthService.claim(): (Model?, number)
 	return nil, 0
 end
 
--- Remet le labyrinthe dans son état de repos (toutes les portes fermées, plus de sceau, plus de type de salle) et le libère.
+-- Remet le labyrinthe dans son état de repos (toutes les portes fermées, plus de sceau, plus de type de salle, plus de coffres ni de dalles) et le libère.
 function LabyrinthService.release(model: Model, index: number)
+	local props = model:FindFirstChild("Props")
+	if props ~= nil then
+		props:Destroy() -- coffres et dalles de l'expédition
+	end
 	used[index] = nil -- libéré d'abord : prepare() remet de toute façon toutes les portes à zéro, une erreur ci-dessous ne bloque donc jamais le pool
 	for _, descendant in model:GetDescendants() do
 		if descendant.Name == "Door" and descendant:IsA("BasePart") then
@@ -102,6 +123,66 @@ function LabyrinthService.prepare(model: Model, layout: LabyrinthRules.Layout): 
 		end
 	end
 	return true
+end
+
+-- Apparence d'une dalle selon son état : repos, avertissement (orange) ou frappe (rouge vif).
+function LabyrinthService.setTileLook(tile: Tile, state: string)
+	local look = TILE_COLORS[state] or TILE_COLORS.idle
+	tile.part.Color = look[1]
+	tile.part.Transparency = look[2]
+	tile.part.Material = if state == "idle" then Enum.Material.Slate else Enum.Material.Neon
+end
+
+-- Pose les accessoires de l'expédition dans les salles cachées : un coffre (avec son invite à maintenir) dans chaque salle cachée qui en a un, et les dalles
+-- de la salle piégée. Créés au départ, détruits à la libération (release) : le décor de base ne change pas.
+function LabyrinthService.populate(model: Model, layout: LabyrinthRules.Layout, origin: Vector3): Props
+	local container = Instance.new("Folder")
+	container.Name = "Props"
+	local props: Props = { chests = {}, tiles = {} }
+	for _, room in layout.rooms do
+		local config = (Labyrinth.Chests :: any)[room.kind]
+		if room.kind ~= "treasure" and room.kind ~= "trap" then
+			continue
+		end
+		local center = LabyrinthRules.roomCenter(layout, room.id, origin)
+		if config ~= nil and config.fragments > 0 then
+			local part = Instance.new("Part")
+			part.Name = "Chest"
+			part.Anchored = true
+			part.Size = Vector3.new(5, 3.5, 3.5)
+			part.Position = center + Vector3.new(0, 1.75, 0)
+			part.Color = if room.kind == "treasure" then Color3.fromRGB(255, 205, 60) else Color3.fromRGB(235, 140, 50)
+			part.Material = Enum.Material.Metal
+			part.Parent = container
+			local prompt = Instance.new("ProximityPrompt")
+			prompt.HoldDuration = config.holdSeconds
+			prompt.MaxActivationDistance = 12
+			prompt.RequiresLineOfSight = false
+			prompt.KeyboardKeyCode = Enum.KeyCode.E
+			prompt:SetAttribute("Chest", true)
+			prompt.Parent = part
+			table.insert(
+				props.chests,
+				{ roomId = room.id, kind = room.kind, part = part, prompt = prompt, opened = false }
+			)
+		end
+		if room.kind == "trap" then
+			for _, tileCenter in LabyrinthRules.trapTileCenters(center) do
+				local part = Instance.new("Part")
+				part.Name = "TrapTile"
+				part.Anchored = true
+				part.CanCollide = false
+				part.Size = Vector3.new(Labyrinth.Trap.tileSize, 0.3, Labyrinth.Trap.tileSize)
+				part.Position = tileCenter + Vector3.new(0, 0.15, 0)
+				part.Parent = container
+				local tile: Tile = { roomId = room.id, part = part, center = tileCenter, state = "idle", untilAt = 0 }
+				LabyrinthService.setTileLook(tile, "idle")
+				table.insert(props.tiles, tile)
+			end
+		end
+	end
+	container.Parent = model
+	return props
 end
 
 -- Ouvre (ou referme) la porte du plan entre deux salles. Une porte scellée n'est jamais ouverte.

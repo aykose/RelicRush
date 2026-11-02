@@ -197,6 +197,23 @@ function MazeMapUI.start()
 		frame.Visible = true
 	end
 
+	-- Invites des coffres (créées par le serveur) : textes traduits ici (le serveur ne connaît pas la langue du joueur).
+	local function styleChestPrompt(instance: Instance)
+		if instance:IsA("ProximityPrompt") and instance:GetAttribute("Chest") == true then
+			instance.ActionText = Locale.get(player.LocaleId, "labyrinth.chest.open")
+			instance.ObjectText = Locale.get(player.LocaleId, "labyrinth.chest.name")
+		end
+	end
+	task.spawn(function()
+		local labyrinths = workspace:WaitForChild("Labyrinths", 30)
+		if labyrinths ~= nil then
+			labyrinths.DescendantAdded:Connect(styleChestPrompt)
+			for _, descendant in labyrinths:GetDescendants() do
+				styleChestPrompt(descendant)
+			end
+		end
+	end)
+
 	local remote = Remotes.get(Remotes.Names.LabyrinthMap)
 	remote.OnClientEvent:Connect(function(payload: any)
 		-- Données du serveur : on vérifie la forme avant de dessiner (un champ manquant ne doit jamais planter l'interface).

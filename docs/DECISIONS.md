@@ -555,3 +555,13 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
 - **Relecture anti-triche** : pas de faille critique. **Corrigé** : un joueur déplacé par un autre service juste après l'esquive (fin d'expédition, « Maison », garde) n'est plus ramené en arrière (`MovementGuard.referenceToken`) ;
   recharge consommée seulement après validation ; un joueur étourdi n'esquive pas ; point de correction à la hauteur actuelle, vitesse remise à zéro ; envoi protégé ; client : valeurs non finies refusées, vitesse bornée, élan arrêté si le personnage est déplacé de force.
 - **Accepté** : l'élan n'est pas obligatoire pour la vérification (un client qui l'ignore ne gagne que l'invulnérabilité de 0,35 s, prévue) ; la marge de 22 studs en 0,4 s est la limite haute d'un client modifié, comme le garde le tolère déjà.
+
+### Labyrinthe, module 7d (coffres et salle piégée)
+
+- **Trésor** (salle cachée, UN par expédition) : coffre au centre avec une invite à MAINTENIR (1,2 s), 10 Fragments. **Salle piégée** (UNE par expédition) : grille de 5 x 5 dalles autour d'un coffre central ; toutes les 2,2 s, 5 dalles clignotent en orange
+  (1,3 s d'avertissement) puis frappent en rouge (0,5 s) : 15 points de vie, UNE fois par vague et par joueur ; coffre de **5 Fragments** (petite récompense : un risque, pas un jackpot ; `Labyrinth.Chests.trap.fragments = 0` pour ne rien donner).
+  Tout est en données dans `Config/Labyrinth` (`Chests`, `Trap`). Coffres et dalles sont créés au départ (`LabyrinthService.populate`) et détruits à la libération ; la salle piégée n'est simulée (10 Hz) que tant qu'un joueur y est.
+- **Paiement** : jamais en cours de route. L'ouverture ajoute au `bonus` de l'expédition ; `ExpeditionLobbyService.finish(..., bonus)` le transmet à `RewardService` qui l'ajoute aux Fragments de fin, borné à 15 et protégé par le journal idempotent. Un joueur éliminé en route
+  touche les Fragments de défaite sans le bonus. **Vérifié en jeu** : 55 Fragments = 40 (victoire) + 10 + 5, une caisse, accessoires détruits.
+- **Relecture anti-triche** : aucun problème critique ; ouverture seulement par un joueur du groupe, debout, présent dans la salle du coffre, une fois (drapeau posé avant tout). **Corrigé** : un joueur croisant plusieurs dalles frappées ensemble ne prend plus qu'un coup par vague.
+- **Accepté / à décider** : le bonus est versé EN ENTIER à chaque membre présent à la fin (4 joueurs = 15 chacun, pas 15 partagés) ; la durée du maintien n'est vérifiée que par le client (sans impact : coffre unique, joueur dans la salle).

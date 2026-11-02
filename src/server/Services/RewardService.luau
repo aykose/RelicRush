@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CrateRules = require(ReplicatedStorage.Shared.CrateRules)
 local Crates = require(ReplicatedStorage.Shared.Config.Crates)
 local ExpeditionRules = require(ReplicatedStorage.Shared.ExpeditionRules)
+local Labyrinth = require(ReplicatedStorage.Shared.Config.Labyrinth)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local CrateService = require(script.Parent.CrateService)
 local DataService = require(script.Parent.DataService)
@@ -22,7 +23,8 @@ local RewardService = {}
 local summaryRemote: RemoteEvent
 
 -- Verse la récompense d'UNE expédition à UN joueur. outcome : "victory" ou autre ("defeat"). Rend true si quelque chose a été versé.
-function RewardService.grant(player: Player, runId: string, outcome: string): boolean
+-- bonusFragments : Fragments des coffres trouvés par le groupe (borné par la config : jamais plus que tous les coffres d'un labyrinthe).
+function RewardService.grant(player: Player, runId: string, outcome: string, bonusFragments: number?): boolean
 	local data = DataService.get(player)
 	if data == nil or player.Parent ~= Players then
 		return false
@@ -37,7 +39,14 @@ function RewardService.grant(player: Player, runId: string, outcome: string): bo
 		table.remove(loot.log, 1)
 	end
 
-	local fragments = CrateRules.fragmentsFor(outcome)
+	local maxBonus = 0
+	for _, chest in Labyrinth.Chests do
+		maxBonus += chest.fragments
+	end
+	local bonus = if type(bonusFragments) == "number" and bonusFragments == bonusFragments
+		then math.clamp(math.floor(bonusFragments), 0, maxBonus)
+		else 0
+	local fragments = CrateRules.fragmentsFor(outcome) + bonus
 	local gotFragments = FragmentService.add(player, fragments)
 
 	local gotCrate = false
@@ -68,9 +77,9 @@ end
 -- À appeler après Remotes.create(), ExpeditionLobbyService.init() et CrateService.init().
 function RewardService.init()
 	summaryRemote = Remotes.get(Remotes.Names.RewardSummary)
-	ExpeditionLobbyService.onFinished(function(runId, players, outcome)
+	ExpeditionLobbyService.onFinished(function(runId, players, outcome, bonusFragments)
 		for _, player in players do
-			local ok, err = pcall(RewardService.grant, player, runId, outcome)
+			local ok, err = pcall(RewardService.grant, player, runId, outcome, bonusFragments)
 			if not ok then
 				warn(`[RewardService] versement à {player.Name} échoué : {err}`)
 			end

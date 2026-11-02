@@ -36,6 +36,26 @@ Labyrinth.Maze = {
 -- Salles cachées : une de chaque type listé, chacune au fond d'un cul-de-sac distinct hors du chemin vers le boss.
 Labyrinth.Optional = { "treasure", "trap" } :: { string }
 
+-- Coffres des salles cachées : UN par salle cachée, ouvert une seule fois par expédition (maintien de l'invite, vérifié par le serveur). Les Fragments sont un BONUS
+-- versé à la fin VALIDÉE de l'expédition avec les autres récompenses (jamais en cours de route) ; jamais une caisse, jamais contre des Robux.
+Labyrinth.Chests = {
+	treasure = { fragments = 10, holdSeconds = 1.2 },
+	trap = { fragments = 5, holdSeconds = 1.2 }, -- petite récompense : la salle piégée est un risque, pas un jackpot (0 pour ne rien donner)
+}
+
+-- Salle piégée : une grille de dalles autour du coffre central. Toutes les `intervalSeconds`, `tilesPerWave` dalles clignotent (avertissement `warnSeconds`), puis
+-- frappent `activeSeconds` : un joueur dessus perd `damage` points (une fois par frappe). Simulée seulement tant qu'un joueur est dans la salle.
+Labyrinth.Trap = {
+	grid = 5, -- 5 x 5 dalles, la case centrale est le coffre
+	tileSize = 6, -- côté d'une dalle (studs)
+	tileSpacing = 9, -- distance entre deux centres de dalles
+	intervalSeconds = 2.2,
+	warnSeconds = 1.3,
+	activeSeconds = 0.5,
+	tilesPerWave = 5,
+	damage = 15,
+}
+
 -- Géométrie : toutes les cellules sont des carrés de même taille ; un couloir court de longueur `gap` relie deux cellules voisines ouvertes.
 Labyrinth.Layout = {
 	roomSize = Vector3.new(50, 16, 50), -- largeur (X), hauteur (Y), profondeur (Z)
