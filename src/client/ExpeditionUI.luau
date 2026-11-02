@@ -9,20 +9,21 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local BaseUI = require(script.Parent.BaseUI)
 local CrateUI = require(script.Parent.CrateUI)
 local EgyptUI = require(script.Parent.EgyptUI)
 local ExpeditionRules = require(ReplicatedStorage.Shared.ExpeditionRules)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
-local COLOR_PANEL = Color3.fromRGB(24, 26, 34)
-local COLOR_TEXT = Color3.fromRGB(245, 245, 250)
-local COLOR_MUTED = Color3.fromRGB(170, 174, 190)
-local COLOR_GO = Color3.fromRGB(46, 160, 87)
-local COLOR_QUEUE = Color3.fromRGB(90, 140, 220)
-local COLOR_LEAVE = Color3.fromRGB(150, 70, 70)
-local COLOR_CRATE = Color3.fromRGB(190, 140, 60)
-local COLOR_GOLD = Color3.fromRGB(255, 215, 90)
+local COLOR_PANEL = Color3.fromRGB(40, 29, 23)
+local COLOR_TEXT = Color3.fromRGB(243, 234, 214)
+local COLOR_MUTED = Color3.fromRGB(190, 176, 150)
+local COLOR_GO = Color3.fromRGB(36, 104, 78)
+local COLOR_QUEUE = Color3.fromRGB(150, 108, 44)
+local COLOR_LEAVE = Color3.fromRGB(128, 38, 52)
+local COLOR_CRATE = Color3.fromRGB(110, 80, 36)
+local COLOR_GOLD = Color3.fromRGB(236, 206, 132)
 local CLOSE_DISTANCE = 32 -- le panneau se ferme si on s'éloigne du portail
 local FALLBACK_AFTER = 8 -- secondes d'attente du portail avant d'afficher le bouton provisoire
 
@@ -71,7 +72,7 @@ function ExpeditionUI.start()
 		Visible = false,
 	}, gui)
 	new("UICorner", { CornerRadius = UDim.new(0, 16) }, panel)
-	new("UIStroke", { Color = Color3.fromRGB(170, 90, 255), Thickness = 3 }, panel)
+	new("UIStroke", { Color = BaseUI.Colors.BRASS, Thickness = 3 }, panel)
 	new("UIPadding", {
 		PaddingTop = UDim.new(0, 12),
 		PaddingBottom = UDim.new(0, 12),
@@ -107,17 +108,21 @@ function ExpeditionUI.start()
 			Text = textValue,
 		}, panel)
 		new("UICorner", { CornerRadius = UDim.new(0, 12) }, b)
+		BaseUI.brass(b)
 		return b
 	end
 
 	local title = label(24, Enum.Font.GothamBlack, COLOR_GOLD)
 	title.Text = text("expedition.title")
+	title.Size = UDim2.new(1, 0, 0, 40)
+	title.AutomaticSize = Enum.AutomaticSize.None
+	BaseUI.placard(title)
 	local status = label(18, Enum.Font.GothamMedium, COLOR_MUTED)
 	local soloButton = button(text("expedition.solo"), COLOR_GO, 52)
 	local queueButton = button(text("expedition.queue"), COLOR_QUEUE, 52)
 	local leaveButton = button(text("expedition.leave"), COLOR_LEAVE, 52)
 	local crateButton = button(text("expedition.crates"), COLOR_CRATE, 46)
-	local closeButton = button(text("ui.close"), Color3.fromRGB(80, 84, 100), 40)
+	local closeButton = button(text("ui.close"), Color3.fromRGB(86, 72, 62), 40)
 
 	local function openPanel()
 		panel.Visible = true

@@ -52,6 +52,7 @@ type Entry = {
 type CardInfo = {
 	name: string,
 	color: Color3,
+	shown: Color3, -- couleur lisible sur fond sombre (la rareté Secrète est presque noire)
 	rarityName: string,
 	order: number,
 	income: number,
@@ -77,6 +78,7 @@ local function infoOf(itemId: string, mutationId: string?): CardInfo?
 	return {
 		name = description.name,
 		color = description.color,
+		shown = EgyptUI.readable(description.color),
 		rarityName = description.rarityName,
 		order = rarity.order,
 		income = description.income,
@@ -145,14 +147,14 @@ local function relicCard(parent: Instance, info: CardInfo, width: number, height
 		BackgroundColor3 = info.color:Lerp(Color3.new(0, 0, 0), 0.55),
 	}, parent)
 	new("UICorner", { CornerRadius = UDim.new(0, 10) }, card)
-	new("UIStroke", { Color = info.color, Thickness = 2 }, card)
+	new("UIStroke", { Color = info.shown, Thickness = 2 }, card)
 	ui.vertical(card, info.color:Lerp(Color3.new(0, 0, 0), 0.25), info.color:Lerp(Color3.new(0, 0, 0), 0.7))
 	ui.gem(
 		card,
 		if small then 22 else 34,
 		UDim2.new(0.5, 0, 0, if small then 3 else 8),
 		Vector2.new(0.5, 0),
-		info.color
+		info.shown
 	)
 	new("TextLabel", {
 		AnchorPoint = Vector2.new(0.5, 1),
@@ -229,8 +231,8 @@ function CrateRouletteUI.play(crateId: string, list: any)
 	end
 	local bestInfo = infos[best]
 	local good = bestInfo.order >= GOOD_ORDER
-	local accent = if good then bestInfo.color else C.GOLD
-	local accentLight = if good then bestInfo.color:Lerp(Color3.new(1, 1, 1), 0.5) else C.GOLD_LIGHT
+	local accent = if good then bestInfo.shown else C.GOLD
+	local accentLight = if good then bestInfo.shown:Lerp(Color3.new(1, 1, 1), 0.5) else C.GOLD_LIGHT
 
 	local rows = math.ceil(#infos / GRID_COLUMNS)
 	local height = if single
@@ -306,7 +308,7 @@ function CrateRouletteUI.play(crateId: string, list: any)
 		if single then
 			local info, entry = infos[1], entries[1]
 			local lines = {
-				`<font color="{hexOf(info.color)}"><b>{info.name}</b></font>`,
+				`<font color="{hexOf(info.shown)}"><b>{info.name}</b></font>`,
 				`{info.rarityName}  -  {text("ui.income", Format.number(info.income))}`,
 			}
 			if not entry.placed then
@@ -338,7 +340,7 @@ function CrateRouletteUI.play(crateId: string, list: any)
 			for _, slot in sorted do
 				table.insert(
 					parts,
-					`<font color="{hexOf(slot.info.color)}">{slot.info.rarityName} x{slot.count}</font>`
+					`<font color="{hexOf(slot.info.shown)}">{slot.info.rarityName} x{slot.count}</font>`
 				)
 			end
 			local line = table.concat(parts, "  -  ")
@@ -352,7 +354,7 @@ function CrateRouletteUI.play(crateId: string, list: any)
 				gui,
 				card,
 				fit,
-				{ bestInfo.color, bestInfo.color:Lerp(Color3.new(1, 1, 1), 0.5), C.GOLD_LIGHT },
+				{ bestInfo.shown, bestInfo.shown:Lerp(Color3.new(1, 1, 1), 0.5), C.GOLD_LIGHT },
 				22 + 4 * bestInfo.order
 			)
 		end
@@ -449,7 +451,7 @@ function CrateRouletteUI.play(crateId: string, list: any)
 					AnchorPoint = Vector2.new(0.5, 0.5),
 					Position = UDim2.fromScale(0.5, 0.5),
 					Size = UDim2.fromScale(1, 1),
-					BackgroundColor3 = infos[1].color,
+					BackgroundColor3 = infos[1].shown,
 					BackgroundTransparency = 0.55,
 					ZIndex = 0,
 				}, landed)

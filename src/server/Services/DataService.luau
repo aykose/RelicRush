@@ -163,6 +163,11 @@ local function sanitize(data: PlayerData)
 			end
 		end
 	end
+	-- Migration : la caisse d'Égypte (retirée) devient la caisse basique, une pour une (jamais de caisse perdue).
+	if crates.egypt ~= nil then
+		crates.basic = math.min(5000, (crates.basic or 0) + crates.egypt)
+		crates.egypt = nil
+	end
 	local pity: { [string]: { number } } = {}
 	if type(loot.pity) == "table" then
 		for id, counters in loot.pity do

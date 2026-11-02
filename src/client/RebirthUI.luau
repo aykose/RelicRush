@@ -19,13 +19,16 @@ local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 
 local HOLD_SECONDS = 1.5 -- maintien du bouton de confirmation
 
-local COLOR_PANEL = Color3.fromRGB(24, 26, 34)
-local COLOR_TEXT = Color3.fromRGB(245, 245, 250)
-local COLOR_MUTED = Color3.fromRGB(170, 174, 190)
-local COLOR_GOOD = Color3.fromRGB(46, 160, 87)
-local COLOR_LOCKED = Color3.fromRGB(80, 84, 100)
+local BaseUI = require(script.Parent.BaseUI)
+
+local COLOR_PANEL = Color3.fromRGB(40, 29, 23)
+local COLOR_TEXT = Color3.fromRGB(243, 234, 214)
+local COLOR_MUTED = Color3.fromRGB(190, 176, 150)
+local COLOR_GOOD = Color3.fromRGB(36, 104, 78) -- fond des boutons positifs (vert de musée)
+local COLOR_GOOD_TEXT = Color3.fromRGB(128, 206, 156) -- le même vert, éclairci pour être LISIBLE comme texte sur le noyer sombre
+local COLOR_LOCKED = Color3.fromRGB(86, 72, 62)
 local COLOR_LOSS = Color3.fromRGB(235, 110, 110)
-local COLOR_GOLD = Color3.fromRGB(255, 215, 90)
+local COLOR_GOLD = Color3.fromRGB(236, 206, 132)
 
 local RebirthUI = {}
 
@@ -120,6 +123,7 @@ function RebirthUI.start()
 		Text = text("ui.rebirth"),
 	}, gui)
 	rounded(openButton, 14)
+	BaseUI.brass(openButton)
 
 	-- Écran de confirmation.
 	local dim = new("TextButton", {
@@ -144,7 +148,7 @@ function RebirthUI.start()
 		BorderSizePixel = 0,
 	}, dim)
 	rounded(panel, 18)
-	new("UIStroke", { Color = COLOR_GOLD, Thickness = 3 }, panel)
+	new("UIStroke", { Color = BaseUI.Colors.BRASS, Thickness = 3 }, panel)
 	new("UISizeConstraint", { MaxSize = Vector2.new(440, 540) }, panel)
 
 	new("UIListLayout", {
@@ -182,7 +186,7 @@ function RebirthUI.start()
 	local coinsLabel = line(17, Enum.Font.GothamMedium, COLOR_MUTED, 24)
 	local lostLabel = line(19, Enum.Font.GothamBold, COLOR_LOSS, 84)
 	lostLabel.TextYAlignment = Enum.TextYAlignment.Top
-	local keptLabel = line(19, Enum.Font.GothamBold, COLOR_GOOD, 48)
+	local keptLabel = line(19, Enum.Font.GothamBold, COLOR_GOOD_TEXT, 48)
 	keptLabel.TextYAlignment = Enum.TextYAlignment.Top
 
 	order += 1
@@ -198,6 +202,7 @@ function RebirthUI.start()
 		ClipsDescendants = true,
 	}, panel)
 	rounded(confirm, 14)
+	BaseUI.brass(confirm)
 	local progress = new("Frame", {
 		Size = UDim2.fromScale(0, 1),
 		BackgroundColor3 = COLOR_GOOD,
@@ -231,7 +236,7 @@ function RebirthUI.start()
 		openButton.BackgroundColor3 = if canConfirm then COLOR_GOOD else COLOR_LOCKED
 		titleLabel.Text = text("ui.rebirth.title", level + 1)
 		needLabel.Text = text("ui.rebirth.need", Format.number(threshold))
-		needLabel.TextColor3 = if canConfirm then COLOR_GOOD else COLOR_LOSS
+		needLabel.TextColor3 = if canConfirm then COLOR_GOOD_TEXT else COLOR_LOSS
 		coinsLabel.Text = text("ui.rebirth.have", Format.number(coins), Format.number(Settings.Economy.startingCoins))
 		incomeLabel.Text = text(
 			"ui.rebirth.income",

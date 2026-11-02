@@ -15,10 +15,12 @@ local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Tutorial = require(ReplicatedStorage.Shared.Config.Tutorial)
 
-local COLOR_PANEL = Color3.fromRGB(24, 26, 34)
-local COLOR_TEXT = Color3.fromRGB(245, 245, 250)
-local COLOR_GOLD = Color3.fromRGB(255, 215, 90)
-local COLOR_MUTED = Color3.fromRGB(170, 174, 190)
+local BaseUI = require(script.Parent.BaseUI)
+
+local COLOR_PANEL = Color3.fromRGB(40, 29, 23)
+local COLOR_TEXT = Color3.fromRGB(243, 234, 214)
+local COLOR_GOLD = Color3.fromRGB(236, 206, 132)
+local COLOR_MUTED = Color3.fromRGB(190, 176, 150)
 
 local TutorialUI = {}
 
@@ -248,7 +250,7 @@ function TutorialUI.start()
 		BackgroundTransparency = 0.1,
 	}, column)
 	new("UICorner", { CornerRadius = UDim.new(0, 14) }, bubble)
-	new("UIStroke", { Color = COLOR_GOLD, Thickness = 2.5 }, bubble)
+	BaseUI.brass(bubble, 2.5)
 	new("UIPadding", {
 		PaddingTop = UDim.new(0, 10),
 		PaddingBottom = UDim.new(0, 10),
@@ -277,6 +279,7 @@ function TutorialUI.start()
 		Text = text("tutorial.skip"),
 	}, column)
 	new("UICorner", { CornerRadius = UDim.new(0, 10) }, skip)
+	BaseUI.brass(skip, 1.5)
 	skip.Activated:Connect(function()
 		Remotes.get(Remotes.Names.TutorialSkip):FireServer()
 	end)

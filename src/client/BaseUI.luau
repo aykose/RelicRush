@@ -1,9 +1,13 @@
 --!strict
 
--- Briques d'interface du THÈME DE BASE pour les écrans modaux que le thème égyptien ne couvre pas : même interface (mêmes fonctions et mêmes noms de couleurs) qu'EgyptUI, pour
--- qu'un écran comme la roulette d'ouverture des caisses choisisse son thème selon la caisse (caisse d'Égypte = thème égyptien ; caisse universelle = thème de base). Style de base du
--- jeu : panneau sombre arrondi à filet coloré, titre en jaune, boutons plats colorés (vert pour l'action principale, bleu pour le reste), sans ornement ni rayons.
--- Les fonctions neutres (gemme, dégradé, éclats, barre de boutons) sont reprises d'EgyptUI.
+-- THÈME DE BASE = THÈME « MUSÉE » (décision de l'utilisateur, 2026-11-02 : « c'est censé être un genre de musée, fais un truc dans le thème, un truc beau »). Le jeu est un musée de
+-- reliques : on y retrouve du BOIS SOMBRE de noyer pour les panneaux, du LAITON pour les cadres, les filets et les boutons principaux, des CARTELS CRÈME à texte encre pour les titres
+-- (comme la plaque d'une vitrine), un VERT de musée pour les actions positives et un VELOURS bordeaux pour les alertes. Simple et lisible sur mobile : des aplats francs, des
+-- bordures nettes, pas d'icônes fines. Réservé à tout ce qui n'est PAS le thème égyptien (Fouilles et reliques gardent EgyptUI) : musée, boutons du HUD, portail, écran des caisses,
+-- tutoriel, roulette d'une caisse hors Égypte.
+--
+-- Ce module offre (1) la palette et des petites fonctions de décor (bordure de laiton, cartel) utilisées par chaque écran de base, et (2) la même interface qu'EgyptUI pour les écrans
+-- modaux qui changent de thème selon le contexte (modal, bouton, barre de boutons, dégradé, gemme, éclats).
 
 local TweenService = game:GetService("TweenService")
 
@@ -11,53 +15,109 @@ local EgyptUI = require(script.Parent.EgyptUI)
 
 local BaseUI = {}
 
--- Mêmes noms que EgyptUI.Colors, valeurs du thème de base (les écrans écrivent `C.GOLD`, `C.SAND`… sans savoir quel thème est actif).
 BaseUI.Colors = {
-	NIGHT = Color3.fromRGB(24, 26, 34),
-	LAPIS = Color3.fromRGB(80, 84, 100),
-	LAPIS_LIGHT = Color3.fromRGB(104, 108, 126),
-	GOLD = Color3.fromRGB(255, 215, 90),
-	GOLD_LIGHT = Color3.fromRGB(255, 232, 150),
-	GOLD_DARK = Color3.fromRGB(190, 150, 40),
-	SAND = Color3.fromRGB(245, 245, 250),
-	SAND_LIGHT = Color3.fromRGB(255, 255, 255),
-	SAND_DARK = Color3.fromRGB(170, 174, 190),
-	TURQUOISE = Color3.fromRGB(90, 140, 220),
+	WOOD = Color3.fromRGB(40, 29, 23), -- panneaux : noyer sombre
+	WOOD_LIGHT = Color3.fromRGB(68, 50, 39),
+	BRASS = Color3.fromRGB(201, 162, 74), -- cadres, filets, bouton principal
+	BRASS_LIGHT = Color3.fromRGB(236, 206, 132),
+	BRASS_DARK = Color3.fromRGB(118, 86, 34),
+	BRONZE = Color3.fromRGB(150, 108, 44), -- boutons secondaires
+	CREAM = Color3.fromRGB(243, 234, 214), -- cartels et texte
+	CREAM_DARK = Color3.fromRGB(214, 200, 168),
+	INK = Color3.fromRGB(38, 27, 19), -- texte sur crème et sur laiton
+	VELVET = Color3.fromRGB(128, 38, 52), -- alertes
+	GREEN = Color3.fromRGB(36, 104, 78), -- actions positives
+	LOCKED = Color3.fromRGB(86, 72, 62), -- indisponible
+	MUTED = Color3.fromRGB(190, 176, 150),
+	-- Mêmes noms que EgyptUI.Colors (les écrans partagés écrivent `C.GOLD`, `C.SAND`… sans savoir quel thème est actif) :
+	NIGHT = Color3.fromRGB(40, 29, 23),
+	LAPIS = Color3.fromRGB(86, 72, 62),
+	LAPIS_LIGHT = Color3.fromRGB(112, 94, 80),
+	GOLD = Color3.fromRGB(201, 162, 74),
+	GOLD_LIGHT = Color3.fromRGB(236, 206, 132),
+	GOLD_DARK = Color3.fromRGB(118, 86, 34),
+	SAND = Color3.fromRGB(243, 234, 214),
+	SAND_LIGHT = Color3.fromRGB(252, 247, 232),
+	SAND_DARK = Color3.fromRGB(190, 176, 150),
+	TURQUOISE = Color3.fromRGB(52, 128, 98),
 	SILVER = Color3.fromRGB(200, 214, 236),
 	SILVER_LIGHT = Color3.fromRGB(235, 242, 255),
-	INK = Color3.fromRGB(24, 26, 34),
-	TEXT = Color3.fromRGB(245, 245, 250),
+	TEXT = Color3.fromRGB(243, 234, 214),
 }
 local C = BaseUI.Colors
 local new = EgyptUI.new
 
 BaseUI.new = EgyptUI.new
 BaseUI.vertical = EgyptUI.vertical
+BaseUI.readable = EgyptUI.readable
 BaseUI.gem = EgyptUI.gem
 BaseUI.sparkles = EgyptUI.sparkles
 BaseUI.buttonBar = EgyptUI.buttonBar
 
-local COLOR_BUY = Color3.fromRGB(46, 160, 87)
-local COLOR_OPEN = Color3.fromRGB(90, 140, 220)
+-- Bordure de laiton NETTE sur un élément (le trait suit le bord, jamais le texte : mode Border).
+function BaseUI.brass(instance: Instance, thickness: number?, color: Color3?)
+	local existing = instance:FindFirstChildOfClass("UIStroke")
+	if existing ~= nil then
+		existing:Destroy()
+	end
+	return new("UIStroke", {
+		Color = color or C.BRASS,
+		Thickness = thickness or 2,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+	}, instance)
+end
 
--- Un bouton plat arrondi : `primary` = vert, sinon bleu. `parent` a en général un UIListLayout horizontal.
+-- Transforme un titre (TextLabel) en CARTEL : plaque crème à texte encre, serif, bordée de laiton, centrée.
+function BaseUI.placard(label: TextLabel)
+	label.BackgroundColor3 = C.CREAM
+	label.BackgroundTransparency = 0
+	label.TextColor3 = C.INK
+	label.Font = Enum.Font.Merriweather
+	label.TextXAlignment = Enum.TextXAlignment.Center
+	if label:FindFirstChildOfClass("UICorner") == nil then
+		new("UICorner", { CornerRadius = UDim.new(0, 8) }, label)
+	end
+	BaseUI.brass(label, 2)
+end
+
+-- Style de bouton : « laiton » (principal), « vert » (positif), « velours » (alerte), « bronze » (secondaire), « bois » (indisponible). Applique couleur, texte et bordure de laiton.
+function BaseUI.skinButton(button: GuiButton, kind: string)
+	local fill, text = C.BRONZE, C.CREAM
+	if kind == "laiton" then
+		fill, text = C.BRASS, C.INK
+	elseif kind == "vert" then
+		fill, text = C.GREEN, C.CREAM
+	elseif kind == "velours" then
+		fill, text = C.VELVET, C.CREAM
+	elseif kind == "bois" then
+		fill, text = C.LOCKED, C.CREAM_DARK
+	end
+	button.BackgroundColor3 = fill
+	if button:IsA("TextButton") then
+		button.TextColor3 = text
+	end
+	if button:FindFirstChildOfClass("UICorner") == nil then
+		new("UICorner", { CornerRadius = UDim.new(0, 12) }, button)
+	end
+	BaseUI.brass(button, 2, if kind == "laiton" then C.BRASS_DARK else C.BRASS)
+end
+
+-- Un bouton de modal (même signature qu'EgyptUI.button) : `primary` = laiton, sinon bronze. `parent` a en général un UIListLayout horizontal.
 function BaseUI.button(parent: Instance, label: string, primary: boolean, order: number, widthScale: number): TextButton
 	local b = new("TextButton", {
 		LayoutOrder = order,
 		Size = UDim2.new(widthScale, -5, 1, 0),
-		BackgroundColor3 = if primary then COLOR_BUY else COLOR_OPEN,
 		Font = Enum.Font.GothamBlack,
 		TextSize = 19,
-		TextColor3 = C.TEXT,
 		Text = label,
 		TextWrapped = true,
 	}, parent)
-	new("UICorner", { CornerRadius = UDim.new(0, 12) }, b)
+	BaseUI.skinButton(b, if primary then "laiton" else "bronze")
 	return b
 end
 
--- Carte modale de base : fond assombri, panneau sombre arrondi à filet de la couleur `accent`, titre jaune en haut. Rend (ScreenGui, carte, échelle). La disposition intérieure
--- (le contenu commence à 86 px du haut) est la même que celle d'EgyptUI.modal.
+-- Carte modale du musée : fond assombri, panneau de noyer cerclé de laiton avec un second filet intérieur, titre sur un cartel crème centré. Rend (ScreenGui, carte, échelle).
+-- Même disposition intérieure qu'EgyptUI.modal (le contenu commence à 86 px du haut).
 function BaseUI.modal(
 	name: string,
 	playerGui: Instance,
@@ -74,8 +134,8 @@ function BaseUI.modal(
 	new("TextButton", {
 		Name = "Dim",
 		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Color3.new(0, 0, 0),
-		BackgroundTransparency = 0.45,
+		BackgroundColor3 = Color3.fromRGB(14, 9, 6),
+		BackgroundTransparency = 0.35,
 		AutoButtonColor = false,
 		Text = "",
 	}, gui)
@@ -86,24 +146,32 @@ function BaseUI.modal(
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(options.width, options.height),
-		BackgroundColor3 = C.NIGHT,
+		BackgroundColor3 = C.WOOD,
 	}, gui)
 	new("UICorner", { CornerRadius = UDim.new(0, 18) }, card)
 	new("UIStroke", { Color = options.accent, Thickness = 3 }, card)
+	EgyptUI.vertical(card, C.WOOD_LIGHT, C.WOOD)
 	local fit = math.max(0.5, math.min(math.clamp(screenHeight / 480, 1, 1.7), screenHeight * 0.92 / options.height))
 	local pop = new("UIScale", { Scale = 0.85 * fit }, card)
 	TweenService:Create(pop, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = fit })
 		:Play()
-	new("TextLabel", {
-		Name = "Title",
-		Position = UDim2.fromOffset(16, 18),
-		Size = UDim2.new(1, -32, 0, 40),
+	local inner = new("Frame", {
+		Name = "Inner",
+		Position = UDim2.fromOffset(7, 7),
+		Size = UDim2.new(1, -14, 1, -14),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBlack,
-		TextSize = 26,
-		TextColor3 = C.GOLD,
+	}, card)
+	new("UICorner", { CornerRadius = UDim.new(0, 12) }, inner)
+	new("UIStroke", { Color = C.BRASS_DARK, Thickness = 1.5, Transparency = 0.2 }, inner)
+	local title = new("TextLabel", {
+		Name = "Title",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 22),
+		Size = UDim2.fromOffset(280, 38),
+		TextSize = 22,
 		Text = options.title,
 	}, card)
+	BaseUI.placard(title)
 	return gui, card, fit
 end
 

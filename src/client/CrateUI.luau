@@ -8,19 +8,20 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local BaseUI = require(script.Parent.BaseUI)
 local CrateRules = require(ReplicatedStorage.Shared.CrateRules)
 local Crates = require(ReplicatedStorage.Shared.Config.Crates)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local Relics = require(ReplicatedStorage.Shared.Config.Relics)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
-local COLOR_PANEL = Color3.fromRGB(24, 26, 34)
-local COLOR_TEXT = Color3.fromRGB(245, 245, 250)
-local COLOR_MUTED = Color3.fromRGB(170, 174, 190)
-local COLOR_GOLD = Color3.fromRGB(255, 215, 90)
-local COLOR_BUY = Color3.fromRGB(46, 160, 87)
-local COLOR_OPEN = Color3.fromRGB(90, 140, 220)
-local COLOR_LOCKED = Color3.fromRGB(80, 84, 100)
+local COLOR_PANEL = Color3.fromRGB(40, 29, 23)
+local COLOR_TEXT = Color3.fromRGB(243, 234, 214)
+local COLOR_MUTED = Color3.fromRGB(190, 176, 150)
+local COLOR_GOLD = Color3.fromRGB(236, 206, 132)
+local COLOR_BUY = Color3.fromRGB(36, 104, 78)
+local COLOR_OPEN = Color3.fromRGB(150, 108, 44)
+local COLOR_LOCKED = Color3.fromRGB(86, 72, 62)
 
 local CrateUI = {}
 
@@ -103,7 +104,7 @@ function CrateUI.start()
 		BorderSizePixel = 0,
 	}, dim)
 	new("UICorner", { CornerRadius = UDim.new(0, 18) }, panel)
-	new("UIStroke", { Color = COLOR_GOLD, Thickness = 3 }, panel)
+	new("UIStroke", { Color = BaseUI.Colors.BRASS, Thickness = 3 }, panel)
 	new("UISizeConstraint", { MaxSize = Vector2.new(440, 620) }, panel)
 	new("UIListLayout", {
 		Padding = UDim.new(0, 6),
@@ -131,7 +132,8 @@ function CrateUI.start()
 			TextXAlignment = Enum.TextXAlignment.Left,
 		}, panel)
 	end
-	local titleLabel = line(26, Enum.Font.GothamBlack, COLOR_GOLD, 34)
+	local titleLabel = line(24, Enum.Font.GothamBlack, COLOR_GOLD, 40)
+	BaseUI.placard(titleLabel)
 
 	-- Sélecteur de caisse : un bouton par caisse de la config (visible seulement s'il y en a plusieurs).
 	order += 1
@@ -159,6 +161,7 @@ function CrateUI.start()
 			Text = text(crate.nameKey),
 		}, tabsRow)
 		new("UICorner", { CornerRadius = UDim.new(0, 10) }, tab)
+		BaseUI.brass(tab, 1.5)
 		tabButtons[crate.id] = tab
 	end
 	local descLabel = line(16, Enum.Font.GothamMedium, COLOR_MUTED, 22)
@@ -186,6 +189,7 @@ function CrateUI.start()
 			TextColor3 = COLOR_TEXT,
 		}, panel)
 		new("UICorner", { CornerRadius = UDim.new(0, 12) }, b)
+		BaseUI.brass(b)
 		return b
 	end
 	local buyOne = button(COLOR_BUY, 50)
@@ -212,6 +216,7 @@ function CrateUI.start()
 		for _, rarity in Relics.Rarities do
 			local weight = crate.weights[rarity.id]
 			local row = oddsRows[rarity.id]
+			row.TextColor3 = BaseUI.readable(rarity.color)
 			row.Visible = weight ~= nil and weight > 0
 			if weight ~= nil then
 				row.Text = `{text(rarity.nameKey)}   {string.format("%g", weight)} %`

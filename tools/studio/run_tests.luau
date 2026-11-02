@@ -471,49 +471,49 @@ check("le boss est dans la liste des ennemis", bossFound, true)
 section("Caisses : règles pures (CrateRules)")
 local CrateRules = require(RS.Shared.CrateRules)
 local CratesCfg = require(Config.Crates)
-local egypt = CrateRules.getCrate("egypt")
-check("caisse d'Égypte trouvée", egypt ~= nil, true)
-check("chances de la caisse valides (somme 100)", CrateRules.weightsValid(egypt), true)
-check("chaque rareté pondérée a une relique dans l'Aile", CrateRules.coverageValid(egypt), true)
-local pity0 = CrateRules.newPity(egypt)
-check("un compteur de pitié par règle", #pity0, #egypt.pity)
+local basicCrate = CrateRules.getCrate("basic")
+check("caisse basique trouvée", basicCrate ~= nil, true)
+check("chances de la caisse valides (somme 100)", CrateRules.weightsValid(basicCrate), true)
+check("chaque rareté pondérée a une relique dans l'Aile", CrateRules.coverageValid(basicCrate), true)
+local pity0 = CrateRules.newPity(basicCrate)
+check("un compteur de pitié par règle", #pity0, #basicCrate.pity)
 -- hasard injecté : 0 = toujours la première rareté (Commune), 0,9999 = la dernière (Secrète)
-local r1 = CrateRules.roll(egypt, pity0, function() return 0 end)
+local r1 = CrateRules.roll(basicCrate, pity0, function() return 0 end)
 check("tirage bas = Commune", r1, "Common")
-local r2 = CrateRules.roll(egypt, pity0, function() return 0.99999 end)
+local r2 = CrateRules.roll(basicCrate, pity0, function() return 0.99999 end)
 check("tirage haut = Secrète", r2, "Secret")
 -- pitié : à la 10e caisse sans Rare, une Rare ou mieux est forcée
 local counters = { 9, 0 }
-local forcedRarity, after, forced = CrateRules.roll(egypt, counters, function() return 0 end)
+local forcedRarity, after, forced = CrateRules.roll(basicCrate, counters, function() return 0 end)
 check("pitié : résultat forcé", forced, true)
 check("pitié : Rare ou mieux (tirage bas dans les raretés >= Rare)", forcedRarity, "Rare")
 check("pitié : compteur Rare remis à zéro", after[1], 0)
 check("pitié : compteur Divine+ avance", after[2], 1)
 -- sans pitié atteinte, une Commune reste Commune et les compteurs avancent
-local _, after2, forced2 = CrateRules.roll(egypt, { 3, 5 }, function() return 0 end)
+local _, after2, forced2 = CrateRules.roll(basicCrate, { 3, 5 }, function() return 0 end)
 check("pas de pitié : pas forcé", forced2, false)
 check("compteurs avancent", after2[1] == 4 and after2[2] == 6, true)
 -- une Divine remet les DEUX compteurs à zéro
-local _, after3 = CrateRules.roll(egypt, { 4, 50 }, function() return 0.9995 end)
+local _, after3 = CrateRules.roll(basicCrate, { 4, 50 }, function() return 0.9995 end)
 check("Divine ou mieux : les deux compteurs à zéro", after3[1] == 0 and after3[2] == 0, true)
 -- pitié 500 : une Divine ou mieux au 500e tirage
-local mustBeDivine = CrateRules.roll(egypt, { 2, 499 }, function() return 0 end)
+local mustBeDivine = CrateRules.roll(basicCrate, { 2, 499 }, function() return 0 end)
 check("pitié 500 : Divine", mustBeDivine, "Divine")
 check("Fragments victoire", CrateRules.fragmentsFor("victory"), CratesCfg.Rewards.victoryFragments)
 check("Fragments défaite", CrateRules.fragmentsFor("defeat"), CratesCfg.Rewards.defeatFragments)
 local beltWeights = {}
 for _, rar in Relics.Rarities do beltWeights[rar.id] = rar.chance end
 local beltIncome = CrateRules.expectedIncome(beltWeights)
-local crateIncome = CrateRules.expectedIncome(egypt.weights)
+local crateIncome = CrateRules.expectedIncome(basicCrate.weights)
 check("la caisse est plus généreuse que le tapis", crateIncome > beltIncome, true)
 check("mais de moins de 3 fois (garde-fou d'économie)", crateIncome < beltIncome * 3, true)
 local freq = {}
 local seed = Random.new(1234)
 local counts = {}
-local pityState = CrateRules.newPity(egypt)
+local pityState = CrateRules.newPity(basicCrate)
 local N2 = 20000
 for _ = 1, N2 do
-	local rar, np = CrateRules.roll(egypt, pityState, function() return seed:NextNumber() end)
+	local rar, np = CrateRules.roll(basicCrate, pityState, function() return seed:NextNumber() end)
 	pityState = np
 	counts[rar] = (counts[rar] or 0) + 1
 end
@@ -662,7 +662,7 @@ local labLoc = 0
 for _, k in LabyrinthCfg.RoomKinds do if Locale.Strings.en[k.nameKey] == nil or Locale.Strings.fr[k.nameKey] == nil then labLoc += 1 end end
 check("noms des salles traduits EN/FR", labLoc, 0)
 
-section("Caisses : configuration de TOUTES les caisses (Egypte, universelle, futures)")
+section("Caisses : configuration de TOUTES les caisses (basique, futures)")
 local CratesCfg = require(Config.Crates)
 local CrateRulesAll = require(RS.Shared.CrateRules)
 local seenCrateIds, crateProblems = {}, 0
@@ -680,30 +680,27 @@ for _, c in CratesCfg.List do
 end
 check("identifiants de caisse uniques", crateProblems, 0)
 check("la caisse garantie des victoires existe", CrateRulesAll.getCrate(CratesCfg.Rewards.victoryCrate) ~= nil, true)
-local egyptCrate = CrateRulesAll.getCrate("egypt")
-local universalCrate = CrateRulesAll.getCrate("universal")
-check("caisse universelle présente", universalCrate ~= nil, true)
-if egyptCrate ~= nil and universalCrate ~= nil then
-	local egyptIncome = CrateRulesAll.expectedIncome(egyptCrate.weights)
-	local universalIncome = CrateRulesAll.expectedIncome(universalCrate.weights)
-	check("universelle : revenu moyen au-dessus du tapis", universalIncome > beltIncome, true)
-	check("universelle : revenu moyen sous celui de l'Égypte (jamais plus rentable)", universalIncome < egyptIncome, true)
-	check("universelle : revenu par Fragment sous celui de l'Égypte", universalIncome / universalCrate.priceFragments < egyptIncome / egyptCrate.priceFragments, true)
-	check("universelle : toutes ailes", universalCrate.wing, CratesCfg.AnyWing)
+local basicCrateAll = CrateRulesAll.getCrate("basic")
+check("caisse basique présente", basicCrateAll ~= nil, true)
+if basicCrateAll ~= nil then
+	local basicIncome = CrateRulesAll.expectedIncome(basicCrateAll.weights)
+	check("basique : revenu moyen au-dessus du tapis", basicIncome > beltIncome, true)
+	check("basique : revenu moyen sous 3 fois le tapis", basicIncome < beltIncome * 3, true)
+	check("basique : toutes ailes", basicCrateAll.wing, CratesCfg.AnyWing)
 end
--- Tirage réel de la caisse universelle : chaque rareté tirable donne bien une relique (aucune ne retourne nil).
+-- Tirage réel de la caisse basique : chaque rareté tirable donne bien une relique (aucune ne retourne nil).
 local RelicFactoryAll = require(SSS.Server.Services.RelicFactory)
 local nilRolls = 0
-if universalCrate ~= nil then
+if basicCrateAll ~= nil then
 	for _, rarity in Relics.Rarities do
-		if (universalCrate.weights[rarity.id] or 0) > 0 then
+		if (basicCrateAll.weights[rarity.id] or 0) > 0 then
 			for _ = 1, 20 do
-				if RelicFactoryAll.rollFixedRarity(universalCrate.wing, rarity.id) == nil then nilRolls += 1 end
+				if RelicFactoryAll.rollFixedRarity(basicCrateAll.wing, rarity.id) == nil then nilRolls += 1 end
 			end
 		end
 	end
 end
-check("caisse universelle : aucun tirage ne retombe sur nil", nilRolls, 0)
+check("caisse basique : aucun tirage ne retombe sur nil", nilRolls, 0)
 
 section("Textes : parité EN/FR")
 local function placeholders(textValue)

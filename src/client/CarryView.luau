@@ -79,11 +79,11 @@ function CarryView.start()
 	countdown.AnchorPoint = Vector2.new(0.5, 0)
 	countdown.Position = UDim2.new(0.5, 0, 0, 84)
 	countdown.Size = UDim2.fromOffset(360, 48)
-	countdown.BackgroundColor3 = Color3.fromRGB(24, 26, 34)
+	countdown.BackgroundColor3 = Color3.fromRGB(40, 29, 23)
 	countdown.BackgroundTransparency = 0.2
 	countdown.Font = Enum.Font.GothamBlack
 	countdown.TextSize = 26
-	countdown.TextColor3 = Color3.fromRGB(255, 215, 90)
+	countdown.TextColor3 = Color3.fromRGB(236, 206, 132)
 	countdown.Visible = false
 	countdown.Parent = gui
 	local corner = Instance.new("UICorner")

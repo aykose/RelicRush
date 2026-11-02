@@ -16,10 +16,12 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local REFRESH = 0.2 -- secondes entre deux mises à jour de l'affichage
 local PRESS_DEBOUNCE = 0.3
 
-local COLOR_PANEL = Color3.fromRGB(24, 26, 34)
-local COLOR_ALERT = Color3.fromRGB(190, 40, 50)
-local COLOR_ALARM_ON = Color3.fromRGB(46, 160, 87)
-local COLOR_TEXT = Color3.fromRGB(245, 245, 250)
+local BaseUI = require(script.Parent.BaseUI)
+
+local COLOR_PANEL = Color3.fromRGB(40, 29, 23)
+local COLOR_ALERT = Color3.fromRGB(128, 38, 52)
+local COLOR_ALARM_ON = Color3.fromRGB(36, 104, 78)
+local COLOR_TEXT = Color3.fromRGB(243, 234, 214)
 
 local DefenseUI = {}
 
@@ -70,6 +72,7 @@ function DefenseUI.start()
 		Visible = false,
 	}, gui)
 	rounded(banner, 12)
+	BaseUI.brass(banner)
 	new("UISizeConstraint", { MaxSize = Vector2.new(460, 56) }, banner)
 
 	-- Filet : gros bouton colonne droite, sous Rebirth (loin du joystick en bas à gauche et du saut en bas à droite), visible seulement pendant un vol.
@@ -86,6 +89,7 @@ function DefenseUI.start()
 		Visible = false,
 	}, gui)
 	rounded(netButton, 18)
+	BaseUI.brass(netButton, 3)
 	new("UITextSizeConstraint", { MaxTextSize = 40 }, netButton)
 
 	-- Alarme : colonne gauche, sous le bouton Maison.
@@ -102,6 +106,7 @@ function DefenseUI.start()
 		Text = text("ui.alarm"),
 	}, gui)
 	rounded(alarmButton, 14)
+	BaseUI.brass(alarmButton)
 	new("UITextSizeConstraint", { MaxTextSize = 22 }, alarmButton)
 
 	local lastNet = -math.huge

@@ -39,6 +39,15 @@ function EgyptUI.new(className: string, props: { [string]: any }, parent: Instan
 end
 local new = EgyptUI.new
 
+-- Couleur LISIBLE sur fond sombre : une couleur presque noire (la rareté Secrète) est éclaircie, les autres ne changent pas.
+function EgyptUI.readable(color: Color3): Color3
+	local luminance = 0.299 * color.R + 0.587 * color.G + 0.114 * color.B
+	if luminance < 0.28 then
+		return color:Lerp(Color3.new(1, 1, 1), 0.7)
+	end
+	return color
+end
+
 function EgyptUI.vertical(parent: Instance, top: Color3, bottom: Color3)
 	return new("UIGradient", { Color = ColorSequence.new(top, bottom), Rotation = 90 }, parent)
 end

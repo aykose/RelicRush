@@ -22,10 +22,12 @@ local TARGET_STICKY = 1.5 -- studs : on garde la cible actuelle tant qu'une autr
 local PRESS_DEBOUNCE = 0.25 -- secondes entre deux demandes d'achat (le serveur limite aussi)
 local TOAST_SECONDS = 2.5
 
-local COLOR_PANEL = Color3.fromRGB(24, 26, 34)
-local COLOR_BUY = Color3.fromRGB(46, 160, 87)
-local COLOR_BUY_POOR = Color3.fromRGB(110, 70, 70)
-local COLOR_TEXT = Color3.fromRGB(245, 245, 250)
+local BaseUI = require(script.Parent.BaseUI)
+
+local COLOR_PANEL = Color3.fromRGB(40, 29, 23)
+local COLOR_BUY = Color3.fromRGB(36, 104, 78)
+local COLOR_BUY_POOR = Color3.fromRGB(86, 72, 62)
+local COLOR_TEXT = Color3.fromRGB(243, 234, 214)
 
 local BuyUI = {}
 
@@ -70,13 +72,14 @@ function BuyUI.start()
 		BackgroundTransparency = 0.25,
 	}, gui)
 	rounded(hud, 12)
+	BaseUI.brass(hud)
 	local coinsLabel = new("TextLabel", {
 		Position = UDim2.fromOffset(12, 3),
 		Size = UDim2.new(1, -24, 0, 34),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamBlack,
 		TextSize = 28,
-		TextColor3 = Color3.fromRGB(255, 215, 90),
+		TextColor3 = BaseUI.Colors.BRASS_LIGHT,
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, hud)
 	local incomeLabel = new("TextLabel", {
@@ -125,7 +128,7 @@ function BuyUI.start()
 		Font = Enum.Font.GothamBold,
 		TextSize = 21,
 		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = Color3.fromRGB(255, 215, 90),
+		TextColor3 = BaseUI.Colors.BRASS_LIGHT,
 	}, card)
 	local cardIncomeLabel = new("TextLabel", {
 		Position = UDim2.fromScale(0.5, 0),
@@ -156,6 +159,7 @@ function BuyUI.start()
 		Text = buyLabel,
 	}, gui)
 	rounded(button, 18)
+	BaseUI.brass(button, 3, BaseUI.Colors.BRASS_DARK)
 
 	-- Bouton « Maison » : colonne gauche, sous les boutons Roblox, au-dessus du joystick et loin du saut.
 	local homeButton = new("TextButton", {
@@ -171,6 +175,7 @@ function BuyUI.start()
 		Text = text("ui.home"),
 	}, gui)
 	rounded(homeButton, 14)
+	BaseUI.brass(homeButton)
 
 	-- Message temporaire (erreurs d'achat, bienvenue hors ligne), en haut au centre.
 	local toast = new("TextLabel", {

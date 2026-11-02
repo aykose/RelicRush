@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local CrateUI = require(script.Parent.CrateUI)
+local CrateRules = require(ReplicatedStorage.Shared.CrateRules)
 local Crates = require(ReplicatedStorage.Shared.Config.Crates)
 local EgyptUI = require(script.Parent.EgyptUI)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
@@ -225,7 +226,15 @@ function EndScreenUI.show(payload: any)
 		local frame, group = row(46, true)
 		chestRow = frame
 		hideDecor(group, EgyptUI.chestIcon(frame, UDim2.fromOffset(8, 5)))
-		local name = label(frame, group, text("crate.egypt"), 18, C.TEXT, Enum.TextXAlignment.Left)
+		local victoryCrate = CrateRules.getCrate(Crates.Rewards.victoryCrate)
+		local name = label(
+			frame,
+			group,
+			if victoryCrate ~= nil then text(victoryCrate.nameKey) else "",
+			18,
+			C.TEXT,
+			Enum.TextXAlignment.Left
+		)
 		name.Position = UDim2.fromOffset(62, 0)
 		name.Size = UDim2.new(1, -140, 1, 0)
 		label(frame, group, "+1", 24, C.GOLD_LIGHT, Enum.TextXAlignment.Right, Enum.Font.GothamBlack)
