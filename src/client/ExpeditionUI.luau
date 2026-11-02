@@ -19,10 +19,6 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local COLOR_PANEL = Color3.fromRGB(40, 29, 23)
 local COLOR_TEXT = Color3.fromRGB(243, 234, 214)
 local COLOR_MUTED = Color3.fromRGB(190, 176, 150)
-local COLOR_GO = Color3.fromRGB(36, 104, 78)
-local COLOR_QUEUE = Color3.fromRGB(150, 108, 44)
-local COLOR_LEAVE = Color3.fromRGB(128, 38, 52)
-local COLOR_CRATE = Color3.fromRGB(110, 80, 36)
 local COLOR_GOLD = Color3.fromRGB(236, 206, 132)
 local CLOSE_DISTANCE = 32 -- le panneau se ferme si on s'éloigne du portail
 local FALLBACK_AFTER = 8 -- secondes d'attente du portail avant d'afficher le bouton provisoire
@@ -62,67 +58,208 @@ function ExpeditionUI.start()
 		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
 	}, player:WaitForChild("PlayerGui"))
 
+	-- Carte à deux volets (conception 520 x 320, mise à l'échelle de l'écran) : à gauche l'illustration de la faille (éclair violet), à droite le cartel, l'état et les boutons.
 	local panel = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(300, 0),
-		AutomaticSize = Enum.AutomaticSize.Y,
+		Size = UDim2.fromOffset(520, 320),
 		BackgroundColor3 = COLOR_PANEL,
-		BackgroundTransparency = 0.05,
 		Visible = false,
 	}, gui)
-	new("UICorner", { CornerRadius = UDim.new(0, 16) }, panel)
+	new("UICorner", { CornerRadius = UDim.new(0, 18) }, panel)
 	new("UIStroke", { Color = BaseUI.Colors.BRASS, Thickness = 3 }, panel)
-	new("UIPadding", {
-		PaddingTop = UDim.new(0, 12),
-		PaddingBottom = UDim.new(0, 12),
-		PaddingLeft = UDim.new(0, 12),
-		PaddingRight = UDim.new(0, 12),
-	}, panel)
-	new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, panel)
-
-	local order = 0
-	local function label(size: number, font: Enum.Font, color: Color3): TextLabel
-		order += 1
-		return new("TextLabel", {
-			LayoutOrder = order,
-			Size = UDim2.fromScale(1, 0),
-			AutomaticSize = Enum.AutomaticSize.Y,
-			BackgroundTransparency = 1,
-			Font = font,
-			TextSize = size,
-			TextColor3 = color,
-			TextWrapped = true,
-			TextXAlignment = Enum.TextXAlignment.Left,
-		}, panel)
+	local fitScale = new("UIScale", {}, panel)
+	local function fit()
+		local size = gui.AbsoluteSize
+		fitScale.Scale = math.clamp(math.min(size.X * 0.96 / 520, size.Y * 0.94 / 320), 0.4, 2)
 	end
-	local function button(textValue: string, color: Color3, height: number): TextButton
+	fit()
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+
+	local function label(parent: Instance, props: { [string]: any }): TextLabel
+		props.BackgroundTransparency = 1
+		props.TextColor3 = props.TextColor3 or COLOR_TEXT
+		props.Font = props.Font or Enum.Font.GothamBold
+		props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
+		return new("TextLabel", props, parent)
+	end
+
+	-- Volet gauche : fond violet nuit, halo, éclair en zigzag (segments tournés : néon = trait large pâle + trait fin blanc), étincelles.
+	local art = new("Frame", {
+		Position = UDim2.fromOffset(8, 8),
+		Size = UDim2.fromOffset(200, 304),
+		BackgroundColor3 = Color3.fromRGB(28, 20, 66),
+		ClipsDescendants = true,
+	}, panel)
+	new("UICorner", { CornerRadius = UDim.new(0, 12) }, art)
+	BaseUI.brass(art, 1.5, BaseUI.Colors.BRASS_DARK)
+	for _, halo in { { 190, 0.82 }, { 120, 0.6 } } do
+		local disc = new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.45),
+			Size = UDim2.fromOffset(halo[1], halo[1]),
+			BackgroundColor3 = Color3.fromRGB(120, 90, 230),
+			BackgroundTransparency = halo[2],
+			BorderSizePixel = 0,
+		}, art)
+		new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, disc)
+	end
+	local boltFractions = {
+		Vector2.new(0.515, 0),
+		Vector2.new(0.45, 0.139),
+		Vector2.new(0.56, 0.221),
+		Vector2.new(0.432, 0.342),
+		Vector2.new(0.532, 0.441),
+		Vector2.new(0.415, 0.581),
+		Vector2.new(0.503, 0.702),
+		Vector2.new(0.45, 0.883),
+		Vector2.new(0.532, 1),
+	}
+	local function drawBolt(thickness: number, color: Color3, transparency: number)
+		for index = 1, #boltFractions - 1 do
+			local a = boltFractions[index] * Vector2.new(200, 304)
+			local b = boltFractions[index + 1] * Vector2.new(200, 304)
+			local middle = (a + b) / 2
+			new("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromOffset(middle.X, middle.Y),
+				Size = UDim2.fromOffset((b - a).Magnitude + thickness * 0.6, thickness),
+				Rotation = math.deg(math.atan2(b.Y - a.Y, b.X - a.X)),
+				BackgroundColor3 = color,
+				BackgroundTransparency = transparency,
+				BorderSizePixel = 0,
+			}, art)
+		end
+	end
+	drawBolt(16, Color3.fromRGB(140, 110, 255), 0.82)
+	drawBolt(8, Color3.fromRGB(190, 170, 255), 0.5)
+	drawBolt(3, Color3.fromRGB(255, 255, 255), 0)
+	for _, spark in
+		{
+			{ 0.25, 0.15, 5, true },
+			{ 0.78, 0.33, 4, false },
+			{ 0.12, 0.49, 3, false },
+			{ 0.18, 0.68, 4, true },
+			{ 0.85, 0.7, 4, false },
+			{ 0.5, 0.18, 3, false },
+		}
+	do
+		new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(spark[1], spark[2]),
+			Size = UDim2.fromOffset(spark[3], spark[3]),
+			Rotation = if spark[4] then 45 else 0,
+			BackgroundColor3 = if spark[4] then BaseUI.Colors.BRASS_LIGHT else Color3.fromRGB(220, 210, 255),
+			BorderSizePixel = 0,
+		}, art)
+	end
+	local chips = new("Frame", {
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 10, 1, -10),
+		Size = UDim2.fromOffset(180, 56),
+		BackgroundTransparency = 1,
+	}, art)
+	new("UIListLayout", { Padding = UDim.new(0, 5), VerticalAlignment = Enum.VerticalAlignment.Bottom }, chips)
+	for _, key in { "expedition.chipPlayers", "expedition.chipLoot" } do
+		local chip = label(chips, {
+			Size = UDim2.new(1, 0, 0, 24),
+			BackgroundTransparency = 0.3,
+			BackgroundColor3 = Color3.fromRGB(28, 20, 66),
+			TextSize = 11,
+			TextColor3 = Color3.fromRGB(226, 218, 255),
+			TextXAlignment = Enum.TextXAlignment.Center,
+			TextWrapped = true,
+			Text = text(key),
+		})
+		new("UICorner", { CornerRadius = UDim.new(0, 12) }, chip)
+		new("UIStroke", {
+			Color = Color3.fromRGB(150, 130, 230),
+			Thickness = 1,
+			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		}, chip)
+	end
+	local openingLabel = label(art, {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -12),
+		Size = UDim2.new(1, -16, 0, 20),
+		TextSize = 13,
+		TextColor3 = Color3.fromRGB(226, 218, 255),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Text = text("expedition.opening"),
+		Visible = false,
+	})
+
+	-- Volet droit : cartel (sous-titre + titre), état et Fragments, puis les boutons empilés.
+	local title = label(panel, {
+		Position = UDim2.fromOffset(224, 22),
+		Size = UDim2.fromOffset(282, 58),
+		Font = Enum.Font.Merriweather,
+		TextSize = 28,
+		TextYAlignment = Enum.TextYAlignment.Bottom,
+		Text = text("expedition.title"),
+	})
+	BaseUI.placard(title)
+	new("UIPadding", { PaddingBottom = UDim.new(0, 4) }, title)
+	label(title, {
+		Position = UDim2.fromOffset(0, 6),
+		Size = UDim2.new(1, 0, 0, 14),
+		TextSize = 11,
+		TextColor3 = BaseUI.Colors.BRASS_DARK,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Text = text("expedition.access"),
+	})
+	local status = label(panel, {
+		Position = UDim2.fromOffset(224, 88),
+		Size = UDim2.fromOffset(176, 32),
+		TextSize = 14,
+		TextColor3 = COLOR_MUTED,
+		TextWrapped = true,
+		TextYAlignment = Enum.TextYAlignment.Top,
+	})
+	local fragmentsLabel = label(panel, {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromOffset(506, 88),
+		Size = UDim2.fromOffset(100, 32),
+		TextSize = 14,
+		TextColor3 = COLOR_GOLD,
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		TextYAlignment = Enum.TextYAlignment.Top,
+	})
+	local buttons = new("Frame", {
+		Position = UDim2.fromOffset(224, 126),
+		Size = UDim2.fromOffset(282, 140),
+		BackgroundTransparency = 1,
+	}, panel)
+	new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, buttons)
+	local order = 0
+	local function button(textValue: string, kind: string, height: number): TextButton
 		order += 1
 		local b = new("TextButton", {
 			LayoutOrder = order,
 			Size = UDim2.new(1, 0, 0, height),
-			BackgroundColor3 = color,
 			Font = Enum.Font.GothamBlack,
-			TextSize = 20,
-			TextColor3 = COLOR_TEXT,
+			TextSize = 18,
+			TextWrapped = true,
 			Text = textValue,
-		}, panel)
-		new("UICorner", { CornerRadius = UDim.new(0, 12) }, b)
-		BaseUI.brass(b)
+		}, buttons)
+		BaseUI.skinButton(b, kind)
 		return b
 	end
-
-	local title = label(24, Enum.Font.GothamBlack, COLOR_GOLD)
-	title.Text = text("expedition.title")
-	title.Size = UDim2.new(1, 0, 0, 40)
-	title.AutomaticSize = Enum.AutomaticSize.None
-	BaseUI.placard(title)
-	local status = label(18, Enum.Font.GothamMedium, COLOR_MUTED)
-	local soloButton = button(text("expedition.solo"), COLOR_GO, 52)
-	local queueButton = button(text("expedition.queue"), COLOR_QUEUE, 52)
-	local leaveButton = button(text("expedition.leave"), COLOR_LEAVE, 52)
-	local crateButton = button(text("expedition.crates"), COLOR_CRATE, 46)
-	local closeButton = button(text("ui.close"), Color3.fromRGB(86, 72, 62), 40)
+	local soloButton = button(text("expedition.solo"), "vert", 44)
+	local queueButton = button(text("expedition.queue"), "bronze", 44)
+	local leaveButton = button(text("expedition.leave"), "velours", 44)
+	local crateButton = button(text("expedition.crates"), "bois", 40)
+	crateButton.TextColor3 = COLOR_GOLD
+	local closeButton = new("TextButton", {
+		Position = UDim2.fromOffset(224, 272),
+		Size = UDim2.fromOffset(282, 38),
+		Font = Enum.Font.GothamBlack,
+		TextSize = 16,
+		Text = text("ui.close"),
+	}, panel)
+	BaseUI.skinButton(closeButton, "bois")
+	closeButton.TextColor3 = BaseUI.Colors.MUTED
 
 	local function openPanel()
 		panel.Visible = true
@@ -159,14 +296,11 @@ function ExpeditionUI.start()
 			local fallback = new("TextButton", {
 				Position = UDim2.fromOffset(16, 104),
 				Size = UDim2.fromOffset(130, 48),
-				BackgroundColor3 = COLOR_PANEL,
-				BackgroundTransparency = 0.2,
-				Font = Enum.Font.GothamBold,
+				Font = Enum.Font.GothamBlack,
 				TextSize = 20,
-				TextColor3 = COLOR_GOLD,
 				Text = text("expedition.title"),
 			}, gui)
-			new("UICorner", { CornerRadius = UDim.new(0, 12) }, fallback)
+			BaseUI.skinButton(fallback, "bronze")
 			fallback.Activated:Connect(openPanel)
 		end
 	end)
@@ -205,6 +339,9 @@ function ExpeditionUI.start()
 		soloButton.Visible = state == nil
 		queueButton.Visible = state == nil
 		leaveButton.Visible = state == "queued"
+		chips.Visible = state ~= "queued"
+		openingLabel.Visible = state == "queued"
+		fragmentsLabel.Text = text("ui.crates.fragments", number("Fragments"))
 
 		-- Trop loin du portail : le panneau se ferme tout seul.
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
