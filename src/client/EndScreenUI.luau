@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local CrateUI = require(script.Parent.CrateUI)
+local Crates = require(ReplicatedStorage.Shared.Config.Crates)
 local EgyptUI = require(script.Parent.EgyptUI)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -97,7 +98,7 @@ function EndScreenUI.show(payload: any)
 	if summary.crate then
 		EgyptUI.button(buttons, text("end.openCrate"), true, 1, 0.5).Activated:Connect(function()
 			EndScreenUI.close()
-			CrateUI.open()
+			CrateUI.open(Crates.Rewards.victoryCrate) -- la caisse qu'on vient de gagner
 		end)
 	end
 	EgyptUI.button(buttons, text("end.continue"), not summary.crate, 2, if summary.crate then 0.5 else 1).Activated

@@ -662,6 +662,49 @@ local labLoc = 0
 for _, k in LabyrinthCfg.RoomKinds do if Locale.Strings.en[k.nameKey] == nil or Locale.Strings.fr[k.nameKey] == nil then labLoc += 1 end end
 check("noms des salles traduits EN/FR", labLoc, 0)
 
+section("Caisses : configuration de TOUTES les caisses (Egypte, universelle, futures)")
+local CratesCfg = require(Config.Crates)
+local CrateRulesAll = require(RS.Shared.CrateRules)
+local seenCrateIds, crateProblems = {}, 0
+local beltIncome = 0
+for _, rarity in Relics.Rarities do beltIncome += rarity.chance / 100 * rarity.income end
+for _, c in CratesCfg.List do
+	if seenCrateIds[c.id] then crateProblems += 1 end
+	seenCrateIds[c.id] = true
+	check("caisse " .. c.id .. " : chances = 100 %", CrateRulesAll.weightsValid(c), true)
+	check("caisse " .. c.id .. " : une relique pour chaque rareté tirable", CrateRulesAll.coverageValid(c), true)
+	check("caisse " .. c.id .. " : prix positif", c.priceFragments > 0, true)
+	check("caisse " .. c.id .. " : thème connu", c.theme == "egypt" or c.theme == "base", true)
+	check("caisse " .. c.id .. " : texte de nom et de description FR/EN", Locale.Strings.fr[c.nameKey] ~= nil and Locale.Strings.en[c.nameKey] ~= nil and Locale.Strings.fr[c.nameKey .. ".desc"] ~= nil and Locale.Strings.en[c.nameKey .. ".desc"] ~= nil, true)
+	check("caisse " .. c.id .. " : une règle de pitié au moins", #c.pity >= 1, true)
+end
+check("identifiants de caisse uniques", crateProblems, 0)
+check("la caisse garantie des victoires existe", CrateRulesAll.getCrate(CratesCfg.Rewards.victoryCrate) ~= nil, true)
+local egyptCrate = CrateRulesAll.getCrate("egypt")
+local universalCrate = CrateRulesAll.getCrate("universal")
+check("caisse universelle présente", universalCrate ~= nil, true)
+if egyptCrate ~= nil and universalCrate ~= nil then
+	local egyptIncome = CrateRulesAll.expectedIncome(egyptCrate.weights)
+	local universalIncome = CrateRulesAll.expectedIncome(universalCrate.weights)
+	check("universelle : revenu moyen au-dessus du tapis", universalIncome > beltIncome, true)
+	check("universelle : revenu moyen sous celui de l'Égypte (jamais plus rentable)", universalIncome < egyptIncome, true)
+	check("universelle : revenu par Fragment sous celui de l'Égypte", universalIncome / universalCrate.priceFragments < egyptIncome / egyptCrate.priceFragments, true)
+	check("universelle : toutes ailes", universalCrate.wing, CratesCfg.AnyWing)
+end
+-- Tirage réel de la caisse universelle : chaque rareté tirable donne bien une relique (aucune ne retourne nil).
+local RelicFactoryAll = require(SSS.Server.Services.RelicFactory)
+local nilRolls = 0
+if universalCrate ~= nil then
+	for _, rarity in Relics.Rarities do
+		if (universalCrate.weights[rarity.id] or 0) > 0 then
+			for _ = 1, 20 do
+				if RelicFactoryAll.rollFixedRarity(universalCrate.wing, rarity.id) == nil then nilRolls += 1 end
+			end
+		end
+	end
+end
+check("caisse universelle : aucun tirage ne retombe sur nil", nilRolls, 0)
+
 section("Textes : parité EN/FR")
 local function placeholders(textValue)
 	local found = {}

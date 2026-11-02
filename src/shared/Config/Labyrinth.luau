@@ -4,7 +4,7 @@
 -- passages (voir LabyrinthRules.generate) : un vrai labyrinthe avec des chemins, des culs-de-sac et quelques boucles. Le départ est sur la rangée du bas (sud), le
 -- boss dans la cellule la plus lointaine. Les salles de combat sont sur le chemin le plus court vers le boss ; le trésor et la salle piégée sont au fond de
 -- culs-de-sac hors de ce chemin (donc cachés : il faut explorer). Ajouter une salle de combat = changer `combatRooms` ET ajouter une vague dans Combat.Waves.
--- Valeurs PROVISOIRES, à régler avec l'équilibrage (durée cible : environ 5 minutes pour le chemin le plus court dans une expédition de 10 minutes).
+-- Valeurs PROVISOIRES, à régler avec l'équilibrage (durée cible : une expédition dure de 5 à 8 minutes AU PLUS, limite dure 8 minutes ; le chemin le plus court vers le boss se parcourt en moins d'une minute, le reste est le temps des combats, de l'exploration et du boss).
 
 export type RoomKind = {
 	id: string,

@@ -1,6 +1,7 @@
 --!strict
 
--- Roulette d'ouverture des caisses (module 10), thème ÉGYPTE (briques dans EgyptUI). Le SERVEUR a déjà tiré, posé les reliques et débité le stock : ce module ne fait que MONTRER
+-- Roulette d'ouverture des caisses (module 10). THÈME SELON LA CAISSE : la caisse d'Égypte garde le thème égyptien (briques dans EgyptUI), la caisse universelle (et les futures caisses
+-- hors Égypte) prend le thème de base (BaseUI, mêmes fonctions). `ui` et `C` désignent le thème de la roulette en cours. Le SERVEUR a déjà tiré, posé les reliques et débité le stock : ce module ne fait que MONTRER
 -- le résultat qu'il envoie (CrateResult), jamais le décider. Une seule relique : une bande de cartes défile et ralentit pour s'arrêter pile sous le repère doré, sur la vraie relique (les
 -- autres cartes sont des figurants tirés au hasard selon les chances affichées de la caisse). Plusieurs reliques (ouverture par lot) : des cartes dorées face cachée se retournent une
 -- à une. Toucher l'écran pendant l'animation la termine tout de suite. À la fin : nom, rareté, revenu, mention « en attente d'une vitrine » ; éclats et flash dans la couleur de la
@@ -11,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local ConveyorView = require(script.Parent.ConveyorView)
+local BaseUI = require(script.Parent.BaseUI)
 local EgyptUI = require(script.Parent.EgyptUI)
 local Crates = require(ReplicatedStorage.Shared.Config.Crates)
 local Format = require(ReplicatedStorage.Shared.Format)
@@ -19,8 +21,9 @@ local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local Relics = require(ReplicatedStorage.Shared.Config.Relics)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
-local C = EgyptUI.Colors
 local new = EgyptUI.new
+local ui: any = EgyptUI -- thème de la roulette en cours (choisi dans play)
+local C: any = EgyptUI.Colors
 
 local CARD_WIDTH = 380 -- largeur de la fenêtre modale
 local CARD_W, CARD_H = 92, 92 -- cartes de la bande (une seule relique)
@@ -143,8 +146,8 @@ local function relicCard(parent: Instance, info: CardInfo, width: number, height
 	}, parent)
 	new("UICorner", { CornerRadius = UDim.new(0, 10) }, card)
 	new("UIStroke", { Color = info.color, Thickness = 2 }, card)
-	EgyptUI.vertical(card, info.color:Lerp(Color3.new(0, 0, 0), 0.25), info.color:Lerp(Color3.new(0, 0, 0), 0.7))
-	EgyptUI.gem(
+	ui.vertical(card, info.color:Lerp(Color3.new(0, 0, 0), 0.25), info.color:Lerp(Color3.new(0, 0, 0), 0.7))
+	ui.gem(
 		card,
 		if small then 22 else 34,
 		UDim2.new(0.5, 0, 0, if small then 3 else 8),
@@ -173,7 +176,7 @@ local function cardBack(parent: Instance): Frame
 	}, parent)
 	new("UICorner", { CornerRadius = UDim.new(0, 10) }, back)
 	new("UIStroke", { Color = C.GOLD_DARK, Thickness = 2 }, back)
-	EgyptUI.vertical(back, C.GOLD_LIGHT, C.GOLD)
+	ui.vertical(back, C.GOLD_LIGHT, C.GOLD)
 	new("TextLabel", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
@@ -200,6 +203,14 @@ function CrateRouletteUI.play(crateId: string, list: any)
 		return
 	end
 	CrateRouletteUI.close()
+	local crateConfig = nil
+	for _, candidate in Crates.List do
+		if candidate.id == crateId then
+			crateConfig = candidate
+		end
+	end
+	ui = if crateConfig ~= nil and crateConfig.theme == "egypt" then EgyptUI else BaseUI
+	C = ui.Colors
 	local rng = Random.new()
 	local single = #entries == 1
 	local infos: { CardInfo } = {}
@@ -225,7 +236,7 @@ function CrateRouletteUI.play(crateId: string, list: any)
 	local height = if single
 		then 86 + REEL_H + 8 + 56 + BUTTON_HEIGHT + 40
 		else 86 + rows * GRID_H + (rows - 1) * GRID_GAP + 6 + 48 + BUTTON_HEIGHT + 34
-	local gui, card, fit = EgyptUI.modal("CrateRouletteGui", player:WaitForChild("PlayerGui"), {
+	local gui, card, fit = ui.modal("CrateRouletteGui", player:WaitForChild("PlayerGui"), {
 		width = CARD_WIDTH,
 		height = height,
 		accent = accent,
@@ -237,18 +248,18 @@ function CrateRouletteUI.play(crateId: string, list: any)
 	-- Ce qui est montré en bas, une fois l'animation finie.
 	local done = false
 	local finishers: { () -> () } = {}
-	local buttons = EgyptUI.buttonBar(card, BUTTON_HEIGHT)
+	local buttons = ui.buttonBar(card, BUTTON_HEIGHT)
 	buttons.Visible = false
 	local stock = player:GetAttribute("Crate_" .. crateId)
 	stock = if type(stock) == "number" then stock else 0
 	if stock >= 1 then
 		local count = math.min(Crates.Rewards.maxBatchOpen, stock)
-		EgyptUI.button(buttons, text("ui.crates.open", count), true, 1, 0.5).Activated:Connect(function()
+		ui.button(buttons, text("ui.crates.open", count), true, 1, 0.5).Activated:Connect(function()
 			CrateRouletteUI.close()
 			Remotes.get(Remotes.Names.CrateOpen):FireServer(crateId, count)
 		end)
 	end
-	EgyptUI.button(buttons, text("ui.ok"), stock < 1, 2, if stock >= 1 then 0.5 else 1).Activated
+	ui.button(buttons, text("ui.ok"), stock < 1, 2, if stock >= 1 then 0.5 else 1).Activated
 		:Connect(CrateRouletteUI.close)
 
 	-- Le bloc de résultat (rempli à la fin) et l'indice « touche pour passer ».
@@ -337,7 +348,7 @@ function CrateRouletteUI.play(crateId: string, list: any)
 			result.Text = line
 		end
 		if good then
-			EgyptUI.sparkles(
+			ui.sparkles(
 				gui,
 				card,
 				fit,

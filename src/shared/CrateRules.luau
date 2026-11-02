@@ -36,13 +36,14 @@ function CrateRules.weightsValid(crate: Crates.Crate): boolean
 	return math.abs(total - 100) < 0.001
 end
 
--- Chaque rareté qui a une chance de tomber possède au moins une relique dans l'Aile de la caisse (sinon l'ouverture échouerait au tirage).
+-- Chaque rareté qui a une chance de tomber possède au moins une relique dans l'Aile de la caisse, ou dans n'importe quelle Aile pour la caisse universelle (sinon l'ouverture
+-- échouerait au tirage).
 function CrateRules.coverageValid(crate: Crates.Crate): boolean
 	for rarityId, weight in crate.weights do
 		if weight > 0 then
 			local found = false
 			for _, item in Relics.Items do
-				if item.wing == crate.wing and item.rarity == rarityId then
+				if (crate.wing == Crates.AnyWing or item.wing == crate.wing) and item.rarity == rarityId then
 					found = true
 					break
 				end

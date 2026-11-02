@@ -650,3 +650,17 @@ Calculs faits à partir des données actuelles (`Config/Relics`, `Config/Crates`
   **portail et son panneau de départ**, écran des caisses (`CrateUI`), tutoriel. 
 - **Correction** : le panneau du portail avait été refait en thème égyptien (module 10d) par erreur de périmètre ; il est **revenu à l'ancien style de base** (panneau sombre à filet violet, boutons plats colorés). L'entrée 10d plus haut est donc annulée pour l'apparence ; `ExpeditionUI.open()` n'existe plus.
 - Les briques `EgyptUI` ne s'utilisent QUE dans les Fouilles et pour les reliques.
+
+### Durée des expéditions, caisses garanties et CAISSE UNIVERSELLE (décisions de l'utilisateur, 2026-11-02, après /conseil)
+
+- **Durée** : une expédition dure de **5 à 8 minutes au plus**. Limite dure portée à **480 s** (`Combat.Expedition.durationSeconds`, avant 600). Le chemin le plus court vers le boss se parcourt en moins d'une minute ; le reste est le temps des combats, de l'exploration et du boss.
+  **À mesurer en bêta** : durée médiane réelle (si elle dépasse 8 min, réduire la grille ou les vagues). Le compteur du haut affiche le temps restant.
+- **Caisse garantie à chaque victoire** : celle d'ÉGYPTE (inchangé). Les caisses d'Égypte gardent le thème égyptien (écrans et roulette).
+- **Nouvelle caisse UNIVERSELLE** (« lambda ») : reliques de TOUTES les ailes (`wing = Crates.AnyWing`), achetée en Fragments (jamais en Robux). **Prix et cotes décidés par Claude sur délégation** (« essaye de trouver un prix »), après /conseil :
+  4 avis sur 5 pour des cotes INTERMÉDIAIRES (optimiste, pessimiste, performance, rentabilité) à environ 120 Fragments ; le pragmatique préférait les cotes du tapis à 90. **Retenu : 120 Fragments, cotes Commune 53,05 / Peu commune 25 / Rare 12,3 / Épique 5,7 / Légendaire 2,7 / Mythique 1 /
+  Divine 0,2 / Secrète 0,05 (somme 100), pitié identique à l'Égypte** (Rare ou mieux toutes les 10, Divine ou mieux toutes les 500). Revenu moyen ~132 /s (tapis 101, Égypte 147) : à prix égal elle rapporte un peu moins que l'Égypte, mais donne accès à toutes les ailes (collection) et gagnera en valeur à mesure
+  que les ailes arrivent ; garde-fou testé : elle ne devient JAMAIS plus rentable que l'Égypte (par caisse ni par Fragment) ni moins que le tapis.
+- **Limite connue** : tant qu'une 2e Aile n'existe pas, la caisse universelle ne contient que des reliques égyptiennes (donc moins bonne que celle d'Égypte pour le même prix) : à masquer ou à ne mettre en avant qu'avec une 2e Aile. Risque noté par le conseil : dilution (une relique précise passe de 1/24 à ~1/190
+  dans sa rareté avec les 8 ailes) : prévoir une pitié par Aile ou par Codex plus tard. Prix à régler par pas de 10 en bêta (répartition des Fragments dépensés entre les deux caisses, retours J1 et J7).
+- **Technique** : `Config/Crates` gagne `theme` ("egypt" ou "base") ; `RelicFactory` indexe les reliques aussi sous « toutes ailes » ; `CrateRules.coverageValid` accepte `AnyWing` ; `CrateUI` (thème de base) a un sélecteur de caisse (stock, chances, pitié par caisse, badge = stock total) ; `CrateRouletteUI` choisit son thème
+  d'après la caisse (nouveau `BaseUI`, mêmes fonctions qu'`EgyptUI`) ; l'écran de fin ouvre la caisse de la victoire. Le serveur (achat, ouverture, pitié, stock par caisse) était déjà générique. Tests de configuration pour TOUTES les caisses (386 vérifications, 0 échec).

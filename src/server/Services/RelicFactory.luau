@@ -7,6 +7,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Boosts = require(ReplicatedStorage.Shared.Config.Boosts)
+local Crates = require(ReplicatedStorage.Shared.Config.Crates)
 local Mutations = require(ReplicatedStorage.Shared.Config.Mutations)
 local Relics = require(ReplicatedStorage.Shared.Config.Relics)
 
@@ -35,11 +36,11 @@ end
 
 -- Index des reliques par Aile puis par rareté, construit une fois.
 local itemsByWingAndRarity: { [string]: { [string]: { Relics.Item } } } = {}
-for _, item in Relics.Items do
-	local byRarity = itemsByWingAndRarity[item.wing]
+local function index(wingKey: string, item: Relics.Item)
+	local byRarity = itemsByWingAndRarity[wingKey]
 	if byRarity == nil then
 		byRarity = {}
-		itemsByWingAndRarity[item.wing] = byRarity
+		itemsByWingAndRarity[wingKey] = byRarity
 	end
 	local list = byRarity[item.rarity]
 	if list == nil then
@@ -47,6 +48,10 @@ for _, item in Relics.Items do
 		byRarity[item.rarity] = list
 	end
 	table.insert(list, item)
+end
+for _, item in Relics.Items do
+	index(item.wing, item)
+	index(Crates.AnyWing, item) -- la caisse universelle tire dans TOUTES les ailes
 end
 
 -- Tire dans une liste de {poids, valeur} ; nil si le poids total est nul.

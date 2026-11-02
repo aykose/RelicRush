@@ -1,8 +1,8 @@
 --!strict
 
--- Interface des caisses, mobile d'abord : stock, Fragments, TOUTES les chances de la caisse (somme 100 %) affichées avant l'ouverture, compteur de pitié,
--- boutons d'achat (en Fragments) et d'ouverture. Le résultat d'une ouverture est montré par CrateRouletteUI. Les chiffres viennent d'attributs écrits
--- par le serveur (Fragments, Crate_<id>, Pity_<id>, ReserveCount) et de la config partagée (chances, prix). Le client n'envoie que CrateBuy / CrateOpen
+-- Interface des caisses (thème de BASE), mobile d'abord : un sélecteur de caisse (Égypte, Universelle…), puis pour la caisse choisie : stock, Fragments, TOUTES les chances (somme
+-- 100 %) affichées avant l'ouverture, compteur de pitié, boutons d'achat (en Fragments) et d'ouverture. Le résultat d'une ouverture est montré par CrateRouletteUI. Les chiffres
+-- viennent d'attributs écrits par le serveur (Fragments, Crate_<id>, Pity_<id>, ReserveCount) et de la config partagée (chances, prix). Le client n'envoie que CrateBuy / CrateOpen
 -- (identifiant de caisse + nombre) ; le serveur contrôle le prix, le stock, le tirage et la pose des reliques.
 
 local Players = game:GetService("Players")
@@ -25,7 +25,7 @@ local COLOR_LOCKED = Color3.fromRGB(80, 84, 100)
 local CrateUI = {}
 
 local player = Players.LocalPlayer
-local open: () -> () = function() end -- remplacé par start()
+local open: (string?) -> () = function(_crateId: string?) end -- remplacé par start()
 
 local function new(className: string, props: { [string]: any }, parent: Instance?): any
 	local instance = Instance.new(className)
@@ -54,17 +54,18 @@ local function rarityByOrder(order: number): Relics.Rarity?
 	return nil
 end
 
--- Ouvre le panneau (appelé par le portail).
-function CrateUI.open()
-	open()
+-- Ouvre le panneau (appelé par le portail et par l'écran de fin) ; crateId choisit la caisse affichée (par défaut : la précédente, ou la première).
+function CrateUI.open(crateId: string?)
+	open(crateId)
 end
 
 function CrateUI.start()
-	local crate = Crates.List[1] -- une seule caisse pour l'instant (Égypte) ; la boutique en listera plusieurs avec les Ailes
+	local selected = Crates.List[1]
 	local gui = new("ScreenGui", {
 		Name = "CrateGui",
 		ResetOnSpawn = false,
 		DisplayOrder = 10,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
 	}, player:WaitForChild("PlayerGui"))
 
@@ -131,18 +132,45 @@ function CrateUI.start()
 		}, panel)
 	end
 	local titleLabel = line(26, Enum.Font.GothamBlack, COLOR_GOLD, 34)
+
+	-- Sélecteur de caisse : un bouton par caisse de la config (visible seulement s'il y en a plusieurs).
+	order += 1
+	local tabsRow = new("Frame", {
+		LayoutOrder = order,
+		Size = UDim2.new(1, 0, 0, 44),
+		BackgroundTransparency = 1,
+		Visible = #Crates.List > 1,
+	}, panel)
+	new("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		Padding = UDim.new(0, 8),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}, tabsRow)
+	local tabButtons: { [string]: TextButton } = {}
+	for index, crate in Crates.List do
+		local tab = new("TextButton", {
+			LayoutOrder = index,
+			Size = UDim2.new(1 / #Crates.List, -6, 1, 0),
+			BackgroundColor3 = COLOR_LOCKED,
+			Font = Enum.Font.GothamBold,
+			TextSize = 16,
+			TextColor3 = COLOR_TEXT,
+			TextWrapped = true,
+			Text = text(crate.nameKey),
+		}, tabsRow)
+		new("UICorner", { CornerRadius = UDim.new(0, 10) }, tab)
+		tabButtons[crate.id] = tab
+	end
+	local descLabel = line(16, Enum.Font.GothamMedium, COLOR_MUTED, 22)
 	local fragmentsLabel = line(20, Enum.Font.GothamBold, COLOR_TEXT, 26)
 	local stockLabel = line(20, Enum.Font.GothamBold, COLOR_TEXT, 26)
 	local waitingLabel = line(17, Enum.Font.GothamMedium, Color3.fromRGB(235, 160, 90), 24)
 	local oddsTitle = line(18, Enum.Font.GothamBold, COLOR_MUTED, 24)
 
-	-- Une ligne par rareté de la caisse, dans l'ordre de la config, avec sa couleur : TOUTES les issues et leur chance réelle.
+	-- Une ligne par rareté (dans l'ordre de la config, avec sa couleur) : TOUTES les issues de la caisse choisie et leur chance réelle ; les raretés sans chance sont masquées.
+	local oddsRows: { [string]: TextLabel } = {}
 	for _, rarity in Relics.Rarities do
-		local weight = crate.weights[rarity.id]
-		if weight ~= nil and weight > 0 then
-			local row = line(18, Enum.Font.GothamMedium, rarity.color, 22)
-			row.Text = `{text(rarity.nameKey)}   {string.format("%g", weight)} %`
-		end
+		oddsRows[rarity.id] = line(18, Enum.Font.GothamMedium, rarity.color, 22)
 	end
 	local pityLabel = line(17, Enum.Font.GothamMedium, COLOR_MUTED, 48)
 	pityLabel.TextYAlignment = Enum.TextYAlignment.Top
@@ -168,7 +196,12 @@ function CrateUI.start()
 	closeButton.Text = text("ui.close")
 
 	local function refresh()
+		local crate = selected
 		titleLabel.Text = text(crate.nameKey)
+		descLabel.Text = text(crate.nameKey .. ".desc")
+		for id, tab in tabButtons do
+			tab.BackgroundColor3 = if id == crate.id then COLOR_OPEN else COLOR_LOCKED
+		end
 		local fragments, stock = number("Fragments"), number("Crate_" .. crate.id)
 		fragmentsLabel.Text = text("ui.crates.fragments", fragments)
 		stockLabel.Text = text("ui.crates.stock", stock)
@@ -176,6 +209,14 @@ function CrateUI.start()
 		waitingLabel.Text = if waiting > 0 then text("ui.crates.waiting", waiting) else ""
 		waitingLabel.Visible = waiting > 0
 		oddsTitle.Text = text("ui.crates.odds")
+		for _, rarity in Relics.Rarities do
+			local weight = crate.weights[rarity.id]
+			local row = oddsRows[rarity.id]
+			row.Visible = weight ~= nil and weight > 0
+			if weight ~= nil then
+				row.Text = `{text(rarity.nameKey)}   {string.format("%g", weight)} %`
+			end
+		end
 
 		-- Pitié : « Rare ou mieux garantie dans N caisse(s) », calculé depuis les compteurs publiés par le serveur.
 		local counters = {}
@@ -209,13 +250,17 @@ function CrateUI.start()
 		openTen.BackgroundColor3 = if stock >= 2 then COLOR_OPEN else COLOR_LOCKED
 		openTen.Visible = stock >= 2
 
-		-- Bouton du HUD : visible seulement s'il y a quelque chose à ouvrir ou à signaler.
-		badge.Visible = (stock > 0 or waiting > 0) and not dim.Visible
-		badge.Text = text("ui.crates.badge", stock)
+		-- Bouton du HUD : visible seulement s'il y a quelque chose à ouvrir ou à signaler (stock de TOUTES les caisses).
+		local totalStock = 0
+		for _, other in Crates.List do
+			totalStock += number("Crate_" .. other.id)
+		end
+		badge.Visible = (totalStock > 0 or waiting > 0) and not dim.Visible
+		badge.Text = text("ui.crates.badge", totalStock)
 	end
 
 	local function send(remoteName: string, count: number)
-		Remotes.get(remoteName):FireServer(crate.id, count)
+		Remotes.get(remoteName):FireServer(selected.id, count)
 	end
 	buyOne.Activated:Connect(function()
 		send(Remotes.Names.CrateBuy, 1)
@@ -227,10 +272,25 @@ function CrateUI.start()
 		send(Remotes.Names.CrateOpen, 1)
 	end)
 	openTen.Activated:Connect(function()
-		send(Remotes.Names.CrateOpen, math.min(Crates.Rewards.maxBatchOpen, math.max(2, number("Crate_" .. crate.id))))
+		send(
+			Remotes.Names.CrateOpen,
+			math.min(Crates.Rewards.maxBatchOpen, math.max(2, number("Crate_" .. selected.id)))
+		)
 	end)
+	for _, crate in Crates.List do
+		tabButtons[crate.id].Activated:Connect(function()
+			selected = crate
+			refresh()
+		end)
+	end
 
-	open = function()
+	open = function(crateId: string?)
+		if crateId ~= nil then
+			local wanted = CrateRules.getCrate(crateId)
+			if wanted ~= nil then
+				selected = wanted
+			end
+		end
 		refresh()
 		dim.Visible = true
 		badge.Visible = false
@@ -239,16 +299,25 @@ function CrateUI.start()
 		dim.Visible = false
 		refresh()
 	end)
-	badge.Activated:Connect(open)
+	badge.Activated:Connect(function()
+		open(nil)
+	end)
 
-	for _, name in { "Fragments", "Crate_" .. crate.id, "Pity_" .. crate.id, "ReserveCount" } do
+	local watched = { "Fragments", "ReserveCount" }
+	for _, crate in Crates.List do
+		table.insert(watched, "Crate_" .. crate.id)
+		table.insert(watched, "Pity_" .. crate.id)
+	end
+	for _, name in watched do
 		player:GetAttributeChangedSignal(name):Connect(refresh)
 	end
 	refresh()
 
 	-- Garde-fou de configuration : les chances affichées doivent faire 100 % (sinon on n'affiche rien de faux en silence).
-	if not CrateRules.weightsValid(crate) then
-		warn("[CrateUI] les chances de la caisse ne font pas 100 %")
+	for _, crate in Crates.List do
+		if not CrateRules.weightsValid(crate) then
+			warn(`[CrateUI] les chances de la caisse {crate.id} ne font pas 100 %`)
+		end
 	end
 end
 
