@@ -643,3 +643,10 @@ Calculs faits à partir des données actuelles (`Config/Relics`, `Config/Crates`
 
 - Méthode (sans coller le fichier à la main) : copier `tools/studio/run_tests.luau` dans `src/server/Services/ZZTempTests.luau` (NE PAS commiter), laisser Rojo synchroniser Studio arrêté, lancer Play, puis `require(ServerScriptService.Server.Services.ZZTempTests)` côté serveur ; supprimer la copie ensuite.
 - Défauts de test corrigés : `VaultRules` utilisé avant sa déclaration ; trois attentes de revenu périmées (la mutation « Dorée » vaut x3 depuis le réordonnancement des mutations d'Égypte : les tests utilisent « Sable » x2) ; le test des musées exigeait exactement 6 vitrines alors que le musée d'un joueur ayant fait des Rebirths en a davantage (maintenant « au moins 6 »).
+
+### Périmètre du thème égyptien (précision de l'utilisateur, 2026-11-02)
+
+- **Le thème ÉGYPTE ne vaut que pour les FOUILLES et les RELIQUES** : écran de fin d'expédition, HUD d'expédition (combat, santé, compteur, carte, bandeaux), roulette d'ouverture des caisses (elle montre des reliques). **Tout le reste garde le thème de BASE** : musée, boutons du HUD (Rebirth, Maison, Alarme, Acheter),
+  **portail et son panneau de départ**, écran des caisses (`CrateUI`), tutoriel. 
+- **Correction** : le panneau du portail avait été refait en thème égyptien (module 10d) par erreur de périmètre ; il est **revenu à l'ancien style de base** (panneau sombre à filet violet, boutons plats colorés). L'entrée 10d plus haut est donc annulée pour l'apparence ; `ExpeditionUI.open()` n'existe plus.
+- Les briques `EgyptUI` ne s'utilisent QUE dans les Fouilles et pour les reliques.

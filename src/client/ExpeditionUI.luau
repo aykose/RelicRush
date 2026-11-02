@@ -1,8 +1,7 @@
 --!strict
 
--- Départ en expédition par le PORTAIL (la « faille » de la plaza, Workspace.Portal) : l'invite du portail ouvre le panneau de départ, une carte modale du thème égyptien
--- (solo, file anonyme, quitter la file, caisses), avec l'état (gratuite du jour, délai avant la prochaine expédition, tickets) ; pendant l'expédition, salles et temps restant
--- s'affichent en haut. Si le portail
+-- Départ en expédition par le PORTAIL (la « faille » de la plaza, Workspace.Portal) : l'invite du portail ouvre le panneau de départ (solo, file anonyme, quitter la
+-- file), l'état (délai avant la prochaine expédition, tickets) et l'accès aux caisses ; pendant l'expédition, vague et temps restant s'affichent en haut. Si le portail
 -- n'existe pas dans la place, un bouton provisoire prend le relais. Tout vient d'attributs écrits par le serveur ; le client n'envoie que ExpeditionJoin(mode) et
 -- ExpeditionLeave, que le serveur contrôle (droit, délai, ticket). Les chiffres affichés sont une estimation : le serveur décide.
 
@@ -16,12 +15,18 @@ local ExpeditionRules = require(ReplicatedStorage.Shared.ExpeditionRules)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
-local C = EgyptUI.Colors
+local COLOR_PANEL = Color3.fromRGB(24, 26, 34)
+local COLOR_TEXT = Color3.fromRGB(245, 245, 250)
+local COLOR_MUTED = Color3.fromRGB(170, 174, 190)
+local COLOR_GO = Color3.fromRGB(46, 160, 87)
+local COLOR_QUEUE = Color3.fromRGB(90, 140, 220)
+local COLOR_LEAVE = Color3.fromRGB(150, 70, 70)
+local COLOR_CRATE = Color3.fromRGB(190, 140, 60)
+local COLOR_GOLD = Color3.fromRGB(255, 215, 90)
 local CLOSE_DISTANCE = 32 -- le panneau se ferme si on s'éloigne du portail
 local FALLBACK_AFTER = 8 -- secondes d'attente du portail avant d'afficher le bouton provisoire
 
 local ExpeditionUI = {}
-local openHandler: () -> () = function() end -- remplacé par start()
 
 local player = Players.LocalPlayer
 
@@ -48,11 +53,6 @@ local function clock(seconds: number): string
 	return string.format("%d:%02d", seconds // 60, seconds % 60)
 end
 
--- Ouvre le panneau de départ (appelé par l'invite du portail ; utile aussi aux tests et à de futurs raccourcis).
-function ExpeditionUI.open()
-	openHandler()
-end
-
 function ExpeditionUI.start()
 	local gui = new("ScreenGui", {
 		Name = "ExpeditionGui",
@@ -61,91 +61,83 @@ function ExpeditionUI.start()
 		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
 	}, player:WaitForChild("PlayerGui"))
 
-	-- Panneau de départ : une carte modale égyptienne CRÉÉE à l'ouverture et détruite à la fermeture (rien ne reste à l'écran). De gros boutons empilés, lisibles à un pouce :
-	-- [Solo] [File] côte à côte tant qu'on est libre, [Quitter la file] quand on attend, puis [Caisses] et [Fermer]. Les rafraîchissements (statut, boutons visibles) sont faits
-	-- par la boucle plus bas ; le client n'envoie que ExpeditionJoin(mode) et ExpeditionLeave, que le serveur contrôle.
-	local panelGui: ScreenGui? = nil
-	local statusLabel: TextLabel? = nil
-	local startRow: Frame? = nil
-	local leaveRow: Frame? = nil
+	local panel = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(300, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundColor3 = COLOR_PANEL,
+		BackgroundTransparency = 0.05,
+		Visible = false,
+	}, gui)
+	new("UICorner", { CornerRadius = UDim.new(0, 16) }, panel)
+	new("UIStroke", { Color = Color3.fromRGB(170, 90, 255), Thickness = 3 }, panel)
+	new("UIPadding", {
+		PaddingTop = UDim.new(0, 12),
+		PaddingBottom = UDim.new(0, 12),
+		PaddingLeft = UDim.new(0, 12),
+		PaddingRight = UDim.new(0, 12),
+	}, panel)
+	new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, panel)
 
-	local function closePanel()
-		if panelGui ~= nil then
-			panelGui:Destroy()
-			panelGui = nil
-			statusLabel, startRow, leaveRow = nil, nil, nil
-		end
+	local order = 0
+	local function label(size: number, font: Enum.Font, color: Color3): TextLabel
+		order += 1
+		return new("TextLabel", {
+			LayoutOrder = order,
+			Size = UDim2.fromScale(1, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			BackgroundTransparency = 1,
+			Font = font,
+			TextSize = size,
+			TextColor3 = color,
+			TextWrapped = true,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		}, panel)
 	end
+	local function button(textValue: string, color: Color3, height: number): TextButton
+		order += 1
+		local b = new("TextButton", {
+			LayoutOrder = order,
+			Size = UDim2.new(1, 0, 0, height),
+			BackgroundColor3 = color,
+			Font = Enum.Font.GothamBlack,
+			TextSize = 20,
+			TextColor3 = COLOR_TEXT,
+			Text = textValue,
+		}, panel)
+		new("UICorner", { CornerRadius = UDim.new(0, 12) }, b)
+		return b
+	end
+
+	local title = label(24, Enum.Font.GothamBlack, COLOR_GOLD)
+	title.Text = text("expedition.title")
+	local status = label(18, Enum.Font.GothamMedium, COLOR_MUTED)
+	local soloButton = button(text("expedition.solo"), COLOR_GO, 52)
+	local queueButton = button(text("expedition.queue"), COLOR_QUEUE, 52)
+	local leaveButton = button(text("expedition.leave"), COLOR_LEAVE, 52)
+	local crateButton = button(text("expedition.crates"), COLOR_CRATE, 46)
+	local closeButton = button(text("ui.close"), Color3.fromRGB(80, 84, 100), 40)
 
 	local function openPanel()
-		if panelGui ~= nil then
-			return
-		end
-		local modal, card = EgyptUI.modal("ExpeditionPanelGui", player:WaitForChild("PlayerGui"), {
-			width = 380,
-			height = 330,
-			accent = C.GOLD,
-			accentLight = C.GOLD_LIGHT,
-			title = text("expedition.title"),
-		}, 0.08)
-		panelGui = modal
-		local content = new("Frame", {
-			Name = "Content",
-			Position = UDim2.fromOffset(22, 86),
-			Size = UDim2.new(1, -44, 1, -86 - 22),
-			BackgroundTransparency = 1,
-		}, card)
-		new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, content)
-
-		local order = 0
-		local function row(height: number): Frame
-			order += 1
-			local r = new(
-				"Frame",
-				{ LayoutOrder = order, Size = UDim2.new(1, 0, 0, height), BackgroundTransparency = 1 },
-				content
-			)
-			new("UIListLayout", {
-				FillDirection = Enum.FillDirection.Horizontal,
-				Padding = UDim.new(0, 10),
-				SortOrder = Enum.SortOrder.LayoutOrder,
-				HorizontalAlignment = Enum.HorizontalAlignment.Center,
-			}, r)
-			return r
-		end
-
-		order += 1
-		statusLabel = new("TextLabel", {
-			LayoutOrder = order,
-			Size = UDim2.new(1, 0, 0, 44),
-			BackgroundTransparency = 1,
-			Font = Enum.Font.GothamMedium,
-			TextSize = 17,
-			TextColor3 = C.SAND,
-			TextWrapped = true,
-		}, content)
-
-		local start = row(56)
-		startRow = start
-		EgyptUI.button(start, text("expedition.solo"), true, 1, 0.5).Activated:Connect(function()
-			Remotes.get(Remotes.Names.ExpeditionJoin):FireServer("solo")
-		end)
-		EgyptUI.button(start, text("expedition.queue"), false, 2, 0.5).Activated:Connect(function()
-			Remotes.get(Remotes.Names.ExpeditionJoin):FireServer("queue")
-		end)
-		local leave = row(56)
-		leaveRow = leave
-		EgyptUI.button(leave, text("expedition.leave"), false, 1, 1).Activated:Connect(function()
-			Remotes.get(Remotes.Names.ExpeditionLeave):FireServer()
-		end)
-		EgyptUI.button(row(50), text("expedition.crates"), false, 1, 1).Activated:Connect(function()
-			closePanel()
-			CrateUI.open()
-		end)
-		EgyptUI.button(row(44), text("ui.close"), false, 1, 1).Activated:Connect(closePanel)
+		panel.Visible = true
 	end
-
-	openHandler = openPanel
+	soloButton.Activated:Connect(function()
+		Remotes.get(Remotes.Names.ExpeditionJoin):FireServer("solo")
+	end)
+	queueButton.Activated:Connect(function()
+		Remotes.get(Remotes.Names.ExpeditionJoin):FireServer("queue")
+	end)
+	leaveButton.Activated:Connect(function()
+		Remotes.get(Remotes.Names.ExpeditionLeave):FireServer()
+	end)
+	crateButton.Activated:Connect(function()
+		panel.Visible = false
+		CrateUI.open()
+	end)
+	closeButton.Activated:Connect(function()
+		panel.Visible = false
+	end)
 
 	-- Le portail : son invite ouvre le panneau. Attente limitée ; sans portail dans la place, un bouton provisoire sous le HUD le remplace.
 	local portalPosition: Vector3? = nil
@@ -162,15 +154,14 @@ function ExpeditionUI.start()
 			local fallback = new("TextButton", {
 				Position = UDim2.fromOffset(16, 104),
 				Size = UDim2.fromOffset(130, 48),
-				BackgroundColor3 = C.NIGHT,
-				BackgroundTransparency = 0.1,
+				BackgroundColor3 = COLOR_PANEL,
+				BackgroundTransparency = 0.2,
 				Font = Enum.Font.GothamBold,
 				TextSize = 20,
-				TextColor3 = C.GOLD_LIGHT,
+				TextColor3 = COLOR_GOLD,
 				Text = text("expedition.title"),
 			}, gui)
 			new("UICorner", { CornerRadius = UDim.new(0, 12) }, fallback)
-			new("UIStroke", { Color = C.GOLD, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, fallback)
 			fallback.Activated:Connect(openPanel)
 		end
 	end)
@@ -204,27 +195,23 @@ function ExpeditionUI.start()
 		local state = player:GetAttribute("ExpeditionState")
 		local inRun = state == "inExpedition"
 		if inRun then
-			closePanel()
+			panel.Visible = false
 		end
-		if startRow ~= nil then
-			startRow.Visible = state == nil
-		end
-		if leaveRow ~= nil then
-			leaveRow.Visible = state == "queued"
-		end
+		soloButton.Visible = state == nil
+		queueButton.Visible = state == nil
+		leaveButton.Visible = state == "queued"
 
 		-- Trop loin du portail : le panneau se ferme tout seul.
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		if panelGui ~= nil and portalPosition ~= nil and root ~= nil and root:IsA("BasePart") then
+		if panel.Visible and portalPosition ~= nil and root ~= nil and root:IsA("BasePart") then
 			if (root.Position - portalPosition).Magnitude > CLOSE_DISTANCE then
-				closePanel()
+				panel.Visible = false
 			end
 		end
 
-		local statusText = ""
 		if state == "queued" then
 			local since = player:GetAttribute("ExpeditionQueuedAt")
-			statusText = text(
+			status.Text = text(
 				"expedition.searching",
 				clock(if type(since) == "number" then workspace:GetServerTimeNow() - since else 0)
 			)
@@ -236,7 +223,7 @@ function ExpeditionUI.start()
 				reserved = false,
 			}
 			local check = ExpeditionRules.check(digs, os.time())
-			statusText = if check.kind == "free"
+			status.Text = if check.kind == "free"
 				then text("expedition.freeReady")
 				elseif check.kind == "ready" then text("expedition.ready")
 				elseif check.kind == "ticket" then text(
@@ -245,10 +232,6 @@ function ExpeditionUI.start()
 					digs.tickets
 				)
 				else text("expedition.wait", clock(check.waitSeconds))
-		end
-
-		if statusLabel ~= nil then
-			statusLabel.Text = statusText
 		end
 
 		runLabel.Visible = inRun
