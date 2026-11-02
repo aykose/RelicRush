@@ -458,3 +458,11 @@ autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire
   protégé par `Features.expeditions`. Estimation 10 à 13 jours.
 - **Repli** : si la durée dépasse 10 min ou l'abandon 20 % en bêta, retour à la chaîne linéaire (A). Estimation initiale des avis : A 4-6 j, B 9-13 j, C 15-22 j.
 - **Ordre des sous-modules** : 7a config + règles pures du graphe (testées) ; 7b construction des salles ; 7c progression serveur (portes, salle active, vagues par salle) ; 7d salles optionnelles ; 7e mini-carte et flèche.
+
+### Labyrinthe, module 7b (construction des salles)
+
+- **Décor FIXE préconstruit** (`tools/studio/build_labyrinth.luau`, `Workspace.Labyrinths.Labyrinth_N`, un par arène simultanée) : toutes les salles possibles (colonne centrale + une case de chaque côté de chaque salle de combat, soit 11)
+  et tous les couloirs/portes possibles existent déjà. Le serveur choisit le plan avec `LabyrinthRules.generate(graine)` puis OUVRE ou SCELLE les portes et allume les salles utilisées (7c) : rien n'est créé ni détruit en expédition.
+- **Mesuré** : 178 Parts par labyrinthe (budget 1 500), 3 labyrinthes à 420 studs d'écart. Les anciennes arènes (`Workspace.Arenas`) restent en place jusqu'à 7c, qui bascule `ExpeditionService` sur les labyrinthes.
+- **Repères pour 7c** : `Origin` = centre de la salle de départ (argument `origin` de `LabyrinthRules`) ; `Room_c{col}r{row}` (attributs `Col`, `Row`, `BaseKind`) ; `Corridor_<a>_<b>` avec attributs `A`, `B` et une `Door` (attribut `Closed`).
+- **À faire** : enregistrer la place Studio (Ctrl+S) pour garder le décor.
