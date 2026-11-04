@@ -122,9 +122,17 @@ Settings.Dev = {
 	studioTickets = 9999, -- tickets de fouille garantis au chargement du profil de test (9999 = le plafond de DataService)
 }
 
+-- Matchmaking par niveau de Rebirth (MatchmakingService) : un serveur = un palier (nombre d'Ailes débloquées).
+Settings.Matchmaking = {
+	enabled = true,
+	roomSize = 12, -- joueurs maximum par serveur
+	heartbeatSeconds = 30, -- l'annonce d'un serveur est rafraîchie à ce rythme
+	roomTtlSeconds = 90, -- une annonce plus vieille est ignorée (serveur disparu)
+}
+
 Settings.Data = {
 	schemaVersion = 1,
-	storeName = "PlayerData_v1",
+	storeName = "PlayerData_v2", -- v2 = REMISE À ZÉRO de tous les comptes (2026-11-04) ; les anciennes données restent dans « PlayerData_v1 » (rien n'est effacé : revenir à v1 les rend)
 	autosaveInterval = 60, -- secondes
 }
 

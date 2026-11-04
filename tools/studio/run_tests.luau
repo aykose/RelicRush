@@ -112,15 +112,15 @@ near("Rare ~12 %", 100 * (rarityCount.Rare or 0) / N, 12, 1.2)
 near("Sable ~5 %", 100 * (mutationCount.Sand or 0) / N, 5, 0.7)
 local gildedCount, mastersItems = 0, {}
 for _ = 1, N do
-	local roll = RelicFactory.roll({ wing = "Masters" })
+	local roll = RelicFactory.roll({ wing = "Classic" })
 	if roll.mutationId == "Gilded" then gildedCount += 1 end
 	mastersItems[roll.itemId] = true
-	assert(RelicInfo.getItem(roll.itemId).wing == "Masters", "un tirage de la Galerie sort une relique d'une autre Aile")
+	assert(RelicInfo.getItem(roll.itemId).wing == "Classic", "un tirage de la Classique sort une relique d'une autre Aile")
 end
-near("Cadre doré (Galerie des Maîtres) ~5 %", 100 * gildedCount / N, 5, 0.7)
+near("Cadre doré (Classique) ~5 %", 100 * gildedCount / N, 5, 0.7)
 local mastersSeen = 0
 for _ in mastersItems do mastersSeen += 1 end
-check("la Galerie des Maîtres a 32 reliques et elles tombent toutes", mastersSeen, 32)
+check("la Classique a 32 reliques et elles tombent toutes", mastersSeen, 32)
 check("mutations d'événement absentes hors événement", eventCount, 0)
 local boosted = 0
 for _ = 1, N do
@@ -439,7 +439,7 @@ check("20 niveaux de Rebirth jouables (Musée + Égypte)", #RebirthCfg.Levels, 2
 check("toutes les reliques et raretés exigées existent", badItems, 0)
 check("pas de relique en double dans un niveau", dupItems, 0)
 check("aucun niveau sans exigence", emptyRows, 0)
-check("Rebirth 1 : une relique précise de la Galerie des Maîtres", RebirthCfg.Levels[1].relics[1], "art_great_wave")
+check("Rebirth 1 : une relique précise de la Classique", RebirthCfg.Levels[1].relics[1], "art_great_wave")
 local ev0 = RebirthRules.evaluate({}, 0)
 check("niveau 0 sans relique : exigence non remplie", ev0.ok, false)
 local ev1 = RebirthRules.evaluate({ x = { item = "art_great_wave" } }, 0)
@@ -473,7 +473,7 @@ check("niveau hors table : non disponible", RebirthRules.evaluate({}, #RebirthCf
 
 section("Rebirth : récompenses (Ailes, relique spéciale, titres)")
 local RelicFactoryR = require(SSS.Server.Services.RelicFactory)
-check("Aile Égypte débloquée au Rebirth 10 (fin du chapitre Galerie des Maîtres)", RebirthRules.wingUnlockedAt(10) ~= nil and RebirthRules.wingUnlockedAt(10).id, "Egypt")
+check("Aile Égypte débloquée au Rebirth 10 (fin du chapitre Classique)", RebirthRules.wingUnlockedAt(10) ~= nil and RebirthRules.wingUnlockedAt(10).id, "Egypt")
 check("Aile Préhistoire débloquée au Rebirth 20 (fin du chapitre Égypte)", RebirthRules.wingUnlockedAt(20) ~= nil and RebirthRules.wingUnlockedAt(20).id, "Prehistory")
 check("pas d'Aile au Rebirth 5", RebirthRules.wingUnlockedAt(5), nil)
 check("pas d'Aile au niveau 0 (Égypte de départ)", RebirthRules.wingUnlockedAt(0), nil)
@@ -481,8 +481,8 @@ check("relique spéciale au Rebirth 20 (fin du chapitre Égypte)", RebirthRules.
 check("pas de relique spéciale au Rebirth 19", RebirthRules.bonusRelicAt(19), nil)
 local chap, idxIn, sizeIn = RebirthRules.chapterOf(13)
 check("Rebirth 13 = chapitre Égypte, 3e sur 10", chap ~= nil and chap.id .. idxIn .. "/" .. sizeIn, "Egypt3/10")
-check("Rebirth 1 = chapitre Galerie des Maîtres", RebirthRules.chapterOf(1) ~= nil and RebirthRules.chapterOf(1).id, "Masters")
-check("Rebirth 10 termine le chapitre Galerie des Maîtres", RebirthRules.isChapterEnd(10), true)
+check("Rebirth 1 = chapitre Classique", RebirthRules.chapterOf(1) ~= nil and RebirthRules.chapterOf(1).id, "Classic")
+check("Rebirth 10 termine le chapitre Classique", RebirthRules.isChapterEnd(10), true)
 check("Rebirth 11 ne termine pas de chapitre", RebirthRules.isChapterEnd(11), false)
 check("chaque ligne de la table appartient à un chapitre", (function() for n = 1, RebirthRules.playableLevels() do if RebirthRules.chapterOf(n) == nil then return false end end return true end)(), true)
 check("les chapitres se suivent sans trou", (function() local prevLast = 0 for _, c in RebirthCfg.Chapters do if c.first ~= prevLast + 1 then return false end prevLast = c.last end return true end)(), true)
@@ -511,6 +511,27 @@ for _, c in CosmeticsCfg.Rewards do
 end
 check("un seul titre par niveau de Rebirth", titleDup, 0)
 check("titres aux fins de chapitre (10 et 20)", titleLevels[10] == true and titleLevels[20] == true, true)
+
+section("Matchmaking par palier (MatchmakingRules)")
+local MM = require(RS.Shared.MatchmakingRules)
+check("Rebirth 0 : palier 1 (Classique seule)", MM.bracketFor(0), 1)
+check("Rebirth 9 : palier 1", MM.bracketFor(9), 1)
+check("Rebirth 10 : palier 2 (+ Égypte)", MM.bracketFor(10), 2)
+check("Rebirth 25 : palier 2 (la Préhistoire n'est pas encore activée)", MM.bracketFor(25), 2)
+check("tapis : joueurs 0 et 12 : Classique seule", table.concat(MM.commonWings({ 0, 12 }), ","), "Classic")
+check("tapis : joueurs 10 et 12 : Classique + Égypte", table.concat(MM.commonWings({ 10, 12 }), ","), "Classic,Egypt")
+check("tapis : serveur vide : Classique", table.concat(MM.commonWings({}), ","), "Classic")
+local roomsT = {
+	{ id = "A", bracket = 1, count = 3, updated = 100 },
+	{ id = "B", bracket = 1, count = 9, updated = 100 },
+	{ id = "C", bracket = 1, count = 12, updated = 100 },
+	{ id = "D", bracket = 2, count = 5, updated = 100 },
+	{ id = "E", bracket = 1, count = 10, updated = 10 },
+}
+check("on remplit le serveur le plus peuplé du bon palier", MM.pickRoom(roomsT, 1, 120, 90, 12, "Z").id, "B")
+check("on ne renvoie jamais vers le serveur actuel", MM.pickRoom(roomsT, 1, 120, 90, 12, "B").id, "A")
+check("un serveur plein ou périmé est ignoré", MM.pickRoom({ roomsT[3], roomsT[5] }, 1, 120, 90, 12, "Z"), nil)
+check("aucun serveur du palier 3 : rien", MM.pickRoom(roomsT, 3, 120, 90, 12, "Z"), nil)
 
 section("Combat : règles pures (CombatRules)")
 local CombatRules = require(RS.Shared.CombatRules)
@@ -832,17 +853,27 @@ end
 check("catalogue : l'Égypte compte 24 reliques", #egyptItems, 24)
 check("première découverte : vraie", CodexRules.discover(codexT, egyptItems[1]), true)
 check("redécouverte : fausse (déjà dans le catalogue)", CodexRules.discover(codexT, egyptItems[1]), false)
-check("1 relique : aucun set, bonus 0", CodexRules.bonus(codexT), 0)
+check("1 relique : aucun set, bonus 0", CodexRules.bonusForWing(codexT, "Egypt"), 0)
 for index = 2, CodexCfg.setSize - 1 do CodexRules.discover(codexT, egyptItems[index]) end
 check("7 reliques : toujours aucun set", CodexRules.sets(codexT), 0)
 CodexRules.discover(codexT, egyptItems[CodexCfg.setSize])
 check("8 reliques : 1 set", CodexRules.sets(codexT), 1)
-near("8 reliques : +5 %", CodexRules.bonus(codexT), 0.05, 1e-9)
+near("8 reliques d'Égypte : +5 % (Égypte)", CodexRules.bonusForWing(codexT, "Egypt"), 0.05, 1e-9)
+near("8 reliques d'Égypte : 0 % pour la Classique (le bonus ne vaut que pour son Aile)", CodexRules.bonusForWing(codexT, "Classic"), 0, 1e-9)
 for index = CodexCfg.setSize + 1, 24 do CodexRules.discover(codexT, egyptItems[index]) end
 check("24 reliques : 3 sets", CodexRules.sets(codexT), 3)
-near("24 reliques : +15 % (maximum actuel)", CodexRules.bonus(codexT), 0.15, 1e-9)
-near("multiplicateur = 1 + bonus", CodexRules.multiplier(codexT), 1.15, 1e-9)
-check("le plafond n'est pas atteint avec la seule Égypte", CodexRules.bonus(codexT) <= CodexCfg.maxBonus, true)
+near("24 reliques d'Égypte : +15 % sur l'Égypte", CodexRules.bonusForWing(codexT, "Egypt"), 0.15, 1e-9)
+local allBonuses = CodexRules.bonuses(codexT)
+check("la table des bonus ne contient que l'Égypte", allBonuses.Egypt ~= nil and allBonuses.Classic == nil, true)
+local classicItems = {}
+for _, item in Relics.Items do
+	if item.wing == "Classic" then table.insert(classicItems, item.id) end
+end
+check("la Classique compte 32 reliques", #classicItems, 32)
+local codexClassic = {}
+for _, id in classicItems do CodexRules.discover(codexClassic, id) end
+near("32 reliques classiques : +20 % sur la Classique", CodexRules.bonusForWing(codexClassic, "Classic"), 0.20, 1e-9)
+check("le bonus de la Classique est sous le plafond par Aile", CodexRules.bonusForWing(codexClassic, "Classic") <= CodexCfg.maxBonus, true)
 local decoded = CodexRules.decode(CodexRules.encode(codexT))
 local decodedCount = 0
 for _ in decoded do decodedCount += 1 end

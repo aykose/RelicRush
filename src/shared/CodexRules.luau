@@ -24,6 +24,9 @@ end
 -- Nombre de reliques découvertes par Aile (les items inconnus de la config sont ignorés).
 function CodexRules.countByWing(codex: Codex): { [string]: number }
 	local counts: { [string]: number } = {}
+	if (codex :: any) == nil then
+		return counts -- données anciennes ou incomplètes : aucun item découvert
+	end
 	for itemId, found in codex do
 		local item = if found then RelicInfo.getItem(itemId) else nil
 		if item ~= nil then
@@ -42,14 +45,23 @@ function CodexRules.sets(codex: Codex): number
 	return total
 end
 
--- Bonus de revenu permanent (0,15 = +15 %), plafonné.
-function CodexRules.bonus(codex: Codex): number
-	return math.min(Codex.maxBonus, CodexRules.sets(codex) * Codex.bonusPerSet)
+-- Bonus de revenu d'UNE Aile (0,2 = +20 %) : +5 % par set complet de CETTE Aile, applicable UNIQUEMENT au revenu des reliques de cette Aile (décision de l'utilisateur, 2026-11-04).
+-- Plafonné par Aile (`Codex.maxBonus`).
+function CodexRules.bonusForWing(codex: Codex, wingId: string): number
+	local count = CodexRules.countByWing(codex)[wingId] or 0
+	return math.min(Codex.maxBonus, (count // Codex.setSize) * Codex.bonusPerSet)
 end
 
--- Multiplicateur de revenu (1 + bonus).
-function CodexRules.multiplier(codex: Codex): number
-	return 1 + CodexRules.bonus(codex)
+-- Bonus de toutes les Ailes d'un coup : identifiant d'Aile -> bonus (seulement celles qui ont au moins un set).
+function CodexRules.bonuses(codex: Codex): { [string]: number }
+	local result: { [string]: number } = {}
+	for wingId, count in CodexRules.countByWing(codex) do
+		local sets = count // Codex.setSize
+		if sets > 0 then
+			result[wingId] = math.min(Codex.maxBonus, sets * Codex.bonusPerSet)
+		end
+	end
+	return result
 end
 
 -- Liste des items découverts sous forme de texte « a,b,c » (trié) : publiée au client en attribut du joueur.

@@ -12,7 +12,7 @@ local Mutations = require(ReplicatedStorage.Shared.Config.Mutations)
 local Relics = require(ReplicatedStorage.Shared.Config.Relics)
 
 export type Options = {
-	wing: string?, -- Aile active, "Masters" (Aile de base) par défaut
+	wing: string?, -- Aile active, "Classic" (Aile de base) par défaut
 	rarityLuck: number?, -- multiplicateur total de chance de rareté (>= 1)
 	mutationLuck: number?, -- multiplicateur total de chance de mutation (>= 1)
 	activeEvents: { [string]: boolean }?, -- événements en cours, pour les mutations d'événement
@@ -24,7 +24,7 @@ export type Roll = {
 	mutationId: string?,
 }
 
-local DEFAULT_WING = "Masters"
+local DEFAULT_WING = "Classic"
 
 local rng = Random.new()
 

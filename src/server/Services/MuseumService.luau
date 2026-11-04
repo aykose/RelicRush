@@ -12,6 +12,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CodexRules = require(ReplicatedStorage.Shared.CodexRules)
+local Wings = require(ReplicatedStorage.Shared.Config.Wings)
 local ProductRules = require(ReplicatedStorage.Shared.ProductRules)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
@@ -105,13 +106,19 @@ end
 function MuseumService.getIncomeData(data: DataService.PlayerData): number
 	local total = 0
 	local limit = usableSlots(data)
+	local wingBonus = CodexRules.bonuses(data.codex) -- le bonus de set d'une Aile ne vaut que pour SES reliques
+	local function income(record: DataService.RelicRecord): number
+		local base = RelicInfo.getIncome(record.item, record.mutation) or 0
+		local item = RelicInfo.getItem(record.item)
+		return base * (1 + (if item then wingBonus[item.wing] or 0 else 0))
+	end
 	for _, record in data.relics do
 		local slot = record.slot
 		if slot ~= nil then
 			if slot >= 1 and slot <= limit then
-				total += RelicInfo.getIncome(record.item, record.mutation) or 0
+				total += income(record)
 			elseif usableVault(data, slot) then
-				total += (RelicInfo.getIncome(record.item, record.mutation) or 0) * VaultRules.incomeFactor(slot)
+				total += income(record) * VaultRules.incomeFactor(slot)
 			end
 		end
 	end
@@ -247,7 +254,10 @@ function MuseumService.refreshDisplay(player: Player)
 	if data ~= nil then
 		-- Catalogue publié pour l'affichage (liste des items découverts et bonus de revenu) ; le serveur ne le relit jamais.
 		player:SetAttribute("Codex", CodexRules.encode(data.codex))
-		player:SetAttribute("CodexBonus", CodexRules.bonus(data.codex))
+		local bonuses = CodexRules.bonuses(data.codex)
+		for _, wing in Wings.List do
+			player:SetAttribute("CodexBonus_" .. wing.id, bonuses[wing.id] or 0)
+		end
 	end
 	if model == nil or data == nil then
 		return

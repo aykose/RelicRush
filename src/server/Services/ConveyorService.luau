@@ -12,7 +12,7 @@ local ConveyorPath = require(ReplicatedStorage.Shared.ConveyorPath)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local WingRules = require(ReplicatedStorage.Shared.WingRules)
-local Wings = require(ReplicatedStorage.Shared.Config.Wings)
+local MatchmakingRules = require(ReplicatedStorage.Shared.MatchmakingRules)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
@@ -67,24 +67,18 @@ local function removeExpired(now: number)
 	end
 end
 
--- Aile du prochain spawn : tirée au hasard parmi les Ailes ACTIVES et débloquées par au moins un joueur du serveur (le tapis est partagé). Sans joueur : l'Aile de base.
+-- Aile du prochain spawn : tirée parmi les Ailes ACTIVES que TOUS les joueurs du serveur ont débloquées (le tapis est partagé, personne ne doit voir passer une relique qu'il ne peut pas
+-- acheter). Avec le matchmaking par palier (MatchmakingService), tous les joueurs d'un serveur ont les mêmes Ailes ; cette règle protège aussi un serveur resté mixte.
 local function pickWing(): string
-	local unlocked: { string } = {}
-	for _, wing in Wings.List do
-		if wing.enabled then
-			for _, player in Players:GetPlayers() do
-				local data = DataService.get(player)
-				if data ~= nil and WingRules.isUnlocked(wing.id, data.rebirths) then
-					table.insert(unlocked, wing.id)
-					break
-				end
-			end
+	local levels: { number } = {}
+	for _, player in Players:GetPlayers() do
+		local data = DataService.get(player)
+		if data ~= nil then
+			table.insert(levels, data.rebirths)
 		end
 	end
-	if #unlocked == 0 then
-		return "Masters"
-	end
-	return unlocked[math.random(1, #unlocked)]
+	local common = MatchmakingRules.commonWings(levels)
+	return common[math.random(1, #common)]
 end
 
 local function spawnRelic()

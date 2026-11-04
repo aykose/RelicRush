@@ -330,7 +330,7 @@ function CatalogueUI.start()
 		local inSet = discovered % Codex.setSize
 		setLabel.Text = text("catalogue.nextSet", inSet, Codex.setSize)
 		fill.Size = UDim2.fromScale(inSet / Codex.setSize, 1)
-		local bonus = player:GetAttribute("CodexBonus")
+		local bonus = player:GetAttribute("CodexBonus_" .. selectedWing)
 		bonusLabel.Text = text(
 			"catalogue.bonus",
 			string.format("%g", math.floor((if type(bonus) == "number" then bonus else 0) * 1000 + 0.5) / 10)
@@ -357,11 +357,13 @@ function CatalogueUI.start()
 			refresh()
 		end
 	end)
-	player:GetAttributeChangedSignal("CodexBonus"):Connect(function()
-		if dim.Visible then
-			refresh()
-		end
-	end)
+	for _, wingEntry in Wings.List do
+		player:GetAttributeChangedSignal("CodexBonus_" .. wingEntry.id):Connect(function()
+			if dim.Visible then
+				refresh()
+			end
+		end)
+	end
 	refresh()
 end
 

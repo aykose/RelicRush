@@ -72,7 +72,7 @@ Mutations.List = {
 		color = Color3.fromRGB(255, 255, 255),
 		wing = "Reserved",
 	},
-	-- Aile de base (Galerie des Maîtres), par ordre croissant de valeur (valeurs PROVISOIRES).
+	-- Aile de base (Classique), par ordre croissant de valeur (valeurs PROVISOIRES).
 	{
 		id = "Gilded",
 		order = 11,
@@ -80,7 +80,7 @@ Mutations.List = {
 		chance = 5,
 		multiplier = 2,
 		color = Color3.fromRGB(230, 190, 80),
-		wing = "Masters",
+		wing = "Classic",
 	},
 	{
 		id = "Marble",
@@ -89,7 +89,7 @@ Mutations.List = {
 		chance = 2,
 		multiplier = 3,
 		color = Color3.fromRGB(232, 232, 238),
-		wing = "Masters",
+		wing = "Classic",
 	},
 	{
 		id = "Crackled",
@@ -98,7 +98,7 @@ Mutations.List = {
 		chance = 0.5,
 		multiplier = 6,
 		color = Color3.fromRGB(150, 108, 78),
-		wing = "Masters",
+		wing = "Classic",
 	},
 	{
 		id = "Masterpiece",
@@ -107,7 +107,7 @@ Mutations.List = {
 		chance = 0.1,
 		multiplier = 10,
 		color = Color3.fromRGB(236, 120, 196),
-		wing = "Masters",
+		wing = "Classic",
 	},
 	{
 		id = "Frozen",
