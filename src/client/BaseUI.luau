@@ -11,7 +11,10 @@
 
 local TweenService = game:GetService("TweenService")
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
 local EgyptUI = require(script.Parent.EgyptUI)
+local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 
 local BaseUI = {}
 
@@ -179,16 +182,21 @@ end
 -- `name` identifie la fenêtre ; `dim` est son fond (Visible = ouverte) ; `hudButtons` sont les boutons de menu à cacher (le sien compris).
 local panelOpen: { [string]: boolean } = {}
 local hudButtonList: { GuiButton } = {}
+local panelOpeners: { [string]: () -> () } = {}
+local platesMode = Settings.UI.menuMode == "plates"
 local function refreshHudButtons()
 	local anyOpen = false
 	for _, open in panelOpen do
 		anyOpen = anyOpen or open
 	end
 	for _, button in hudButtonList do
-		button.Visible = not anyOpen
+		button.Visible = not anyOpen and not platesMode -- en mode plaques, ces boutons n'existent plus : on ouvre en marchant sur une plaque
 	end
 end
-function BaseUI.bindPanel(name: string, dim: GuiObject, openButton: GuiButton)
+function BaseUI.bindPanel(name: string, dim: GuiObject, openButton: GuiButton, openFn: (() -> ())?)
+	if openFn ~= nil then
+		panelOpeners[name] = openFn
+	end
 	table.insert(hudButtonList, openButton)
 	panelOpen[name] = dim.Visible
 	dim:GetPropertyChangedSignal("Visible"):Connect(function()
@@ -196,6 +204,14 @@ function BaseUI.bindPanel(name: string, dim: GuiObject, openButton: GuiButton)
 		refreshHudButtons()
 	end)
 	refreshHudButtons()
+end
+
+-- Ouvre une fenêtre enregistrée (utilisé par les plaques au sol).
+function BaseUI.openPanel(name: string)
+	local open = panelOpeners[name]
+	if open ~= nil then
+		open()
+	end
 end
 
 return BaseUI

@@ -288,11 +288,12 @@ function ShopUI.start()
 	end
 	refresh()
 
-	BaseUI.bindPanel("shop", dim, openButton)
-	openButton.Activated:Connect(function()
+	local function open()
 		refresh()
 		dim.Visible = true
-	end)
+	end
+	BaseUI.bindPanel("shop", dim, openButton, open)
+	openButton.Activated:Connect(open)
 	closeButton.Activated:Connect(function()
 		dim.Visible = false
 	end)

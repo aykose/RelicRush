@@ -12,6 +12,11 @@ Settings.Conveyor = {
 	buyCooldown = 0.25, -- secondes minimum entre deux demandes d'achat d'un même joueur
 }
 
+-- Interface : « plates » = les menus (Boutique, Catalogue, Pass de Saison, Rebirth) s'ouvrent en marchant sur une plaque au sol dans le musée ; « buttons » = anciens boutons du HUD.
+Settings.UI = {
+	menuMode = "plates",
+}
+
 Settings.Museum = {
 	count = 12, -- musées préconstruits attendus dans Workspace.Museums
 	sellRate = 0.5, -- part du prix de base rendue à la vente d'une relique (jamais la valeur d'une mutation)

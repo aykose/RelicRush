@@ -499,11 +499,12 @@ function RebirthUI.start()
 		dim.Visible = false
 	end
 
-	openButton.Activated:Connect(function()
+	local function open()
 		refresh()
 		dim.Visible = true
-	end)
-	BaseUI.bindPanel("rebirth", dim, openButton)
+	end
+	openButton.Activated:Connect(open)
+	BaseUI.bindPanel("rebirth", dim, openButton, open)
 	cancel.Activated:Connect(close)
 
 	-- Maintien : la barre se remplit pendant HOLD_SECONDS ; relâcher avant la fin annule. Le serveur re-vérifie tout.

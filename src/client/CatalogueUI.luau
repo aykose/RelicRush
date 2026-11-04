@@ -343,11 +343,12 @@ function CatalogueUI.start()
 			refresh()
 		end)
 	end
-	BaseUI.bindPanel("catalogue", dim, openButton)
-	openButton.Activated:Connect(function()
+	local function open()
 		refresh()
 		dim.Visible = true
-	end)
+	end
+	BaseUI.bindPanel("catalogue", dim, openButton, open)
+	openButton.Activated:Connect(open)
 	closeButton.Activated:Connect(function()
 		dim.Visible = false
 	end)

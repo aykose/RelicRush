@@ -383,14 +383,15 @@ function SeasonUI.start()
 			end
 		end)
 	end
-	BaseUI.bindPanel("season", dim, openButton)
-	openButton.Activated:Connect(function()
+	local function open()
 		dim.Visible = true
 		-- Ouvre la piste sur le palier en cours (le prochain à réclamer ou à atteindre).
 		local target = math.clamp(SeasonRules.tierFor(number("SeasonXP")), 1, Season.tierCount)
 		scroller.CanvasPosition = Vector2.new(math.max(0, (target - 2) * PITCH), 0)
 		refresh()
-	end)
+	end
+	BaseUI.bindPanel("season", dim, openButton, open)
+	openButton.Activated:Connect(open)
 	closeButton.Activated:Connect(function()
 		dim.Visible = false
 	end)

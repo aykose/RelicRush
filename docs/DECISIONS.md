@@ -698,3 +698,9 @@ Calculs faits à partir des données actuelles (`Config/Relics`, `Config/Crates`
 - **Risque connu** : le blocage par la malchance (surtout les niveaux 20+, mutation sur une Divine/Secrète). Remède prévu si la bêta le montre : pitié ciblée sur les reliques exigées, jamais de Robux obligatoire. Les niveaux 20+ sont **à régler en bêta** (valeurs provisoires).
 - **Écran** (mobile) : une pastille par relique exigée (✓ vert / ✗ rouge, bordure à la couleur de rareté), pastilles « Mutées x / y » et « Set Égypte x / 8 », bouton « RELIQUES MANQUANTES » tant qu'il en manque. Panneau 540 x 394 ; sous-titre et 3e ligne des colonnes retirés pour gagner de la place.
 - Tests : 496 vérifications, 0 échec (config valide, 30 niveaux, protection, verrouillage, mutations, set de 8).
+
+### Plaques au sol à la place des boutons de menu (demande de l'utilisateur, 2026-11-04, mobile d'abord)
+
+- **Boutons transformés en plaques** : Boutique, Catalogue, Pass de Saison, Rebirth (menus qui ouvrent une fenêtre). **Restent des boutons** : Acheter (contextuel, doit être immédiat), Filet (urgence pendant un vol), Alarme, boutons de combat.
+- `PlatesView` (client, local, rien de répliqué) pose 4 plaques dans MON musée, près de l'entrée (z = -16,2, au repère du sol), avec étiquette en studs au-dessus ; marcher dessus ouvre la fenêtre (`BaseUI.openPanel`) ; la plaque s'éclaire. Le serveur valide toujours chaque action. Interrupteur `Settings.UI.menuMode` : « plates » (défaut) ou « buttons » (anciens boutons du HUD).
+- Testé en Play : les 4 plaques ouvrent bien leur fenêtre. Limite : les plaques sont dans le musée seulement ; sur la plaza ou en expédition, il n'y a plus de bouton de menu (à reconsidérer : plaques sur la plaza, ou bouton Maison/menu).
