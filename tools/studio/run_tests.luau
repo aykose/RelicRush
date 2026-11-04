@@ -878,5 +878,21 @@ check("chaque texte français existe en anglais", missingInEn, 0)
 check("mêmes paramètres {n} dans les deux langues", paramMismatch, 0)
 check("aucun texte vide", emptyTexts, 0)
 
+section("Conformité : règles pures (PolicyRules)")
+local PolicyRules = require(RS.Shared.PolicyRules)
+local dOpen = PolicyRules.decide({ ArePaidRandomItemsRestricted = false, IsPaidItemTradingAllowed = true })
+check("politique permissive : caisses payantes autorisées", PolicyRules.mayOfferPaidRandom(dOpen), true)
+check("politique permissive : échange payant autorisé", PolicyRules.mayTrade(dOpen, true), true)
+local dClosed = PolicyRules.decide({ ArePaidRandomItemsRestricted = true, IsPaidItemTradingAllowed = false })
+check("politique restreinte : caisses payantes refusées", PolicyRules.mayOfferPaidRandom(dClosed), false)
+check("politique restreinte : échange d'objet payant refusé", PolicyRules.mayTrade(dClosed, true), false)
+check("politique restreinte : échange d'objet gratuit permis", PolicyRules.mayTrade(dClosed, false), true)
+for label, bad in { ["nil"] = nil, ["chaîne"] = "x", ["table vide"] = {}, ["mal typé"] = { ArePaidRandomItemsRestricted = "false", IsPaidItemTradingAllowed = "true" } } do
+	local d = PolicyRules.decide(bad)
+	check("réponse " .. label .. " : restrictif (caisses)", PolicyRules.mayOfferPaidRandom(d), false)
+	check("réponse " .. label .. " : restrictif (échange payant)", PolicyRules.mayTrade(d, true), false)
+end
+check("décision par défaut : restrictive", PolicyRules.mayOfferPaidRandom(PolicyRules.Restrictive), false)
+
 table.insert(out, string.format("=> %d vérifications, %d échec(s)", total, fails))
 return table.concat(out, "\n")

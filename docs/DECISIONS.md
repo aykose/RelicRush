@@ -673,3 +673,10 @@ Calculs faits à partir des données actuelles (`Config/Relics`, `Config/Crates`
   bois (indisponible). Appliqué à : pièces, bouton d'achat, carte de relique, Maison, Alarme, filet, bandeau d'alerte de vol, Rebirth et sa confirmation, tutoriel, écran des caisses, **panneau du portail**, roulette d'ouverture (la caisse est en thème de base). Les Fouilles et les reliques (écran de fin, HUD d'expédition) gardent le thème égyptien.
 - **Défaut hérité corrigé** : la rareté Secrète est presque noire, donc illisible sur un fond sombre (liste des chances, roulette) : `EgyptUI.readable` l'éclaircit ; le vert de Rebirth en texte est éclairci aussi.
 - **Reste** : l'utilisateur propose de trouver de l'inspiration (images de référence) : à utiliser pour affiner le style musée (le premier jet est volontairement sobre : aplats, bordures de laiton, cartels).
+
+### Conformité : PolicyService (2026-11-04, aucun achat Robux ajouté)
+
+- `PolicyRules` (pur, testé) : transforme la réponse de `GetPolicyInfoForPlayerAsync` en décision. **Restrictif au moindre doute** : achats aléatoires payants restreints sauf si `ArePaidRandomItemsRestricted == false` explicite ; échange d'objets payants interdit sauf si `IsPaidItemTradingAllowed == true` explicite.
+- `PolicyService` (serveur) : lit la politique à l'arrivée, la garde en mémoire (restrictive tant qu'elle n'est pas connue ou si l'appel échoue), publie `PaidRandomRestricted` / `PaidTradingAllowed` en attributs d'affichage. API : `mayOfferPaidRandom(player)`, `mayTrade(player, itemIsPaid)`.
+- **À faire par les futurs systèmes** : la boutique de caisses payantes doit appeler `mayOfferPaidRandom` côté serveur et, si faux, proposer l'achat direct au prix de la valeur attendue ou la version gratuite ; l'échange (MAJ 3) doit appeler `mayTrade` pour les DEUX joueurs. Rien ne les appelle encore (aucune caisse payante, pas d'échange).
+- Non relancé en Play : tests ajoutés à `run_tests.luau` (lint propre), à exécuter avec la méthode habituelle.
