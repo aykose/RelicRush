@@ -17,6 +17,8 @@ export type Pass = {
 	incomeMultiplier: number?, -- multiplie le revenu (les passes se multiplient entre eux)
 	extraSlots: number?, -- vitrines en plus
 	offlineCapHours: number?, -- plafond du revenu hors ligne (remplace celui de Settings s'il est plus grand)
+	speedMultiplier: number?, -- vitesse de marche (appliquée par le serveur, SANS effet pendant le port d'une relique volée)
+	extraVaults: number?, -- coffres en plus dans la salle de coffres
 }
 
 export type CoinPack = {
@@ -72,6 +74,26 @@ Products.Passes = {
 		badge = "VIP",
 		incomeMultiplier = 1.25,
 	},
+	{
+		id = "speed20",
+		order = 5,
+		gamePassId = 0,
+		priceRobux = 149,
+		nameKey = "shop.pass.speed20",
+		descKey = "shop.pass.speed20.desc",
+		badge = "+20%",
+		speedMultiplier = 1.2,
+	},
+	{
+		id = "vaults3",
+		order = 6,
+		gamePassId = 0,
+		priceRobux = 249,
+		nameKey = "shop.pass.vaults3",
+		descKey = "shop.pass.vaults3.desc",
+		badge = "+3",
+		extraVaults = 3,
+	},
 } :: { Pass }
 
 Products.CoinPacks = {
@@ -92,6 +114,15 @@ Products.CoinPacks = {
 		nameKey = "shop.pack.coinsM",
 		minutes = 45,
 		minCoins = 8000,
+	},
+	{
+		id = "coinsL",
+		order = 3,
+		productId = 0,
+		priceRobux = 699,
+		nameKey = "shop.pack.coinsL",
+		minutes = 120,
+		minCoins = 24000,
 	},
 } :: { CoinPack }
 

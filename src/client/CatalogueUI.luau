@@ -58,7 +58,7 @@ function CatalogueUI.start()
 	local gui = new("ScreenGui", {
 		Name = "CatalogueGui",
 		ResetOnSpawn = false,
-		DisplayOrder = 8,
+		DisplayOrder = 16,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
 	}, player:WaitForChild("PlayerGui"))

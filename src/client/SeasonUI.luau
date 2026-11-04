@@ -58,7 +58,7 @@ function SeasonUI.start()
 	local gui = new("ScreenGui", {
 		Name = "SeasonGui",
 		ResetOnSpawn = false,
-		DisplayOrder = 8,
+		DisplayOrder = 16,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
 	}, player:WaitForChild("PlayerGui"))

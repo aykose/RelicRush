@@ -17,7 +17,12 @@ local stunAnchoredRoot: { [Player]: BasePart } = {} -- la racine que CE service 
 -- Fonction pure (testable) : vitesse de base multipliée par tous les facteurs. Un facteur invalide compte pour 1.
 function MovementService.computeSpeed(base: number, active: { [string]: number }): number
 	local speed = base
-	for _, factor in active do
+	-- Le bonus de vitesse payant ne sert JAMAIS à fuir avec une relique volée : il est ignoré pendant le port.
+	local carrying = active.carry ~= nil or active.tutorialCarry ~= nil
+	for source, factor in active do
+		if source == "pass" and carrying then
+			continue
+		end
 		if factor == factor and factor >= 0 then
 			speed *= factor
 		end

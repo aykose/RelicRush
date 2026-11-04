@@ -67,7 +67,8 @@ end
 
 -- Coffre utilisable : possédé (départ + achetés) ET doté d'un socle construit.
 local function usableVault(data: DataService.PlayerData, slot: number): boolean
-	return VaultRules.isUsable(slot, data.extraVaults) and slot - Settings.Vault.vaultBase <= displayVaults
+	return VaultRules.isUsable(slot, data.extraVaults + ProductRules.extraVaults(data.passes))
+		and slot - Settings.Vault.vaultBase <= displayVaults
 end
 
 -- Premier coffre libre parmi ceux utilisables, nil si tous sont pris.

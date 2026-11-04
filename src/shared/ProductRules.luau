@@ -79,6 +79,28 @@ function ProductRules.extraSlots(passes: Passes?): number
 	return total
 end
 
+-- Multiplicateur de vitesse de marche des passes possédés (ils se multiplient).
+function ProductRules.speedMultiplier(passes: Passes?): number
+	local multiplier = 1
+	for _, pass in Products.Passes do
+		if pass.speedMultiplier ~= nil and ProductRules.owns(passes, pass.id) then
+			multiplier *= pass.speedMultiplier
+		end
+	end
+	return multiplier
+end
+
+-- Coffres en plus donnés par les passes possédés.
+function ProductRules.extraVaults(passes: Passes?): number
+	local total = 0
+	for _, pass in Products.Passes do
+		if pass.extraVaults ~= nil and ProductRules.owns(passes, pass.id) then
+			total += pass.extraVaults
+		end
+	end
+	return total
+end
+
 -- Plafond du revenu hors ligne en heures : le plus grand entre la base et celui des passes possédés.
 function ProductRules.offlineCapHours(passes: Passes?, baseHours: number): number
 	local hours = baseHours

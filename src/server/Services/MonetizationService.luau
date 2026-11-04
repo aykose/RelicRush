@@ -17,6 +17,7 @@ local SeasonRules = require(ReplicatedStorage.Shared.SeasonRules)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
+local MovementService = require(script.Parent.MovementService)
 local MuseumService = require(script.Parent.MuseumService)
 local SeasonService = require(script.Parent.SeasonService)
 
@@ -37,6 +38,8 @@ local function publish(player: Player, data: DataService.PlayerData)
 	for _, pass in Products.Passes do
 		player:SetAttribute("Pass_" .. pass.id, if ProductRules.owns(data.passes, pass.id) then true else nil)
 	end
+	-- Vitesse payante : multiplicateur nommé « pass » (le serveur seul décide ; ignoré pendant le port d'une relique volée, voir MovementService).
+	MovementService.setMultiplier(player, "pass", ProductRules.speedMultiplier(data.passes))
 end
 
 -- Applique tout ce qu'un passe change visiblement : vitrines (socles), revenu affiché.

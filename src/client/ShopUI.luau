@@ -28,7 +28,7 @@ function ShopUI.start()
 	local gui = new("ScreenGui", {
 		Name = "ShopGui",
 		ResetOnSpawn = false,
-		DisplayOrder = 8,
+		DisplayOrder = 16, -- au-dessus de tous les boutons du HUD
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
 	}, player:WaitForChild("PlayerGui"))
@@ -142,14 +142,25 @@ function ShopUI.start()
 	end
 
 	-- Passes : une carte crème par passe (quatre en rangée).
-	local cardWidth = 134
+	local cardWidth = 126 -- un peu plus étroit : la 5e carte dépasse à droite et invite à défiler
 	local cardGap = 9
+	-- Rangée qui défile au doigt (6 passes : elles ne tiennent pas toutes dans la largeur).
+	local passRow = new("ScrollingFrame", {
+		Position = UDim2.fromOffset(24, 76),
+		Size = UDim2.fromOffset(572, 182),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		CanvasSize = UDim2.fromOffset(#Products.Passes * (cardWidth + cardGap) - cardGap, 0),
+		ScrollingDirection = Enum.ScrollingDirection.X,
+		ScrollBarThickness = 4,
+		ScrollBarImageColor3 = C.BRASS,
+	}, panel)
 	for index, pass in Products.Passes do
 		local card = new("Frame", {
-			Position = UDim2.fromOffset(24 + (index - 1) * (cardWidth + cardGap), 76),
+			Position = UDim2.fromOffset((index - 1) * (cardWidth + cardGap), 0),
 			Size = UDim2.fromOffset(cardWidth, 176),
 			BackgroundColor3 = C.CREAM,
-		}, panel)
+		}, passRow)
 		new("UICorner", { CornerRadius = UDim.new(0, 12) }, card)
 		BaseUI.brass(card, 2)
 		local medal = new("Frame", {
@@ -200,12 +211,22 @@ function ShopUI.start()
 		TextColor3 = C.BRASS,
 		Text = text("shop.packs"),
 	})
+	local packRow = new("ScrollingFrame", {
+		Position = UDim2.fromOffset(24, 282),
+		Size = UDim2.fromOffset(572, 76),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		CanvasSize = UDim2.fromOffset(#Products.CoinPacks * 292 - 8, 0),
+		ScrollingDirection = Enum.ScrollingDirection.X,
+		ScrollBarThickness = 4,
+		ScrollBarImageColor3 = C.BRASS,
+	}, panel)
 	for index, pack in Products.CoinPacks do
 		local row = new("Frame", {
-			Position = UDim2.fromOffset(24 + (index - 1) * 292, 282),
+			Position = UDim2.fromOffset((index - 1) * 292, 0),
 			Size = UDim2.fromOffset(284, 70),
 			BackgroundColor3 = Color3.fromRGB(58, 43, 33),
-		}, panel)
+		}, packRow)
 		new("UICorner", { CornerRadius = UDim.new(0, 12) }, row)
 		BaseUI.brass(row, 1.5, C.BRASS_DARK)
 		label(row, {

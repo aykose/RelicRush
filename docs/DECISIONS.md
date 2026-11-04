@@ -680,3 +680,12 @@ Calculs faits à partir des données actuelles (`Config/Relics`, `Config/Crates`
 - `PolicyService` (serveur) : lit la politique à l'arrivée, la garde en mémoire (restrictive tant qu'elle n'est pas connue ou si l'appel échoue), publie `PaidRandomRestricted` / `PaidTradingAllowed` en attributs d'affichage. API : `mayOfferPaidRandom(player)`, `mayTrade(player, itemIsPaid)`.
 - **À faire par les futurs systèmes** : la boutique de caisses payantes doit appeler `mayOfferPaidRandom` côté serveur et, si faux, proposer l'achat direct au prix de la valeur attendue ou la version gratuite ; l'échange (MAJ 3) doit appeler `mayTrade` pour les DEUX joueurs. Rien ne les appelle encore (aucune caisse payante, pas d'échange).
 - Non relancé en Play : tests ajoutés à `run_tests.luau` (lint propre), à exécuter avec la méthode habituelle.
+
+### Boutique phase 2 : option B (conseil + choix de l'utilisateur « go », 2026-11-04)
+
+- **Ajoutés** (identifiants Roblox à 0 = « Bientôt » tant que non créés) : passe **Vitesse +20 %** (149), passe **Coffres +3** (249), **Pack de pièces L** (699, 120 min de revenu, minimum 24 000).
+- **Reportés** : Potions de chance (lot 2 après la bêta ; boost sur le tapis partagé, expiration en `os.time()`), Alarme instantanée (risque « immunité au vol vendue »), Tickets de fouille (à revoir avec le contenu des Fouilles).
+- **Vitesse** : multiplicateur nommé `pass` posé par `MonetizationService.publish` (serveur seul). **Ignoré pendant le port d'une relique volée** (`MovementService.computeSpeed`) : le payant n'aide jamais à fuir (demande du conseil pessimiste).
+- **Coffres +3** : `MuseumService.usableVault` compte `data.extraVaults + ProductRules.extraVaults(passes)` (socles déjà construits, 5 au total).
+- **Boutique mobile** : passes et packs dans des rangées qui défilent au doigt (la 5e carte dépasse pour inviter à défiler) ; les panneaux Boutique, Catalogue et Pass de Saison passent au-dessus des boutons du HUD (DisplayOrder 16). Reste : le bouton Rebirth (gui 9) passe sous ces panneaux, mais ses propres fenêtres peuvent être recouvertes par les trois boutons de menu.
+- Test modifié : « pass +20 % et port » attend maintenant 12,8 (bonus ignoré), plus 8 vérifications ajoutées (suite : 479 vérifications, seul ce test attendait l'ancien comportement).
