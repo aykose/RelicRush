@@ -1,11 +1,11 @@
 --!strict
 
--- Exigences du Rebirth, par CHAPITRES d'Aile : DONNÉES seulement (décision de l'utilisateur + conseil, 2026-11-04 : option A = UN compteur global data.rebirths, les chapitres ne sont
--- qu'une étiquette sur des tranches de niveaux). `Levels[n]` = ce qu'il faut pour gagner le Rebirth n. Les reliques demandées ne sont JAMAIS consommées et sont PROTÉGÉES du reset.
--- Une exigence est soit une relique PRÉCISE (`relics`), soit « une relique de cette rareté ou mieux » (`rarities`, pour le chapitre Musée tant que l'Aile de base n'existe pas).
--- Le dernier niveau d'un chapitre exige le set de 8 reliques de l'Aile (`wingSet`) et offre un titre ; le Rebirth 20 offre aussi la relique spéciale. Un niveau SANS ligne n'est pas
--- encore jouable (« bientôt ») : ajouter une Aile = ajouter un chapitre et ses lignes. Seuil de pièces (`coins`) = revenu moyen visé x durée visée du chapitre :
--- Musée 35 min +6 min par niveau, Égypte 70 min +8 min par niveau (les durées repartent plus bas à chaque chapitre). Tout est PROVISOIRE, à régler avec la bêta.
+-- Exigences du Rebirth, par CHAPITRES d'Aile : DONNÉES seulement (option A du conseil : UN compteur global data.rebirths, les chapitres ne sont qu'une étiquette sur des tranches de niveaux).
+-- `Levels[n]` = ce qu'il faut pour gagner le Rebirth n. Les reliques demandées ne sont JAMAIS consommées et sont PROTÉGÉES du reset. Une exigence est soit une relique PRÉCISE (`relics`),
+-- soit « une relique de cette rareté ou mieux » (`rarities`, utile pour un chapitre sans Aile propre). Chapitre 1 = Galerie des Maîtres (Aile de base), 2 = Égypte, 3 = Préhistoire (à venir).
+-- Le dernier niveau d'un chapitre exige le set de 8 reliques de l'Aile (`wingSet`) et offre un titre ; le niveau 10 débloque l'Égypte, le 20 la Préhistoire (Config/Wings, requiredRebirth).
+-- Le Rebirth 20 offre aussi la relique spéciale. Un niveau SANS ligne n'est pas encore jouable (« bientôt ») : ajouter une Aile = ajouter un chapitre et ses lignes.
+-- Seuil de pièces (`coins`) = revenu moyen visé x durée visée du chapitre : Galerie 35 min +6 min par niveau, Égypte 70 min +8 min par niveau. Tout est PROVISOIRE, à régler avec la bêta.
 
 export type WingSet = {
 	wing: string, -- Aile dont il faut posséder le set
@@ -37,23 +37,23 @@ export type Chapter = {
 local Rebirth = {}
 
 Rebirth.Chapters = {
-	{ id = "Museum", nameKey = "chapter.museum", first = 1, last = 10 },
+	{ id = "Masters", nameKey = "wing.masters", first = 1, last = 10 },
 	{ id = "Egypt", nameKey = "wing.egypt", first = 11, last = 20 },
-	{ id = "Antiquity", nameKey = "wing.antiquity", first = 21, last = 30 }, -- pas encore de lignes : « bientôt »
+	{ id = "Prehistory", nameKey = "wing.prehistory", first = 21, last = 30 }, -- pas encore de lignes : « bientôt »
 } :: { Chapter }
 
 Rebirth.Levels = {
-	-- Chapitre 1 : MUSÉE (niveaux 1 à 10). Exigences par RARETÉ (« une relique de cette rareté ou mieux »), en attendant l'Aile de base.
-	{ coins = 1000000, rarities = { "Rare" } },
-	{ coins = 1700000, rarities = { "Rare", "Rare" } },
-	{ coins = 2800000, rarities = { "Epic" } },
-	{ coins = 4400000, rarities = { "Rare", "Epic" } },
-	{ coins = 7100000, rarities = { "Epic", "Epic" } },
-	{ coins = 11000000, rarities = { "Legendary" } },
-	{ coins = 17000000, rarities = { "Epic", "Legendary" } },
-	{ coins = 27000000, rarities = { "Legendary", "Legendary" } },
-	{ coins = 42000000, rarities = { "Mythic" } },
-	{ coins = 64000000, rarities = { "Legendary", "Mythic" }, wingSet = { wing = "Egypt", count = 8 } },
+	-- Chapitre 1 : GALERIE DES MAÎTRES (Aile de base, niveaux 1 à 10). Reliques PRÉCISES de l'Aile, de Rare à Mythique ; le niveau 10 exige le set de 8.
+	{ coins = 1000000, relics = { "art_great_wave" } },
+	{ coins = 1700000, relics = { "art_great_wave", "art_birth_venus" } },
+	{ coins = 2800000, relics = { "art_pearl_girl" } },
+	{ coins = 4400000, relics = { "art_liberty", "art_kiss" } },
+	{ coins = 7100000, relics = { "art_pearl_girl", "art_starry_night" } },
+	{ coins = 11000000, relics = { "art_thinker" } },
+	{ coins = 17000000, relics = { "art_kiss", "art_venus_milo" } },
+	{ coins = 27000000, relics = { "art_thinker", "art_samothrace" } },
+	{ coins = 42000000, relics = { "art_david" } },
+	{ coins = 64000000, relics = { "art_discobolus", "art_creation_adam" }, wingSet = { wing = "Masters", count = 8 } },
 	-- Chapitre 2 : ÉGYPTE (niveaux 11 à 20). Reliques PRÉCISES de l'Aile, d'Épique à Secrète ; le dernier niveau exige le set de 8 et offre la relique spéciale.
 	{ coins = 67000000, relics = { "egypt_was" } },
 	{ coins = 95000000, relics = { "egypt_was", "egypt_pectoral" } },

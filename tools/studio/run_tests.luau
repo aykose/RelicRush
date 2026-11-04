@@ -101,7 +101,7 @@ section("RelicFactory (30 000 tirages)")
 local N = 30000
 local rarityCount, mutationCount, eventCount = {}, {}, 0
 for _ = 1, N do
-	local roll = RelicFactory.roll()
+	local roll = RelicFactory.roll({ wing = "Egypt" })
 	rarityCount[roll.rarityId] = (rarityCount[roll.rarityId] or 0) + 1
 	if roll.mutationId ~= nil then mutationCount[roll.mutationId] = (mutationCount[roll.mutationId] or 0) + 1 end
 	if roll.mutationId == "Frozen" or roll.mutationId == "Pumpkin" then eventCount += 1 end
@@ -110,6 +110,17 @@ near("Commune ~54 %", 100 * (rarityCount.Common or 0) / N, 54, 1.5)
 near("Peu commune ~25 %", 100 * (rarityCount.Uncommon or 0) / N, 25, 1.5)
 near("Rare ~12 %", 100 * (rarityCount.Rare or 0) / N, 12, 1.2)
 near("Sable ~5 %", 100 * (mutationCount.Sand or 0) / N, 5, 0.7)
+local gildedCount, mastersItems = 0, {}
+for _ = 1, N do
+	local roll = RelicFactory.roll({ wing = "Masters" })
+	if roll.mutationId == "Gilded" then gildedCount += 1 end
+	mastersItems[roll.itemId] = true
+	assert(RelicInfo.getItem(roll.itemId).wing == "Masters", "un tirage de la Galerie sort une relique d'une autre Aile")
+end
+near("Cadre doré (Galerie des Maîtres) ~5 %", 100 * gildedCount / N, 5, 0.7)
+local mastersSeen = 0
+for _ in mastersItems do mastersSeen += 1 end
+check("la Galerie des Maîtres a 32 reliques et elles tombent toutes", mastersSeen, 32)
 check("mutations d'événement absentes hors événement", eventCount, 0)
 local boosted = 0
 for _ = 1, N do
@@ -428,18 +439,23 @@ check("20 niveaux de Rebirth jouables (Musée + Égypte)", #RebirthCfg.Levels, 2
 check("toutes les reliques et raretés exigées existent", badItems, 0)
 check("pas de relique en double dans un niveau", dupItems, 0)
 check("aucun niveau sans exigence", emptyRows, 0)
-check("Rebirth 1 : une Rare ou mieux exigée", RebirthCfg.Levels[1].rarities[1], "Rare")
+check("Rebirth 1 : une relique précise de la Galerie des Maîtres", RebirthCfg.Levels[1].relics[1], "art_great_wave")
 local ev0 = RebirthRules.evaluate({}, 0)
 check("niveau 0 sans relique : exigence non remplie", ev0.ok, false)
-local ev1 = RebirthRules.evaluate({ x = { item = "egypt_book_dead" } }, 0)
-check("Rebirth 1 : une Rare suffit", ev1.ok, true)
-check("Rebirth 1 : une Légendaire (mieux) suffit aussi", RebirthRules.evaluate({ x = { item = "egypt_mask_tut" } }, 0).ok, true)
-check("Rebirth 1 : une Commune ne suffit pas", RebirthRules.evaluate({ x = { item = "egypt_scarab" } }, 0).ok, false)
+local ev1 = RebirthRules.evaluate({ x = { item = "art_great_wave" } }, 0)
+check("Rebirth 1 : la relique précise suffit", ev1.ok, true)
+check("Rebirth 1 : une autre Rare ne suffit PAS (relique précise)", RebirthRules.evaluate({ x = { item = "art_birth_venus" } }, 0).ok, false)
+check("Rebirth 1 : une Commune ne suffit pas", RebirthRules.evaluate({ x = { item = "art_palette" } }, 0).ok, false)
+-- exigence par rareté (type `rarities`, gardé pour les chapitres sans Aile propre) : testée sur une table de niveau fabriquée
+local fakeOk = RebirthRules.evaluateLevel({ coins = 1, rarities = { "Rare" } }, { x = { item = "art_mask_none" } }, nil)
+check("évaluation d'un niveau fabriqué : item inconnu refusé", fakeOk.ok, false)
+check("évaluation par rareté : une Légendaire remplit « Rare ou mieux »", RebirthRules.evaluateLevel({ coins = 1, rarities = { "Rare" } }, { x = { item = "art_thinker" } }, nil).ok, true)
+check("évaluation par rareté : une Commune ne suffit pas", RebirthRules.evaluateLevel({ coins = 1, rarities = { "Rare" } }, { x = { item = "art_palette" } }, nil).ok, false)
 check("relique exigée protégée", ev1.protect.x, true)
-local ev1b = RebirthRules.evaluate({ x = { item = "egypt_book_dead" } }, 0, function() return true end)
+local ev1b = RebirthRules.evaluate({ x = { item = "art_great_wave" } }, 0, function() return true end)
 check("relique verrouillée (visée/portée) ne compte pas", ev1b.ok, false)
-local ev2 = RebirthRules.evaluate({ x = { item = "egypt_book_dead" } }, 1)
-check("niveau 2 exige deux Rares : une seule ne suffit pas", ev2.ok, false)
+local ev2 = RebirthRules.evaluate({ x = { item = "art_great_wave" } }, 1)
+check("niveau 2 exige deux reliques : une seule ne suffit pas", ev2.ok, false)
 local base20 = { a = { item = "egypt_eye_ra" }, b = { item = "egypt_feather_maat" }, c = { item = "egypt_book_thoth" } }
 for i, id in { "egypt_scarab", "egypt_ankh", "egypt_ushabti", "egypt_djed", "egypt_palette" } do base20["s" .. i] = { item = id } end
 check("Rebirth 20 : sans mutation, refusé", RebirthRules.evaluate(base20, 19).ok, false)
@@ -447,8 +463,8 @@ base20.a.mutation = "Sand"
 check("Rebirth 20 : une seule mutation sur deux exigées, refusé", RebirthRules.evaluate(base20, 19).ok, false)
 base20.b.mutation = "Sand"
 check("Rebirth 20 : deux mutations + set de 8, accepté", RebirthRules.evaluate(base20, 19).ok, true)
-local setRecords = { n = { item = "egypt_nefertiti" }, p = { item = "egypt_pschent" } }
-local setItems = { "egypt_scarab", "egypt_ankh", "egypt_ushabti", "egypt_djed", "egypt_palette", "egypt_oudjat" }
+local setRecords = { n = { item = "art_discobolus" }, p = { item = "art_creation_adam" } }
+local setItems = { "art_palette", "art_easel", "art_plaster_bust", "art_greek_mask", "art_gold_brush", "art_charcoal" }
 for i, id in setItems do setRecords["s" .. i] = { item = id } end
 check("niveau 10 : 8 reliques différentes de l'Aile (8 sur 8)", RebirthRules.evaluate(setRecords, 9).ok, true)
 setRecords.s6 = nil
@@ -457,17 +473,16 @@ check("niveau hors table : non disponible", RebirthRules.evaluate({}, #RebirthCf
 
 section("Rebirth : récompenses (Ailes, relique spéciale, titres)")
 local RelicFactoryR = require(SSS.Server.Services.RelicFactory)
-check("pas de nouvelle Aile au Rebirth 10 (l'Égypte est déjà là)", RebirthRules.wingUnlockedAt(10), nil)
-check("Aile Antiquité débloquée au Rebirth 20 (fin du chapitre Égypte)", RebirthRules.wingUnlockedAt(20) ~= nil and RebirthRules.wingUnlockedAt(20).id, "Antiquity")
-check("Aile Préhistoire au Rebirth 30", RebirthRules.wingUnlockedAt(30) ~= nil and RebirthRules.wingUnlockedAt(30).id, "Prehistory")
+check("Aile Égypte débloquée au Rebirth 10 (fin du chapitre Galerie des Maîtres)", RebirthRules.wingUnlockedAt(10) ~= nil and RebirthRules.wingUnlockedAt(10).id, "Egypt")
+check("Aile Préhistoire débloquée au Rebirth 20 (fin du chapitre Égypte)", RebirthRules.wingUnlockedAt(20) ~= nil and RebirthRules.wingUnlockedAt(20).id, "Prehistory")
 check("pas d'Aile au Rebirth 5", RebirthRules.wingUnlockedAt(5), nil)
 check("pas d'Aile au niveau 0 (Égypte de départ)", RebirthRules.wingUnlockedAt(0), nil)
 check("relique spéciale au Rebirth 20 (fin du chapitre Égypte)", RebirthRules.bonusRelicAt(20) ~= nil and RebirthRules.bonusRelicAt(20).item, "special_curator")
 check("pas de relique spéciale au Rebirth 19", RebirthRules.bonusRelicAt(19), nil)
 local chap, idxIn, sizeIn = RebirthRules.chapterOf(13)
 check("Rebirth 13 = chapitre Égypte, 3e sur 10", chap ~= nil and chap.id .. idxIn .. "/" .. sizeIn, "Egypt3/10")
-check("Rebirth 1 = chapitre Musée", RebirthRules.chapterOf(1) ~= nil and RebirthRules.chapterOf(1).id, "Museum")
-check("Rebirth 10 termine le chapitre Musée", RebirthRules.isChapterEnd(10), true)
+check("Rebirth 1 = chapitre Galerie des Maîtres", RebirthRules.chapterOf(1) ~= nil and RebirthRules.chapterOf(1).id, "Masters")
+check("Rebirth 10 termine le chapitre Galerie des Maîtres", RebirthRules.isChapterEnd(10), true)
 check("Rebirth 11 ne termine pas de chapitre", RebirthRules.isChapterEnd(11), false)
 check("chaque ligne de la table appartient à un chapitre", (function() for n = 1, RebirthRules.playableLevels() do if RebirthRules.chapterOf(n) == nil then return false end end return true end)(), true)
 check("les chapitres se suivent sans trou", (function() local prevLast = 0 for _, c in RebirthCfg.Chapters do if c.first ~= prevLast + 1 then return false end prevLast = c.last end return true end)(), true)

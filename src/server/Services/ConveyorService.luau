@@ -12,6 +12,7 @@ local ConveyorPath = require(ReplicatedStorage.Shared.ConveyorPath)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local WingRules = require(ReplicatedStorage.Shared.WingRules)
+local Wings = require(ReplicatedStorage.Shared.Config.Wings)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
@@ -66,10 +67,30 @@ local function removeExpired(now: number)
 	end
 end
 
+-- Aile du prochain spawn : tirée au hasard parmi les Ailes ACTIVES et débloquées par au moins un joueur du serveur (le tapis est partagé). Sans joueur : l'Aile de base.
+local function pickWing(): string
+	local unlocked: { string } = {}
+	for _, wing in Wings.List do
+		if wing.enabled then
+			for _, player in Players:GetPlayers() do
+				local data = DataService.get(player)
+				if data ~= nil and WingRules.isUnlocked(wing.id, data.rebirths) then
+					table.insert(unlocked, wing.id)
+					break
+				end
+			end
+		end
+	end
+	if #unlocked == 0 then
+		return "Masters"
+	end
+	return unlocked[math.random(1, #unlocked)]
+end
+
 local function spawnRelic()
 	local now = workspace:GetServerTimeNow()
 	removeExpired(now)
-	local roll = RelicFactory.roll()
+	local roll = RelicFactory.roll({ wing = pickWing() })
 	local relic: BeltRelic = {
 		id = HttpService:GenerateGUID(false),
 		itemId = roll.itemId,

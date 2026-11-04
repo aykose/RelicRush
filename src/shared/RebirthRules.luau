@@ -86,6 +86,19 @@ function RebirthRules.evaluate(
 	currentLevel: number,
 	isLocked: ((string) -> boolean)?
 ): Evaluation
+	local level = RebirthRules.requirement(currentLevel)
+	if level == nil then
+		return RebirthRules.evaluateLevel(nil, records, isLocked)
+	end
+	return RebirthRules.evaluateLevel(level, records, isLocked)
+end
+
+-- Même évaluation pour une ligne de niveau donnée (nil = niveau sans exigence : non disponible). Séparée pour pouvoir tester les types d'exigence sur des lignes fabriquées.
+function RebirthRules.evaluateLevel(
+	level: RebirthConfig.Level?,
+	records: { [string]: Record },
+	isLocked: ((string) -> boolean)?
+): Evaluation
 	local result: Evaluation = {
 		available = false,
 		ok = false,
@@ -97,7 +110,6 @@ function RebirthRules.evaluate(
 		setHave = 0,
 		protect = {},
 	}
-	local level = RebirthRules.requirement(currentLevel)
 	if level == nil then
 		return result
 	end
