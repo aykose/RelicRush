@@ -119,6 +119,7 @@ Settings.Features = {
 
 -- Outils de TEST, actifs uniquement dans Studio (RunService:IsStudio) : jamais dans le vrai jeu.
 Settings.Dev = {
+	freshStudioProfile = true, -- Studio SEULEMENT : chaque Play repart d'un profil vierge (avancée remise à zéro pour tester) ; mettre false pour garder la progression entre deux Play. Sans effet en production.
 	studioTickets = 9999, -- tickets de fouille garantis au chargement du profil de test (9999 = le plafond de DataService)
 }
 

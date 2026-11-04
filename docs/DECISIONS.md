@@ -751,3 +751,7 @@ Calculs faits à partir des données actuelles (`Config/Relics`, `Config/Crates`
 ### Message de bienvenue (demande de l'utilisateur, 2026-11-05)
 
 - Nouvelle étape 1 du tutoriel, `welcome` (carte centrale, `card = true`) : nom du jeu **RELIC RUSH** (titre de travail), « Bienvenue, conservateur ! », le but (« bâtir la plus grande collection ») et trois points (acheter sur le tapis, protéger/voler, Rebirth), bouton « C'est parti ! » (`ack_welcome`). Le tutoriel passe à 10 étapes. Le minuteur du cadeau démarre maintenant quand l'étape « relique offerte » devient courante (`TutorialService.armGift`), pas à l'arrivée. Tests : 576 vérifications.
+
+### Profil vierge à chaque Play en Studio (demande de l'utilisateur, 2026-11-05)
+
+- `Settings.Dev.freshStudioProfile = true` : en Studio SEULEMENT, `DataService` ajoute l'heure de démarrage au nom du store de test (`PlayerData_v2_Studio_<heure>`), donc chaque Play repart d'un profil vierge (tutoriel à l'étape 1, Rebirth 0). La production n'est jamais concernée (garde `RunService:IsStudio()`). Mettre `false` pour garder la progression d'un Play à l'autre. Vérifié : TutorialStep 1, Rebirth 0, pièces de départ.

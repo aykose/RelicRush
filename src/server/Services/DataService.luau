@@ -95,7 +95,13 @@ local TEMPLATE: PlayerData = {
 }
 
 -- En Studio on écrit dans un autre DataStore pour ne pas polluer les vraies sauvegardes.
-local storeName = Settings.Data.storeName .. (if RunService:IsStudio() then "_Studio" else "")
+-- Settings.Dev.freshStudioProfile : un nom de store différent à chaque Play = profil vierge à chaque test (uniquement dans Studio ; la production ne passe jamais par là).
+local storeName = Settings.Data.storeName
+	.. (
+		if RunService:IsStudio()
+			then "_Studio" .. (if Settings.Dev.freshStudioProfile then "_" .. tostring(os.time()) else "")
+			else ""
+	)
 ProfileStore.SetConstant("AUTO_SAVE_PERIOD", Settings.Data.autosaveInterval)
 local store = ProfileStore.New(storeName, TEMPLATE)
 
