@@ -100,7 +100,7 @@ function RebirthUI.start()
 	local gui = new("ScreenGui", {
 		Name = "RebirthGui",
 		ResetOnSpawn = false,
-		DisplayOrder = 9,
+		DisplayOrder = 17, -- au-dessus de tout le HUD (alarme, filet, boutons de menu)
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
 	}, player:WaitForChild("PlayerGui"))
@@ -134,7 +134,7 @@ function RebirthUI.start()
 	}, gui)
 	local panel = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.57), -- un peu plus bas : laisse libres les boutons Roblox en haut à gauche
 		Size = UDim2.fromOffset(540, 376),
 		BackgroundColor3 = COLOR_PANEL,
 	}, dim)
@@ -150,7 +150,7 @@ function RebirthUI.start()
 	local fitScale = new("UIScale", {}, panel)
 	local function fit()
 		local size = gui.AbsoluteSize
-		fitScale.Scale = math.clamp(math.min(size.X * 0.96 / 540, size.Y * 0.94 / 376), 0.4, 2)
+		fitScale.Scale = math.clamp(math.min(size.X * 0.96 / 540, size.Y * 0.8 / 376), 0.4, 2)
 	end
 	fit()
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
@@ -389,7 +389,7 @@ function RebirthUI.start()
 		loseRows[3].Text = ""
 		loseMarks[3].Text = ""
 
-		confirmFace.BackgroundColor3 = if canConfirm then BaseUI.Colors.GREEN else COLOR_LOCKED_FILL
+		confirmFace.BackgroundColor3 = if canConfirm then Color3.fromRGB(38, 62, 46) else COLOR_LOCKED_FILL -- vert sombre : la barre de maintien (vert vif) reste visible par-dessus
 		confirm.TextColor3 = if canConfirm then COLOR_TEXT else COLOR_MUTED
 		confirm.Text = if canConfirm
 			then text("ui.rebirth.hold")
@@ -411,6 +411,7 @@ function RebirthUI.start()
 		refresh()
 		dim.Visible = true
 	end)
+	BaseUI.bindPanel("rebirth", dim, openButton)
 	cancel.Activated:Connect(close)
 
 	-- Maintien : la barre se remplit pendant HOLD_SECONDS ; relâcher avant la fin annule. Le serveur re-vérifie tout.

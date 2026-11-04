@@ -58,7 +58,7 @@ function ShopUI.start()
 	}, gui)
 	local panel = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.57), -- un peu plus bas : laisse libres les boutons Roblox en haut à gauche
 		Size = UDim2.fromOffset(620, 372),
 		BackgroundColor3 = C.WOOD,
 	}, dim)
@@ -74,7 +74,7 @@ function ShopUI.start()
 	local fitScale = new("UIScale", {}, panel)
 	local function fit()
 		local size = gui.AbsoluteSize
-		fitScale.Scale = math.clamp(math.min(size.X * 0.96 / 620, size.Y * 0.94 / 372), 0.4, 2)
+		fitScale.Scale = math.clamp(math.min(size.X * 0.96 / 620, size.Y * 0.8 / 372), 0.4, 2)
 	end
 	fit()
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
@@ -278,6 +278,7 @@ function ShopUI.start()
 	end
 	refresh()
 
+	BaseUI.bindPanel("shop", dim, openButton)
 	openButton.Activated:Connect(function()
 		refresh()
 		dim.Visible = true

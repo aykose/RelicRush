@@ -175,4 +175,27 @@ function BaseUI.modal(
 	return gui, card, fit
 end
 
+-- Quand une fenêtre plein écran (boutique, catalogue, saison, Rebirth) est ouverte, les boutons de menu du HUD se cachent : sinon ils la recouvrent (petit écran).
+-- `name` identifie la fenêtre ; `dim` est son fond (Visible = ouverte) ; `hudButtons` sont les boutons de menu à cacher (le sien compris).
+local panelOpen: { [string]: boolean } = {}
+local hudButtonList: { GuiButton } = {}
+local function refreshHudButtons()
+	local anyOpen = false
+	for _, open in panelOpen do
+		anyOpen = anyOpen or open
+	end
+	for _, button in hudButtonList do
+		button.Visible = not anyOpen
+	end
+end
+function BaseUI.bindPanel(name: string, dim: GuiObject, openButton: GuiButton)
+	table.insert(hudButtonList, openButton)
+	panelOpen[name] = dim.Visible
+	dim:GetPropertyChangedSignal("Visible"):Connect(function()
+		panelOpen[name] = dim.Visible
+		refreshHudButtons()
+	end)
+	refreshHudButtons()
+end
+
 return BaseUI
