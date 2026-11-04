@@ -54,7 +54,7 @@ function ExpeditionUI.start()
 	local gui = new("ScreenGui", {
 		Name = "ExpeditionGui",
 		ResetOnSpawn = false,
-		DisplayOrder = 6,
+		DisplayOrder = 12, -- au-dessus du HUD (boutons) : le panneau du portail ne doit jamais être recouvert
 		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
 	}, player:WaitForChild("PlayerGui"))
 

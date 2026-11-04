@@ -38,8 +38,9 @@ function ShopUI.start()
 
 	local openButton = new("TextButton", {
 		Name = "ShopButton",
-		Position = UDim2.fromOffset(12, 268),
-		Size = UDim2.fromOffset(150, 46),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -12, 0, 136),
+		Size = UDim2.fromOffset(126, 38),
 		Font = Enum.Font.GothamBlack,
 		TextSize = 20,
 		Text = text("ui.shop"),

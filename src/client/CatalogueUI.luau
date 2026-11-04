@@ -71,8 +71,9 @@ function CatalogueUI.start()
 	-- Bouton du HUD : colonne gauche, sous Maison / Alarme / Caisses.
 	local openButton = new("TextButton", {
 		Name = "CatalogueButton",
-		Position = UDim2.fromOffset(12, 216),
-		Size = UDim2.fromOffset(150, 46),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -12, 0, 94),
+		Size = UDim2.fromOffset(126, 38),
 		Font = Enum.Font.GothamBlack,
 		TextSize = 20,
 		Text = text("ui.catalogue"),

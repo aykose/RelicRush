@@ -70,8 +70,8 @@ function SeasonUI.start()
 	local openButton = new("TextButton", {
 		Name = "SeasonButton",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -12, 0, 154),
-		Size = UDim2.fromOffset(150, 46),
+		Position = UDim2.new(1, -12, 0, 52),
+		Size = UDim2.fromOffset(126, 38),
 		Font = Enum.Font.GothamBlack,
 		TextSize = 18,
 		Text = text("ui.season"),

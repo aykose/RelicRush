@@ -107,7 +107,7 @@ function BuyUI.start()
 	local card = new("Frame", {
 		Name = "Card",
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -118),
+		Position = UDim2.new(0.5, 0, 1, -82),
 		Size = UDim2.fromOffset(320, 120),
 		BackgroundColor3 = COLOR_PANEL,
 		BackgroundTransparency = 0.05,
@@ -175,12 +175,12 @@ function BuyUI.start()
 	local button = new("TextButton", {
 		Name = "BuyButton",
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -24),
-		Size = UDim2.fromOffset(300, 88),
+		Position = UDim2.new(0.5, 0, 1, -10),
+		Size = UDim2.fromOffset(260, 64),
 		BackgroundColor3 = COLOR_BUY_POOR,
 		AutoButtonColor = true,
 		Font = Enum.Font.GothamBlack,
-		TextSize = 34,
+		TextSize = 28,
 		TextColor3 = COLOR_TEXT,
 		Text = text("ui.buy"),
 	}, gui)
@@ -209,11 +209,11 @@ function BuyUI.start()
 		Name = "HomeButton",
 		AnchorPoint = Vector2.new(0, 0),
 		Position = UDim2.fromOffset(12, 64), -- colonne gauche, sous les boutons Roblox
-		Size = UDim2.fromOffset(150, 46),
+		Size = UDim2.fromOffset(126, 38),
 		BackgroundColor3 = COLOR_PANEL,
 		BackgroundTransparency = 0.1,
 		Font = Enum.Font.GothamBlack,
-		TextSize = 22,
+		TextSize = 18,
 		TextColor3 = COLOR_TEXT,
 		Text = text("ui.home"),
 	}, gui)

@@ -48,7 +48,7 @@ function DefenseUI.start()
 	local gui = new("ScreenGui", {
 		Name = "DefenseHud",
 		ResetOnSpawn = false,
-		DisplayOrder = 7,
+		DisplayOrder = 11, -- le filet passe au-dessus des boutons de menu quand il apparaît
 		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
 	}, player:WaitForChild("PlayerGui"))
 
@@ -96,8 +96,8 @@ function DefenseUI.start()
 	local alarmButton = new("TextButton", {
 		Name = "AlarmButton",
 		AnchorPoint = Vector2.new(0, 0),
-		Position = UDim2.fromOffset(12, 116),
-		Size = UDim2.fromOffset(150, 46),
+		Position = UDim2.fromOffset(12, 108),
+		Size = UDim2.fromOffset(126, 46),
 		BackgroundColor3 = COLOR_PANEL,
 		BackgroundTransparency = 0.2,
 		Font = Enum.Font.GothamBold,
