@@ -178,7 +178,7 @@ function CatalogueUI.start()
 	for _, wing in Wings.List do
 		local tab = new("TextButton", {
 			LayoutOrder = wing.order,
-			Size = UDim2.fromOffset(if wing.enabled then 110 else 58, 30),
+			Size = UDim2.fromOffset(if wing.enabled then 100 else 54, 30),
 			Font = Enum.Font.GothamBlack,
 			TextSize = 14,
 			Text = if wing.enabled then text(wing.nameKey) else text("catalogue.wingTab", wing.order),

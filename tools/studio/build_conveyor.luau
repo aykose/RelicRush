@@ -1,6 +1,7 @@
 -- À coller dans la barre de commande de Studio (mode édition) pour reconstruire Workspace.Conveyor.
 -- Le décor vit dans la place, pas dans git (Rojo ne gère que les scripts) : ce fichier le rend reproductible.
 -- Le tapis fait 80 studs le long de l'axe Z ; ConveyorStart / ConveyorEnd sont lus par le serveur et le client.
+-- NB (2026-11-05) : le tapis déjà posé dans la place a été agrandi de x1,3 avec Model:ScaleTo (attribut Scaled = true) ; ce script construit la taille de base : après l'avoir rejoué, refaire workspace.Conveyor:ScaleTo(1.3).
 
 if workspace:FindFirstChild("Conveyor") then
 	return "Workspace.Conveyor existe déjà, rien modifié"

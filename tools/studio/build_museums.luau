@@ -7,7 +7,7 @@ if workspace:FindFirstChild("Museums") then
 	return "Workspace.Museums existe déjà, rien modifié"
 end
 
-local RADIUS = 115 -- au-delà des extrémités du tapis (z = +-40)
+local RADIUS = 150 -- musées écartés (aéré) ; le tapis agrandi (x1,3) s'étend à z = +-52
 local COUNT = 12
 
 local museums = Instance.new("Folder")

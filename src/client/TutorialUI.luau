@@ -156,25 +156,48 @@ end
 
 local function createDummy(position: Vector3)
 	destroyDummy()
+	-- Socle d'entraînement : une colonne de marbre avec une relique qui tourne et flotte au-dessus (même cible de vol que l'ancien mannequin).
 	local body = new("Part", {
 		Name = "TutorialDummy",
-		Size = Vector3.new(3, 5, 1.5),
-		Position = position,
+		Size = Vector3.new(3.4, 3.6, 3.4),
+		Position = position + Vector3.new(0, -0.7, 0),
 		Anchored = true,
 		CanCollide = false,
-		Color = Color3.fromRGB(205, 170, 110),
-		Material = Enum.Material.Fabric,
+		Color = Color3.fromRGB(226, 218, 204),
+		Material = Enum.Material.Marble,
 	}, workspace)
 	new("Part", {
-		Name = "Head",
-		Shape = Enum.PartType.Ball,
-		Size = Vector3.new(2.2, 2.2, 2.2),
-		Position = position + Vector3.new(0, 3.4, 0),
+		Name = "Cap",
+		Size = Vector3.new(4.2, 0.5, 4.2),
+		Position = body.Position + Vector3.new(0, 2.05, 0),
 		Anchored = true,
 		CanCollide = false,
-		Color = Color3.fromRGB(230, 200, 140),
-		Material = Enum.Material.Fabric,
+		Color = Color3.fromRGB(196, 150, 60),
+		Material = Enum.Material.Metal,
 	}, body)
+	local gem = new("Part", {
+		Name = "Relic",
+		Size = Vector3.new(1.8, 1.8, 1.8),
+		Position = body.Position + Vector3.new(0, 4.2, 0),
+		Anchored = true,
+		CanCollide = false,
+		CanQuery = false,
+		Color = Color3.fromRGB(236, 206, 132),
+		Material = Enum.Material.Neon,
+	}, body)
+	new("PointLight", { Color = Color3.fromRGB(236, 206, 132), Range = 14, Brightness = 1.5 }, gem)
+	local baseY = gem.Position.Y
+	local spin = RunService.Heartbeat:Connect(function()
+		if gem.Parent == nil then
+			return
+		end
+		local t = os.clock()
+		gem.CFrame = CFrame.new(gem.Position.X, baseY + math.sin(t * 2) * 0.35, gem.Position.Z)
+			* CFrame.Angles(math.rad(35), t * 1.6, math.rad(35))
+	end)
+	body.Destroying:Connect(function()
+		spin:Disconnect()
+	end)
 
 	local prompt = new("ProximityPrompt", {
 		ObjectText = "",
@@ -346,6 +369,48 @@ function TutorialUI.start()
 		Remotes.get(Remotes.Names.TutorialAction):FireServer("ack_welcome")
 	end)
 
+	-- MESSAGE « Bien joué ! » après une étape : une carte verte avec une petite explication, qui reste quelques secondes puis disparaît (ne bloque rien).
+	local toast = new("Frame", {
+		Name = "DoneToast",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.74, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundColor3 = Color3.fromRGB(30, 58, 42),
+		BackgroundTransparency = 0.05,
+		Visible = false,
+	}, gui)
+	new("UICorner", { CornerRadius = UDim.new(0, 14) }, toast)
+	new("UISizeConstraint", { MaxSize = Vector2.new(440, math.huge) }, toast)
+	new("UIStroke", { Color = BaseUI.Colors.GREEN, Thickness = 3 }, toast)
+	new("UIPadding", {
+		PaddingTop = UDim.new(0, 12),
+		PaddingBottom = UDim.new(0, 12),
+		PaddingLeft = UDim.new(0, 16),
+		PaddingRight = UDim.new(0, 16),
+	}, toast)
+	local toastLabel = new("TextLabel", {
+		Size = UDim2.fromScale(1, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBold,
+		TextSize = 21,
+		TextColor3 = COLOR_TEXT,
+		TextWrapped = true,
+	}, toast)
+	local toastToken = 0
+	local function showDone(textKey: string)
+		toastToken += 1
+		local token = toastToken
+		toastLabel.Text = text(textKey)
+		toast.Visible = true
+		task.delay(math.max(5, 2.5 + #toastLabel.Text * 0.06), function()
+			if token == toastToken then
+				toast.Visible = false
+			end
+		end)
+	end
+
 	-- « Compris » : termine une étape d'explication (visible seulement pour ces étapes).
 	local ackButton = new("TextButton", {
 		LayoutOrder = 2,
@@ -358,6 +423,7 @@ function TutorialUI.start()
 	BaseUI.skinButton(ackButton, "vert")
 
 	-- « Passer » : petit, discret, mais toujours là (un joueur coincé n'est jamais bloqué).
+	local skippedFlag = false -- vrai juste après « Passer l'étape » : pas de félicitation pour une étape sautée
 	local skip = new("TextButton", {
 		LayoutOrder = 3,
 		Size = UDim2.fromOffset(120, 36),
@@ -371,6 +437,10 @@ function TutorialUI.start()
 	new("UICorner", { CornerRadius = UDim.new(0, 10) }, skip)
 	BaseUI.brass(skip, 1.5)
 	skip.Activated:Connect(function()
+		skippedFlag = true
+		task.delay(1.5, function()
+			skippedFlag = false
+		end)
 		Remotes.get(Remotes.Names.TutorialSkip):FireServer()
 	end)
 
@@ -394,8 +464,22 @@ function TutorialUI.start()
 
 	local currentStepId: string? = nil
 	local currentStep: Tutorial.Step? = nil
+	local lastIndex: number? = nil
 	local function refresh()
 		local index = player:GetAttribute("TutorialStep")
+		if type(index) == "number" then
+			local previous = lastIndex
+			if previous ~= nil and index > previous and not skippedFlag then
+				local done = Tutorial.Steps[previous]
+				if done ~= nil and done.doneKey ~= nil then
+					showDone(done.doneKey)
+				end
+			end
+			if previous == nil or index ~= previous then
+				skippedFlag = false
+			end
+			lastIndex = index
+		end
 		local step = if type(index) == "number" then Tutorial.Steps[index] else nil
 		if step == nil then
 			currentStepId = nil

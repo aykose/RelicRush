@@ -20,14 +20,15 @@ local PlatesView = {}
 local player = Players.LocalPlayer
 
 -- Hub : centre sur le sol de la plaza (le dessus du sol est à y = 0), regarde vers l'est (le tapis). Les plaques sont alignées le long de Z.
-local HUB_CENTER = Vector3.new(-30, 0, 36)
-local PLATFORM_HEIGHT = 0.8
-local PLATE_SIZE = Vector3.new(5, 0.3, 5)
+-- Le hub est agrandi (x1,3, décision de l'utilisateur 2026-11-05) comme la Faille et le tapis ; il est reculé vers le sud pour ne pas toucher la Faille agrandie.
+local HUB_CENTER = Vector3.new(-30, 0, 44)
+local PLATFORM_HEIGHT = 1
+local PLATE_SIZE = Vector3.new(6.5, 0.4, 6.5)
 local PLATES = {
-	{ panel = "shop", textKey = "ui.shop", z = -9.6, color = Color3.fromRGB(196, 150, 60) },
-	{ panel = "catalogue", textKey = "ui.catalogue", z = -3.2, color = Color3.fromRGB(150, 110, 70) },
-	{ panel = "season", textKey = "ui.season", z = 3.2, color = Color3.fromRGB(150, 110, 70) },
-	{ panel = "rebirth", textKey = "ui.rebirth", z = 9.6, color = Color3.fromRGB(70, 130, 90) },
+	{ panel = "shop", textKey = "ui.shop", z = -12.5, color = Color3.fromRGB(196, 150, 60) },
+	{ panel = "catalogue", textKey = "ui.catalogue", z = -4.2, color = Color3.fromRGB(150, 110, 70) },
+	{ panel = "season", textKey = "ui.season", z = 4.2, color = Color3.fromRGB(150, 110, 70) },
+	{ panel = "rebirth", textKey = "ui.rebirth", z = 12.5, color = Color3.fromRGB(70, 130, 90) },
 }
 local TRIGGER_MARGIN = 0.3 -- tolérance autour de la plaque (studs)
 local COOLDOWN = 1.2 -- secondes avant qu'une même plaque se redéclenche
@@ -54,17 +55,13 @@ local function buildPlaceholder(folder: Folder)
 	local wood = Color3.fromRGB(58, 43, 33)
 	block(
 		"Platform",
-		Vector3.new(10, PLATFORM_HEIGHT, 28),
+		Vector3.new(13, PLATFORM_HEIGHT, 36),
 		Vector3.new(0, PLATFORM_HEIGHT / 2, 0),
 		Color3.fromRGB(88, 72, 58)
 	)
-	block("BackWall", Vector3.new(1, 9, 28), Vector3.new(-5.5, 4.5 + PLATFORM_HEIGHT, 0), wood)
-	local sign = block(
-		"Sign",
-		Vector3.new(1.2, 3, 28),
-		Vector3.new(-5.5, 10.5 + PLATFORM_HEIGHT, 0),
-		Color3.fromRGB(196, 150, 60)
-	)
+	block("BackWall", Vector3.new(1.3, 12, 36), Vector3.new(-7.2, 6 + PLATFORM_HEIGHT, 0), wood)
+	local sign =
+		block("Sign", Vector3.new(1.6, 4, 36), Vector3.new(-7.2, 14 + PLATFORM_HEIGHT, 0), Color3.fromRGB(196, 150, 60))
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Right -- côté est : vers le tapis
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
@@ -128,8 +125,8 @@ function PlatesView.start()
 
 			-- Nom au-dessus, en studs : la taille suit la distance, les étiquettes ne se chevauchent jamais.
 			local billboard = Instance.new("BillboardGui")
-			billboard.Size = UDim2.fromScale(5.4, 1.5)
-			billboard.StudsOffset = Vector3.new(0, 2.2, 0)
+			billboard.Size = UDim2.fromScale(7, 2)
+			billboard.StudsOffset = Vector3.new(0, 2.8, 0)
 			billboard.AlwaysOnTop = false
 			billboard.MaxDistance = 90
 			billboard.Adornee = plate

@@ -1,6 +1,7 @@
 -- À coller dans la barre de commande de Studio (mode édition) : construit le Portail des Fouilles (la « faille ») dans la plaza, à l'ouest du tapis. Deux piliers, un
 -- linteau, un disque lumineux (la faille) et une invite (ProximityPrompt « RiftPrompt ») : le client (ExpeditionUI) y branche le panneau de départ en expédition. Décor
 -- volontairement simple (formes), à remplacer par le vrai modèle pendant la passe esthétique. Idempotent.
+-- NB (2026-11-05) : la Faille déjà posée dans la place a été agrandie de x1,3 avec Model:ScaleTo (attribut Scaled = true) ; après avoir rejoué ce script, refaire workspace.Portal:ScaleTo(1.3).
 
 if workspace:FindFirstChild("Portal") then
 	return "Workspace.Portal existe déjà, rien modifié"

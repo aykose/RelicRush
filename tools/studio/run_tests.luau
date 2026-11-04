@@ -543,18 +543,26 @@ for _, st in TutorialCfg.Steps do
 end
 check("tutoriel : identifiants d'étape uniques", dupSteps, 0)
 check("tutoriel : cibles connues", badTargets, 0)
-check("tutoriel : 10 étapes, la première est la bienvenue", #TutorialCfg.Steps == 10 and TutorialCfg.Steps[1].id, "welcome")
+check("tutoriel : 11 étapes, la première est la bienvenue", #TutorialCfg.Steps == 11 and TutorialCfg.Steps[1].id, "welcome")
 check("tutoriel : la relique offerte existe et est de l'Aile de base", RelicInfo.getItem(TutorialCfg.GiftItem) ~= nil and RelicInfo.getItem(TutorialCfg.GiftItem).wing, "Classic")
-check("tutoriel : actions client = 7 (ack_welcome, ui_catalogue, ack_wings, ui_rift, ack_rift, ui_rebirth, ack_end)", (function()
+check("tutoriel : actions client = 8 (ack_rebirth, ack_welcome, ui_catalogue, ack_wings, ui_rift, ack_rift, ui_rebirth, ack_end)", (function()
 	local n = 0
 	for _ in TutorialCfg.ClientActions do n += 1 end
-	return n == 7 and TutorialCfg.ClientActions.ack_welcome and TutorialCfg.ClientActions.ui_catalogue and TutorialCfg.ClientActions.ack_end and not TutorialCfg.ClientActions.gift and not TutorialCfg.ClientActions.steal and not TutorialCfg.ClientActions.buy
+	return n == 8 and TutorialCfg.ClientActions.ack_welcome and TutorialCfg.ClientActions.ui_catalogue and TutorialCfg.ClientActions.ack_end and not TutorialCfg.ClientActions.gift and not TutorialCfg.ClientActions.steal and not TutorialCfg.ClientActions.buy
 end)(), true)
 local tutoKeysOk = true
 for _, st in TutorialCfg.Steps do
 	if Locale.Strings.en[st.textKey] == nil or Locale.Strings.fr[st.textKey] == nil then tutoKeysOk = false end
 end
-check("tutoriel : chaque texte d'étape existe en EN et FR", tutoKeysOk, true)
+for _, st in TutorialCfg.Steps do
+	if st.doneKey ~= nil and (Locale.Strings.en[st.doneKey] == nil or Locale.Strings.fr[st.doneKey] == nil) then tutoKeysOk = false end
+end
+check("tutoriel : chaque texte d'étape et de félicitation existe en EN et FR", tutoKeysOk, true)
+local rebirthIdx, catalogueIdx, wingsIdx, rebirthInfoIdx
+for i, st in TutorialCfg.Steps do
+	if st.id == "catalogue" then catalogueIdx = i elseif st.id == "wings" then wingsIdx = i elseif st.id == "rebirth" then rebirthIdx = i elseif st.id == "rebirthInfo" then rebirthInfoIdx = i end
+end
+check("tutoriel : Catalogue puis Rebirth présentés d'affilée", wingsIdx == catalogueIdx + 1 and rebirthIdx == wingsIdx + 1 and rebirthInfoIdx == rebirthIdx + 1, true)
 
 section("Combat : règles pures (CombatRules)")
 local CombatRules = require(RS.Shared.CombatRules)
