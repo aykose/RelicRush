@@ -18,7 +18,7 @@ Généré depuis `Config/Rebirth`, `Settings.Rebirth` et `Config/Cosmetics` (202
 | 5 | 9 M | x1,4 | 16 | Expert | Sceptre Was (Épique) + Pectoral au scarabée ailé (Épique) |
 | 6 | 15 M | x1,48 | 18 | — | Masque de Toutânkhamon (Légendaire) |
 | 7 | 25 M | x1,56 | 20 | Conservateur en chef | Crosse et fléau royaux (Épique) + Sarcophage d'or (Légendaire) |
-| 8 | 40 M | x1,6400000000000001 | 22 | — | Masque de Toutânkhamon (Légendaire) + Sarcophage d'or (Légendaire) |
+| 8 | 40 M | x1,64 | 22 | — | Masque de Toutânkhamon (Légendaire) + Sarcophage d'or (Légendaire) |
 | 9 | 65 M | x1,72 | 24 | — | Couronne Pschent (Mythique) |
 | 10 | 100 M | x1,8 | 26 | Directeur du musée ; Aile Antiquité | Buste de Néfertiti (Légendaire) + Couronne Pschent (Mythique) + set de 8 reliques d'Égypte |
 | 11 | 140 M | x1,88 | 28 | — | Couronne Pschent (Mythique) + Barque solaire de Khéops (Mythique) |
@@ -26,12 +26,12 @@ Généré depuis `Config/Rebirth`, `Settings.Rebirth` et `Config/Cosmetics` (202
 | 13 | 260 M | x2,04 | 30 | Grand collectionneur | Barque solaire de Khéops (Mythique) + Œil de Râ (Divine) |
 | 14 | 350 M | x2,12 | 30 | — | Barque solaire de Khéops (Mythique) + Plume de Maât (Divine) |
 | 15 | 460 M | x2,2 | 30 | — | Œil de Râ (Divine) + Plume de Maât (Divine) |
-| 16 | 620 M | x2,2800000000000002 | 30 | Maître des reliques | Livre de Thot (Secrète) |
-| 17 | 820 M | x2,3600000000000003 | 30 | — | Œil de Râ (Divine) + Livre de Thot (Secrète) |
+| 16 | 620 M | x2,28 | 30 | Maître des reliques | Livre de Thot (Secrète) |
+| 17 | 820 M | x2,36 | 30 | — | Œil de Râ (Divine) + Livre de Thot (Secrète) |
 | 18 | 1,1 Mrd | x2,44 | 30 | — | Couronne Pschent (Mythique) + Barque solaire de Khéops (Mythique) + Livre de Thot (Secrète) |
 | 19 | 1,4 Mrd | x2,52 | 30 | — | Œil de Râ (Divine) + Plume de Maât (Divine) + Livre de Thot (Secrète) |
 | 20 | 1,9 Mrd | x2,6 | 30 | Gardien du temps ; Aile Préhistoire | Œil de Râ (Divine) + Plume de Maât (Divine) + Livre de Thot (Secrète) ; dont 1 mutée(s) |
-| 21 | 2,3 Mrd | x2,6799999999999997 | 30 | — | Couronne Pschent (Mythique) + Barque solaire de Khéops (Mythique) + Œil de Râ (Divine) + Plume de Maât (Divine) ; dont 1 mutée(s) |
+| 21 | 2,3 Mrd | x2,67 | 30 | — | Couronne Pschent (Mythique) + Barque solaire de Khéops (Mythique) + Œil de Râ (Divine) + Plume de Maât (Divine) ; dont 1 mutée(s) |
 | 22 | 2,8 Mrd | x2,76 | 30 | — | Buste de Néfertiti (Légendaire) + Couronne Pschent (Mythique) + Barque solaire de Khéops (Mythique) + Œil de Râ (Divine) ; dont 2 mutée(s) |
 | 23 | 3,3 Mrd | x2,84 | 30 | — | Œil de Râ (Divine) + Plume de Maât (Divine) + Livre de Thot (Secrète) ; dont 2 mutée(s) |
 | 24 | 4 Mrd | x2,92 | 30 | — | Couronne Pschent (Mythique) + Barque solaire de Khéops (Mythique) + Œil de Râ (Divine) + Plume de Maât (Divine) ; dont 2 mutée(s) |
@@ -45,4 +45,7 @@ Généré depuis `Config/Rebirth`, `Settings.Rebirth` et `Config/Cosmetics` (202
 ## Notes
 - Après le niveau 30, aucune ligne n'existe encore : l'écran affiche « Prochain Rebirth : bientôt » (arrive avec les prochaines Ailes/raretés).
 - Vitrines au maximum (30) dès le niveau 12.
-- Récompensess de cosmétique : seulement 3 titres existent (niveaux 1 à 3) ; les autres niveaux n'ont pas de cosmétique : À DÉCIDER.
+- Titres (cosmétiques) provisoires aux niveaux 1, 2, 3, 4, 5, 7, 10, 13, 16, 20, 25 et 30.
+- Aile Antiquité au niveau 10, Aile Préhistoire au niveau 20 (autres Ailes : Renaissance 32, Aztèque 38, Viking 44, Moderne 48, Alien 50). Ces Ailes n'existent pas encore dans le jeu.
+- Niveau 30 : la Relique du Conservateur (Secrète spéciale, jamais sur le tapis ni en caisse), chance de mutation x8.
+- Durée visée par niveau : 35 + 10 x (niveau - 1) minutes, soit 5 h 25 au niveau 30 (à régler en bêta).
