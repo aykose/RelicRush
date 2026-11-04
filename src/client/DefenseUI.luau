@@ -96,7 +96,7 @@ function DefenseUI.start()
 	local alarmButton = new("TextButton", {
 		Name = "AlarmButton",
 		AnchorPoint = Vector2.new(0, 0),
-		Position = UDim2.fromOffset(12, 108),
+		Position = UDim2.fromOffset(12, 64),
 		Size = UDim2.fromOffset(126, 46),
 		BackgroundColor3 = COLOR_PANEL,
 		BackgroundTransparency = 0.2,

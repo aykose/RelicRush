@@ -72,7 +72,7 @@ function CatalogueUI.start()
 	local openButton = new("TextButton", {
 		Name = "CatalogueButton",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -12, 0, 94),
+		Position = UDim2.new(1, -12, 0, 114),
 		Size = UDim2.fromOffset(126, 38),
 		Font = Enum.Font.GothamBlack,
 		TextSize = 20,

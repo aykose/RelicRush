@@ -74,6 +74,7 @@ function BuyUI.start()
 		BackgroundTransparency = 0.1,
 	}, gui)
 	rounded(hud, 12)
+	new("UIScale", { Scale = 0.72 }, hud) -- panneau des pièces compact (petit téléphone)
 	BaseUI.brass(hud)
 	local hudCaption = new("TextLabel", {
 		Position = UDim2.fromOffset(14, 4),
@@ -107,13 +108,14 @@ function BuyUI.start()
 	local card = new("Frame", {
 		Name = "Card",
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -82),
+		Position = UDim2.new(0.5, 0, 1, -66),
 		Size = UDim2.fromOffset(320, 120),
 		BackgroundColor3 = COLOR_PANEL,
 		BackgroundTransparency = 0.05,
 		Visible = false,
 	}, gui)
 	rounded(card, 14)
+	new("UIScale", { Scale = 0.85 }, card)
 	local cardStroke = new("UIStroke", { Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, card)
 	local function cardLabel(y: number, height: number, font: Enum.Font, size: number, xScale: number, wScale: number)
 		return new("TextLabel", {
@@ -185,6 +187,7 @@ function BuyUI.start()
 		Text = text("ui.buy"),
 	}, gui)
 	rounded(button, 18)
+	new("UIScale", { Scale = 0.78 }, button)
 	BaseUI.brass(button, 3, BaseUI.Colors.BRASS)
 	if UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled then -- l'indication de touche n'a de sens que sans écran tactile
 		local keycap = new("Frame", {
@@ -203,22 +206,6 @@ function BuyUI.start()
 			Text = "E",
 		}, keycap)
 	end
-
-	-- Bouton « Maison » : colonne gauche, sous les boutons Roblox, au-dessus du joystick et loin du saut.
-	local homeButton = new("TextButton", {
-		Name = "HomeButton",
-		AnchorPoint = Vector2.new(0, 0),
-		Position = UDim2.fromOffset(12, 64), -- colonne gauche, sous les boutons Roblox
-		Size = UDim2.fromOffset(126, 38),
-		BackgroundColor3 = COLOR_PANEL,
-		BackgroundTransparency = 0.1,
-		Font = Enum.Font.GothamBlack,
-		TextSize = 18,
-		TextColor3 = COLOR_TEXT,
-		Text = text("ui.home"),
-	}, gui)
-	rounded(homeButton, 14)
-	BaseUI.brass(homeButton)
 
 	-- Message temporaire (erreurs d'achat, bienvenue hors ligne), en haut au centre.
 	local toast = new("TextLabel", {
@@ -365,15 +352,6 @@ function BuyUI.start()
 	end
 
 	button.Activated:Connect(tryBuy)
-	local lastHome = -math.huge
-	homeButton.Activated:Connect(function()
-		local clock = os.clock()
-		if clock - lastHome < Settings.Museum.homeCooldown then
-			return
-		end
-		lastHome = clock
-		Remotes.get(Remotes.Names.GoHome):FireServer()
-	end)
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if not processed and input.KeyCode == Enum.KeyCode.E then
 			tryBuy()
@@ -420,7 +398,6 @@ function BuyUI.start()
 		button.Visible = not inExpedition
 		-- Les messages passent sous la flèche de guidage pendant une expédition.
 		toast.Position = UDim2.new(0.5, 0, 0, if inExpedition then 118 else 140)
-		homeButton.Visible = not inExpedition
 		hud.Visible = not inExpedition
 		if inExpedition then
 			card.Visible = false

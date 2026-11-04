@@ -115,9 +115,9 @@ function RebirthUI.start()
 		Name = "RebirthButton",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -12, 0, 8),
-		Size = UDim2.fromOffset(150, 46),
+		Size = UDim2.fromOffset(126, 38),
 		Font = Enum.Font.GothamBlack,
-		TextSize = 22,
+		TextSize = 19,
 		Text = text("ui.rebirth"),
 	}, gui)
 	BaseUI.skinButton(openButton, "bois")
