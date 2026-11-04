@@ -281,6 +281,71 @@ function TutorialUI.start()
 		RichText = true,
 	}, bubble)
 
+	-- CARTE DE BIENVENUE (étape « welcome ») : nom du jeu, but, trois points clés, bouton « C'est parti ! ». Centrée, mise à l'échelle de l'écran (mobile d'abord).
+	local welcome = new("Frame", {
+		Name = "Welcome",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.56),
+		Size = UDim2.fromOffset(460, 356),
+		BackgroundColor3 = COLOR_PANEL,
+		Visible = false,
+	}, gui)
+	new("UICorner", { CornerRadius = UDim.new(0, 18) }, welcome)
+	BaseUI.brass(welcome, 3)
+	local welcomeScale = new("UIScale", {}, welcome)
+	local function fitWelcome()
+		local size = gui.AbsoluteSize
+		welcomeScale.Scale = math.clamp(math.min(size.X * 0.94 / 460, size.Y * 0.78 / 356), 0.4, 2)
+	end
+	fitWelcome()
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitWelcome)
+	local function welcomeLabel(y: number, h: number, props: { [string]: any })
+		props.Position = UDim2.fromOffset(20, y)
+		props.Size = UDim2.new(1, -40, 0, h)
+		props.BackgroundTransparency = 1
+		props.TextWrapped = true
+		return new("TextLabel", props, welcome)
+	end
+	welcomeLabel(14, 52, {
+		Font = Enum.Font.GothamBlack,
+		TextSize = 44,
+		TextColor3 = COLOR_GOLD,
+		Text = text("game.title"),
+	})
+	welcomeLabel(68, 26, {
+		Font = Enum.Font.Merriweather,
+		TextSize = 22,
+		TextColor3 = BaseUI.Colors.CREAM,
+		Text = text("tutorial.welcome.hello"),
+	})
+	welcomeLabel(98, 48, {
+		Font = Enum.Font.GothamBold,
+		TextSize = 17,
+		TextColor3 = COLOR_TEXT,
+		Text = text("tutorial.welcome.goal"),
+	})
+	for index = 1, 3 do
+		welcomeLabel(152 + (index - 1) * 42, 40, {
+			Font = Enum.Font.GothamMedium,
+			TextSize = 16,
+			TextColor3 = COLOR_MUTED,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Text = "• " .. text("tutorial.welcome." .. index),
+		})
+	end
+	local startButton = new("TextButton", {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -16),
+		Size = UDim2.fromOffset(220, 52),
+		Font = Enum.Font.GothamBlack,
+		TextSize = 24,
+		Text = text("tutorial.start"),
+	}, welcome)
+	BaseUI.skinButton(startButton, "vert")
+	startButton.Activated:Connect(function()
+		Remotes.get(Remotes.Names.TutorialAction):FireServer("ack_welcome")
+	end)
+
 	-- « Compris » : termine une étape d'explication (visible seulement pour ces étapes).
 	local ackButton = new("TextButton", {
 		LayoutOrder = 2,
@@ -349,7 +414,10 @@ function TutorialUI.start()
 		-- Petit compteur d'étapes au-dessus du texte.
 		label.Text =
 			`<font size="15" color="#BEB096">{text("tutorial.progress", index :: number, #Tutorial.Steps)}</font>\n{message}`
-		ackButton.Visible = step.ack == true
+		local isCard = step.card == true
+		welcome.Visible = isCard
+		column.Visible = not isCard -- la carte de bienvenue remplace la bulle
+		ackButton.Visible = step.ack == true and not isCard
 		gui.Enabled = true
 	end
 	local function refreshDummy()

@@ -10,6 +10,7 @@ export type Step = {
 	completedBy: string, -- événement qui valide l'étape : "gift", "buy", "steal" (serveur) ou une action de l'interface (« ui_... » : le joueur a ouvert l'écran ; « ack_... » : il a lu et touché « Compris »)
 	target: string?, -- où pointe la flèche : "plate_catalogue", "plate_rebirth", "portal" (sinon la cible dépend de l'étape)
 	ack: boolean?, -- true : un bouton « Compris » termine l'étape (écrans d'explication)
+	card: boolean?, -- true : l'étape s'affiche en CARTE centrale (message de bienvenue) au lieu de la bulle du haut
 }
 
 export type Hint = {
@@ -21,6 +22,7 @@ export type Hint = {
 local Tutorial = {}
 
 Tutorial.Steps = {
+	{ id = "welcome", textKey = "tutorial.welcome.goal", completedBy = "ack_welcome", ack = true, card = true }, -- bienvenue : le nom du jeu et le but
 	{ id = "gift", textKey = "tutorial.gift", completedBy = "gift" }, -- ta première relique est offerte et déjà posée
 	{ id = "buy", textKey = "tutorial.buy", completedBy = "buy" }, -- achète une relique sur le tapis
 	{ id = "steal", textKey = "tutorial.steal", completedBy = "steal" }, -- vole le mannequin et ramène la relique à ta base

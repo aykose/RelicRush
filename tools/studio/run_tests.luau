@@ -543,12 +543,12 @@ for _, st in TutorialCfg.Steps do
 end
 check("tutoriel : identifiants d'étape uniques", dupSteps, 0)
 check("tutoriel : cibles connues", badTargets, 0)
-check("tutoriel : 9 étapes", #TutorialCfg.Steps, 9)
+check("tutoriel : 10 étapes, la première est la bienvenue", #TutorialCfg.Steps == 10 and TutorialCfg.Steps[1].id, "welcome")
 check("tutoriel : la relique offerte existe et est de l'Aile de base", RelicInfo.getItem(TutorialCfg.GiftItem) ~= nil and RelicInfo.getItem(TutorialCfg.GiftItem).wing, "Classic")
-check("tutoriel : actions client = ui_catalogue, ui_rift, ui_rebirth, ack_wings, ack_rift, ack_end", (function()
+check("tutoriel : actions client = 7 (ack_welcome, ui_catalogue, ack_wings, ui_rift, ack_rift, ui_rebirth, ack_end)", (function()
 	local n = 0
 	for _ in TutorialCfg.ClientActions do n += 1 end
-	return n == 6 and TutorialCfg.ClientActions.ui_catalogue and TutorialCfg.ClientActions.ack_end and not TutorialCfg.ClientActions.gift and not TutorialCfg.ClientActions.steal and not TutorialCfg.ClientActions.buy
+	return n == 7 and TutorialCfg.ClientActions.ack_welcome and TutorialCfg.ClientActions.ui_catalogue and TutorialCfg.ClientActions.ack_end and not TutorialCfg.ClientActions.gift and not TutorialCfg.ClientActions.steal and not TutorialCfg.ClientActions.buy
 end)(), true)
 local tutoKeysOk = true
 for _, st in TutorialCfg.Steps do

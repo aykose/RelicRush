@@ -40,6 +40,20 @@ end
 -- rapide ne reste pas bloqué sur une étape qu'il a déjà accomplie. Perdu à la déconnexion (sans conséquence : l'étape se refait).
 local early: { [Player]: { [string]: boolean } } = {}
 
+-- Quand l'étape « relique offerte » devient la courante, le joueur a le temps de voir sa relique et son revenu avant l'étape suivante (délai mesuré par le serveur). Même si le don a
+-- échoué (musée pas prêt), l'étape se termine : un joueur ne reste jamais bloqué sur une étape qu'il ne peut pas voir.
+function TutorialService.armGift(player: Player, data: DataService.PlayerData)
+	local step = Tutorial.Steps[data.tutorial.step]
+	if step == nil or step.completedBy ~= "gift" then
+		return
+	end
+	task.delay(Tutorial.GiftSeconds, function()
+		if player.Parent == Players and DataService.get(player) == data then
+			TutorialService.complete(player, "gift")
+		end
+	end)
+end
+
 -- Valide l'étape en cours si l'événement correspond (puis enchaîne sur les étapes déjà accomplies). Rend true si une étape
 -- vient d'être terminée.
 function TutorialService.complete(player: Player, event: string): boolean
@@ -73,6 +87,7 @@ function TutorialService.complete(player: Player, event: string): boolean
 		data.tutorial.step += 1
 	end
 	publish(player, data)
+	TutorialService.armGift(player, data)
 	return true
 end
 
@@ -152,15 +167,7 @@ function TutorialService.init()
 	DataService.onLoaded(function(player, data)
 		giveGift(player, data)
 		publish(player, data)
-		if data.tutorial.step == 1 then
-			-- Le joueur a le temps de voir sa relique et son revenu avant l'étape suivante (délai mesuré par le serveur). Même si le don
-			-- a échoué (musée pas prêt), l'étape se termine : un joueur ne reste jamais bloqué sur une étape qu'il ne peut pas voir.
-			task.delay(Tutorial.GiftSeconds, function()
-				if player.Parent == Players and DataService.get(player) == data then
-					TutorialService.complete(player, "gift")
-				end
-			end)
-		end
+		TutorialService.armGift(player, data)
 	end)
 end
 
