@@ -226,6 +226,9 @@ function TutorialDummyService.init()
 	DataService.onLoaded(function(player)
 		refreshAttribute(player)
 		player:GetAttributeChangedSignal("TutorialStep"):Connect(function()
+			if states[player] ~= nil and not onStealStep(player) then
+				clearCarry(player) -- étape du vol quittée (ou sautée) pendant le port : plus de relique d'entraînement à porter
+			end
 			refreshAttribute(player)
 		end)
 	end)

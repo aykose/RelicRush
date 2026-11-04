@@ -3,7 +3,7 @@
 -- Tutoriel, côté serveur : seul juge de la progression. Le profil garde l'étape en cours, les astuces déjà vues, et les marques
 -- « relique offerte » et « récompense du vol » (une seule fois par compte : rejouer ne redonne rien). Une étape se termine
 -- uniquement sur un événement validé ici (TutorialService.complete), jamais sur la demande du client. Le client ne peut que
--- passer le tutoriel (TutorialSkip) ; l'étape courante est recopiée dans l'attribut du joueur TutorialStep pour l'affichage.
+-- sauter l'étape courante (TutorialSkip) ; l'étape courante est recopiée dans l'attribut du joueur TutorialStep pour l'affichage.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -116,14 +116,23 @@ local function giveGift(player: Player, data: DataService.PlayerData)
 	end
 end
 
--- Passer le tutoriel : toutes les étapes sont considérées faites. N'enlève rien, ne donne rien.
+-- « Passer » : saute UNE seule étape (la courante), jamais tout le tutoriel. Rien n'est donné (pas de relique, pas de récompense) : l'étape est simplement considérée faite, puis la
+-- suivante s'affiche (le cadeau, lui, est déjà posé à l'arrivée). Sur la dernière étape, cela termine le tutoriel.
+local lastSkip: { [Player]: number } = {}
 local function handleSkip(player: Player)
 	local data = DataService.get(player)
 	if data == nil or data.tutorial.step >= STEP_DONE then
 		return
 	end
-	data.tutorial.step = STEP_DONE
-	publish(player, data)
+	local now = os.clock()
+	if now - (lastSkip[player] or -math.huge) < 0.5 then
+		return -- un double tap ne saute pas deux étapes
+	end
+	lastSkip[player] = now
+	local step = Tutorial.Steps[data.tutorial.step]
+	if step ~= nil then
+		TutorialService.complete(player, step.completedBy)
+	end
 end
 
 -- Action d'interface annoncée par le client (écran ouvert, « Compris ») : seule une action de la liste blanche est retenue, et elle ne valide que l'étape correspondante.
@@ -163,6 +172,7 @@ function TutorialService.init()
 	Players.PlayerRemoving:Connect(function(player)
 		early[player] = nil
 		lastAction[player] = nil
+		lastSkip[player] = nil
 	end)
 	DataService.onLoaded(function(player, data)
 		giveGift(player, data)

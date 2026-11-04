@@ -755,3 +755,8 @@ Calculs faits à partir des données actuelles (`Config/Relics`, `Config/Crates`
 ### Profil vierge à chaque Play en Studio (demande de l'utilisateur, 2026-11-05)
 
 - `Settings.Dev.freshStudioProfile = true` : en Studio SEULEMENT, `DataService` ajoute l'heure de démarrage au nom du store de test (`PlayerData_v2_Studio_<heure>`), donc chaque Play repart d'un profil vierge (tutoriel à l'étape 1, Rebirth 0). La production n'est jamais concernée (garde `RunService:IsStudio()`). Mettre `false` pour garder la progression d'un Play à l'autre. Vérifié : TutorialStep 1, Rebirth 0, pièces de départ.
+
+### « Passer l'étape » + chemin au sol en chevrons (demandes de l'utilisateur, 2026-11-05)
+
+- **Passer = UNE étape** : `TutorialSkip` valide seulement l'étape COURANTE (`TutorialService.complete`), jamais tout le tutoriel ; rien n'est donné ; un double tap ne saute pas deux étapes (0,5 s) ; sur la dernière étape, cela termine le tutoriel ; si le vol d'entraînement est sauté en portant la relique, le port est nettoyé. Bouton renommé « Passer l'étape » / « Skip step ». Vérifié en Play : 1 tap = 1 étape, double tap = 1 étape.
+- **Chemin au sol** : le trait plat devient une file de **14 chevrons dorés « > »** (deux barres néon inclinées) qui avancent vers la cible comme sur un tapis roulant (3 studs/s, un tous les 4,5 studs), estompés au loin et près de la cible, masqués à moins de 7 studs. Pièces locales réutilisées (aucune création par image). Un vrai décor 3D (dalles lumineuses, particules) pourra les remplacer plus tard ; le code ne dépend que de la cible.

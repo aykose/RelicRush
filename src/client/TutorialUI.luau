@@ -450,48 +450,81 @@ function TutorialUI.start()
 	refresh()
 	refreshDummy()
 
-	-- Trait au sol : une bande lumineuse posée au sol entre moi et la cible de l'étape (une seule pièce réutilisée, locale).
-	local pathLine = new("Part", {
-		Name = "TutorialPath",
-		Anchored = true,
-		CanCollide = false,
-		CanQuery = false,
-		CanTouch = false,
-		CastShadow = false,
-		Material = Enum.Material.Neon,
-		Color = COLOR_GOLD,
-		Transparency = 0.45,
-		Size = Vector3.new(0.8, 0.1, 1),
-	})
+	-- Chemin au sol : une file de CHEVRONS dorés (">") qui avancent vers la cible de l'étape, comme sur un tapis roulant. Pièces locales réutilisées (aucune création par image) ;
+	-- elles s'estompent au loin et près de la cible. Chaque chevron = deux barres fines inclinées.
+	local CHEVRONS = 14
+	local SPACING = 4.5 -- studs entre deux chevrons
+	local SPEED = 3 -- studs par seconde
+	local chevronFolder = new("Folder", { Name = "TutorialPath" })
+	local chevronParts: { { left: Part, right: Part } } = {}
+	local function makeBar(): Part
+		return new("Part", {
+			Anchored = true,
+			CanCollide = false,
+			CanQuery = false,
+			CanTouch = false,
+			CastShadow = false,
+			Material = Enum.Material.Neon,
+			Color = COLOR_GOLD,
+			Size = Vector3.new(0.5, 0.08, 2.1),
+			Transparency = 1,
+		}, chevronFolder)
+	end
+	for index = 1, CHEVRONS do
+		chevronParts[index] = { left = makeBar(), right = makeBar() }
+	end
 	local rayParams = RaycastParams.new()
 	rayParams.FilterType = Enum.RaycastFilterType.Exclude
-	local pathElapsed = 0
-	RunService.Heartbeat:Connect(function(dt)
-		pathElapsed += dt
-		if pathElapsed < 0.1 then
-			return
-		end
-		pathElapsed = 0
+	local function hideChevrons()
+		chevronFolder.Parent = nil
+	end
+	RunService.Heartbeat:Connect(function()
 		local target = arrow.Adornee
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		if currentStepId == nil or target == nil or root == nil or not root:IsA("BasePart") then
-			pathLine.Parent = nil
+			hideChevrons()
 			return
 		end
-		rayParams.FilterDescendantsInstances = { character :: Instance, pathLine, dummy :: any }
+		rayParams.FilterDescendantsInstances = { character :: Instance, chevronFolder, dummy :: any }
 		local hit = workspace:Raycast(root.Position, Vector3.new(0, -12, 0), rayParams)
-		local y = (if hit then hit.Position.Y else root.Position.Y - 3) + 0.12
+		local y = (if hit then hit.Position.Y else root.Position.Y - 3) + 0.1
 		local from = Vector3.new(root.Position.X, y, root.Position.Z)
 		local to = Vector3.new(target.Position.X, y, target.Position.Z)
-		local length = (to - from).Magnitude
-		if length < 5 then
-			pathLine.Parent = nil
+		local offset = to - from
+		local length = offset.Magnitude
+		if length < 7 then
+			hideChevrons() -- arrivé : plus de chemin
 			return
 		end
-		pathLine.Size = Vector3.new(0.8, 0.1, length)
-		pathLine.CFrame = CFrame.lookAt(from:Lerp(to, 0.5), to)
-		pathLine.Parent = workspace
+		local direction = offset.Unit
+		local yaw = CFrame.lookAt(Vector3.zero, direction)
+		local scroll = (os.clock() * SPEED) % SPACING
+		chevronFolder.Parent = workspace
+		for index, pair in chevronParts do
+			local distance = 3 + (index - 1) * SPACING + scroll -- distance depuis le joueur
+			local visible = distance < length - 3
+			local fade = if visible
+				then math.clamp(
+					math.min(distance / 8, (length - distance) / 8, (CHEVRONS * SPACING - distance) / 12 + 0.2),
+					0,
+					1
+				)
+				else 0
+			local transparency = 1 - 0.75 * fade
+			local center = from + direction * distance
+			-- Chevron « > » : deux barres de part et d'autre de l'axe, inclinées de 40 degrés vers l'arrière.
+			pair.left.CFrame = CFrame.new(center)
+				* yaw.Rotation
+				* CFrame.new(-0.675, 0, 0.8)
+				* CFrame.Angles(0, math.rad(-40), 0)
+			pair.right.CFrame = CFrame.new(center)
+				* yaw.Rotation
+				* CFrame.new(0.675, 0, 0.8)
+				* CFrame.Angles(0, math.rad(40), 0)
+			pair.left.Transparency = transparency
+			pair.right.Transparency = transparency
+		end
 	end)
 
 	-- Astuces contextuelles : après les étapes forcées, une à la fois, une seule fois par compte (le serveur retient les vues).
