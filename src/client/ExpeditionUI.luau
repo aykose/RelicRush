@@ -289,6 +289,7 @@ function ExpeditionUI.start()
 
 	local function openPanel()
 		panel.Visible = true
+		BaseUI.notifyPanelOpened("rift") -- le tutoriel attend l'ouverture de l'écran de la Faille
 	end
 	soloButton.Activated:Connect(function()
 		Remotes.get(Remotes.Names.ExpeditionJoin):FireServer("solo")

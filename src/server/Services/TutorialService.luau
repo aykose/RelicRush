@@ -111,6 +111,20 @@ local function handleSkip(player: Player)
 	publish(player, data)
 end
 
+-- Action d'interface annoncée par le client (écran ouvert, « Compris ») : seule une action de la liste blanche est retenue, et elle ne valide que l'étape correspondante.
+local lastAction: { [Player]: number } = {}
+local function handleAction(player: Player, action: any)
+	if type(action) ~= "string" or Tutorial.ClientActions[action] ~= true then
+		return
+	end
+	local now = os.clock()
+	if now - (lastAction[player] or -math.huge) < 0.25 then
+		return
+	end
+	lastAction[player] = now
+	TutorialService.complete(player, action)
+end
+
 -- Une astuce a été affichée : seul un identifiant de la config est retenu (le client ne peut rien inventer ni grossir le profil).
 local function handleHintSeen(player: Player, hintId: any)
 	local data = DataService.get(player)
@@ -130,8 +144,10 @@ end
 function TutorialService.init()
 	Remotes.get(Remotes.Names.TutorialSkip).OnServerEvent:Connect(handleSkip)
 	Remotes.get(Remotes.Names.TutorialHintSeen).OnServerEvent:Connect(handleHintSeen)
+	Remotes.get(Remotes.Names.TutorialAction).OnServerEvent:Connect(handleAction)
 	Players.PlayerRemoving:Connect(function(player)
 		early[player] = nil
+		lastAction[player] = nil
 	end)
 	DataService.onLoaded(function(player, data)
 		giveGift(player, data)

@@ -7,7 +7,9 @@
 export type Step = {
 	id: string,
 	textKey: string, -- bulle affichée pendant l'étape
-	completedBy: string, -- événement serveur qui valide l'étape : "gift", "buy", "steal"
+	completedBy: string, -- événement qui valide l'étape : "gift", "buy", "steal" (serveur) ou une action de l'interface (« ui_... » : le joueur a ouvert l'écran ; « ack_... » : il a lu et touché « Compris »)
+	target: string?, -- où pointe la flèche : "plate_catalogue", "plate_rebirth", "portal" (sinon la cible dépend de l'étape)
+	ack: boolean?, -- true : un bouton « Compris » termine l'étape (écrans d'explication)
 }
 
 export type Hint = {
@@ -22,6 +24,13 @@ Tutorial.Steps = {
 	{ id = "gift", textKey = "tutorial.gift", completedBy = "gift" }, -- ta première relique est offerte et déjà posée
 	{ id = "buy", textKey = "tutorial.buy", completedBy = "buy" }, -- achète une relique sur le tapis
 	{ id = "steal", textKey = "tutorial.steal", completedBy = "steal" }, -- vole le mannequin et ramène la relique à ta base
+	-- Les menus sont sur des plaques au sol (Hub des services du musée) : on le fait découvrir en marchant dessus.
+	{ id = "catalogue", textKey = "tutorial.catalogue", completedBy = "ui_catalogue", target = "plate_catalogue" },
+	{ id = "wings", textKey = "tutorial.wings", completedBy = "ack_wings", ack = true }, -- explication des Ailes et des sets
+	{ id = "rift", textKey = "tutorial.rift", completedBy = "ui_rift", target = "portal" }, -- va jusqu'à la Faille des Fouilles
+	{ id = "riftInfo", textKey = "tutorial.riftInfo", completedBy = "ack_rift", ack = true }, -- explication des Fouilles
+	{ id = "rebirth", textKey = "tutorial.rebirth", completedBy = "ui_rebirth", target = "plate_rebirth" },
+	{ id = "end", textKey = "tutorial.end", completedBy = "ack_end", ack = true },
 } :: { Step }
 
 Tutorial.Hints = {
@@ -33,7 +42,15 @@ Tutorial.Hints = {
 } :: { Hint }
 
 Tutorial.GiftSeconds = 8 -- secondes pendant lesquelles on montre la relique offerte avant de passer à l'achat
-Tutorial.GiftItem = "egypt_scarab" -- la relique offerte à l'arrivée (une seule fois par compte)
+Tutorial.GiftItem = "art_palette" -- la relique offerte à l'arrivée (une seule fois par compte)
 Tutorial.StealReward = 500 -- pièces offertes à la fin du vol d'entraînement (une seule fois par compte)
+
+-- Actions que le CLIENT peut annoncer pour valider une étape d'explication (aucune récompense n'y est attachée : le serveur ne retient que ces noms).
+Tutorial.ClientActions = {} :: { [string]: boolean }
+for _, step in Tutorial.Steps do
+	if string.sub(step.completedBy, 1, 3) == "ui_" or string.sub(step.completedBy, 1, 4) == "ack_" then
+		Tutorial.ClientActions[step.completedBy] = true
+	end
+end
 
 return Tutorial

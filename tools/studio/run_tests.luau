@@ -533,6 +533,29 @@ check("on ne renvoie jamais vers le serveur actuel", MM.pickRoom(roomsT, 1, 120,
 check("un serveur plein ou périmé est ignoré", MM.pickRoom({ roomsT[3], roomsT[5] }, 1, 120, 90, 12, "Z"), nil)
 check("aucun serveur du palier 3 : rien", MM.pickRoom(roomsT, 3, 120, 90, 12, "Z"), nil)
 
+section("Tutoriel : configuration")
+local TutorialCfg = require(Config.Tutorial)
+local stepIds, dupSteps, badTargets = {}, 0, 0
+for _, st in TutorialCfg.Steps do
+	if stepIds[st.id] then dupSteps += 1 end
+	stepIds[st.id] = true
+	if st.target ~= nil and st.target ~= "portal" and st.target ~= "plate_catalogue" and st.target ~= "plate_rebirth" and st.target ~= "plate_shop" and st.target ~= "plate_season" then badTargets += 1 end
+end
+check("tutoriel : identifiants d'étape uniques", dupSteps, 0)
+check("tutoriel : cibles connues", badTargets, 0)
+check("tutoriel : 9 étapes", #TutorialCfg.Steps, 9)
+check("tutoriel : la relique offerte existe et est de l'Aile de base", RelicInfo.getItem(TutorialCfg.GiftItem) ~= nil and RelicInfo.getItem(TutorialCfg.GiftItem).wing, "Classic")
+check("tutoriel : actions client = ui_catalogue, ui_rift, ui_rebirth, ack_wings, ack_rift, ack_end", (function()
+	local n = 0
+	for _ in TutorialCfg.ClientActions do n += 1 end
+	return n == 6 and TutorialCfg.ClientActions.ui_catalogue and TutorialCfg.ClientActions.ack_end and not TutorialCfg.ClientActions.gift and not TutorialCfg.ClientActions.steal and not TutorialCfg.ClientActions.buy
+end)(), true)
+local tutoKeysOk = true
+for _, st in TutorialCfg.Steps do
+	if Locale.Strings.en[st.textKey] == nil or Locale.Strings.fr[st.textKey] == nil then tutoKeysOk = false end
+end
+check("tutoriel : chaque texte d'étape existe en EN et FR", tutoKeysOk, true)
+
 section("Combat : règles pures (CombatRules)")
 local CombatRules = require(RS.Shared.CombatRules)
 local CombatCfg = require(Config.Combat)

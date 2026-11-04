@@ -193,6 +193,17 @@ local function refreshHudButtons()
 		button.Visible = not anyOpen and not platesMode -- en mode plaques, ces boutons n'existent plus : on ouvre en marchant sur une plaque
 	end
 end
+-- Écouteurs « une fenêtre vient de s'ouvrir » (le tutoriel s'en sert). `notifyPanelOpened` est aussi appelé par les écrans qui ne passent pas par bindPanel (la Faille).
+local openedListeners: { (string) -> () } = {}
+function BaseUI.onPanelOpened(listener: (string) -> ())
+	table.insert(openedListeners, listener)
+end
+function BaseUI.notifyPanelOpened(name: string)
+	for _, listener in openedListeners do
+		task.spawn(listener, name)
+	end
+end
+
 function BaseUI.bindPanel(name: string, dim: GuiObject, openButton: GuiButton, openFn: (() -> ())?)
 	if openFn ~= nil then
 		panelOpeners[name] = openFn
@@ -202,6 +213,9 @@ function BaseUI.bindPanel(name: string, dim: GuiObject, openButton: GuiButton, o
 	dim:GetPropertyChangedSignal("Visible"):Connect(function()
 		panelOpen[name] = dim.Visible
 		refreshHudButtons()
+		if dim.Visible then
+			BaseUI.notifyPanelOpened(name)
+		end
 	end)
 	refreshHudButtons()
 end

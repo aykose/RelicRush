@@ -205,6 +205,19 @@ end
 
 -- Cible de la flèche selon l'étape (identifiant de Tutorial.Steps).
 local function findTarget(stepId: string): BasePart?
+	-- Cibles nommées dans la config : plaques du Hub des menus et Faille des Fouilles.
+	for _, step in Tutorial.Steps do
+		if step.id == stepId and step.target ~= nil then
+			if step.target == "portal" then
+				local portal = workspace:FindFirstChild("Portal")
+				local rift = portal and portal:FindFirstChild("Rift")
+				return if rift ~= nil and rift:IsA("BasePart") then rift else nil
+			end
+			local hub = workspace:FindFirstChild("MenuHub")
+			local plate = hub and hub:FindFirstChild("Plate_" .. string.gsub(step.target, "^plate_", ""), true)
+			return if plate ~= nil and plate:IsA("BasePart") then plate else nil
+		end
+	end
 	if stepId == "gift" then
 		return findMyFirstPedestal()
 	elseif stepId == "buy" then
@@ -265,11 +278,23 @@ function TutorialUI.start()
 		TextSize = 22,
 		TextColor3 = COLOR_TEXT,
 		TextWrapped = true,
+		RichText = true,
 	}, bubble)
+
+	-- « Compris » : termine une étape d'explication (visible seulement pour ces étapes).
+	local ackButton = new("TextButton", {
+		LayoutOrder = 2,
+		Size = UDim2.fromOffset(200, 48),
+		Font = Enum.Font.GothamBlack,
+		TextSize = 22,
+		Text = text("tutorial.ok"),
+		Visible = false,
+	}, column)
+	BaseUI.skinButton(ackButton, "vert")
 
 	-- « Passer » : petit, discret, mais toujours là (un joueur coincé n'est jamais bloqué).
 	local skip = new("TextButton", {
-		LayoutOrder = 2,
+		LayoutOrder = 3,
 		Size = UDim2.fromOffset(120, 36),
 		BackgroundColor3 = COLOR_PANEL,
 		BackgroundTransparency = 0.25,
@@ -303,6 +328,7 @@ function TutorialUI.start()
 	}, arrow)
 
 	local currentStepId: string? = nil
+	local currentStep: Tutorial.Step? = nil
 	local function refresh()
 		local index = player:GetAttribute("TutorialStep")
 		local step = if type(index) == "number" then Tutorial.Steps[index] else nil
@@ -314,11 +340,16 @@ function TutorialUI.start()
 			return
 		end
 		currentStepId = step.id
-		label.Text = text(
+		currentStep = step
+		local message = text(
 			if step.id == "steal" and player:GetAttribute("TutorialCarry") == true
 				then "tutorial.deliver"
 				else step.textKey
 		)
+		-- Petit compteur d'étapes au-dessus du texte.
+		label.Text =
+			`<font size="15" color="#BEB096">{text("tutorial.progress", index :: number, #Tutorial.Steps)}</font>\n{message}`
+		ackButton.Visible = step.ack == true
 		gui.Enabled = true
 	end
 	local function refreshDummy()
@@ -331,6 +362,20 @@ function TutorialUI.start()
 			destroyDummy()
 		end
 	end
+	ackButton.Activated:Connect(function()
+		local step = currentStep
+		if step ~= nil and step.ack == true then
+			Remotes.get(Remotes.Names.TutorialAction):FireServer(step.completedBy)
+		end
+	end)
+	-- Une fenêtre qui s'ouvre (plaque piétinée, Faille) valide l'étape « va voir cet écran » ; le serveur ne retient que les actions de la liste blanche et seulement si l'étape l'attend.
+	BaseUI.onPanelOpened(function(name)
+		local step = currentStep
+		local action = "ui_" .. name
+		if step ~= nil and step.completedBy == action then
+			Remotes.get(Remotes.Names.TutorialAction):FireServer(action)
+		end
+	end)
 	player:GetAttributeChangedSignal("TutorialStep"):Connect(refresh)
 	player:GetAttributeChangedSignal("TutorialCarry"):Connect(refresh)
 	player:GetAttributeChangedSignal("TutorialDummy"):Connect(refreshDummy)

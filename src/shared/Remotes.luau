@@ -24,6 +24,7 @@ Remotes.Names = {
 	MoveRelic = "MoveRelic", -- (slot: number, itemId: string) déplacer la relique de ce socle vers un coffre (ou l'en sortir) ; le serveur choisit la destination
 	RequestRebirth = "RequestRebirth", -- () demande de Rebirth (le serveur vérifie le seuil, l'état du joueur et applique le reset)
 	TutorialSkip = "TutorialSkip", -- () passer le tutoriel (le serveur seul valide les étapes)
+	TutorialAction = "TutorialAction", -- (action: string) le joueur a ouvert un écran ou touché « Compris » (le serveur ne retient que les actions de Tutorial.ClientActions)
 	TutorialDummy = "TutorialDummy", -- (action: "begin" | "commit" | "cancel") vol d'entraînement du mannequin (le serveur vérifie tout)
 	TutorialHintSeen = "TutorialHintSeen", -- (hintId: string) une astuce a été affichée (le serveur vérifie l'identifiant)
 	CombatPower = "CombatPower", -- () utiliser le pouvoir de relique (le serveur vérifie expédition, état, délai, portée)
