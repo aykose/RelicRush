@@ -97,5 +97,23 @@ if old and old:IsA("SpawnLocation") then
 	old.Enabled = false
 end
 
+-- Le DERNIER musée devient le lieu des « Services du musée » (plaques Boutique, Catalogue, Pass de Saison, Rebirth ; voir PlatesView) : ni vitrine, ni coffre, ni point d'apparition,
+-- jamais attribué à un joueur (11 joueurs max). Le sol, les murs et l'enseigne restent.
+local services = museums:FindFirstChild(string.format("Museum_%02d", COUNT))
+if services ~= nil then
+	for _, name in { "Pedestals", "VaultRoom", "Spawn" } do
+		local child = services:FindFirstChild(name)
+		if child ~= nil then
+			child:Destroy()
+		end
+	end
+	services:SetAttribute("Services", true)
+	services:SetAttribute("OwnerUserId", -1)
+	local label = services:FindFirstChild("Sign") and services.Sign:FindFirstChild("Owner", true)
+	if label ~= nil and label:IsA("TextLabel") then
+		label.Text = "SERVICES"
+	end
+end
+
 museums.Parent = workspace
-return "12 musées créés, " .. #museums:GetDescendants() .. " instances"
+return "12 musées créés (11 joueurs + 1 services), " .. #museums:GetDescendants() .. " instances"

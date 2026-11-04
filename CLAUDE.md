@@ -18,8 +18,8 @@ Chaque joueur gère un musée de reliques. Une relique apparaît toutes les 6 s 
 
 ## Serveur et carte
 
-- 12 joueurs max. Plaza centrale (Grand Hall) : tapis roulant en boucle, borne d'Échange, Boutique, Autel de Rebirth, Portail des Fouilles (MAJ 2).
-- 12 musées en cercle. Chacun : porte vers la plaza, 6 vitrines au départ (max 30), panneau de sécurité, salle de coffres (vitrines verrouillées).
+- 11 joueurs max. Plaza centrale (Grand Hall) : tapis roulant en anneau avec le Portail des Fouilles en son centre. Les Services du musée (Boutique, Catalogue, Pass de Saison, Autel de Rebirth, plus tard borne d'Échange) sont dans le 12e musée, transformé en lieu de services.
+- 12 musées en cercle (11 pour les joueurs, 1 pour les Services). Chacun des 11 : porte vers la plaza, 6 vitrines au départ (max 30), panneau de sécurité, salle de coffres (vitrines verrouillées).
 - Spawn du joueur dans son musée, 90 s de protection à l'arrivée. Bouton « Maison » pour se téléporter.
 - Matchmaking par niveau de Rebirth.
 
@@ -73,7 +73,7 @@ Ne jamais vendre d'immunité au vol.
 ## MVP (8 semaines), dans cet ordre
 
 1. Boucle : tapis, achat, vitrine, revenu par seconde, sauvegarde. Test : un ami joue 10 min sans explication.
-2. Musée complet : vol, alarme, filet, vitrines verrouillées, sécurité de base. Test : vol et défense à 12 joueurs, sans triche possible côté client.
+2. Musée complet : vol, alarme, filet, vitrines verrouillées, sécurité de base. Test : vol et défense à 11 joueurs, sans triche possible côté client.
 3. Rebirth, tutoriel (première relique offerte, premier vol guidé), UI mobile, FR/EN. Test : Rebirth 1 atteint en 30 à 40 min.
 4. Game passes, produits, caisses avec chances, contrôles `PolicyService`.
 5. Bêta fermée (Discord), équilibrage, icône et miniatures.

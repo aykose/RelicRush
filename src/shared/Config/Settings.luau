@@ -6,16 +6,16 @@ local Settings = {}
 
 Settings.Conveyor = {
 	spawnInterval = 6, -- secondes entre deux reliques
-	travelTime = 40, -- secondes pour parcourir le tapis
+	travelTime = 45, -- secondes pour parcourir le tapis (40 avec le tapis droit ; 45 avec l'anneau agrandi pour ne pas aller trop vite)
 	buyRange = 14, -- distance max (studs) joueur - relique pour acheter ; le client ne propose que ce qui est dans cette portée
 	buyTolerance = 2, -- marge de latence ajoutée côté serveur seulement (ping : la relique et le joueur ont bougé)
 	buyCooldown = 0.25, -- secondes minimum entre deux demandes d'achat d'un même joueur
 	-- Le tapis est un ANNEAU (décision de l'utilisateur, 2026-11-05) : les reliques en font presque le tour (arcDegrees) en travelTime secondes. Le décor (tools/studio/build_conveyor.luau)
-	-- et la formule de position (ConveyorPath) lisent les mêmes valeurs. Rayon 48 : longueur de l'arc ~284 studs (le tapis droit faisait 104).
+	-- et la formule de position (ConveyorPath) lisent les mêmes valeurs. Rayon 55 : arc de ~326 studs (le tapis droit faisait 104) ; la Faille des Fouilles est posée AU CENTRE de l'anneau.
 	ring = {
 		centerX = 0,
 		centerZ = 0,
-		radius = 48,
+		radius = 55,
 		startAngleDeg = -90, -- départ au point (0, -rayon) ; l'angle croît dans le sens trigonométrique (x = cos, z = sin)
 		arcDegrees = 340, -- on laisse un trou de 20 degrés entre l'arrivée et le départ
 		height = 3.5, -- hauteur de la relique au-dessus du sol
@@ -28,7 +28,7 @@ Settings.UI = {
 }
 
 Settings.Museum = {
-	count = 12, -- musées préconstruits attendus dans Workspace.Museums
+	count = 11, -- musées de JOUEURS préconstruits attendus dans Workspace.Museums (11 joueurs max par serveur) ; le 12e musée (attribut Services = true) est le lieu des Services du musée
 	sellRate = 0.5, -- part du prix de base rendue à la vente d'une relique (jamais la valeur d'une mutation)
 	unsellableFromOrder = 5, -- les raretés d'ordre >= 5 (Légendaire et plus) ne se vendent pas
 	sellCooldown = 1.5, -- secondes entre deux ventes d'un même joueur
@@ -136,7 +136,7 @@ Settings.Dev = {
 -- Matchmaking par niveau de Rebirth (MatchmakingService) : un serveur = un palier (nombre d'Ailes débloquées).
 Settings.Matchmaking = {
 	enabled = true,
-	roomSize = 12, -- joueurs maximum par serveur
+	roomSize = 11, -- joueurs maximum par serveur (11 musées de joueurs + 1 musée de services)
 	heartbeatSeconds = 30, -- l'annonce d'un serveur est rafraîchie à ce rythme
 	roomTtlSeconds = 90, -- une annonce plus vieille est ignorée (serveur disparu)
 }

@@ -157,7 +157,7 @@ function MuseumService.assign(player: Player)
 	local free: { Model } = {}
 	for _, child in museumsFolder:GetChildren() do
 		local owner = child:GetAttribute("OwnerUserId")
-		if child:IsA("Model") and (owner == nil or owner == 0) then
+		if child:IsA("Model") and child:GetAttribute("Services") ~= true and (owner == nil or owner == 0) then
 			table.insert(free, child)
 		end
 	end
@@ -541,7 +541,7 @@ function MuseumService.start()
 	-- Contrôle de la carte : assez de musées, et nombre de socles utilisables (jamais de relique sans socle).
 	local museumCount = 0
 	for _, child in folder:GetChildren() do
-		if child:IsA("Model") then
+		if child:IsA("Model") and child:GetAttribute("Services") ~= true then -- le musée des Services du musée n'a ni vitrine ni coffre
 			museumCount += 1
 			local vitrines, vaults = 0, 0
 			for _, pedestal in getPedestals(child) do

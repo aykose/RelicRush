@@ -20,7 +20,7 @@ les avis du conseil, ce qui ferait changer d'avis, et les décisions à relire).
 4. Régler le nombre maximum de joueurs à 12 (Game Settings > Places).
 5. Jouer (Play). Pour tester à plusieurs, utiliser l'onglet Test de Studio.
 
-Le décor (tapis et 12 musées) vit dans la place Studio, pas dans git. S'il manque, coller `tools/studio/build_conveyor.luau` puis
+Le décor (tapis en anneau, Faille au centre, 12 musées dont 1 pour les Services) vit dans la place Studio, pas dans git. S'il manque, coller `tools/studio/build_conveyor.luau` puis
 `tools/studio/build_museums.luau` dans la barre de commande de Studio.
 
 ## Vérifier avant un commit

@@ -332,7 +332,7 @@ check("Workspace.Museums présent", museums ~= nil, true)
 if museums then
 	local count, badPedestals, badSpawn = 0, 0, 0
 	for _, m in museums:GetChildren() do
-		if m:IsA("Model") then
+		if m:IsA("Model") and m:GetAttribute("Services") ~= true then
 			count += 1
 			local vitrines, vaults = 0, 0
 			for _, ped in m.Pedestals:GetChildren() do
@@ -342,7 +342,12 @@ if museums then
 			if not m:FindFirstChild("Spawn") then badSpawn += 1 end
 		end
 	end
-	check("nombre de musées = Settings.Museum.count", count, Settings.Museum.count)
+	check("nombre de musées de joueurs = Settings.Museum.count (11)", count, Settings.Museum.count)
+	local servicesMuseums = 0
+	for _, m in museums:GetChildren() do
+		if m:GetAttribute("Services") == true then servicesMuseums += 1 end
+	end
+	check("un musée est réservé aux Services du musée", servicesMuseums, 1)
 	check("tous les musées ont 6 vitrines et tous leurs coffres", badPedestals, 0)
 	check("tous les musées ont un Spawn", badSpawn, 0)
 end

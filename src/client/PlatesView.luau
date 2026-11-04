@@ -5,6 +5,7 @@
 -- Décor provisoire (estrade, mur du fond, enseigne) construit en local ; il sera REMPLACÉ par le vrai modèle 3D : si Workspace contient un modèle « MenuHub » avec des parts
 -- nommées Plate_shop, Plate_catalogue, Plate_season, Plate_rebirth, on les utilise telles quelles (rien n'est construit).
 -- Tout est local (rien n'est répliqué) : une plaque ne fait qu'ouvrir une fenêtre d'affichage ; le serveur valide toujours chaque action.
+-- Emplacement : le musée marqué `Services = true` (le 12e des musées ; 11 musées de joueurs) ; à défaut, une estrade provisoire sur la plaza.
 -- Actif seulement si Settings.UI.menuMode == "plates" (sinon les anciens boutons du HUD reviennent).
 
 local Players = game:GetService("Players")
@@ -32,6 +33,20 @@ local PLATES = {
 }
 local TRIGGER_MARGIN = 0.3 -- tolérance autour de la plaque (studs)
 local COOLDOWN = 1.2 -- secondes avant qu'une même plaque se redéclenche
+
+-- Musée des Services : le musée marqué `Services = true` (le 12e) ; ses plaques sont posées sur son sol, alignées en son centre.
+local function findServicesMuseum(): Model?
+	local museums = workspace:FindFirstChild("Museums")
+	if museums == nil then
+		return nil
+	end
+	for _, museum in museums:GetChildren() do
+		if museum:IsA("Model") and museum:GetAttribute("Services") == true then
+			return museum
+		end
+	end
+	return nil
+end
 
 local function text(key: string): string
 	return Locale.get(player.LocaleId, key)
@@ -86,8 +101,16 @@ function PlatesView.start()
 	local plates: { Plate } = {}
 
 	local custom = workspace:FindFirstChild("MenuHub")
+	local servicesMuseum = findServicesMuseum()
+	local servicesFloor = if servicesMuseum ~= nil then servicesMuseum:FindFirstChild("Floor") else nil
 	local folder: Instance
-	if custom ~= nil then
+	if custom == nil and servicesFloor ~= nil and servicesFloor:IsA("BasePart") then
+		-- Les plaques sont posées sur le sol du musée des Services (le décor existe déjà : murs, enseigne « SERVICES »).
+		local created = Instance.new("Folder")
+		created.Name = "MenuHub"
+		created.Parent = workspace
+		folder = created
+	elseif custom ~= nil then
 		folder = custom -- modèle 3D fourni : on n'ajoute que les étiquettes
 	else
 		local created = Instance.new("Folder")
@@ -109,7 +132,13 @@ function PlatesView.start()
 			created.Material = Enum.Material.SmoothPlastic
 			created.Color = def.color
 			created.Size = PLATE_SIZE
-			created.Position = HUB_CENTER + Vector3.new(0, PLATFORM_HEIGHT + PLATE_SIZE.Y / 2, def.z)
+			if servicesFloor ~= nil and servicesFloor:IsA("BasePart") then
+				-- Alignées au centre du sol du musée des Services, orientées comme le musée.
+				created.CFrame = servicesFloor.CFrame
+					* CFrame.new(def.z * 1.4, servicesFloor.Size.Y / 2 + PLATE_SIZE.Y / 2, 0)
+			else
+				created.Position = HUB_CENTER + Vector3.new(0, PLATFORM_HEIGHT + PLATE_SIZE.Y / 2, def.z)
+			end
 			created.Parent = folder
 			part = created
 		end
