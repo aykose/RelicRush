@@ -55,13 +55,12 @@ local function number(name: string): number
 	return if type(value) == "number" then value else 0
 end
 
--- Reliques posées dans MON musée (vitrines et coffres), lues sur les socles : { perdues par rareté, nombre gardé }.
-local function readMuseum(): ({ { name: string, order: number, count: number } }, number)
-	local lostByRarity: { [string]: { name: string, order: number, count: number } } = {}
-	local kept = 0
+-- Reliques posées dans MON musée (vitrines et coffres), lues sur les socles : identifiant de socle -> { item, mutation }.
+local function readRecords(): { [string]: RebirthRules.Record }
+	local records: { [string]: RebirthRules.Record } = {}
 	local museums = workspace:FindFirstChild("Museums")
 	if museums == nil then
-		return {}, 0
+		return records
 	end
 	for _, museum in museums:GetChildren() do
 		if museum:GetAttribute("OwnerUserId") == player.UserId then
@@ -69,21 +68,34 @@ local function readMuseum(): ({ { name: string, order: number, count: number } }
 			for _, pedestal in if pedestals then pedestals:GetChildren() else {} do
 				local itemId = pedestal:GetAttribute("ItemId")
 				if type(itemId) == "string" then
-					if RebirthRules.isKept(itemId) then
-						kept += 1
-					else
-						local rarity = RelicInfo.getItemRarity(itemId)
-						if rarity ~= nil then
-							local entry = lostByRarity[rarity.id]
-							if entry == nil then
-								entry = { name = text(rarity.nameKey), order = rarity.order, count = 0 }
-								lostByRarity[rarity.id] = entry
-							end
-							entry.count += 1
-						end
-					end
+					local mutation = pedestal:GetAttribute("MutationId")
+					records[pedestal.Name] = {
+						item = itemId,
+						mutation = if type(mutation) == "string" then mutation else nil,
+					}
 				end
 			end
+		end
+	end
+	return records
+end
+
+-- Ce qui sera perdu (par rareté) et le nombre de reliques gardées, en tenant compte des reliques exigées (protégées).
+local function readMuseum(
+	records: { [string]: RebirthRules.Record },
+	protected: { [string]: boolean }
+): ({ { name: string, order: number, count: number } }, number)
+	local lostByRarity: { [string]: { name: string, order: number, count: number } } = {}
+	local lostIds, kept = RebirthRules.plan(records, protected)
+	for _, id in lostIds do
+		local rarity = RelicInfo.getItemRarity(records[id].item)
+		if rarity ~= nil then
+			local entry = lostByRarity[rarity.id]
+			if entry == nil then
+				entry = { name = text(rarity.nameKey), order = rarity.order, count = 0 }
+				lostByRarity[rarity.id] = entry
+			end
+			entry.count += 1
 		end
 	end
 	local list = {}
@@ -135,7 +147,7 @@ function RebirthUI.start()
 	local panel = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.57), -- un peu plus bas : laisse libres les boutons Roblox en haut à gauche
-		Size = UDim2.fromOffset(540, 376),
+		Size = UDim2.fromOffset(540, 394),
 		BackgroundColor3 = COLOR_PANEL,
 	}, dim)
 	rounded(panel, 18)
@@ -150,7 +162,7 @@ function RebirthUI.start()
 	local fitScale = new("UIScale", {}, panel)
 	local function fit()
 		local size = gui.AbsoluteSize
-		fitScale.Scale = math.clamp(math.min(size.X * 0.96 / 540, size.Y * 0.8 / 376), 0.4, 2)
+		fitScale.Scale = math.clamp(math.min(size.X * 0.96 / 540, size.Y * 0.8 / 394), 0.4, 2)
 	end
 	fit()
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
@@ -164,66 +176,58 @@ function RebirthUI.start()
 	end
 
 	label({
-		Position = UDim2.fromOffset(0, 14),
+		Position = UDim2.fromOffset(0, 10),
 		Size = UDim2.new(1, 0, 0, 16),
 		TextSize = 13,
 		TextColor3 = BaseUI.Colors.BRASS,
 		Text = text("ui.rebirth.caption"),
 	})
 	local titleLabel = label({
-		Position = UDim2.fromOffset(0, 30),
-		Size = UDim2.new(1, 0, 0, 40),
+		Position = UDim2.fromOffset(0, 24),
+		Size = UDim2.new(1, 0, 0, 36),
 		Font = Enum.Font.Merriweather,
-		TextSize = 34,
+		TextSize = 30,
 		TextColor3 = BaseUI.Colors.CREAM,
-	})
-	label({
-		Position = UDim2.fromOffset(0, 72),
-		Size = UDim2.new(1, 0, 0, 18),
-		Font = Enum.Font.GothamMedium,
-		TextSize = 14,
-		TextColor3 = COLOR_MUTED,
-		Text = text("ui.rebirth.sub"),
 	})
 
 	-- Multiplicateur : actuel -> après le Rebirth (flèche dessinée avec deux traits).
 	label({
-		Position = UDim2.fromOffset(110, 98),
+		Position = UDim2.fromOffset(110, 68),
 		Size = UDim2.fromOffset(120, 14),
 		TextSize = 12,
 		TextColor3 = COLOR_MUTED,
 		Text = text("ui.rebirth.current"),
 	})
 	local currentLabel = label({
-		Position = UDim2.fromOffset(110, 110),
-		Size = UDim2.fromOffset(120, 40),
+		Position = UDim2.fromOffset(110, 80),
+		Size = UDim2.fromOffset(120, 36),
 		Font = Enum.Font.Merriweather,
-		TextSize = 34,
+		TextSize = 30,
 		TextColor3 = COLOR_MUTED,
 	})
 	label({
-		Position = UDim2.fromOffset(310, 98),
+		Position = UDim2.fromOffset(310, 68),
 		Size = UDim2.fromOffset(120, 14),
 		TextSize = 12,
 		TextColor3 = COLOR_MUTED,
 		Text = text("ui.rebirth.after"),
 	})
 	local nextLabel = label({
-		Position = UDim2.fromOffset(310, 110),
-		Size = UDim2.fromOffset(120, 40),
+		Position = UDim2.fromOffset(310, 80),
+		Size = UDim2.fromOffset(120, 36),
 		Font = Enum.Font.Merriweather,
-		TextSize = 34,
+		TextSize = 30,
 		TextColor3 = COLOR_GOLD,
 	})
 	new("Frame", {
-		Position = UDim2.fromOffset(244, 128),
+		Position = UDim2.fromOffset(244, 96),
 		Size = UDim2.fromOffset(42, 3),
 		BackgroundColor3 = BaseUI.Colors.BRASS,
 		BorderSizePixel = 0,
 	}, panel)
 	new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromOffset(286, 129.5),
+		Position = UDim2.fromOffset(286, 97.5),
 		Size = UDim2.fromOffset(11, 11),
 		Rotation = 45,
 		BackgroundColor3 = BaseUI.Colors.BRASS,
@@ -232,7 +236,7 @@ function RebirthUI.start()
 
 	-- Objectif : barre de progression des pièces vers le seuil.
 	local goalLabel = label({
-		Position = UDim2.fromOffset(24, 158),
+		Position = UDim2.fromOffset(24, 124),
 		Size = UDim2.fromOffset(300, 16),
 		TextSize = 13,
 		TextColor3 = COLOR_MUTED,
@@ -240,14 +244,14 @@ function RebirthUI.start()
 	})
 	local goalValue = label({
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromOffset(516, 158),
+		Position = UDim2.fromOffset(516, 124),
 		Size = UDim2.fromOffset(200, 16),
 		TextSize = 13,
 		TextColor3 = COLOR_GOLD,
 		TextXAlignment = Enum.TextXAlignment.Right,
 	})
 	local track = new("Frame", {
-		Position = UDim2.fromOffset(24, 178),
+		Position = UDim2.fromOffset(24, 144),
 		Size = UDim2.fromOffset(492, 12),
 		BackgroundColor3 = Color3.fromRGB(22, 15, 11),
 		BorderSizePixel = 0,
@@ -267,17 +271,66 @@ function RebirthUI.start()
 
 	-- Bonus de ce Rebirth : vitrines et récompense.
 	local bonusLabel = label({
-		Position = UDim2.fromOffset(24, 196),
+		Position = UDim2.fromOffset(24, 160),
 		Size = UDim2.fromOffset(492, 18),
 		Font = Enum.Font.GothamBold,
 		TextSize = 14,
 		TextColor3 = COLOR_GOOD_TEXT,
 	})
 
+	-- Reliques EXIGÉES (précises, gardées après le Rebirth) : une pastille par relique, cochée si on la possède ; puis mutations et set d'Aile si demandés.
+	label({
+		Position = UDim2.fromOffset(24, 184),
+		Size = UDim2.fromOffset(492, 16),
+		TextSize = 13,
+		TextColor3 = COLOR_GOLD,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Text = text("ui.rebirth.requiredHead"),
+	})
+	local CHIP_COUNT = 8
+	local chips: { { frame: Frame, label: TextLabel } } = {}
+	for index = 1, CHIP_COUNT do
+		local column = (index - 1) % 4
+		local row = (index - 1) // 4
+		local chip = new("Frame", {
+			Position = UDim2.fromOffset(24 + column * 125, 202 + row * 28),
+			Size = UDim2.fromOffset(117, 24),
+			BackgroundColor3 = Color3.fromRGB(22, 15, 11),
+			Visible = false,
+		}, panel)
+		rounded(chip, 8)
+		new("UIStroke", { Color = BaseUI.Colors.BRASS_DARK, Thickness = 1.5 }, chip)
+		local chipLabel = new("TextLabel", {
+			Position = UDim2.fromOffset(4, 0),
+			Size = UDim2.new(1, -8, 1, 0),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.GothamBold,
+			TextSize = 11,
+			TextColor3 = COLOR_TEXT,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+		}, chip)
+		chips[index] = { frame = chip, label = chipLabel }
+	end
+	local function setChip(index: number, caption: string?, done: boolean, color: Color3?)
+		local chip = chips[index]
+		if chip == nil then
+			return
+		end
+		chip.frame.Visible = caption ~= nil
+		if caption ~= nil then
+			chip.label.Text = (if done then "✓ " else "✗ ") .. caption
+			chip.label.TextColor3 = if done then COLOR_GOOD_TEXT else COLOR_LOSS
+			local stroke = chip.frame:FindFirstChildOfClass("UIStroke")
+			if stroke ~= nil then
+				stroke.Color = if done then (color or BaseUI.Colors.BRASS) else COLOR_LOSS
+			end
+		end
+	end
+
 	-- Deux colonnes : ce qu'on garde, ce qui repart à zéro.
 	local function column(x: number, head: string, headColor: Color3, mark: string): ({ TextLabel }, { TextLabel })
 		label({
-			Position = UDim2.fromOffset(x, 222),
+			Position = UDim2.fromOffset(x, 262),
 			Size = UDim2.fromOffset(240, 16),
 			TextSize = 13,
 			TextColor3 = headColor,
@@ -286,8 +339,8 @@ function RebirthUI.start()
 		})
 		local rows: { TextLabel } = {}
 		local marks: { TextLabel } = {}
-		for index = 1, 3 do
-			local y = 240 + (index - 1) * 24
+		for index = 1, 2 do
+			local y = 280 + (index - 1) * 24
 			marks[index] = label({
 				Position = UDim2.fromOffset(x, y),
 				Size = UDim2.fromOffset(20, 22),
@@ -314,11 +367,11 @@ function RebirthUI.start()
 		return rows, marks
 	end
 	local keepRows = column(24, text("ui.rebirth.keepHead"), COLOR_GOOD_TEXT, "+")
-	local loseRows, loseMarks = column(276, text("ui.rebirth.loseHead"), COLOR_LOSS, "x")
+	local loseRows = column(276, text("ui.rebirth.loseHead"), COLOR_LOSS, "x")
 
 	-- Boutons : « Plus tard » et le bouton de confirmation à MAINTENIR (la barre se remplit dessus).
 	local cancel = new("TextButton", {
-		Position = UDim2.fromOffset(24, 318),
+		Position = UDim2.fromOffset(24, 340),
 		Size = UDim2.fromOffset(190, 44),
 		Font = Enum.Font.GothamBlack,
 		TextSize = 18,
@@ -326,7 +379,7 @@ function RebirthUI.start()
 	}, panel)
 	BaseUI.skinButton(cancel, "bronze")
 	local confirmFace = new("Frame", {
-		Position = UDim2.fromOffset(226, 318),
+		Position = UDim2.fromOffset(226, 340),
 		Size = UDim2.fromOffset(290, 44),
 		BackgroundColor3 = COLOR_LOCKED_FILL,
 		ClipsDescendants = true,
@@ -357,7 +410,9 @@ function RebirthUI.start()
 		local level = number("Rebirths")
 		local threshold = RebirthRules.threshold(level)
 		local coins = number("Coins")
-		canConfirm = coins >= threshold and level < Settings.Rebirth.maxLevel
+		local records = readRecords()
+		local evaluation = RebirthRules.evaluate(records, level)
+		canConfirm = coins >= threshold and level < Settings.Rebirth.maxLevel and evaluation.available and evaluation.ok
 
 		BaseUI.skinButton(openButton, if canConfirm then "vert" else "bois")
 		titleLabel.Text = text("ui.rebirth.title", level + 1)
@@ -376,23 +431,60 @@ function RebirthUI.start()
 		end
 		bonusLabel.Text = bonus
 
-		local lost, kept = readMuseum()
+		-- Pastilles des reliques exigées.
+		local chipIndex = 0
+		for _, entry in evaluation.items do
+			chipIndex += 1
+			local item = RelicInfo.getItem(entry.item)
+			local rarity = RelicInfo.getItemRarity(entry.item)
+			setChip(
+				chipIndex,
+				if item then text(item.nameKey) else entry.item,
+				entry.have,
+				if rarity then rarity.color else nil
+			)
+		end
+		if evaluation.mutatedNeed > 0 then
+			chipIndex += 1
+			setChip(
+				chipIndex,
+				text("ui.rebirth.requiredMutated", evaluation.mutatedHave, evaluation.mutatedNeed),
+				evaluation.mutatedHave >= evaluation.mutatedNeed
+			)
+		end
+		if evaluation.setWing ~= nil then
+			chipIndex += 1
+			setChip(
+				chipIndex,
+				text(
+					"ui.rebirth.requiredSet",
+					text("wing." .. string.lower(evaluation.setWing)),
+					evaluation.setHave,
+					evaluation.setNeed
+				),
+				evaluation.setHave >= evaluation.setNeed
+			)
+		end
+		for index = chipIndex + 1, CHIP_COUNT do
+			setChip(index, nil, false)
+		end
+
+		local lost, kept = readMuseum(records, evaluation.protect)
 		local parts = {}
 		for _, entry in lost do
 			table.insert(parts, `{entry.count} {entry.name}`)
 		end
 		keepRows[1].Text = text("ui.rebirth.keepRelics", kept)
 		keepRows[2].Text = text("ui.rebirth.keepCodex")
-		keepRows[3].Text = text("ui.rebirth.keepFragments")
 		loseRows[1].Text = text("ui.rebirth.loseCoins")
 		loseRows[2].Text = text("ui.rebirth.loseRelics", if #parts > 0 then table.concat(parts, ", ") else "0")
-		loseRows[3].Text = ""
-		loseMarks[3].Text = ""
 
 		confirmFace.BackgroundColor3 = if canConfirm then Color3.fromRGB(38, 62, 46) else COLOR_LOCKED_FILL -- vert sombre : la barre de maintien (vert vif) reste visible par-dessus
 		confirm.TextColor3 = if canConfirm then COLOR_TEXT else COLOR_MUTED
 		confirm.Text = if canConfirm
 			then text("ui.rebirth.hold")
+			elseif not evaluation.available then text("ui.rebirth.soon")
+			elseif coins >= threshold then text("ui.rebirth.needRelics")
 			else text("ui.rebirth.remaining", Format.number(math.max(0, threshold - coins)))
 		confirm.Active = canConfirm
 	end

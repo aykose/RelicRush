@@ -391,8 +391,59 @@ local lost, kept = RebirthRules.plan({
 })
 check("2 reliques perdues", #lost, 2)
 check("2 reliques gardées", kept, 2)
+local lostP, keptP = RebirthRules.plan({
+	a = { item = "egypt_scarab" }, b = { item = "egypt_was" }, c = { item = "egypt_mask_tut" },
+}, { b = true })
+check("relique exigée protégée du reset", #lostP, 1)
+check("relique exigée comptée comme gardée", keptP, 2)
 check("récompense niveau 1", RebirthRules.rewardFor(1) ~= nil, true)
 check("pas de récompense niveau 0", RebirthRules.rewardFor(0), nil)
+
+section("Rebirth : reliques exigées (RebirthRules.evaluate, Config/Rebirth)")
+local RebirthCfg = require(Config.Rebirth)
+local RelicsCfg = require(Config.Relics)
+local knownItems = {}
+for _, it in RelicsCfg.Items do knownItems[it.id] = true end
+local badItems, dupItems, emptyRows = 0, 0, 0
+for _, row in RebirthCfg.Levels do
+	local seen = {}
+	if #row.relics == 0 then emptyRows += 1 end
+	for _, id in row.relics do
+		if not knownItems[id] then badItems += 1 end
+		if seen[id] then dupItems += 1 end
+		seen[id] = true
+	end
+	if (row.mutated or 0) > #row.relics then badItems += 1 end
+end
+check("30 niveaux de Rebirth jouables", #RebirthCfg.Levels >= 30, true)
+check("toutes les reliques exigées existent", badItems, 0)
+check("pas de relique en double dans un niveau", dupItems, 0)
+check("aucun niveau sans relique", emptyRows, 0)
+check("Rebirth 1 : une Rare exigée", RelicInfo.getItemRarity(RebirthCfg.Levels[1].relics[1]).id, "Rare")
+local ev0 = RebirthRules.evaluate({}, 0)
+check("niveau 0 sans relique : exigence non remplie", ev0.ok, false)
+local ev1 = RebirthRules.evaluate({ x = { item = "egypt_book_dead" } }, 0)
+check("Rebirth 1 : la Rare exigée suffit", ev1.ok, true)
+check("relique exigée protégée", ev1.protect.x, true)
+local ev1b = RebirthRules.evaluate({ x = { item = "egypt_book_dead" } }, 0, function() return true end)
+check("relique verrouillée (visée/portée) ne compte pas", ev1b.ok, false)
+local ev2 = RebirthRules.evaluate({ x = { item = "egypt_book_dead" } }, 1)
+check("niveau 2 exige deux Rares : une seule ne suffit pas", ev2.ok, false)
+local ev19 = RebirthRules.evaluate({
+	a = { item = "egypt_eye_ra" }, b = { item = "egypt_feather_maat" }, c = { item = "egypt_book_thoth" },
+}, 19)
+check("niveau 20 : sans mutation, refusé", ev19.ok, false)
+local ev19m = RebirthRules.evaluate({
+	a = { item = "egypt_eye_ra", mutation = "Sand" }, b = { item = "egypt_feather_maat" }, c = { item = "egypt_book_thoth" },
+}, 19)
+check("niveau 20 : avec une mutation, accepté", ev19m.ok, true)
+local setRecords = { n = { item = "egypt_nefertiti" }, p = { item = "egypt_pschent" } }
+local setItems = { "egypt_scarab", "egypt_ankh", "egypt_ushabti", "egypt_djed", "egypt_palette", "egypt_oudjat" }
+for i, id in setItems do setRecords["s" .. i] = { item = id } end
+check("niveau 10 : 8 reliques différentes de l'Aile (8 sur 8)", RebirthRules.evaluate(setRecords, 9).ok, true)
+setRecords.s6 = nil
+check("niveau 10 : 7 sur 8 refusé", RebirthRules.evaluate(setRecords, 9).ok, false)
+check("niveau hors table : non disponible", RebirthRules.evaluate({}, #RebirthCfg.Levels).available, false)
 
 section("Combat : règles pures (CombatRules)")
 local CombatRules = require(RS.Shared.CombatRules)

@@ -3,7 +3,7 @@
 -- Rebirth : le client envoie seulement l'intention (RequestRebirth, sans argument). Le serveur vérifie le seuil de pièces avec
 -- SES données, refuse tant que le joueur est impliqué dans un vol ou qu'une relique est verrouillée, sauvegarde, revérifie, puis
 -- applique le reset en une seule section SANS yield (pièces, reliques perdues, niveau, vitrines, cosmétique) : un plantage ou un
--- double clic ne peut produire ni reset à moitié fait ni double Rebirth. Les reliques gardées (Légendaire et plus) ne sont jamais
+-- double clic ne peut produire ni reset à moitié fait ni double Rebirth. Les reliques gardées (Légendaire et plus) et les reliques EXIGÉES par ce Rebirth ne sont jamais
 -- touchées. Une seconde sauvegarde suit immédiatement.
 
 local Players = game:GetService("Players")
@@ -39,8 +39,15 @@ local function refusal(player: Player): string?
 	if data.rebirths >= Settings.Rebirth.maxLevel then
 		return "err.rebirth.max"
 	end
+	local evaluation = RebirthRules.evaluate(data.relics, data.rebirths, MuseumService.isLocked)
+	if not evaluation.available then
+		return "err.rebirth.soon" -- ce niveau de Rebirth n'a pas encore d'exigence (arrive avec la prochaine Aile)
+	end
 	if not RebirthRules.canRebirth(data.coins, data.rebirths) then
 		return "err.rebirth.notEnough"
+	end
+	if not evaluation.ok then
+		return "err.rebirth.relics" -- relique(s) exigée(s) manquante(s)
 	end
 	if StealService.isBusy(player) then
 		return "err.rebirth.busy"
@@ -88,7 +95,8 @@ local function handleRequest(player: Player)
 		-- Section atomique : aucun yield jusqu'à la fin du reset.
 		-- Toutes les mutations de DONNÉES d'abord (tout ou rien), l'affichage ensuite : une erreur d'affichage ne laisse jamais un
 		-- reset à moitié fait dans la sauvegarde.
-		local lost = RebirthRules.plan(data.relics)
+		local evaluation = RebirthRules.evaluate(data.relics, data.rebirths, MuseumService.isLocked)
+		local lost = RebirthRules.plan(data.relics, evaluation.protect) -- les reliques exigées sont gardées
 		if not MuseumService.removeManyData(data, lost) then
 			notify(player, "err.rebirth.busy")
 			return

@@ -6,6 +6,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Cosmetics = require(ReplicatedStorage.Shared.Config.Cosmetics)
+local RebirthConfig = require(ReplicatedStorage.Shared.Config.Rebirth)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 
@@ -36,18 +37,140 @@ function RebirthRules.isKept(itemId: string): boolean
 	return rarity == nil or rarity.order >= Settings.Rebirth.keepFromOrder
 end
 
--- Reliques qui seront perdues, et nombre de reliques gardées. relics : table de sauvegarde (id -> { item = ... }).
-function RebirthRules.plan(relics: { [string]: { item: string } }): ({ string }, number)
+-- Reliques qui seront perdues, et nombre de reliques gardées. relics : table de sauvegarde (id -> { item = ... }). `protected` : identifiants de reliques
+-- exigées par le Rebirth, GARDÉES même sous Légendaire (nil = aucune).
+function RebirthRules.plan(
+	relics: { [string]: { item: string } },
+	protected: { [string]: boolean }?
+): ({ string }, number)
 	local lost: { string } = {}
 	local kept = 0
 	for id, record in relics do
-		if RebirthRules.isKept(record.item) then
+		if RebirthRules.isKept(record.item) or (protected ~= nil and protected[id] == true) then
 			kept += 1
 		else
 			table.insert(lost, id)
 		end
 	end
 	return lost, kept
+end
+
+export type Record = { item: string, mutation: string? }
+export type Evaluation = {
+	available: boolean, -- false : aucune ligne pour ce niveau (le Rebirth n'est pas encore jouable)
+	ok: boolean, -- toutes les exigences sont remplies
+	items: { { item: string, have: boolean, mutated: boolean } },
+	mutatedNeed: number,
+	mutatedHave: number,
+	setWing: string?,
+	setNeed: number,
+	setHave: number,
+	protect: { [string]: boolean }, -- identifiants de reliques à protéger du reset
+}
+
+-- Exigence du Rebirth qui fait passer du niveau `currentLevel` au suivant, nil s'il n'y en a pas encore.
+function RebirthRules.requirement(currentLevel: number): RebirthConfig.Level?
+	return RebirthConfig.Levels[currentLevel + 1]
+end
+
+-- Évalue les exigences de relique. `records` : id -> relique possédée (vitrine ou coffre) ; `isLocked` : relique visée ou portée (ne compte pas).
+-- Pure : sert au serveur (qui décide) et au client (qui affiche les cases cochées).
+function RebirthRules.evaluate(
+	records: { [string]: Record },
+	currentLevel: number,
+	isLocked: ((string) -> boolean)?
+): Evaluation
+	local result: Evaluation = {
+		available = false,
+		ok = false,
+		items = {},
+		mutatedNeed = 0,
+		mutatedHave = 0,
+		setWing = nil,
+		setNeed = 0,
+		setHave = 0,
+		protect = {},
+	}
+	local level = RebirthRules.requirement(currentLevel)
+	if level == nil then
+		return result
+	end
+	result.available = true
+	result.mutatedNeed = level.mutated or 0
+
+	-- Identifiants triés (résultat déterministe) ; les reliques mutées passent en premier (elles servent d'abord l'exigence de mutation).
+	local ids: { string } = {}
+	for id in records do
+		if isLocked == nil or not isLocked(id) then
+			table.insert(ids, id)
+		end
+	end
+	table.sort(ids, function(a, b)
+		local ma, mb = records[a].mutation ~= nil, records[b].mutation ~= nil
+		if ma ~= mb then
+			return ma
+		end
+		return a < b
+	end)
+	local firstByItem: { [string]: string } = {}
+	for _, id in ids do
+		local item = records[id].item
+		if firstByItem[item] == nil then
+			firstByItem[item] = id
+		end
+	end
+
+	local allHave = true
+	for _, itemId in level.relics do
+		local id = firstByItem[itemId]
+		local have = id ~= nil
+		local mutated = have and records[id].mutation ~= nil
+		table.insert(result.items, { item = itemId, have = have, mutated = mutated })
+		if have then
+			result.protect[id] = true
+			if mutated then
+				result.mutatedHave += 1
+			end
+		else
+			allHave = false
+		end
+	end
+
+	local setOk = true
+	local wingSet = level.wingSet
+	if wingSet ~= nil then
+		result.setWing = wingSet.wing
+		result.setNeed = wingSet.count
+		-- Une relique par item différent de l'Aile ; on protège d'abord celles déjà protégées, puis les plus rares.
+		local candidates: { string } = {}
+		for item, id in firstByItem do
+			local info = RelicInfo.getItem(item)
+			if info ~= nil and info.wing == wingSet.wing then
+				table.insert(candidates, id)
+			end
+		end
+		table.sort(candidates, function(a, b)
+			local pa, pb = result.protect[a] == true, result.protect[b] == true
+			if pa ~= pb then
+				return pa
+			end
+			local ra = RelicInfo.getItemRarity(records[a].item)
+			local rb = RelicInfo.getItemRarity(records[b].item)
+			local oa, ob = if ra then ra.order else 0, if rb then rb.order else 0
+			if oa ~= ob then
+				return oa > ob
+			end
+			return a < b
+		end)
+		result.setHave = math.min(#candidates, wingSet.count)
+		for index = 1, result.setHave do
+			result.protect[candidates[index]] = true
+		end
+		setOk = #candidates >= wingSet.count
+	end
+
+	result.ok = allHave and result.mutatedHave >= result.mutatedNeed and setOk
+	return result
 end
 
 -- Cosmétique offert en atteignant ce niveau, nil s'il n'y en a pas.
