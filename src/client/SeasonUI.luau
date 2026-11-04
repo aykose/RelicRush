@@ -319,8 +319,12 @@ function SeasonUI.start()
 		local first = math.max(1, math.floor(scroller.CanvasPosition.X / PITCH))
 		local last = math.min(
 			Season.tierCount,
+			-- Largeur visible au moins 520 : pendant l'ouverture ou un redimensionnement l'écran peut mesurer 0 un instant, et la piste resterait vide.
 			math.ceil(
-				(scroller.CanvasPosition.X + scroller.AbsoluteWindowSize.X / math.max(fitScale.Scale, 0.01)) / PITCH
+				(
+					scroller.CanvasPosition.X
+					+ math.max(scroller.AbsoluteWindowSize.X / math.max(fitScale.Scale, 0.01), 520)
+				) / PITCH
 			) + 1
 		)
 		if force then
@@ -376,6 +380,12 @@ function SeasonUI.start()
 			renderTrack(false)
 		end
 	end)
+	-- Écran redimensionné (rotation du téléphone, émulateur) : on complète la piste visible.
+	scroller:GetPropertyChangedSignal("AbsoluteWindowSize"):Connect(function()
+		if dim.Visible then
+			renderTrack(false)
+		end
+	end)
 	for _, name in { "SeasonXP", "SeasonPremium", "SeasonClaimedFree", "SeasonClaimedPremium" } do
 		player:GetAttributeChangedSignal(name):Connect(function()
 			if dim.Visible then
@@ -389,6 +399,11 @@ function SeasonUI.start()
 		local target = math.clamp(SeasonRules.tierFor(number("SeasonXP")), 1, Season.tierCount)
 		scroller.CanvasPosition = Vector2.new(math.max(0, (target - 2) * PITCH), 0)
 		refresh()
+		task.defer(function() -- une fois la mise en page faite (la taille réelle n'est connue qu'à l'image suivante)
+			if dim.Visible then
+				renderTrack(false)
+			end
+		end)
 	end
 	BaseUI.bindPanel("season", dim, openButton, open)
 	openButton.Activated:Connect(open)

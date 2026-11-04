@@ -16,6 +16,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Tutorial = require(ReplicatedStorage.Shared.Config.Tutorial)
 
 local BaseUI = require(script.Parent.BaseUI)
+local MuseumView = require(script.Parent.MuseumView)
 
 local COLOR_PANEL = Color3.fromRGB(40, 29, 23)
 local COLOR_TEXT = Color3.fromRGB(243, 234, 214)
@@ -156,47 +157,34 @@ end
 
 local function createDummy(position: Vector3)
 	destroyDummy()
-	-- Socle d'entraînement : une colonne de marbre avec une relique qui tourne et flotte au-dessus (même cible de vol que l'ancien mannequin).
-	local body = new("Part", {
-		Name = "TutorialDummy",
-		Size = Vector3.new(3.4, 3.6, 3.4),
-		Position = position + Vector3.new(0, -0.7, 0),
-		Anchored = true,
-		CanCollide = false,
-		Color = Color3.fromRGB(226, 218, 204),
-		Material = Enum.Material.Marble,
-	}, workspace)
-	new("Part", {
-		Name = "Cap",
-		Size = Vector3.new(4.2, 0.5, 4.2),
-		Position = body.Position + Vector3.new(0, 2.05, 0),
-		Anchored = true,
-		CanCollide = false,
-		Color = Color3.fromRGB(196, 150, 60),
-		Material = Enum.Material.Metal,
-	}, body)
-	local gem = new("Part", {
-		Name = "Relic",
-		Size = Vector3.new(1.8, 1.8, 1.8),
-		Position = body.Position + Vector3.new(0, 4.2, 0),
-		Anchored = true,
-		CanCollide = false,
-		CanQuery = false,
-		Color = Color3.fromRGB(236, 206, 132),
-		Material = Enum.Material.Neon,
-	}, body)
-	new("PointLight", { Color = Color3.fromRGB(236, 206, 132), Range = 14, Brightness = 1.5 }, gem)
-	local baseY = gem.Position.Y
-	local spin = RunService.Heartbeat:Connect(function()
-		if gem.Parent == nil then
-			return
+	-- Socle d'entraînement = le MÊME socle que ceux des musées (copie de la vitrine 1 de mon musée), POSÉ AU SOL de la plaza, avec une relique commune dessus (comme dans les vitrines).
+	local template = findMyFirstPedestal()
+	local body: BasePart
+	if template ~= nil then
+		body = template:Clone()
+		for name in body:GetAttributes() do
+			body:SetAttribute(name, nil)
 		end
-		local t = os.clock()
-		gem.CFrame = CFrame.new(gem.Position.X, baseY + math.sin(t * 2) * 0.35, gem.Position.Z)
-			* CFrame.Angles(math.rad(35), t * 1.6, math.rad(35))
-	end)
+		body:ClearAllChildren()
+	else
+		body = new(
+			"Part",
+			{ Size = Vector3.new(4, 3, 4), Color = Color3.fromRGB(60, 52, 30), Material = Enum.Material.Metal }
+		)
+	end
+	body.Name = "TutorialDummy"
+	body.Anchored = true
+	body.CanCollide = true
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { player.Character :: Instance }
+	local hit = workspace:Raycast(position + Vector3.new(0, 20, 0), Vector3.new(0, -60, 0), params)
+	local groundY = if hit then hit.Position.Y else 0
+	body.Position = Vector3.new(position.X, groundY + body.Size.Y / 2, position.Z)
+	body.Parent = workspace
+	MuseumView.showStatic(body, Tutorial.PedestalItem)
 	body.Destroying:Connect(function()
-		spin:Disconnect()
+		MuseumView.hideStatic(body)
 	end)
 
 	local prompt = new("ProximityPrompt", {
@@ -399,14 +387,22 @@ function TutorialUI.start()
 		TextWrapped = true,
 	}, toast)
 	local toastToken = 0
+	local holdUntil = 0 -- tant que le message « Bien joué » est affiché, l'étape suivante attend (jamais les deux en même temps)
+	local refreshFn: (() -> ())? = nil
 	local function showDone(textKey: string)
 		toastToken += 1
 		local token = toastToken
 		toastLabel.Text = text(textKey)
 		toast.Visible = true
-		task.delay(math.max(5, 2.5 + #toastLabel.Text * 0.06), function()
+		local duration = math.max(4.5, 2.5 + #toastLabel.Text * 0.06)
+		holdUntil = os.clock() + duration
+		task.delay(duration, function()
 			if token == toastToken then
 				toast.Visible = false
+				holdUntil = 0
+				if refreshFn ~= nil then
+					refreshFn() -- affiche maintenant l'étape suivante
+				end
 			end
 		end)
 	end
@@ -481,6 +477,18 @@ function TutorialUI.start()
 			lastIndex = index
 		end
 		local step = if type(index) == "number" then Tutorial.Steps[index] else nil
+		if holdUntil > os.clock() then
+			-- Message « Bien joué » en cours : on cache la bulle, le bouton et la flèche ; l'étape suivante s'affichera à la fin du message.
+			currentStepId = nil
+			currentStep = nil
+			arrow.Adornee = nil
+			arrow.Enabled = false
+			column.Visible = false
+			welcome.Visible = false
+			ackButton.Visible = false
+			gui.Enabled = true
+			return
+		end
 		if step == nil then
 			currentStepId = nil
 			gui.Enabled = false
@@ -528,6 +536,7 @@ function TutorialUI.start()
 			Remotes.get(Remotes.Names.TutorialAction):FireServer(action)
 		end
 	end)
+	refreshFn = refresh
 	player:GetAttributeChangedSignal("TutorialStep"):Connect(refresh)
 	player:GetAttributeChangedSignal("TutorialCarry"):Connect(refresh)
 	player:GetAttributeChangedSignal("TutorialDummy"):Connect(refreshDummy)

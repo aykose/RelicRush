@@ -299,6 +299,29 @@ local function watch(pedestal: Instance)
 	update(pedestal)
 end
 
+-- Affiche une relique (flottante, comme dans les musées) sur un socle posé hors des musées : sert au socle d'entraînement du tutoriel. Aucune invite de vente, de coffre ni de vol.
+function MuseumView.showStatic(pedestal: BasePart, itemId: string)
+	clear(pedestal)
+	local description = ConveyorView.describe({ itemId = itemId, mutationId = nil })
+	if description == nil then
+		return
+	end
+	local model = table.remove(pool) or createModel()
+	model.Color = description.color
+	model.Transparency = 0
+	local gui = model:FindFirstChild("Label") :: BillboardGui
+	local label = gui:FindFirstChild("Text") :: TextLabel
+	label.Text = description.name
+	label.TextColor3 = description.color
+	model.Parent = folder
+	models[pedestal] = model
+	phases[pedestal] = 0
+end
+
+function MuseumView.hideStatic(pedestal: BasePart)
+	clear(pedestal)
+end
+
 function MuseumView.start()
 	folder = Instance.new("Folder")
 	folder.Name = "MuseumVisuals" -- local à ce client, jamais répliqué

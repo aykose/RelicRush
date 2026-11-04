@@ -83,6 +83,7 @@ Tutorial.Hints = {
 
 Tutorial.GiftSeconds = 8 -- secondes pendant lesquelles on montre la relique offerte avant de passer à l'achat
 Tutorial.GiftItem = "art_palette" -- la relique offerte à l'arrivée (une seule fois par compte)
+Tutorial.PedestalItem = "art_easel" -- relique commune posée sur le socle d'entraînement (celle qu'on vole)
 Tutorial.StealReward = 500 -- pièces offertes à la fin du vol d'entraînement (une seule fois par compte)
 
 -- Actions que le CLIENT peut annoncer pour valider une étape d'explication (aucune récompense n'y est attachée : le serveur ne retient que ces noms).

@@ -544,6 +544,7 @@ end
 check("tutoriel : identifiants d'étape uniques", dupSteps, 0)
 check("tutoriel : cibles connues", badTargets, 0)
 check("tutoriel : 11 étapes, la première est la bienvenue", #TutorialCfg.Steps == 11 and TutorialCfg.Steps[1].id, "welcome")
+check("tutoriel : la relique du socle est une Commune de l'Aile de base", RelicInfo.getItem(TutorialCfg.PedestalItem) ~= nil and RelicInfo.getItem(TutorialCfg.PedestalItem).rarity == "Common" and RelicInfo.getItem(TutorialCfg.PedestalItem).wing == "Classic", true)
 check("tutoriel : la relique offerte existe et est de l'Aile de base", RelicInfo.getItem(TutorialCfg.GiftItem) ~= nil and RelicInfo.getItem(TutorialCfg.GiftItem).wing, "Classic")
 check("tutoriel : actions client = 8 (ack_rebirth, ack_welcome, ui_catalogue, ack_wings, ui_rift, ack_rift, ui_rebirth, ack_end)", (function()
 	local n = 0
