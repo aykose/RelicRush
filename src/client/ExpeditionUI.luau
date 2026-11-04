@@ -71,7 +71,7 @@ function ExpeditionUI.start()
 	local fitScale = new("UIScale", {}, panel)
 	local function fit()
 		local size = gui.AbsoluteSize
-		fitScale.Scale = math.clamp(math.min(size.X * 0.96 / 520, size.Y * 0.94 / 320), 0.4, 2)
+		fitScale.Scale = math.clamp(math.min(size.X * 0.8 / 520, size.Y * 0.74 / 320), 0.4, 2)
 	end
 	fit()
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
