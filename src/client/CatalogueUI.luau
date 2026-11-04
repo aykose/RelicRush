@@ -198,6 +198,11 @@ function CatalogueUI.start()
 		CanvasSize = UDim2.new(),
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 	}, panel)
+	new(
+		"UIPadding",
+		{ PaddingLeft = UDim.new(0, 4), PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4) },
+		grid
+	)
 	new("UIGridLayout", {
 		CellSize = UDim2.fromOffset(104, 70),
 		CellPadding = UDim2.fromOffset(8, 8),

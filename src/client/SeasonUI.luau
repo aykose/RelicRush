@@ -219,8 +219,13 @@ function SeasonUI.start()
 		ScrollingDirection = Enum.ScrollingDirection.X,
 		ScrollBarThickness = 5,
 		ScrollBarImageColor3 = C.BRASS,
-		CanvasSize = UDim2.fromOffset(Season.tierCount * PITCH, 0),
+		CanvasSize = UDim2.fromOffset(Season.tierCount * PITCH + 8, 0),
 	}, panel)
+	new(
+		"UIPadding",
+		{ PaddingLeft = UDim.new(0, 4), PaddingTop = UDim.new(0, 4), PaddingRight = UDim.new(0, 4) },
+		scroller
+	)
 
 	local columns: { [number]: Frame } = {}
 

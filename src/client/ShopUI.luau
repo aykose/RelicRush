@@ -147,14 +147,19 @@ function ShopUI.start()
 	-- Rangée qui défile au doigt (6 passes : elles ne tiennent pas toutes dans la largeur).
 	local passRow = new("ScrollingFrame", {
 		Position = UDim2.fromOffset(24, 76),
-		Size = UDim2.fromOffset(572, 182),
+		Size = UDim2.fromOffset(572, 188),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
-		CanvasSize = UDim2.fromOffset(#Products.Passes * (cardWidth + cardGap) - cardGap, 0),
+		CanvasSize = UDim2.fromOffset(#Products.Passes * (cardWidth + cardGap) - cardGap + 8, 0),
 		ScrollingDirection = Enum.ScrollingDirection.X,
 		ScrollBarThickness = 4,
 		ScrollBarImageColor3 = C.BRASS,
 	}, panel)
+	new(
+		"UIPadding",
+		{ PaddingLeft = UDim.new(0, 4), PaddingTop = UDim.new(0, 4), PaddingRight = UDim.new(0, 4) },
+		passRow
+	)
 	for index, pass in Products.Passes do
 		local card = new("Frame", {
 			Position = UDim2.fromOffset((index - 1) * (cardWidth + cardGap), 0),
@@ -213,14 +218,19 @@ function ShopUI.start()
 	})
 	local packRow = new("ScrollingFrame", {
 		Position = UDim2.fromOffset(24, 282),
-		Size = UDim2.fromOffset(572, 76),
+		Size = UDim2.fromOffset(572, 84),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
-		CanvasSize = UDim2.fromOffset(#Products.CoinPacks * 292 - 8, 0),
+		CanvasSize = UDim2.fromOffset(#Products.CoinPacks * 292 + 4, 0),
 		ScrollingDirection = Enum.ScrollingDirection.X,
 		ScrollBarThickness = 4,
 		ScrollBarImageColor3 = C.BRASS,
 	}, panel)
+	new(
+		"UIPadding",
+		{ PaddingLeft = UDim.new(0, 4), PaddingTop = UDim.new(0, 4), PaddingRight = UDim.new(0, 4) },
+		packRow
+	)
 	for index, pack in Products.CoinPacks do
 		local row = new("Frame", {
 			Position = UDim2.fromOffset((index - 1) * 292, 0),
