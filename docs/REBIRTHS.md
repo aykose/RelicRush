@@ -1,51 +1,38 @@
-# Détail des Rebirths (30 niveaux jouables)
+# Détail des Rebirths : chapitres Musée (1-10) et Égypte (11-20)
 
 Généré depuis `Config/Rebirth`, `Settings.Rebirth` et `Config/Cosmetics` (2026-11-04). Valeurs PROVISOIRES, à régler avec la bêta.
 
-- **Pièces** : seuil pour gagner ce niveau (option C : revenu moyen visé x durée visée ; 35 min au niveau 1 puis +10 min par niveau). Les pièces repartent à zéro.
-- **Revenu** : multiplicateur permanent après ce Rebirth (+8 % par niveau, additif).
-- **Vitrines** : total après ce Rebirth (+2 par niveau, plafond 30).
-- **Reliques exigées** : précises, jamais consommées, protégées du reset. À posséder en vitrine ou coffre.
-- Niveau 10 : en plus, un set de 8 reliques différentes de l'Égypte (porte de l'Aile Antiquité).
-- Niveaux 20 à 30 : certaines reliques doivent porter une mutation (n'importe laquelle).
+- **Un seul compteur global** de Rebirth ; le chapitre est une étiquette (Musée = niveaux 1-10, Égypte = 11-20, Antiquité = 21-30 « bientôt »).
+- **Pièces** : seuil = revenu moyen visé x durée visée du chapitre. Musée : 35 min +6 min par niveau. Égypte : 70 min +8 min par niveau (les durées repartent plus bas à chaque chapitre). Les pièces repartent à zéro.
+- **Revenu** : multiplicateur permanent après ce Rebirth (+8 % par niveau). **Vitrines** : +2 par niveau, plafond 30 (atteint au niveau 12).
+- **Reliques exigées** : jamais consommées, protégées du reset, à posséder en vitrine ou coffre. Musée : « une relique de cette rareté ou mieux » (en attendant l'Aile de base). Égypte : reliques précises.
+- **Fin de chapitre** (10 et 20) : set de 8 reliques différentes d'Égypte + titre. Le niveau 20 offre la **Relique du Conservateur** (Secrète spéciale, mutation x8) et débloque l'**Aile Antiquité**.
 
-| Niveau | Pièces | Revenu | Vitrines | Récompenses | Reliques exigées |
-|---|---|---|---|---|---|
-| 1 | 1 M | x1,08 | 8 | Conservateur I | Livre des Morts (Rare) |
-| 2 | 1,8 M | x1,16 | 10 | Conservateur II | Livre des Morts (Rare) + Pierre de Rosette (Rare) |
-| 3 | 3,2 M | x1,24 | 12 | Conservateur III | Sceptre Was (Épique) |
-| 4 | 5,4 M | x1,32 | 14 | Archiviste | Statue d'Anubis (Rare) + Crosse et fléau royaux (Épique) |
-| 5 | 9 M | x1,4 | 16 | Expert | Sceptre Was (Épique) + Pectoral au scarabée ailé (Épique) |
-| 6 | 15 M | x1,48 | 18 | — | Masque de Toutânkhamon (Légendaire) |
-| 7 | 25 M | x1,56 | 20 | Conservateur en chef | Crosse et fléau royaux (Épique) + Sarcophage d'or (Légendaire) |
-| 8 | 40 M | x1,64 | 22 | — | Masque de Toutânkhamon (Légendaire) + Sarcophage d'or (Légendaire) |
-| 9 | 65 M | x1,72 | 24 | — | Couronne Pschent (Mythique) |
-| 10 | 100 M | x1,8 | 26 | Directeur du musée ; Aile Antiquité | Buste de Néfertiti (Légendaire) + Couronne Pschent (Mythique) + set de 8 reliques d'Égypte |
-| 11 | 140 M | x1,88 | 28 | — | Couronne Pschent (Mythique) + Barque solaire de Khéops (Mythique) |
-| 12 | 190 M | x1,96 | 30 | — | Œil de Râ (Divine) |
-| 13 | 260 M | x2,04 | 30 | Grand collectionneur | Barque solaire de Khéops (Mythique) + Œil de Râ (Divine) |
-| 14 | 350 M | x2,12 | 30 | — | Barque solaire de Khéops (Mythique) + Plume de Maât (Divine) |
-| 15 | 460 M | x2,2 | 30 | — | Œil de Râ (Divine) + Plume de Maât (Divine) |
-| 16 | 620 M | x2,28 | 30 | Maître des reliques | Livre de Thot (Secrète) |
-| 17 | 820 M | x2,36 | 30 | — | Œil de Râ (Divine) + Livre de Thot (Secrète) |
-| 18 | 1,1 Mrd | x2,44 | 30 | — | Couronne Pschent (Mythique) + Barque solaire de Khéops (Mythique) + Livre de Thot (Secrète) |
-| 19 | 1,4 Mrd | x2,52 | 30 | — | Œil de Râ (Divine) + Plume de Maât (Divine) + Livre de Thot (Secrète) |
-| 20 | 1,9 Mrd | x2,6 | 30 | Gardien du temps ; Aile Préhistoire | Œil de Râ (Divine) + Plume de Maât (Divine) + Livre de Thot (Secrète) ; dont 1 mutée(s) |
-| 21 | 2,3 Mrd | x2,67 | 30 | — | Couronne Pschent (Mythique) + Barque solaire de Khéops (Mythique) + Œil de Râ (Divine) + Plume de Maât (Divine) ; dont 1 mutée(s) |
-| 22 | 2,8 Mrd | x2,76 | 30 | — | Buste de Néfertiti (Légendaire) + Couronne Pschent (Mythique) + Barque solaire de Khéops (Mythique) + Œil de Râ (Divine) ; dont 2 mutée(s) |
-| 23 | 3,3 Mrd | x2,84 | 30 | — | Œil de Râ (Divine) + Plume de Maât (Divine) + Livre de Thot (Secrète) ; dont 2 mutée(s) |
-| 24 | 4 Mrd | x2,92 | 30 | — | Couronne Pschent (Mythique) + Barque solaire de Khéops (Mythique) + Œil de Râ (Divine) + Plume de Maât (Divine) ; dont 2 mutée(s) |
-| 25 | 4,8 Mrd | x3,0 | 30 | Légende vivante | Buste de Néfertiti (Légendaire) + Couronne Pschent (Mythique) + Barque solaire de Khéops (Mythique) + Œil de Râ (Divine) + Plume de Maât (Divine) ; dont 3 mutée(s) |
-| 26 | 5,7 Mrd | x3,08 | 30 | — | Œil de Râ (Divine) + Plume de Maât (Divine) + Livre de Thot (Secrète) ; dont 3 mutée(s) |
-| 27 | 6,9 Mrd | x3,16 | 30 | — | Couronne Pschent (Mythique) + Barque solaire de Khéops (Mythique) + Œil de Râ (Divine) + Plume de Maât (Divine) ; dont 3 mutée(s) |
-| 28 | 8,2 Mrd | x3,24 | 30 | — | Sarcophage d'or (Légendaire) + Buste de Néfertiti (Légendaire) + Couronne Pschent (Mythique) + Barque solaire de Khéops (Mythique) + Œil de Râ (Divine) ; dont 4 mutée(s) |
-| 29 | 9,8 Mrd | x3,32 | 30 | — | Couronne Pschent (Mythique) + Barque solaire de Khéops (Mythique) + Œil de Râ (Divine) + Plume de Maât (Divine) + Livre de Thot (Secrète) ; dont 4 mutée(s) |
-| 30 | 12 Mrd | x3,4 | 30 | Conservateur éternel ; Relique spéciale : La Relique du Conservateur (Secrète, mutation x8) | Couronne Pschent (Mythique) + Barque solaire de Khéops (Mythique) + Œil de Râ (Divine) + Plume de Maât (Divine) + Livre de Thot (Secrète) ; dont 5 mutée(s) |
+| Niveau | Chapitre | Pièces | Durée visée | Revenu | Vitrines | Récompenses | Reliques exigées |
+|---|---|---|---|---|---|---|---|
+| 1 | Musée | 1 M | 35 min | x1,08 | 8 | Titre Conservateur I | 1 relique Rare ou mieux |
+| 2 | Musée | 1,7 M | 41 min | x1,16 | 10 | Titre Conservateur II | 1 relique Rare ou mieux + 1 relique Rare ou mieux |
+| 3 | Musée | 2,8 M | 47 min | x1,24 | 12 | Titre Conservateur III | 1 relique Épique ou mieux |
+| 4 | Musée | 4,4 M | 53 min | x1,32 | 14 | Titre Archiviste | 1 relique Rare ou mieux + 1 relique Épique ou mieux |
+| 5 | Musée | 7,1 M | 59 min | x1,40 | 16 | Titre Expert | 1 relique Épique ou mieux + 1 relique Épique ou mieux |
+| 6 | Musée | 11 M | 1 h 05 | x1,48 | 18 | — | 1 relique Légendaire ou mieux |
+| 7 | Musée | 17 M | 1 h 11 | x1,56 | 20 | Titre Conservateur en chef | 1 relique Épique ou mieux + 1 relique Légendaire ou mieux |
+| 8 | Musée | 27 M | 1 h 17 | x1,64 | 22 | — | 1 relique Légendaire ou mieux + 1 relique Légendaire ou mieux |
+| 9 | Musée | 42 M | 1 h 23 | x1,72 | 24 | — | 1 relique Mythique ou mieux |
+| 10 | Musée | 64 M | 1 h 29 | x1,80 | 26 | Titre Directeur du musée | 1 relique Légendaire ou mieux + 1 relique Mythique ou mieux + set de 8 reliques d'Égypte |
+| 11 | Égypte | 67 M | 1 h 10 | x1,88 | 28 | — | Sceptre Was (Épique) |
+| 12 | Égypte | 95 M | 1 h 18 | x1,96 | 30 | — | Sceptre Was (Épique) + Pectoral au scarabée ailé (Épique) |
+| 13 | Égypte | 130 M | 1 h 26 | x2,04 | 30 | Titre Grand collectionneur | Masque de Toutânkhamon (Légendaire) |
+| 14 | Égypte | 190 M | 1 h 34 | x2,12 | 30 | — | Crosse et fléau royaux (Épique) + Sarcophage d'or (Légendaire) |
+| 15 | Égypte | 260 M | 1 h 42 | x2,20 | 30 | — | Masque de Toutânkhamon (Légendaire) + Buste de Néfertiti (Légendaire) |
+| 16 | Égypte | 350 M | 1 h 50 | x2,28 | 30 | Titre Maître des reliques | Couronne Pschent (Mythique) |
+| 17 | Égypte | 480 M | 1 h 58 | x2,36 | 30 | — | Sarcophage d'or (Légendaire) + Barque solaire de Khéops (Mythique) |
+| 18 | Égypte | 650 M | 2 h 06 | x2,44 | 30 | — | Couronne Pschent (Mythique) + Barque solaire de Khéops (Mythique) + Œil de Râ (Divine) ; dont 1 mutée(s) |
+| 19 | Égypte | 880 M | 2 h 14 | x2,52 | 30 | — | Barque solaire de Khéops (Mythique) + Œil de Râ (Divine) + Plume de Maât (Divine) ; dont 1 mutée(s) |
+| 20 | Égypte | 1,2 Mrd | 2 h 22 | x2,60 | 30 | Titre Gardien du temps ; Aile Antiquité ; Relique du Conservateur (Secrète spéciale, mutation x8) | Livre de Thot (Secrète) + Œil de Râ (Divine) + Plume de Maât (Divine) + set de 8 reliques d'Égypte ; dont 2 mutée(s) |
 
 ## Notes
-- Après le niveau 30, aucune ligne n'existe encore : l'écran affiche « Prochain Rebirth : bientôt » (arrive avec les prochaines Ailes/raretés).
-- Vitrines au maximum (30) dès le niveau 12.
-- Titres (cosmétiques) provisoires aux niveaux 1, 2, 3, 4, 5, 7, 10, 13, 16, 20, 25 et 30.
-- Aile Antiquité au niveau 10, Aile Préhistoire au niveau 20 (autres Ailes : Renaissance 32, Aztèque 38, Viking 44, Moderne 48, Alien 50). Ces Ailes n'existent pas encore dans le jeu.
-- Niveau 30 : la Relique du Conservateur (Secrète spéciale, jamais sur le tapis ni en caisse), chance de mutation x8.
-- Durée visée par niveau : 35 + 10 x (niveau - 1) minutes, soit 5 h 25 au niveau 30 (à régler en bêta).
+- Après le niveau 20, l'écran affiche « Prochain Rebirth : bientôt » tant que le chapitre suivant n'a pas de lignes (arrive avec l'Aile Antiquité).
+- Le chapitre Musée sera refait avec des reliques précises de l'Aile de base quand elle existera.
+- Titres au-delà du niveau 20 (25, 30) prévus mais inutilisés pour l'instant.
+- Les durées visées sont des cibles à MESURER en bêta ; ajuster d'abord `Settings.Rebirth.incomeBonus`, puis les lignes de la table.

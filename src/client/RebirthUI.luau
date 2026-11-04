@@ -175,7 +175,7 @@ function RebirthUI.start()
 		return new("TextLabel", props, panel)
 	end
 
-	label({
+	local captionLabel = label({
 		Position = UDim2.fromOffset(0, 10),
 		Size = UDim2.new(1, 0, 0, 16),
 		TextSize = 13,
@@ -318,7 +318,7 @@ function RebirthUI.start()
 		end
 		chip.frame.Visible = caption ~= nil
 		if caption ~= nil then
-			chip.label.Text = (if done then "✓ " else "✗ ") .. caption
+			chip.label.Text = (if done then "+ " else "x ") .. caption
 			chip.label.TextColor3 = if done then COLOR_GOOD_TEXT else COLOR_LOSS
 			local stroke = chip.frame:FindFirstChildOfClass("UIStroke")
 			if stroke ~= nil then
@@ -416,6 +416,10 @@ function RebirthUI.start()
 
 		BaseUI.skinButton(openButton, if canConfirm then "vert" else "bois")
 		titleLabel.Text = text("ui.rebirth.title", level + 1)
+		local chapter, indexInChapter, chapterSize = RebirthRules.chapterOf(level + 1)
+		captionLabel.Text = if chapter ~= nil
+			then text("ui.rebirth.chapter", text(chapter.nameKey), indexInChapter, chapterSize)
+			else text("ui.rebirth.caption")
 		currentLabel.Text = "x" .. string.format("%g", RebirthRules.incomeMultiplier(level))
 		nextLabel.Text = "x" .. string.format("%g", RebirthRules.incomeMultiplier(level + 1))
 		goalLabel.Text = text("ui.rebirth.goal", Format.number(threshold))
@@ -447,14 +451,19 @@ function RebirthUI.start()
 		local chipIndex = 0
 		for _, entry in evaluation.items do
 			chipIndex += 1
-			local item = RelicInfo.getItem(entry.item)
-			local rarity = RelicInfo.getItemRarity(entry.item)
-			setChip(
-				chipIndex,
-				if item then text(item.nameKey) else entry.item,
-				entry.have,
-				if rarity then rarity.color else nil
-			)
+			local caption: string
+			local color: Color3? = nil
+			if entry.item ~= nil then
+				local item = RelicInfo.getItem(entry.item)
+				local rarity = RelicInfo.getItemRarity(entry.item)
+				caption = if item then text(item.nameKey) else entry.item
+				color = if rarity then rarity.color else nil
+			else
+				local rarity = RelicInfo.getRarity(entry.rarity or "")
+				caption = text("ui.rebirth.rarityOrBetter", if rarity then text(rarity.nameKey) else "?")
+				color = if rarity then rarity.color else nil
+			end
+			setChip(chipIndex, caption, entry.have, color)
 		end
 		if evaluation.mutatedNeed > 0 then
 			chipIndex += 1

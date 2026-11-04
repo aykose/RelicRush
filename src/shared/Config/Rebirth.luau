@@ -1,13 +1,11 @@
 --!strict
 
--- Exigences de relique du Rebirth : DONNÉES seulement. Une ligne = un Rebirth à gagner : `Levels[n]` est ce qu'il faut posséder pour passer du niveau n-1 au niveau n.
--- Les reliques demandées sont PRÉCISES (identifiants de Config/Relics), jamais consommées et PROTÉGÉES du reset (même sous Légendaire). Elles doivent être dans une vitrine ou un coffre
--- (pas portées par un voleur ni visées). Ajouter un Rebirth ou une Aile = ajouter des lignes ; un niveau SANS ligne n'est pas encore jouable (« bientôt »).
---
--- Rythme (idée de l'utilisateur, 2026-11-04) : par palier de rareté t : [t], [t, t], [t+1], [t, t+1], [t+1, t+1] ; puis on recommence plus haut.
--- Niveaux 20+ : « bien durs » : plusieurs reliques Mythique/Divine/Secrète dont une partie doit porter une MUTATION (`mutated`).
--- Niveau 10 = porte de l'Aile suivante : il faut en plus un SET COMPLET (8 reliques différentes) de l'Aile précédente (`wingSet`).
--- Tout est PROVISOIRE, à régler avec les mesures de la bêta. Seule l'Égypte existe : les niveaux au-delà de la dernière ligne arriveront avec les prochaines Ailes.
+-- Exigences du Rebirth, par CHAPITRES d'Aile : DONNÉES seulement (décision de l'utilisateur + conseil, 2026-11-04 : option A = UN compteur global data.rebirths, les chapitres ne sont
+-- qu'une étiquette sur des tranches de niveaux). `Levels[n]` = ce qu'il faut pour gagner le Rebirth n. Les reliques demandées ne sont JAMAIS consommées et sont PROTÉGÉES du reset.
+-- Une exigence est soit une relique PRÉCISE (`relics`), soit « une relique de cette rareté ou mieux » (`rarities`, pour le chapitre Musée tant que l'Aile de base n'existe pas).
+-- Le dernier niveau d'un chapitre exige le set de 8 reliques de l'Aile (`wingSet`) et offre un titre ; le Rebirth 20 offre aussi la relique spéciale. Un niveau SANS ligne n'est pas
+-- encore jouable (« bientôt ») : ajouter une Aile = ajouter un chapitre et ses lignes. Seuil de pièces (`coins`) = revenu moyen visé x durée visée du chapitre :
+-- Musée 35 min +6 min par niveau, Égypte 70 min +8 min par niveau (les durées repartent plus bas à chaque chapitre). Tout est PROVISOIRE, à régler avec la bêta.
 
 export type WingSet = {
 	wing: string, -- Aile dont il faut posséder le set
@@ -21,82 +19,56 @@ export type BonusRelic = {
 }
 
 export type Level = {
-	bonusRelic: BonusRelic?, -- relique spéciale offerte en gagnant CE Rebirth
-	coins: number, -- pièces à posséder pour ce Rebirth (seuil = revenu moyen visé x durée visée ; voir docs/REBIRTHS.md)
-	relics: { string }, -- reliques précises à posséder (identifiants d'items, tous différents)
-	mutated: number?, -- parmi elles, combien doivent porter une mutation (n'importe laquelle)
+	coins: number, -- pièces à posséder pour ce Rebirth
+	relics: { string }?, -- reliques précises à posséder (identifiants d'items, tous différents)
+	rarities: { string }?, -- une relique par entrée, de cette rareté OU MIEUX (identifiants de rareté)
+	mutated: number?, -- parmi les reliques exigées, combien doivent porter une mutation (n'importe laquelle)
 	wingSet: WingSet?, -- set d'une Aile à posséder en plus
+	bonusRelic: BonusRelic?, -- relique spéciale offerte en gagnant CE Rebirth
+}
+
+export type Chapter = {
+	id: string,
+	nameKey: string,
+	first: number, -- premier niveau de Rebirth du chapitre
+	last: number, -- dernier niveau (fin de chapitre)
 }
 
 local Rebirth = {}
 
+Rebirth.Chapters = {
+	{ id = "Museum", nameKey = "chapter.museum", first = 1, last = 10 },
+	{ id = "Egypt", nameKey = "wing.egypt", first = 11, last = 20 },
+	{ id = "Antiquity", nameKey = "wing.antiquity", first = 21, last = 30 }, -- pas encore de lignes : « bientôt »
+} :: { Chapter }
+
 Rebirth.Levels = {
-	-- 1 à 5 : Rare, puis Épique
-	{ coins = 1000000, relics = { "egypt_book_dead" } },
-	{ coins = 1800000, relics = { "egypt_book_dead", "egypt_rosetta" } },
-	{ coins = 3200000, relics = { "egypt_was" } },
-	{ coins = 5400000, relics = { "egypt_anubis_statue", "egypt_crook_flail" } },
-	{ coins = 9000000, relics = { "egypt_was", "egypt_pectoral" } },
-	-- 6 à 9 : Légendaire, puis Mythique
-	{ coins = 15000000, relics = { "egypt_mask_tut" } },
-	{ coins = 25000000, relics = { "egypt_crook_flail", "egypt_sarcophagus" } },
-	{ coins = 40000000, relics = { "egypt_mask_tut", "egypt_sarcophagus" } },
-	{ coins = 65000000, relics = { "egypt_pschent" } },
-	-- 10 : porte de l'Aile suivante (set complet de l'Égypte)
-	{ coins = 100000000, relics = { "egypt_nefertiti", "egypt_pschent" }, wingSet = { wing = "Egypt", count = 8 } },
-	-- 11 à 19 : Mythique, Divine, Secrète
-	{ coins = 140000000, relics = { "egypt_pschent", "egypt_barque" } },
-	{ coins = 190000000, relics = { "egypt_eye_ra" } },
-	{ coins = 260000000, relics = { "egypt_barque", "egypt_eye_ra" } },
-	{ coins = 350000000, relics = { "egypt_barque", "egypt_feather_maat" } },
-	{ coins = 460000000, relics = { "egypt_eye_ra", "egypt_feather_maat" } },
-	{ coins = 620000000, relics = { "egypt_book_thoth" } },
-	{ coins = 820000000, relics = { "egypt_eye_ra", "egypt_book_thoth" } },
-	{ coins = 1100000000, relics = { "egypt_pschent", "egypt_barque", "egypt_book_thoth" } },
-	{ coins = 1400000000, relics = { "egypt_eye_ra", "egypt_feather_maat", "egypt_book_thoth" } },
-	-- 20 à 30 : DUR : reliques rares ET mutations
-	{ coins = 1900000000, relics = { "egypt_eye_ra", "egypt_feather_maat", "egypt_book_thoth" }, mutated = 1 },
+	-- Chapitre 1 : MUSÉE (niveaux 1 à 10). Exigences par RARETÉ (« une relique de cette rareté ou mieux »), en attendant l'Aile de base.
+	{ coins = 1000000, rarities = { "Rare" } },
+	{ coins = 1700000, rarities = { "Rare", "Rare" } },
+	{ coins = 2800000, rarities = { "Epic" } },
+	{ coins = 4400000, rarities = { "Rare", "Epic" } },
+	{ coins = 7100000, rarities = { "Epic", "Epic" } },
+	{ coins = 11000000, rarities = { "Legendary" } },
+	{ coins = 17000000, rarities = { "Epic", "Legendary" } },
+	{ coins = 27000000, rarities = { "Legendary", "Legendary" } },
+	{ coins = 42000000, rarities = { "Mythic" } },
+	{ coins = 64000000, rarities = { "Legendary", "Mythic" }, wingSet = { wing = "Egypt", count = 8 } },
+	-- Chapitre 2 : ÉGYPTE (niveaux 11 à 20). Reliques PRÉCISES de l'Aile, d'Épique à Secrète ; le dernier niveau exige le set de 8 et offre la relique spéciale.
+	{ coins = 67000000, relics = { "egypt_was" } },
+	{ coins = 95000000, relics = { "egypt_was", "egypt_pectoral" } },
+	{ coins = 130000000, relics = { "egypt_mask_tut" } },
+	{ coins = 190000000, relics = { "egypt_crook_flail", "egypt_sarcophagus" } },
+	{ coins = 260000000, relics = { "egypt_mask_tut", "egypt_nefertiti" } },
+	{ coins = 350000000, relics = { "egypt_pschent" } },
+	{ coins = 480000000, relics = { "egypt_sarcophagus", "egypt_barque" } },
+	{ coins = 650000000, relics = { "egypt_pschent", "egypt_barque", "egypt_eye_ra" }, mutated = 1 },
+	{ coins = 880000000, relics = { "egypt_barque", "egypt_eye_ra", "egypt_feather_maat" }, mutated = 1 },
 	{
-		coins = 2300000000,
-		relics = { "egypt_pschent", "egypt_barque", "egypt_eye_ra", "egypt_feather_maat" },
-		mutated = 1,
-	},
-	{
-		coins = 2800000000,
-		relics = { "egypt_nefertiti", "egypt_pschent", "egypt_barque", "egypt_eye_ra" },
+		coins = 1200000000,
+		relics = { "egypt_book_thoth", "egypt_eye_ra", "egypt_feather_maat" },
 		mutated = 2,
-	},
-	{ coins = 3300000000, relics = { "egypt_eye_ra", "egypt_feather_maat", "egypt_book_thoth" }, mutated = 2 },
-	{
-		coins = 4000000000,
-		relics = { "egypt_pschent", "egypt_barque", "egypt_eye_ra", "egypt_feather_maat" },
-		mutated = 2,
-	},
-	{
-		coins = 4800000000,
-		relics = { "egypt_nefertiti", "egypt_pschent", "egypt_barque", "egypt_eye_ra", "egypt_feather_maat" },
-		mutated = 3,
-	},
-	{ coins = 5700000000, relics = { "egypt_eye_ra", "egypt_feather_maat", "egypt_book_thoth" }, mutated = 3 },
-	{
-		coins = 6900000000,
-		relics = { "egypt_pschent", "egypt_barque", "egypt_eye_ra", "egypt_feather_maat" },
-		mutated = 3,
-	},
-	{
-		coins = 8200000000,
-		relics = { "egypt_sarcophagus", "egypt_nefertiti", "egypt_pschent", "egypt_barque", "egypt_eye_ra" },
-		mutated = 4,
-	},
-	{
-		coins = 9800000000,
-		relics = { "egypt_pschent", "egypt_barque", "egypt_eye_ra", "egypt_feather_maat", "egypt_book_thoth" },
-		mutated = 4,
-	},
-	{
-		coins = 12000000000,
-		relics = { "egypt_pschent", "egypt_barque", "egypt_eye_ra", "egypt_feather_maat", "egypt_book_thoth" },
-		mutated = 5,
+		wingSet = { wing = "Egypt", count = 8 },
 		bonusRelic = { item = "special_curator", mutationWing = "Egypt", mutationLuck = 8 },
 	},
 } :: { Level }

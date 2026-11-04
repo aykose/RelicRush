@@ -65,7 +65,7 @@ export type Record = { item: string, mutation: string? }
 export type Evaluation = {
 	available: boolean, -- false : aucune ligne pour ce niveau (le Rebirth n'est pas encore jouable)
 	ok: boolean, -- toutes les exigences sont remplies
-	items: { { item: string, have: boolean, mutated: boolean } },
+	items: { { item: string?, rarity: string?, have: boolean, mutated: boolean } }, -- une entrée par exigence : item précis OU rareté « ou mieux »
 	mutatedNeed: number,
 	mutatedHave: number,
 	setWing: string?,
@@ -127,13 +127,46 @@ function RebirthRules.evaluate(
 	end
 
 	local allHave = true
-	for _, itemId in level.relics do
+	for _, itemId in level.relics or {} do
 		local id = firstByItem[itemId]
 		local have = id ~= nil
 		local mutated = have and records[id].mutation ~= nil
 		table.insert(result.items, { item = itemId, have = have, mutated = mutated })
 		if have then
 			result.protect[id] = true
+			if mutated then
+				result.mutatedHave += 1
+			end
+		else
+			allHave = false
+		end
+	end
+
+	-- Exigences « une relique de cette rareté ou mieux » : les plus hautes d'abord ; on prend la plus modeste qui suffit, jamais une relique déjà retenue.
+	local wanted: { string } = table.clone(level.rarities or {})
+	table.sort(wanted, function(a, b)
+		local ra, rb = RelicInfo.getRarity(a), RelicInfo.getRarity(b)
+		return (if ra then ra.order else 0) > (if rb then rb.order else 0)
+	end)
+	for _, rarityId in wanted do
+		local need = RelicInfo.getRarity(rarityId)
+		local pick: string? = nil
+		local pickOrder = math.huge
+		for _, id in ids do
+			if result.protect[id] ~= true then
+				local rarity = RelicInfo.getItemRarity(records[id].item)
+				if need ~= nil and rarity ~= nil and rarity.order >= need.order then
+					if rarity.order < pickOrder or (rarity.order == pickOrder and pick ~= nil and id < pick) then
+						pick = id
+						pickOrder = rarity.order
+					end
+				end
+			end
+		end
+		local mutated = pick ~= nil and records[pick].mutation ~= nil
+		table.insert(result.items, { rarity = rarityId, have = pick ~= nil, mutated = mutated })
+		if pick ~= nil then
+			result.protect[pick] = true
 			if mutated then
 				result.mutatedHave += 1
 			end
@@ -193,6 +226,31 @@ end
 function RebirthRules.bonusRelicAt(level: number): RebirthConfig.BonusRelic?
 	local row = RebirthConfig.Levels[level]
 	return if row then row.bonusRelic else nil
+end
+
+-- Chapitre d'un niveau de Rebirth (1 = premier Rebirth) : { chapter, index dans le chapitre, nombre de niveaux du chapitre }, nil si aucun chapitre ne le couvre.
+function RebirthRules.chapterOf(level: number): (RebirthConfig.Chapter?, number, number)
+	for _, chapter in RebirthConfig.Chapters do
+		if level >= chapter.first and level <= chapter.last then
+			return chapter, level - chapter.first + 1, chapter.last - chapter.first + 1
+		end
+	end
+	return nil, 0, 0
+end
+
+-- Ce niveau termine-t-il son chapitre (set de l'Aile, titre final) ?
+function RebirthRules.isChapterEnd(level: number): boolean
+	for _, chapter in RebirthConfig.Chapters do
+		if chapter.last == level then
+			return true
+		end
+	end
+	return false
+end
+
+-- Nombre de niveaux de Rebirth réellement jouables (lignes de la table).
+function RebirthRules.playableLevels(): number
+	return #RebirthConfig.Levels
 end
 
 -- Cosmétique offert en atteignant ce niveau, nil s'il n'y en a pas.
