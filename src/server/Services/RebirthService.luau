@@ -17,6 +17,9 @@ local EconomyService = require(script.Parent.EconomyService)
 local MuseumService = require(script.Parent.MuseumService)
 local StealService = require(script.Parent.StealService)
 local SeasonService = require(script.Parent.SeasonService)
+local CrateService = require(script.Parent.CrateService)
+local RelicFactory = require(script.Parent.RelicFactory)
+local CodexRules = require(ReplicatedStorage.Shared.CodexRules)
 
 local RebirthService = {}
 
@@ -109,6 +112,17 @@ local function handleRequest(player: Player)
 			data.cosmetics[reward.id] = true
 		end
 		player:SetAttribute("Rebirths", data.rebirths)
+		-- Relique spéciale du niveau (une seule fois : jamais si le Catalogue la connaît déjà).
+		local bonus = RebirthRules.bonusRelicAt(data.rebirths)
+		if bonus ~= nil and data.codex[bonus.item] ~= true then
+			CodexRules.discover(data.codex, bonus.item)
+			CrateService.grantRelic(
+				player,
+				data,
+				bonus.item,
+				RelicFactory.rollMutationOnly(bonus.mutationWing, bonus.mutationLuck)
+			)
+		end
 		MuseumService.ensurePedestals(player)
 		MuseumService.refreshDisplay(player)
 		EconomyService.refreshIncome(player)

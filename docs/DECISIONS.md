@@ -704,3 +704,15 @@ Calculs faits à partir des données actuelles (`Config/Relics`, `Config/Crates`
 - **Boutons transformés en plaques** : Boutique, Catalogue, Pass de Saison, Rebirth (menus qui ouvrent une fenêtre). **Restent des boutons** : Acheter (contextuel, doit être immédiat), Filet (urgence pendant un vol), Alarme, boutons de combat.
 - `PlatesView` (client, local, rien de répliqué) pose 4 plaques dans MON musée, près de l'entrée (z = -16,2, au repère du sol), avec étiquette en studs au-dessus ; marcher dessus ouvre la fenêtre (`BaseUI.openPanel`) ; la plaque s'éclaire. Le serveur valide toujours chaque action. Interrupteur `Settings.UI.menuMode` : « plates » (défaut) ou « buttons » (anciens boutons du HUD).
 - Testé en Play : les 4 plaques ouvrent bien leur fenêtre. Limite : les plaques sont dans le musée seulement ; sur la plaza ou en expédition, il n'y a plus de bouton de menu (à reconsidérer : plaques sur la plaza, ou bouton Maison/menu).
+
+### Courbe d'économie du Rebirth : OPTION C (conseil + choix de l'utilisateur « go C », 2026-11-04)
+
+- **Seuil de pièces = revenu moyen visé x durée visée**, en TABLE (`Config/Rebirth.Levels[n].coins`, arrondie à 2 chiffres) ; durée visée = 35 min au niveau 1 puis +10 min par niveau (5 h 25 au niveau 30). Revenu moyen visé : 476 /s (niv. 1), 2 000 (5), 14 000 (10), 140 000 (20), 600 000 (30), interpolé géométriquement. Seuils : 1 M, 9 M (niv. 5), 100 M (10), 1,9 Mrd (20), 12 Mrd (30). Le conseil préférait C (durée contrôlée, packs de pièces utiles sans casser la progression) ; l'optimiste, le pragmatique et la performance préféraient A. **À régler en bêta** : mesurer la durée réelle par niveau, ajuster d'abord `incomeBonus`, puis les lignes de la table.
+- **Revenu permanent** : +8 % par niveau (`Settings.Rebirth.incomeBonus`), x3,4 au niveau 30 (avant : +25 %, x8,5).
+- **Récompenses** : Aile 2 (Antiquité) au Rebirth 10, Aile 3 (Préhistoire) au 20 (autres Ailes provisoires : 32, 38, 44, 48, 50) ; **Rebirth 30 : la Relique du Conservateur** (Secrète spéciale, `obtainable = false` : jamais sur le tapis ni en caisse) avec une chance de mutation x8 (`RelicFactory.rollMutationOnly`), offerte une seule fois ; titres cosmétiques provisoires aux niveaux 1-5, 7, 10, 13, 16, 20, 25, 30.
+- **À surveiller** : un pack de pièces payant ne doit pas sauter des niveaux (plafond de valeur par pack à ajouter avant la monétisation des packs).
+- Liste complète des 30 niveaux : `docs/REBIRTHS.md`. Tests : 510 vérifications, 0 échec.
+
+### Hub des menus sur la plaza (demande de l'utilisateur, 2026-11-04)
+
+- Les plaques quittent le musée : elles sont dans un lieu COMMUN, le **Hub des menus** (« Services du musée »), à (-30, 0, 36), au sud-ouest du tapis, symétrique de la Faille (nord-ouest). Décor provisoire construit en local (estrade, mur du fond, enseigne) ; **pour le vrai décor 3D**, créer dans Workspace un modèle `MenuHub` contenant des parts `Plate_shop`, `Plate_catalogue`, `Plate_season`, `Plate_rebirth` : `PlatesView` les utilise telles quelles. Testé en Play : la plaque Rebirth ouvre l'écran.

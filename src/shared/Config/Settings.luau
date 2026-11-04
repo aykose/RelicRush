@@ -46,7 +46,7 @@ Settings.Vault = {
 Settings.Rebirth = {
 	baseThreshold = 1000000,
 	thresholdFactor = 2.5,
-	incomeBonus = 0.25, -- par Rebirth, additif : revenu x (1 + 0,25 x niveau)
+	incomeBonus = 0.08, -- par Rebirth, additif : revenu x (1 + 0,08 x niveau) = x3,4 au niveau 30 (option C du conseil, 2026-11-04)
 	slotsPerRebirth = 2,
 	keepFromOrder = 5, -- les raretés d'ordre >= 5 (Légendaire et plus) survivent au Rebirth
 	cooldown = 5, -- secondes entre deux demandes d'un même joueur

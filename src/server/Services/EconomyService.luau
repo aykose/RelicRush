@@ -27,7 +27,7 @@ function EconomyService.isValidAmount(amount: any): boolean
 		and amount == math.floor(amount)
 end
 
--- Multiplicateur de revenu du joueur : Rebirth (+25 % par niveau) x Catalogue (+5 % par set de 8 reliques, plafonné) x passes de la boutique (Revenu x2, VIP x1,25). Amis et événements viendront ici.
+-- Multiplicateur de revenu du joueur : Rebirth (+8 % par niveau) x Catalogue (+5 % par set de 8 reliques, plafonné) x passes de la boutique (Revenu x2, VIP x1,25). Amis et événements viendront ici.
 local function getMultiplier(player: Player): number
 	local data = DataService.get(player)
 	return if data

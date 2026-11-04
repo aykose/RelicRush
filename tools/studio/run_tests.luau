@@ -372,11 +372,14 @@ check("vitrine 4 non débloquée refusée", MuseumService.moveData(vd, "a", 7), 
 
 section("Rebirth : règles pures (RebirthRules)")
 local RebirthRules = require(RS.Shared.RebirthRules)
-check("seuil niveau 0", RebirthRules.threshold(0), 1000000)
-check("seuil niveau 1 = x2,5", RebirthRules.threshold(1), 2500000)
-check("seuil niveau 2", RebirthRules.threshold(2), 6250000)
+check("seuil Rebirth 1 = 1 M", RebirthRules.threshold(0), 1000000)
+check("seuil Rebirth 2 (table)", RebirthRules.threshold(1), 1800000)
 check("revenu niveau 0", RebirthRules.incomeMultiplier(0), 1)
-check("revenu niveau 2 = +50 %", RebirthRules.incomeMultiplier(2), 1.5)
+near("revenu niveau 10 = +80 %", RebirthRules.incomeMultiplier(10), 1.8, 1e-9)
+near("revenu niveau 30 = x3,4", RebirthRules.incomeMultiplier(30), 3.4, 1e-9)
+local thresholdsOk, prevT = true, 0
+for lvl = 0, 29 do local t = RebirthRules.threshold(lvl); if t <= prevT then thresholdsOk = false end; prevT = t end
+check("seuils strictement croissants sur 30 niveaux", thresholdsOk, true)
 check("vitrines niveau 0", RebirthRules.slotsFor(0), 6)
 check("vitrines niveau 3", RebirthRules.slotsFor(3), 12)
 check("vitrines plafonnées à 30", RebirthRules.slotsFor(100), Settings.Museum.maxSlots)
@@ -444,6 +447,40 @@ check("niveau 10 : 8 reliques différentes de l'Aile (8 sur 8)", RebirthRules.ev
 setRecords.s6 = nil
 check("niveau 10 : 7 sur 8 refusé", RebirthRules.evaluate(setRecords, 9).ok, false)
 check("niveau hors table : non disponible", RebirthRules.evaluate({}, #RebirthCfg.Levels).available, false)
+
+section("Rebirth : récompenses (Ailes, relique spéciale, titres)")
+local RelicFactoryR = require(SSS.Server.Services.RelicFactory)
+check("Aile 2 débloquée au Rebirth 10", RebirthRules.wingUnlockedAt(10) ~= nil and RebirthRules.wingUnlockedAt(10).id, "Antiquity")
+check("Aile 3 débloquée au Rebirth 20", RebirthRules.wingUnlockedAt(20) ~= nil and RebirthRules.wingUnlockedAt(20).id, "Prehistory")
+check("pas d'Aile au Rebirth 5", RebirthRules.wingUnlockedAt(5), nil)
+check("pas d'Aile au niveau 0 (Égypte de départ)", RebirthRules.wingUnlockedAt(0), nil)
+check("relique spéciale au Rebirth 30", RebirthRules.bonusRelicAt(30) ~= nil and RebirthRules.bonusRelicAt(30).item, "special_curator")
+check("pas de relique spéciale au Rebirth 29", RebirthRules.bonusRelicAt(29), nil)
+check("la relique spéciale existe en Secrète", RelicInfo.getItemRarity("special_curator") ~= nil and RelicInfo.getItemRarity("special_curator").id, "Secret")
+local specialSeen = 0
+for _ = 1, 4000 do
+	local r = RelicFactoryR.roll({ rarityLuck = 5 })
+	if r.itemId == "special_curator" then specialSeen += 1 end
+end
+check("la relique spéciale ne tombe jamais sur le tapis", specialSeen, 0)
+local mutHits = 0
+for _ = 1, 4000 do
+	if RelicFactoryR.rollMutationOnly("Egypt", 8) ~= nil then mutHits += 1 end
+end
+check("chance de mutation x8 : environ 60 % (7,6 % x 8)", mutHits / 4000 > 0.52 and mutHits / 4000 < 0.69, true)
+local normalHits = 0
+for _ = 1, 4000 do
+	if RelicFactoryR.rollMutationOnly("Egypt", 1) ~= nil then normalHits += 1 end
+end
+check("sans bonus : environ 7,6 %", normalHits / 4000 > 0.05 and normalHits / 4000 < 0.11, true)
+local CosmeticsCfg = require(Config.Cosmetics)
+local titleLevels, titleDup = {}, 0
+for _, c in CosmeticsCfg.Rewards do
+	if titleLevels[c.rebirth] then titleDup += 1 end
+	titleLevels[c.rebirth] = true
+end
+check("un seul titre par niveau de Rebirth", titleDup, 0)
+check("titres jusqu'au niveau 30", titleLevels[30], true)
 
 section("Combat : règles pures (CombatRules)")
 local CombatRules = require(RS.Shared.CombatRules)

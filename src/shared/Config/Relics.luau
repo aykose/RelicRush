@@ -18,6 +18,7 @@ export type Item = {
 	wing: string,
 	rarity: string,
 	nameKey: string,
+	obtainable: boolean?, -- false : ne tombe jamais sur le tapis ni en caisse (récompense spéciale, ex. Rebirth 30)
 }
 
 local Relics = {}
@@ -132,6 +133,14 @@ Relics.Items = {
 	{ id = "egypt_eye_ra", wing = "Egypt", rarity = "Divine", nameKey = "relic.egypt_eye_ra" },
 	{ id = "egypt_feather_maat", wing = "Egypt", rarity = "Divine", nameKey = "relic.egypt_feather_maat" },
 	{ id = "egypt_book_thoth", wing = "Egypt", rarity = "Secret", nameKey = "relic.egypt_book_thoth" },
+	-- Récompense du Rebirth 30 (Config/Rebirth, bonusRelic) : Secrète spéciale, jamais sur le tapis ni en caisse.
+	{
+		id = "special_curator",
+		wing = "Special",
+		rarity = "Secret",
+		nameKey = "relic.special_curator",
+		obtainable = false,
+	},
 } :: { Item }
 
 return Relics

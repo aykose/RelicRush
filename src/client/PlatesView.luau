@@ -1,8 +1,11 @@
 --!strict
 
--- PLAQUES AU SOL : au lieu de boutons dans le HUD (trop d'icônes sur un petit écran), les menus (Boutique, Catalogue, Pass de Saison, Rebirth) s'ouvrent en MARCHANT sur une plaque
--- posée dans MON musée, près de l'entrée. Tout est local (rien n'est répliqué) : une plaque ne fait qu'ouvrir une fenêtre d'affichage ; le serveur valide toujours chaque action.
--- Actif seulement si Settings.UI.menuMode == "plates" (sinon les anciens boutons du HUD reviennent). Les plaques suivent le musée du joueur et disparaissent en expédition.
+-- PLAQUES AU SOL : au lieu de boutons dans le HUD (trop d'icônes sur un petit écran), les menus (Boutique, Catalogue, Pass de Saison, Rebirth) s'ouvrent en MARCHANT sur une plaque.
+-- Les plaques sont dans un lieu COMMUN de la plaza, le « Hub des menus », au sud-ouest du tapis, comme la Faille des Fouilles est au nord-ouest : tout le monde au même endroit.
+-- Décor provisoire (estrade, mur du fond, enseigne) construit en local ; il sera REMPLACÉ par le vrai modèle 3D : si Workspace contient un modèle « MenuHub » avec des parts
+-- nommées Plate_shop, Plate_catalogue, Plate_season, Plate_rebirth, on les utilise telles quelles (rien n'est construit).
+-- Tout est local (rien n'est répliqué) : une plaque ne fait qu'ouvrir une fenêtre d'affichage ; le serveur valide toujours chaque action.
+-- Actif seulement si Settings.UI.menuMode == "plates" (sinon les anciens boutons du HUD reviennent).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -16,14 +19,15 @@ local PlatesView = {}
 
 local player = Players.LocalPlayer
 
--- Plaques (repère local du sol du musée : x vers la droite, z vers le fond ; l'entrée et l'enseigne sont vers z = -19). Rien ne chevauche les vitrines (z >= -13).
+-- Hub : centre sur le sol de la plaza (le dessus du sol est à y = 0), regarde vers l'est (le tapis). Les plaques sont alignées le long de Z.
+local HUB_CENTER = Vector3.new(-30, 0, 36)
+local PLATFORM_HEIGHT = 0.8
 local PLATE_SIZE = Vector3.new(5, 0.3, 5)
-local PLATE_Z = -16.2
 local PLATES = {
-	{ panel = "shop", textKey = "ui.shop", x = -9.6, color = Color3.fromRGB(196, 150, 60) },
-	{ panel = "catalogue", textKey = "ui.catalogue", x = -3.2, color = Color3.fromRGB(150, 110, 70) },
-	{ panel = "season", textKey = "ui.season", x = 3.2, color = Color3.fromRGB(150, 110, 70) },
-	{ panel = "rebirth", textKey = "ui.rebirth", x = 9.6, color = Color3.fromRGB(70, 130, 90) },
+	{ panel = "shop", textKey = "ui.shop", z = -9.6, color = Color3.fromRGB(196, 150, 60) },
+	{ panel = "catalogue", textKey = "ui.catalogue", z = -3.2, color = Color3.fromRGB(150, 110, 70) },
+	{ panel = "season", textKey = "ui.season", z = 3.2, color = Color3.fromRGB(150, 110, 70) },
+	{ panel = "rebirth", textKey = "ui.rebirth", z = 9.6, color = Color3.fromRGB(70, 130, 90) },
 }
 local TRIGGER_MARGIN = 0.3 -- tolérance autour de la plaque (studs)
 local COOLDOWN = 1.2 -- secondes avant qu'une même plaque se redéclenche
@@ -32,17 +36,48 @@ local function text(key: string): string
 	return Locale.get(player.LocaleId, key)
 end
 
-local function findMyMuseum(): Model?
-	local museums = workspace:FindFirstChild("Museums")
-	if museums == nil then
-		return nil
+-- Décor provisoire du hub (formes simples) : estrade, mur du fond, linteau-enseigne. À remplacer par le modèle 3D.
+local function buildPlaceholder(folder: Folder)
+	local function block(name: string, size: Vector3, offset: Vector3, color: Color3): Part
+		local part = Instance.new("Part")
+		part.Name = name
+		part.Anchored = true
+		part.Size = size
+		part.Position = HUB_CENTER + offset
+		part.Color = color
+		part.Material = Enum.Material.Marble
+		part.TopSurface = Enum.SurfaceType.Smooth
+		part.BottomSurface = Enum.SurfaceType.Smooth
+		part.Parent = folder
+		return part
 	end
-	for _, museum in museums:GetChildren() do
-		if museum:GetAttribute("OwnerUserId") == player.UserId and museum:IsA("Model") then
-			return museum
-		end
-	end
-	return nil
+	local wood = Color3.fromRGB(58, 43, 33)
+	block(
+		"Platform",
+		Vector3.new(10, PLATFORM_HEIGHT, 28),
+		Vector3.new(0, PLATFORM_HEIGHT / 2, 0),
+		Color3.fromRGB(88, 72, 58)
+	)
+	block("BackWall", Vector3.new(1, 9, 28), Vector3.new(-5.5, 4.5 + PLATFORM_HEIGHT, 0), wood)
+	local sign = block(
+		"Sign",
+		Vector3.new(1.2, 3, 28),
+		Vector3.new(-5.5, 10.5 + PLATFORM_HEIGHT, 0),
+		Color3.fromRGB(196, 150, 60)
+	)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Right -- côté est : vers le tapis
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 40
+	gui.Parent = sign
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.Merriweather
+	label.TextScaled = true
+	label.TextColor3 = Color3.fromRGB(40, 29, 23)
+	label.Text = text("ui.hub")
+	label.Parent = gui
 end
 
 function PlatesView.start()
@@ -50,56 +85,55 @@ function PlatesView.start()
 		return
 	end
 
-	local folder = Instance.new("Folder")
-	folder.Name = "MenuPlates"
-	folder.Parent = workspace
-
-	type Plate = { part: Part, def: typeof(PLATES[1]), inside: boolean, lastAt: number, base: Color3 }
+	type Plate = { part: BasePart, def: typeof(PLATES[1]), inside: boolean, lastAt: number, base: Color3 }
 	local plates: { Plate } = {}
-	local builtFor: Model? = nil
 
-	local function clear()
-		folder:ClearAllChildren()
-		table.clear(plates)
-		builtFor = nil
+	local custom = workspace:FindFirstChild("MenuHub")
+	local folder: Instance
+	if custom ~= nil then
+		folder = custom -- modèle 3D fourni : on n'ajoute que les étiquettes
+	else
+		local created = Instance.new("Folder")
+		created.Name = "MenuHub"
+		created.Parent = workspace
+		buildPlaceholder(created)
+		folder = created
 	end
 
-	local function build(museum: Model)
-		clear()
-		local floor = museum:FindFirstChild("Floor")
-		if floor == nil or not floor:IsA("BasePart") then
-			return
+	for _, def in PLATES do
+		local part = folder:FindFirstChild("Plate_" .. def.panel, true)
+		if part == nil and custom == nil then
+			local created = Instance.new("Part")
+			created.Name = "Plate_" .. def.panel
+			created.Anchored = true
+			created.CanCollide = false -- on marche dessus
+			created.CanQuery = false
+			created.CanTouch = false
+			created.Material = Enum.Material.SmoothPlastic
+			created.Color = def.color
+			created.Size = PLATE_SIZE
+			created.Position = HUB_CENTER + Vector3.new(0, PLATFORM_HEIGHT + PLATE_SIZE.Y / 2, def.z)
+			created.Parent = folder
+			part = created
 		end
-		builtFor = museum
-		for _, def in PLATES do
-			local part = Instance.new("Part")
-			part.Name = "Plate_" .. def.panel
-			part.Anchored = true
-			part.CanCollide = false -- on marche dessus
-			part.CanQuery = false
-			part.CanTouch = false
-			part.Material = Enum.Material.SmoothPlastic
-			part.Color = def.color
-			part.Size = PLATE_SIZE
-			part.CFrame = floor.CFrame * CFrame.new(def.x, floor.Size.Y / 2 + PLATE_SIZE.Y / 2, PLATE_Z)
-			part.Parent = folder
-
+		if part ~= nil and part:IsA("BasePart") then
+			local plate: BasePart = part
 			-- Liseré clair autour de la plaque (se lit de loin).
 			local border = Instance.new("SelectionBox")
-			border.Adornee = part
+			border.Adornee = plate
 			border.Color3 = Color3.fromRGB(243, 234, 214)
 			border.LineThickness = 0.06
 			border.SurfaceTransparency = 1
-			border.Parent = part
+			border.Parent = plate
 
-			-- Nom au-dessus, toujours lisible et orienté vers la caméra.
+			-- Nom au-dessus, en studs : la taille suit la distance, les étiquettes ne se chevauchent jamais.
 			local billboard = Instance.new("BillboardGui")
-			billboard.Size = UDim2.fromScale(5.4, 1.5) -- en studs : la taille suit la distance, les étiquettes ne se chevauchent jamais
+			billboard.Size = UDim2.fromScale(5.4, 1.5)
 			billboard.StudsOffset = Vector3.new(0, 2.2, 0)
 			billboard.AlwaysOnTop = false
-			billboard.MaxDistance = 80
-			billboard.Adornee = part
-			billboard.Parent = part
+			billboard.MaxDistance = 90
+			billboard.Adornee = plate
+			billboard.Parent = plate
 			local label = Instance.new("TextLabel")
 			label.Size = UDim2.fromScale(1, 1)
 			label.BackgroundColor3 = Color3.fromRGB(40, 29, 23)
@@ -121,19 +155,11 @@ function PlatesView.start()
 			stroke.Thickness = 2
 			stroke.Parent = label
 
-			table.insert(plates, { part = part, def = def, inside = false, lastAt = -math.huge, base = def.color })
+			table.insert(plates, { part = plate, def = def, inside = false, lastAt = -math.huge, base = plate.Color })
 		end
 	end
 
 	RunService.Heartbeat:Connect(function()
-		local museum = findMyMuseum()
-		if museum ~= builtFor then
-			if museum == nil then
-				clear()
-			else
-				build(museum)
-			end
-		end
 		if #plates == 0 then
 			return
 		end

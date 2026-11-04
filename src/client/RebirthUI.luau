@@ -429,6 +429,18 @@ function RebirthUI.start()
 		if reward ~= nil then
 			bonus ..= "   ·   " .. text("ui.rebirth.reward", text(reward.nameKey))
 		end
+		local wingReward = RebirthRules.wingUnlockedAt(level + 1)
+		if wingReward ~= nil then
+			bonus ..= "   ·   " .. text("ui.rebirth.rewardWing", text(wingReward.nameKey))
+		end
+		local relicReward = RebirthRules.bonusRelicAt(level + 1)
+		if relicReward ~= nil then
+			local info = RelicInfo.getItem(relicReward.item)
+			bonus ..= "   ·   " .. text(
+				"ui.rebirth.rewardRelic",
+				if info then text(info.nameKey) else relicReward.item
+			)
+		end
 		bonusLabel.Text = bonus
 
 		-- Pastilles des reliques exigées.

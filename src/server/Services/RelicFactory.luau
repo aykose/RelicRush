@@ -50,6 +50,9 @@ local function index(wingKey: string, item: Relics.Item)
 	table.insert(list, item)
 end
 for _, item in Relics.Items do
+	if item.obtainable == false then
+		continue -- récompense spéciale : hors tapis et hors caisses
+	end
 	index(item.wing, item)
 	index(Crates.AnyWing, item) -- la caisse universelle tire dans TOUTES les ailes
 end
@@ -143,6 +146,22 @@ function RelicFactory.rollFixedRarity(wing: string, rarityId: string, options: O
 		end
 	end
 	return { itemId = item.id, rarityId = rarityId, mutationId = mutationId }
+end
+
+-- Tire UNIQUEMENT une mutation de l'Aile `wing` avec une chance multipliée par `luck` (plafonnée à 20 pour éviter l'aberration). Sert aux récompenses spéciales (Rebirth 30).
+function RelicFactory.rollMutationOnly(wing: string, luck: number): string?
+	local factor = math.clamp(luck, 1, 20)
+	local roll = rng:NextNumber() * 100
+	local cumulative = 0
+	for _, mutation in Mutations.List do
+		if mutation.event == nil and mutation.wing == wing then
+			cumulative += mutation.chance * factor
+			if roll < cumulative then
+				return mutation.id
+			end
+		end
+	end
+	return nil
 end
 
 return RelicFactory

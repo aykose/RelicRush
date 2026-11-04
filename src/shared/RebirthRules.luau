@@ -9,11 +9,17 @@ local Cosmetics = require(ReplicatedStorage.Shared.Config.Cosmetics)
 local RebirthConfig = require(ReplicatedStorage.Shared.Config.Rebirth)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
+local Wings = require(ReplicatedStorage.Shared.Config.Wings)
 
 local RebirthRules = {}
 
 -- Pièces nécessaires pour passer du niveau `level` au suivant.
+-- Lit la table de Config/Rebirth (seuil = revenu moyen visé x durée visée) ; au-delà de la table (niveau pas encore jouable), repli sur l'ancienne formule.
 function RebirthRules.threshold(level: number): number
+	local row = RebirthConfig.Levels[level + 1]
+	if row ~= nil then
+		return row.coins
+	end
 	return math.floor(Settings.Rebirth.baseThreshold * Settings.Rebirth.thresholdFactor ^ level)
 end
 
@@ -171,6 +177,22 @@ function RebirthRules.evaluate(
 
 	result.ok = allHave and result.mutatedHave >= result.mutatedNeed and setOk
 	return result
+end
+
+-- Aile débloquée en gagnant ce niveau de Rebirth (hors Égypte, dès le départ), nil sinon.
+function RebirthRules.wingUnlockedAt(level: number): Wings.Wing?
+	for _, wing in Wings.List do
+		if wing.requiredRebirth == level and level > 0 then
+			return wing
+		end
+	end
+	return nil
+end
+
+-- Relique spéciale offerte en gagnant ce niveau, nil sinon.
+function RebirthRules.bonusRelicAt(level: number): RebirthConfig.BonusRelic?
+	local row = RebirthConfig.Levels[level]
+	return if row then row.bonusRelic else nil
 end
 
 -- Cosmétique offert en atteignant ce niveau, nil s'il n'y en a pas.

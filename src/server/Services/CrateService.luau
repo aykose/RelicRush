@@ -99,6 +99,16 @@ local function placeOrReserve(
 end
 
 -- Pose les reliques de la réserve dans les vitrines libres. Appelée régulièrement et au chargement.
+-- Offre une relique (récompense spéciale) : vitrine libre sinon réserve, jamais perdue.
+function CrateService.grantRelic(
+	player: Player,
+	data: DataService.PlayerData,
+	itemId: string,
+	mutationId: string?
+): boolean
+	return placeOrReserve(player, data, itemId, mutationId)
+end
+
 function CrateService.flushReserve(player: Player)
 	local data = DataService.get(player)
 	if data == nil or #data.loot.reserve == 0 or not MuseumService.hasMuseum(player) then
