@@ -21,7 +21,7 @@ local player = Players.LocalPlayer
 
 -- Hub : centre sur le sol de la plaza (le dessus du sol est à y = 0), regarde vers l'est (le tapis). Les plaques sont alignées le long de Z.
 -- Le hub est agrandi (x1,3, décision de l'utilisateur 2026-11-05) comme la Faille et le tapis ; il est reculé vers le sud pour ne pas toucher la Faille agrandie.
-local HUB_CENTER = Vector3.new(-30, 0, 44)
+local HUB_CENTER = Vector3.new(-80, 0, 34) -- hors de l'anneau du tapis (rayon 48), à côté de la Faille (-80, 0, -34)
 local PLATFORM_HEIGHT = 1
 local PLATE_SIZE = Vector3.new(6.5, 0.4, 6.5)
 local PLATES = {

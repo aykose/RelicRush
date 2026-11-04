@@ -40,8 +40,6 @@ local started = false
 local belt: { [string]: BeltRelic } = {}
 local lastBuyRequest: { [Player]: number } = {}
 local lastSnapshotRequest: { [Player]: number } = {}
-local startPos: Vector3
-local endPos: Vector3
 
 local buyRemote: RemoteEvent
 local snapshotRemote: RemoteEvent
@@ -135,7 +133,7 @@ local function handleBuy(player: Player, relicId: any)
 		notify(player, "err.tooFar")
 		return
 	end
-	local relicPosition = ConveyorPath.getPosition(startPos, endPos, relic.spawnTime, serverNow)
+	local relicPosition = ConveyorPath.getPosition(relic.spawnTime, serverNow)
 	local distance = (root.Position - relicPosition).Magnitude
 	-- Écrit en positif : un NaN fait échouer la comparaison, donc le refus est le comportement par défaut.
 	if not (distance <= Settings.Conveyor.buyRange + Settings.Conveyor.buyTolerance) then
@@ -222,8 +220,7 @@ function ConveyorService.init()
 
 	local conveyor = workspace:WaitForChild("Conveyor", 10)
 	assert(conveyor, "ConveyorService: Workspace.Conveyor introuvable")
-	startPos = (conveyor:WaitForChild("ConveyorStart") :: BasePart).Position
-	endPos = (conveyor:WaitForChild("ConveyorEnd") :: BasePart).Position
+	conveyor:WaitForChild("ConveyorStart") -- le décor doit exister (la position des reliques vient de ConveyorPath)
 
 	buyRemote.OnServerEvent:Connect(handleBuy)
 	Remotes.get(Remotes.Names.RequestSnapshot).OnServerEvent:Connect(handleSnapshotRequest)

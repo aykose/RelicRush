@@ -1,20 +1,28 @@
--- À coller dans la barre de commande de Studio (mode édition) pour reconstruire Workspace.Conveyor.
--- Le décor vit dans la place, pas dans git (Rojo ne gère que les scripts) : ce fichier le rend reproductible.
--- Le tapis fait 80 studs le long de l'axe Z ; ConveyorStart / ConveyorEnd sont lus par le serveur et le client.
--- NB (2026-11-05) : le tapis déjà posé dans la place a été agrandi de x1,3 avec Model:ScaleTo (attribut Scaled = true) ; ce script construit la taille de base : après l'avoir rejoué, refaire workspace.Conveyor:ScaleTo(1.3).
+-- À coller dans la barre de commande de Studio (mode édition) : construit le tapis roulant en ANNEAU au centre de la plaza (remplace l'ancien tapis droit s'il existe).
+-- Les valeurs (centre, rayon, angle de départ, arc, hauteur) viennent de Settings.Conveyor.ring : la formule de position des reliques (ConveyorPath) lit les mêmes. L'anneau est fait de
+-- petits segments droits (un tous les 5 degrés) avec deux rails dorés ; ConveyorStart / ConveyorEnd marquent le départ et l'arrivée (repères invisibles), deux balises lumineuses se voient
+-- de loin. Le décor vit dans la place (Ctrl+S après l'exécution), pas dans git : ce fichier le rend reproductible.
 
-if workspace:FindFirstChild("Conveyor") then
-	return "Workspace.Conveyor existe déjà, rien modifié"
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ring = require(ReplicatedStorage.Shared.Config.Settings:Clone()).Conveyor.ring
+
+local old = workspace:FindFirstChild("Conveyor")
+if old ~= nil then
+	if old:GetAttribute("Ring") == true then
+		return "Workspace.Conveyor (anneau) existe déjà, rien modifié"
+	end
+	old:Destroy()
 end
 
 local model = Instance.new("Model")
 model.Name = "Conveyor"
+model:SetAttribute("Ring", true)
 
-local function part(name, size, position, props)
+local function part(name, size, cframe, props)
 	local p = Instance.new("Part")
 	p.Name = name
 	p.Size = size
-	p.Position = position
+	p.CFrame = cframe
 	p.Anchored = true
 	for k, v in props or {} do
 		p[k] = v
@@ -23,26 +31,44 @@ local function part(name, size, position, props)
 	return p
 end
 
--- Bande : 10 de large, 80 de long (axe Z), dessus à y = 1.
-part("Belt", Vector3.new(10, 1, 80), Vector3.new(0, 0.5, 0), {
-	Color = Color3.fromRGB(45, 45, 52),
-	Material = Enum.Material.Metal,
-})
-for _, side in { -1, 1 } do
-	part("Rail" .. (if side < 0 then "Left" else "Right"), Vector3.new(1, 2, 80), Vector3.new(side * 5.5, 1, 0), {
-		Color = Color3.fromRGB(200, 160, 60),
-		Material = Enum.Material.Metal,
-	})
+local center = Vector3.new(ring.centerX, 0, ring.centerZ)
+local function pointAt(angleDeg, radius)
+	local a = math.rad(angleDeg)
+	return center + Vector3.new(radius * math.cos(a), 0, radius * math.sin(a))
 end
 
--- Repères invisibles : positions de départ et d'arrivée du centre des reliques.
-local marker = { Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false }
-part("ConveyorStart", Vector3.new(4, 0.2, 1), Vector3.new(0, 3, -40), marker)
-part("ConveyorEnd", Vector3.new(4, 0.2, 1), Vector3.new(0, 3, 40), marker)
+local BELT_WIDTH = 11
+local STEP = 5 -- degrés par segment
+local segments = math.ceil(ring.arcDegrees / STEP)
+local beltProps = { Color = Color3.fromRGB(45, 45, 52), Material = Enum.Material.Metal }
+local railProps = { Color = Color3.fromRGB(200, 160, 60), Material = Enum.Material.Metal }
+for i = 0, segments - 1 do
+	local a0 = ring.startAngleDeg + i * STEP
+	local a1 = math.min(ring.startAngleDeg + (i + 1) * STEP, ring.startAngleDeg + ring.arcDegrees)
+	local mid = (a0 + a1) / 2
+	local p0, p1 = pointAt(a0, ring.radius), pointAt(a1, ring.radius)
+	local chord = (p1 - p0).Magnitude + 0.4 -- léger recouvrement : pas de fente entre deux segments
+	local position = pointAt(mid, ring.radius)
+	local tangent = (p1 - p0).Unit
+	local facing = CFrame.lookAt(position, position + tangent)
+	part("Belt", Vector3.new(BELT_WIDTH, 1, chord), facing * CFrame.new(0, 0.5, 0), beltProps)
+	for _, side in { -1, 1 } do
+		-- Rail intérieur (side = -1) ou extérieur (side = 1) : décalé sur la normale du cercle.
+		local normal = (pointAt(mid, ring.radius + side * (BELT_WIDTH / 2 + 0.5)) - position)
+		part("Rail", Vector3.new(1, 2, chord), CFrame.lookAt(position + normal, position + normal + tangent) * CFrame.new(0, 1, 0), railProps)
+	end
+end
 
--- Balises lumineuses aux deux bouts, visibles depuis tous les musées pour trouver le tapis.
-for _, z in { -40, 40 } do
-	part("Beacon" .. (if z < 0 then "Start" else "End"), Vector3.new(3, 90, 3), Vector3.new(0, 45, z), {
+-- Repères invisibles : départ et arrivée du centre des reliques (hauteur Settings.Conveyor.ring.height).
+local marker = { Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false }
+local startPoint = pointAt(ring.startAngleDeg, ring.radius)
+local endPoint = pointAt(ring.startAngleDeg + ring.arcDegrees, ring.radius)
+part("ConveyorStart", Vector3.new(4, 0.2, 1), CFrame.new(startPoint + Vector3.new(0, ring.height, 0)), marker)
+part("ConveyorEnd", Vector3.new(4, 0.2, 1), CFrame.new(endPoint + Vector3.new(0, ring.height, 0)), marker)
+
+-- Balises lumineuses au départ et à l'arrivée, visibles depuis tous les musées pour trouver le tapis.
+for _, info in { { "BeaconStart", startPoint }, { "BeaconEnd", endPoint } } do
+	part(info[1], Vector3.new(3, 90, 3), CFrame.new(info[2] + Vector3.new(0, 45, 0)), {
 		Color = Color3.fromRGB(255, 215, 90),
 		Material = Enum.Material.Neon,
 		Transparency = 0.6,
@@ -53,6 +79,6 @@ for _, z in { -40, 40 } do
 	})
 end
 
-model.PrimaryPart = model:FindFirstChild("Belt") :: BasePart
+model.PrimaryPart = model:FindFirstChild("ConveyorStart") :: BasePart
 model.Parent = workspace
-return "Workspace.Conveyor créé : " .. #model:GetChildren() .. " parts"
+return "Workspace.Conveyor (anneau) créé : " .. #model:GetChildren() .. " parts"

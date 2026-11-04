@@ -380,6 +380,20 @@ function SeasonUI.start()
 			renderTrack(false)
 		end
 	end)
+	-- Filet de sécurité : tant que la fenêtre est ouverte, on compare la position à chaque image (le défilement tactile ou à l'inertie ne signale pas toujours chaque pas) et on
+	-- complète la piste dès qu'elle change. Coût négligeable : une comparaison par image.
+	local lastRenderedX = -1
+	RunService.Heartbeat:Connect(function()
+		if dim.Visible then
+			local x = math.floor(scroller.CanvasPosition.X / (PITCH / 2))
+			if x ~= lastRenderedX then
+				lastRenderedX = x
+				renderTrack(false)
+			end
+		else
+			lastRenderedX = -1
+		end
+	end)
 	-- Écran redimensionné (rotation du téléphone, émulateur) : on complète la piste visible.
 	scroller:GetPropertyChangedSignal("AbsoluteWindowSize"):Connect(function()
 		if dim.Visible then

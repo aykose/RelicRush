@@ -79,6 +79,19 @@ check("progression milieu", ConveyorPath.getProgress(100, 100 + Settings.Conveyo
 check("progression fin bornée", ConveyorPath.getProgress(100, 1000), 1)
 check("avant spawn bornée", ConveyorPath.getProgress(100, 90), 0)
 check("sur le tapis à t=0", ConveyorPath.isOnBelt(100, 100), true)
+local ringT = Settings.Conveyor.ring
+local startP = ConveyorPath.getPosition(100, 100)
+near("anneau : départ à (0, -rayon)", (Vector3.new(startP.X, 0, startP.Z) - Vector3.new(ringT.centerX, 0, ringT.centerZ - ringT.radius)).Magnitude, 0, 0.01)
+local endP = ConveyorPath.getPosition(100, 100 + Settings.Conveyor.travelTime)
+near("anneau : arrivée = getEndpoint(true)", (endP - ConveyorPath.getEndpoint(true)).Magnitude, 0, 0.01)
+local ringOk = true
+for i = 0, 10 do
+	local p = ConveyorPath.getPosition(100, 100 + Settings.Conveyor.travelTime * i / 10)
+	local d = (Vector3.new(p.X - ringT.centerX, 0, p.Z - ringT.centerZ)).Magnitude
+	if math.abs(d - ringT.radius) > 0.01 or math.abs(p.Y - ringT.height) > 0.01 then ringOk = false end
+end
+check("anneau : chaque point est à la distance du rayon", ringOk, true)
+check("anneau : trou entre arrivée et départ (arc < 360)", ringT.arcDegrees < 360, true)
 check("hors du tapis à travelTime", ConveyorPath.isOnBelt(100, 100 + Settings.Conveyor.travelTime), false)
 check("hors du tapis avant spawn", ConveyorPath.isOnBelt(100, 99), false)
 

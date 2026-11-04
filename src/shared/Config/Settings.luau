@@ -10,6 +10,16 @@ Settings.Conveyor = {
 	buyRange = 14, -- distance max (studs) joueur - relique pour acheter ; le client ne propose que ce qui est dans cette portée
 	buyTolerance = 2, -- marge de latence ajoutée côté serveur seulement (ping : la relique et le joueur ont bougé)
 	buyCooldown = 0.25, -- secondes minimum entre deux demandes d'achat d'un même joueur
+	-- Le tapis est un ANNEAU (décision de l'utilisateur, 2026-11-05) : les reliques en font presque le tour (arcDegrees) en travelTime secondes. Le décor (tools/studio/build_conveyor.luau)
+	-- et la formule de position (ConveyorPath) lisent les mêmes valeurs. Rayon 48 : longueur de l'arc ~284 studs (le tapis droit faisait 104).
+	ring = {
+		centerX = 0,
+		centerZ = 0,
+		radius = 48,
+		startAngleDeg = -90, -- départ au point (0, -rayon) ; l'angle croît dans le sens trigonométrique (x = cos, z = sin)
+		arcDegrees = 340, -- on laisse un trou de 20 degrés entre l'arrivée et le départ
+		height = 3.5, -- hauteur de la relique au-dessus du sol
+	},
 }
 
 -- Interface : « plates » = les menus (Boutique, Catalogue, Pass de Saison, Rebirth) s'ouvrent en marchant sur une plaque au sol dans le musée ; « buttons » = anciens boutons du HUD.

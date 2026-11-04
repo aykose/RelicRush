@@ -1,7 +1,7 @@
 --!strict
 
 -- Formule de position du tapis, partagée serveur/client. Fonctions pures, sans état.
--- Le serveur ne garde que {id, spawnTime, relique} ; la position est une fonction du temps serveur
+-- Le serveur ne garde que {id, spawnTime, relique} ; la position (sur un anneau) est une fonction du temps serveur
 -- (workspace:GetServerTimeNow()). Le client s'en sert pour animer, le serveur pour valider l'achat.
 -- La vitesse est constante : changer le tempo exigerait de versionner cette formule.
 
@@ -22,9 +22,26 @@ function ConveyorPath.isOnBelt(spawnTime: number, now: number): boolean
 	return elapsed >= 0 and elapsed < Settings.Conveyor.travelTime
 end
 
--- Position monde de la relique. Tapis en ligne droite pour l'étape 1.
-function ConveyorPath.getPosition(startPos: Vector3, endPos: Vector3, spawnTime: number, now: number): Vector3
-	return startPos:Lerp(endPos, ConveyorPath.getProgress(spawnTime, now))
+-- Position monde de la relique sur l'ANNEAU : fonction du seul temps serveur (le serveur valide l'achat avec, le client anime avec). Sans le léger flottement visuel.
+function ConveyorPath.getPosition(spawnTime: number, now: number): Vector3
+	local ring = Settings.Conveyor.ring
+	local angle = math.rad(ring.startAngleDeg + ring.arcDegrees * ConveyorPath.getProgress(spawnTime, now))
+	return Vector3.new(
+		ring.centerX + ring.radius * math.cos(angle),
+		ring.height,
+		ring.centerZ + ring.radius * math.sin(angle)
+	)
+end
+
+-- Position de départ ou d'arrivée de l'anneau (progression 0 ou 1).
+function ConveyorPath.getEndpoint(arrival: boolean): Vector3
+	local ring = Settings.Conveyor.ring
+	local angle = math.rad(ring.startAngleDeg + (if arrival then ring.arcDegrees else 0))
+	return Vector3.new(
+		ring.centerX + ring.radius * math.cos(angle),
+		ring.height,
+		ring.centerZ + ring.radius * math.sin(angle)
+	)
 end
 
 return ConveyorPath

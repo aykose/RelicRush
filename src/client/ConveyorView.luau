@@ -45,8 +45,6 @@ local models: { [string]: BasePart } = {}
 local phases: { [string]: number } = {}
 local pool: { BasePart } = {}
 local folder: Folder
-local startPos: Vector3
-local endPos: Vector3
 local snapshotReceived = false
 
 local function createModel(): BasePart
@@ -150,7 +148,7 @@ end
 
 -- Position monde d'une relique (sans le léger flottement visuel).
 function ConveyorView.getWorldPosition(relic: ViewRelic, serverNow: number): Vector3
-	return ConveyorPath.getPosition(startPos, endPos, relic.spawnTime, serverNow)
+	return ConveyorPath.getPosition(relic.spawnTime, serverNow)
 end
 
 local function step()
@@ -187,8 +185,7 @@ end
 
 function ConveyorView.start()
 	local conveyor = workspace:WaitForChild("Conveyor")
-	startPos = (conveyor:WaitForChild("ConveyorStart") :: BasePart).Position
-	endPos = (conveyor:WaitForChild("ConveyorEnd") :: BasePart).Position
+	conveyor:WaitForChild("ConveyorStart") -- le décor doit exister (la position des reliques vient de ConveyorPath)
 
 	folder = Instance.new("Folder")
 	folder.Name = "RelicVisuals" -- local à ce client, jamais répliqué
