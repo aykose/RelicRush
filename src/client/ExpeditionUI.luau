@@ -16,10 +16,8 @@ local ExpeditionRules = require(ReplicatedStorage.Shared.ExpeditionRules)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
-local COLOR_PANEL = Color3.fromRGB(40, 29, 23)
-local COLOR_TEXT = Color3.fromRGB(243, 234, 214)
-local COLOR_MUTED = Color3.fromRGB(190, 176, 150)
-local COLOR_GOLD = Color3.fromRGB(236, 206, 132)
+local COLOR_TEXT = BaseUI.Colors.INK
+local COLOR_MUTED = BaseUI.Colors.INK_SOFT
 local CLOSE_DISTANCE = 32 -- le panneau se ferme si on s'éloigne du portail
 local FALLBACK_AFTER = 8 -- secondes d'attente du portail avant d'afficher le bouton provisoire
 
@@ -63,11 +61,9 @@ function ExpeditionUI.start()
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(520, 320),
-		BackgroundColor3 = COLOR_PANEL,
 		Visible = false,
 	}, gui)
-	new("UICorner", { CornerRadius = UDim.new(0, 18) }, panel)
-	new("UIStroke", { Color = BaseUI.Colors.BRASS, Thickness = 3 }, panel)
+	BaseUI.parchment(panel)
 	local fitScale = new("UIScale", {}, panel)
 	local function fit()
 		local size = gui.AbsoluteSize
@@ -79,7 +75,7 @@ function ExpeditionUI.start()
 	local function label(parent: Instance, props: { [string]: any }): TextLabel
 		props.BackgroundTransparency = props.BackgroundTransparency or 1
 		props.TextColor3 = props.TextColor3 or COLOR_TEXT
-		props.Font = props.Font or Enum.Font.GothamBold
+		props.Font = props.Font or Enum.Font.Garamond
 		props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
 		return new("TextLabel", props, parent)
 	end
@@ -88,17 +84,17 @@ function ExpeditionUI.start()
 	local art = new("Frame", {
 		Position = UDim2.fromOffset(8, 8),
 		Size = UDim2.fromOffset(200, 304),
-		BackgroundColor3 = Color3.fromRGB(28, 20, 66),
+		BackgroundColor3 = Color3.fromRGB(18, 20, 84),
 		ClipsDescendants = true,
 	}, panel)
 	new("UICorner", { CornerRadius = UDim.new(0, 12) }, art)
-	BaseUI.brass(art, 1.5, BaseUI.Colors.BRASS_DARK)
+	BaseUI.brass(art, 1.5, BaseUI.Colors.BRASS)
 	for _, halo in { { 190, 0.82 }, { 120, 0.6 } } do
 		local disc = new("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.45),
 			Size = UDim2.fromOffset(halo[1], halo[1]),
-			BackgroundColor3 = Color3.fromRGB(120, 90, 230),
+			BackgroundColor3 = Color3.fromRGB(70, 80, 210),
 			BackgroundTransparency = halo[2],
 			BorderSizePixel = 0,
 		}, art)
@@ -131,9 +127,9 @@ function ExpeditionUI.start()
 			}, art)
 		end
 	end
-	drawBolt(16, Color3.fromRGB(140, 110, 255), 0.82)
-	drawBolt(8, Color3.fromRGB(190, 170, 255), 0.5)
-	drawBolt(3, Color3.fromRGB(255, 255, 255), 0)
+	drawBolt(16, Color3.fromRGB(236, 206, 132), 0.8)
+	drawBolt(8, Color3.fromRGB(250, 232, 170), 0.45)
+	drawBolt(3, Color3.fromRGB(255, 250, 230), 0)
 	for _, spark in
 		{
 			{ 0.25, 0.15, 5, true },
@@ -164,7 +160,7 @@ function ExpeditionUI.start()
 		local chip = label(chips, {
 			Size = UDim2.new(1, 0, 0, 24),
 			BackgroundTransparency = 0.3,
-			BackgroundColor3 = Color3.fromRGB(28, 20, 66),
+			BackgroundColor3 = Color3.fromRGB(18, 20, 84),
 			TextSize = 11,
 			TextColor3 = Color3.fromRGB(226, 218, 255),
 			TextXAlignment = Enum.TextXAlignment.Center,
@@ -203,15 +199,16 @@ function ExpeditionUI.start()
 	label(title, {
 		Position = UDim2.fromOffset(0, 6),
 		Size = UDim2.new(1, 0, 0, 14),
-		TextSize = 11,
-		TextColor3 = BaseUI.Colors.BRASS_DARK,
+		TextSize = 10,
+		Font = Enum.Font.Merriweather,
+		TextColor3 = BaseUI.Colors.BRASS_LIGHT,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Text = text("expedition.access"),
 	})
 	local status = label(panel, {
 		Position = UDim2.fromOffset(224, 88),
 		Size = UDim2.fromOffset(176, 32),
-		TextSize = 14,
+		TextSize = 17,
 		TextColor3 = COLOR_MUTED,
 		TextWrapped = true,
 		TextYAlignment = Enum.TextYAlignment.Top,
@@ -220,8 +217,9 @@ function ExpeditionUI.start()
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromOffset(506, 88),
 		Size = UDim2.fromOffset(100, 32),
-		TextSize = 14,
-		TextColor3 = COLOR_GOLD,
+		TextSize = 15,
+		Font = Enum.Font.Merriweather,
+		TextColor3 = COLOR_TEXT,
 		TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		TextYAlignment = Enum.TextYAlignment.Top,
@@ -268,15 +266,14 @@ function ExpeditionUI.start()
 			TextSize = 13,
 			TextXAlignment = Enum.TextXAlignment.Center,
 		})
-		new("UICorner", { CornerRadius = UDim.new(0, 10) }, slot)
+		new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, slot)
 		BaseUI.brass(slot, 1.5)
 		slots[index] = slot
 	end
 	local soloButton = button(text("expedition.solo"), "vert", 44)
 	local queueButton = button(text("expedition.queue"), "bronze", 44)
 	local leaveButton = button(text("expedition.leave"), "velours", 44)
-	local crateButton = button(text("expedition.crates"), "bois", 40)
-	crateButton.TextColor3 = COLOR_GOLD
+	local crateButton = button(text("expedition.crates"), "creme", 40)
 	local closeButton = new("TextButton", {
 		Position = UDim2.fromOffset(224, 272),
 		Size = UDim2.fromOffset(282, 38),
@@ -284,8 +281,7 @@ function ExpeditionUI.start()
 		TextSize = 16,
 		Text = text("ui.close"),
 	}, panel)
-	BaseUI.skinButton(closeButton, "bois")
-	closeButton.TextColor3 = BaseUI.Colors.MUTED
+	BaseUI.skinButton(closeButton, "creme")
 
 	local function openPanel()
 		panel.Visible = true
@@ -372,16 +368,16 @@ function ExpeditionUI.start()
 		for index, slot in slots do
 			if index == 1 then
 				slot.Text = text("expedition.slotYou")
-				slot.BackgroundColor3 = BaseUI.Colors.GREEN
-				slot.TextColor3 = BaseUI.Colors.CREAM
+				slot.BackgroundColor3 = BaseUI.Colors.FOREST
+				slot.TextColor3 = BaseUI.Colors.PARCH
 			elseif index <= queuedCount then
 				slot.Text = text("expedition.slotPlayer")
-				slot.BackgroundColor3 = BaseUI.Colors.BRONZE
-				slot.TextColor3 = BaseUI.Colors.CREAM
+				slot.BackgroundColor3 = BaseUI.Colors.BORDEAUX
+				slot.TextColor3 = BaseUI.Colors.PARCH
 			else
 				slot.Text = text("expedition.slotFree")
-				slot.BackgroundColor3 = BaseUI.Colors.WOOD
-				slot.TextColor3 = BaseUI.Colors.MUTED
+				slot.BackgroundColor3 = BaseUI.Colors.PARCH_DARK
+				slot.TextColor3 = BaseUI.Colors.SEPIA
 			end
 		end
 		openingLabel.Visible = state == "queued"

@@ -47,6 +47,17 @@ BaseUI.Colors = {
 	SILVER = Color3.fromRGB(200, 214, 236),
 	SILVER_LIGHT = Color3.fromRGB(235, 242, 255),
 	TEXT = Color3.fromRGB(243, 234, 214),
+	-- PALETTE « MUSÉE CLASSIQUE » (refonte 2026-11-05, d'après les maquettes de l'utilisateur) : parchemin, bordeaux, vert forêt, filet d'or.
+	PARCH = Color3.fromRGB(245, 236, 219), -- fond des fenêtres (papier de cartel)
+	PARCH_DARK = Color3.fromRGB(232, 220, 192), -- tuiles, rails de barre
+	PARCH_LIGHT = Color3.fromRGB(252, 246, 232), -- cartes posées sur le parchemin
+	BORDEAUX = Color3.fromRGB(90, 29, 43), -- bandeaux, boutons principaux
+	BORDEAUX_LIGHT = Color3.fromRGB(139, 26, 43), -- alerte, action forte
+	FOREST = Color3.fromRGB(31, 74, 62), -- action positive
+	SEPIA = Color3.fromRGB(128, 98, 50), -- petites capitales, légendes (lisible sur parchemin)
+	INK_SOFT = Color3.fromRGB(86, 66, 48), -- texte courant sur parchemin
+	DISABLED = Color3.fromRGB(205, 196, 168),
+	BACKDROP = Color3.fromRGB(18, 20, 16), -- fond assombri derrière les fenêtres
 }
 local C = BaseUI.Colors
 local new = EgyptUI.new
@@ -71,39 +82,97 @@ function BaseUI.brass(instance: Instance, thickness: number?, color: Color3?)
 	}, instance)
 end
 
--- Transforme un titre (TextLabel) en CARTEL : plaque crème à texte encre, serif, bordée de laiton, centrée.
+-- Transforme un titre (TextLabel) en BANDEAU : plaque bordeaux à texte parchemin, serif, filet d'or, centrée.
 function BaseUI.placard(label: TextLabel)
-	label.BackgroundColor3 = C.CREAM
+	label.BackgroundColor3 = C.BORDEAUX
 	label.BackgroundTransparency = 0
-	label.TextColor3 = C.INK
+	label.TextColor3 = C.PARCH
 	label.Font = Enum.Font.Merriweather
 	label.TextXAlignment = Enum.TextXAlignment.Center
 	if label:FindFirstChildOfClass("UICorner") == nil then
-		new("UICorner", { CornerRadius = UDim.new(0, 8) }, label)
+		new("UICorner", { CornerRadius = UDim.new(0, 5) }, label)
 	end
-	BaseUI.brass(label, 2)
+	BaseUI.brass(label, 1.5)
 end
 
--- Style de bouton : « laiton » (principal), « vert » (positif), « velours » (alerte), « bronze » (secondaire), « bois » (indisponible). Applique couleur, texte et bordure de laiton.
+-- Style de bouton (maquettes « musée classique ») : « bordeaux » (principal), « vert » (positif), « velours » (alerte forte), « creme » (secondaire à contour d'or), « laiton » (or),
+-- « bois » (indisponible), « bronze » (= bordeaux, ancien nom). Capitales serif, filet d'or fin.
 function BaseUI.skinButton(button: GuiButton, kind: string)
-	local fill, text = C.BRONZE, C.CREAM
+	local fill, text, stroke = C.BORDEAUX, C.BRASS_LIGHT, C.BRASS
 	if kind == "laiton" then
-		fill, text = C.BRASS, C.INK
+		fill, text, stroke = C.BRASS, C.INK, C.BRASS_DARK
 	elseif kind == "vert" then
-		fill, text = C.GREEN, C.CREAM
+		fill, text = C.FOREST, C.PARCH
 	elseif kind == "velours" then
-		fill, text = C.VELVET, C.CREAM
+		fill, text = C.BORDEAUX_LIGHT, C.PARCH
+	elseif kind == "creme" then
+		fill, text = C.PARCH, C.INK
 	elseif kind == "bois" then
-		fill, text = C.LOCKED, C.CREAM_DARK
+		fill, text, stroke = C.DISABLED, C.SEPIA, C.BRASS_DARK
 	end
 	button.BackgroundColor3 = fill
 	if button:IsA("TextButton") then
 		button.TextColor3 = text
+		button.Font = Enum.Font.Merriweather
+		button.Text = string.upper(button.Text)
+		button:GetPropertyChangedSignal("Text"):Connect(function()
+			local upper = string.upper(button.Text)
+			if button.Text ~= upper then
+				button.Text = upper
+			end
+		end)
 	end
 	if button:FindFirstChildOfClass("UICorner") == nil then
-		new("UICorner", { CornerRadius = UDim.new(0, 12) }, button)
+		new("UICorner", { CornerRadius = UDim.new(0, 6) }, button)
 	end
-	BaseUI.brass(button, 2, if kind == "laiton" then C.BRASS_DARK else C.BRASS)
+	BaseUI.brass(button, 1.5, stroke)
+end
+
+-- Fenêtre « parchemin » : fond de parchemin, bordure d'or et second filet intérieur (cartel de musée). Rend le cadre intérieur (utile pour poser du contenu à 6 px du bord).
+function BaseUI.parchment(panel: GuiObject)
+	panel.BackgroundColor3 = C.PARCH
+	if panel:FindFirstChildOfClass("UICorner") == nil then
+		new("UICorner", { CornerRadius = UDim.new(0, 8) }, panel)
+	end
+	BaseUI.brass(panel, 2.5)
+	local inner = new("Frame", {
+		Name = "Filet",
+		Position = UDim2.fromOffset(7, 7),
+		Size = UDim2.new(1, -14, 1, -14),
+		BackgroundTransparency = 1,
+		Active = false,
+	}, panel)
+	new("UIStroke", { Color = C.BRASS, Thickness = 1, Transparency = 0.25 }, inner)
+end
+
+-- Petite capitale espacée (« CATALOGUE RAISONNÉ », « PRIX »…). Lisible sur parchemin par défaut.
+function BaseUI.kicker(parent: Instance, props: { [string]: any }): TextLabel
+	props.BackgroundTransparency = 1
+	props.Font = Enum.Font.Merriweather
+	props.TextColor3 = props.TextColor3 or C.SEPIA
+	props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
+	props.Text = string.upper(props.Text or "")
+	return new("TextLabel", props, parent)
+end
+
+-- Pastille de rareté (Légendaire = orange, etc.) : capsule pleine, texte clair.
+function BaseUI.pill(parent: Instance, props: { [string]: any }, color: Color3, text: string): TextLabel
+	props.BackgroundColor3 = color
+	props.BackgroundTransparency = 0
+	props.Font = Enum.Font.Merriweather
+	props.TextColor3 = C.PARCH_LIGHT
+	props.Text = string.upper(text)
+	local label = new("TextLabel", props, parent)
+	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, label)
+	return label
+end
+
+-- Filet fin d'or (séparateur de cartel). `props.Size` doit avoir une hauteur de 1.
+function BaseUI.rule(parent: Instance, props: { [string]: any }): Frame
+	props.BackgroundColor3 = C.BRASS
+	props.BackgroundTransparency = props.BackgroundTransparency or 0.35
+	props.BorderSizePixel = 0
+	return new("Frame", props, parent)
 end
 
 -- Un bouton de modal (même signature qu'EgyptUI.button) : `primary` = laiton, sinon bronze. `parent` a en général un UIListLayout horizontal.

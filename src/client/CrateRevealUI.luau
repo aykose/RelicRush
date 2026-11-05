@@ -63,11 +63,34 @@ function CrateRevealUI.show(crateId: string, reveal: Reveal)
 	new("TextButton", {
 		Name = "Dim",
 		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Color3.fromRGB(14, 9, 6),
+		BackgroundColor3 = Color3.fromRGB(24, 17, 12),
 		BackgroundTransparency = 0.04,
 		AutoButtonColor = false,
 		Text = "",
 	}, gui)
+	-- Rideaux de velours de part et d'autre (vernissage) : bandes bordeaux alternées, galon d'or en haut.
+	for _, side in { 0, 1 } do
+		local curtain = new("Frame", {
+			AnchorPoint = Vector2.new(side, 0),
+			Position = UDim2.fromScale(side, 0),
+			Size = UDim2.fromScale(0.18, 1),
+			BackgroundTransparency = 1,
+			ClipsDescendants = true,
+		}, gui)
+		for stripe = 0, 7 do
+			new("Frame", {
+				Position = UDim2.fromScale(stripe / 8, 0),
+				Size = UDim2.fromScale(1 / 8, 1),
+				BackgroundColor3 = if stripe % 2 == 0 then C.BORDEAUX else Color3.fromRGB(58, 18, 28),
+				BorderSizePixel = 0,
+			}, curtain)
+		end
+		new("Frame", {
+			Size = UDim2.new(1, 0, 0, 4),
+			BackgroundColor3 = C.BRASS,
+			BorderSizePixel = 0,
+		}, curtain)
+	end
 
 	local root = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -112,10 +135,10 @@ function CrateRevealUI.show(crateId: string, reveal: Reveal)
 		Position = UDim2.new(0.5, 0, 0, 6),
 		Size = UDim2.new(1, -20, 0, 18),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBold,
-		TextSize = 14,
-		TextColor3 = C.BRASS,
-		Text = text("reveal.header", crateName),
+		Font = Enum.Font.Merriweather,
+		TextSize = 12,
+		TextColor3 = C.BRASS_LIGHT,
+		Text = string.upper(text("reveal.header", crateName)),
 	}, root)
 
 	-- La relique : un grand losange de la couleur de la rareté sur un halo.
@@ -140,22 +163,20 @@ function CrateRevealUI.show(crateId: string, reveal: Reveal)
 		Position = UDim2.fromOffset(190, 172),
 		Size = UDim2.fromOffset(190, 22),
 		BackgroundColor3 = accent,
-		Font = Enum.Font.GothamBlack,
-		TextSize = 12,
+		Font = Enum.Font.Merriweather,
+		TextSize = 11,
 		TextColor3 = C.INK,
-		Text = text("reveal.new"),
+		Text = string.upper(text("reveal.new")),
 	}, root)
-	new("UICorner", { CornerRadius = UDim.new(0, 4) }, tag)
+	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, tag)
 
 	-- Cartel : nom, rareté, puis deux colonnes STATUT / REVENU.
 	local card = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.fromOffset(190, 200),
 		Size = UDim2.fromOffset(340, 118),
-		BackgroundColor3 = C.WOOD,
 	}, root)
-	new("UICorner", { CornerRadius = UDim.new(0, 14) }, card)
-	new("UIStroke", { Color = accent, Thickness = 2.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, card)
+	BaseUI.parchment(card)
 	local function label(props: { [string]: any }): TextLabel
 		props.BackgroundTransparency = 1
 		props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Center
@@ -165,40 +186,39 @@ function CrateRevealUI.show(crateId: string, reveal: Reveal)
 		Position = UDim2.fromOffset(10, 6),
 		Size = UDim2.new(1, -20, 0, 32),
 		Font = Enum.Font.Merriweather,
-		TextSize = 24,
-		TextColor3 = C.CREAM,
+		TextSize = 22,
+		TextColor3 = C.INK,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		Text = reveal.name,
 	})
-	label({
-		Position = UDim2.fromOffset(10, 38),
-		Size = UDim2.new(1, -20, 0, 20),
-		Font = Enum.Font.GothamBlack,
-		TextSize = 16,
-		TextColor3 = accent,
-		Text = "·  " .. reveal.rarityName .. "  ·",
-	})
+	BaseUI.pill(card, {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromOffset(170, 38),
+		Size = UDim2.fromOffset(150, 20),
+		TextSize = 12,
+		TextColor3 = if accent.R * 0.299 + accent.G * 0.587 + accent.B * 0.114 > 0.6 then C.INK else C.PARCH_LIGHT,
+	}, accent, reveal.rarityName)
 	new("Frame", {
 		Position = UDim2.fromOffset(14, 64),
 		Size = UDim2.new(1, -28, 0, 2),
-		BackgroundColor3 = C.BRASS_DARK,
+		BackgroundColor3 = C.BRASS,
 		BorderSizePixel = 0,
 	}, card)
 	new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 72),
 		Size = UDim2.fromOffset(2, 38),
-		BackgroundColor3 = C.BRASS_DARK,
+		BackgroundColor3 = C.BRASS,
 		BorderSizePixel = 0,
 	}, card)
 	for column = 0, 1 do
 		local caption = label({
 			Position = UDim2.new(column * 0.5, 0, 0, 70),
 			Size = UDim2.new(0.5, 0, 0, 16),
-			Font = Enum.Font.GothamBold,
-			TextSize = 13,
-			TextColor3 = C.MUTED,
-			Text = text(if column == 0 then "reveal.status" else "ui.incomeLabel"),
+			Font = Enum.Font.Merriweather,
+			TextSize = 10,
+			TextColor3 = C.SEPIA,
+			Text = string.upper(text(if column == 0 then "reveal.status" else "ui.incomeLabel")),
 		})
 		caption.Name = "Caption" .. column
 		label({
@@ -206,7 +226,7 @@ function CrateRevealUI.show(crateId: string, reveal: Reveal)
 			Size = UDim2.new(0.5, 0, 0, 28),
 			Font = Enum.Font.GothamBlack,
 			TextSize = if column == 0 then 20 else 24,
-			TextColor3 = if column == 0 then C.CREAM else Color3.fromRGB(128, 206, 156),
+			TextColor3 = if column == 0 then C.INK else C.FOREST,
 			Text = if column == 0
 				then text(if reveal.placed then "reveal.placed" else "reveal.waiting")
 				else "+" .. text("ui.perSecond", Format.number(reveal.income)),
@@ -246,7 +266,7 @@ function CrateRevealUI.show(crateId: string, reveal: Reveal)
 			TextWrapped = true,
 			Text = text("ui.crates.open", count),
 		}, bar)
-		BaseUI.skinButton(again, "laiton")
+		BaseUI.skinButton(again, "bronze")
 		again.Activated:Connect(function()
 			CrateRevealUI.close()
 			Remotes.get(Remotes.Names.CrateOpen):FireServer(crateId, count)

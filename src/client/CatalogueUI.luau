@@ -80,8 +80,8 @@ function CatalogueUI.start()
 	local dim = new("TextButton", {
 		Name = "Dim",
 		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Color3.fromRGB(14, 9, 6),
-		BackgroundTransparency = 0.35,
+		BackgroundColor3 = C.BACKDROP,
+		BackgroundTransparency = 0.12,
 		AutoButtonColor = false,
 		Text = "",
 		Visible = false,
@@ -90,17 +90,8 @@ function CatalogueUI.start()
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.57), -- un peu plus bas : laisse libres les boutons Roblox en haut à gauche
 		Size = UDim2.fromOffset(620, 372),
-		BackgroundColor3 = C.WOOD,
 	}, dim)
-	new("UICorner", { CornerRadius = UDim.new(0, 18) }, panel)
-	new("UIStroke", { Color = C.BRASS, Thickness = 3 }, panel)
-	local inner = new("Frame", {
-		Position = UDim2.fromOffset(6, 6),
-		Size = UDim2.new(1, -12, 1, -12),
-		BackgroundTransparency = 1,
-	}, panel)
-	new("UICorner", { CornerRadius = UDim.new(0, 13) }, inner)
-	new("UIStroke", { Color = C.BRASS_DARK, Thickness = 1.5, Transparency = 0.2 }, inner)
+	BaseUI.parchment(panel)
 	local fitScale = new("UIScale", {}, panel)
 	local function fit()
 		local size = gui.AbsoluteSize
@@ -112,7 +103,7 @@ function CatalogueUI.start()
 	local function label(parent: Instance, props: { [string]: any }): TextLabel
 		props.BackgroundTransparency = props.BackgroundTransparency or 1
 		props.Font = props.Font or Enum.Font.GothamBold
-		props.TextColor3 = props.TextColor3 or C.CREAM
+		props.TextColor3 = props.TextColor3 or C.INK
 		props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
 		return new("TextLabel", props, parent)
 	end
@@ -122,8 +113,9 @@ function CatalogueUI.start()
 		Position = UDim2.fromOffset(24, 14),
 		Size = UDim2.fromOffset(300, 16),
 		TextSize = 12,
-		TextColor3 = C.BRASS,
-		Text = text("catalogue.caption"),
+		Font = Enum.Font.Merriweather,
+		TextColor3 = C.SEPIA,
+		Text = string.upper(text("catalogue.caption")),
 	})
 	label(panel, {
 		Position = UDim2.fromOffset(24, 30),
@@ -138,7 +130,7 @@ function CatalogueUI.start()
 		Size = UDim2.fromOffset(200, 34),
 		Font = Enum.Font.Merriweather,
 		TextSize = 30,
-		TextColor3 = C.BRASS_LIGHT,
+		TextColor3 = C.INK,
 		TextXAlignment = Enum.TextXAlignment.Right,
 	})
 	local wingLabel = label(panel, {
@@ -146,7 +138,8 @@ function CatalogueUI.start()
 		Position = UDim2.fromOffset(540, 46),
 		Size = UDim2.fromOffset(220, 16),
 		TextSize = 12,
-		TextColor3 = C.MUTED,
+		Font = Enum.Font.Merriweather,
+		TextColor3 = C.SEPIA,
 		TextXAlignment = Enum.TextXAlignment.Right,
 	})
 	local closeButton = new("TextButton", {
@@ -180,7 +173,7 @@ function CatalogueUI.start()
 			TextSize = 14,
 			Text = if wing.enabled then text(wing.nameKey) else text("catalogue.wingTab", wing.order),
 		}, tabsRow)
-		BaseUI.skinButton(tab, "bois")
+		BaseUI.skinButton(tab, "creme")
 		tabs[wing.id] = tab
 	end
 
@@ -215,7 +208,7 @@ function CatalogueUI.start()
 		Size = UDim2.fromOffset(572, 30),
 		Font = Enum.Font.Merriweather,
 		TextSize = 20,
-		TextColor3 = C.MUTED,
+		TextColor3 = C.SEPIA,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Text = text("catalogue.soon"),
 		Visible = false,
@@ -225,21 +218,23 @@ function CatalogueUI.start()
 	local setLabel = label(panel, {
 		Position = UDim2.fromOffset(24, 310),
 		Size = UDim2.fromOffset(300, 16),
-		TextSize = 13,
-		TextColor3 = C.MUTED,
+		Font = Enum.Font.Garamond,
+		TextSize = 17,
+		TextColor3 = C.INK_SOFT,
 	})
 	local bonusLabel = label(panel, {
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromOffset(596, 310),
 		Size = UDim2.fromOffset(280, 16),
-		TextSize = 13,
-		TextColor3 = Color3.fromRGB(128, 206, 156),
+		Font = Enum.Font.Garamond,
+		TextSize = 17,
+		TextColor3 = C.FOREST,
 		TextXAlignment = Enum.TextXAlignment.Right,
 	})
 	local track = new("Frame", {
 		Position = UDim2.fromOffset(24, 330),
 		Size = UDim2.fromOffset(572, 12),
-		BackgroundColor3 = Color3.fromRGB(22, 15, 11),
+		BackgroundColor3 = C.PARCH_DARK,
 		BorderSizePixel = 0,
 	}, panel)
 	new("UICorner", { CornerRadius = UDim.new(0, 6) }, track)
@@ -253,8 +248,9 @@ function CatalogueUI.start()
 	label(panel, {
 		Position = UDim2.fromOffset(24, 346),
 		Size = UDim2.fromOffset(572, 16),
-		TextSize = 12,
-		TextColor3 = C.MUTED,
+		Font = Enum.Font.Garamond,
+		TextSize = 15,
+		TextColor3 = C.INK_SOFT,
 		Text = text("catalogue.rule", Codex.setSize, string.format("%g", Codex.bonusPerSet * 100)),
 	})
 
@@ -267,7 +263,7 @@ function CatalogueUI.start()
 			end
 		end
 		for id, tab in tabs do
-			BaseUI.skinButton(tab, if id == selectedWing then "laiton" else "bois")
+			BaseUI.skinButton(tab, if id == selectedWing then "bronze" else "creme")
 		end
 		local items = if wing ~= nil and wing.enabled then itemsOfWing(selectedWing) else {}
 		soonLabel.Visible = wing ~= nil and not wing.enabled
@@ -286,16 +282,16 @@ function CatalogueUI.start()
 			if known then
 				discovered += 1
 			end
-			local color = BaseUI.readable(rarity.color)
+			local color = rarity.color
 			local cell = new("Frame", {
 				LayoutOrder = index,
-				BackgroundColor3 = if known then Color3.fromRGB(58, 43, 33) else Color3.fromRGB(30, 22, 17),
+				BackgroundColor3 = if known then C.PARCH_LIGHT else C.PARCH,
 			}, grid)
-			new("UICorner", { CornerRadius = UDim.new(0, 10) }, cell)
+			new("UICorner", { CornerRadius = UDim.new(0, 4) }, cell)
 			new("UIStroke", {
-				Color = if known then color else C.LOCKED,
-				Thickness = if known then 2 else 1.5,
-				Transparency = if known then 0 else 0.3,
+				Color = if known then C.BRASS else C.DISABLED,
+				Thickness = if known then 3 else 1.5,
+				Transparency = 0,
 				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 			}, cell)
 			local gem = BaseUI.gem(
@@ -303,17 +299,18 @@ function CatalogueUI.start()
 				26,
 				UDim2.new(0.5, 0, 0, 4),
 				Vector2.new(0.5, 0),
-				if known then color else Color3.fromRGB(78, 62, 52)
+				if known then color else C.DISABLED
 			)
 			gem.Name = "Gem"
 			label(cell, {
 				AnchorPoint = Vector2.new(0.5, 1),
 				Position = UDim2.new(0.5, 0, 1, -3),
 				Size = UDim2.new(1, -8, 0, 34),
-				TextSize = 13,
+				Font = Enum.Font.Merriweather,
+				TextSize = 11,
 				TextWrapped = true,
 				TextXAlignment = Enum.TextXAlignment.Center,
-				TextColor3 = if known then C.CREAM else C.MUTED,
+				TextColor3 = if known then C.INK else C.SEPIA,
 				Text = if known then text(item.nameKey) else "???",
 			})
 		end

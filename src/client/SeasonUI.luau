@@ -78,8 +78,8 @@ function SeasonUI.start()
 	local dim = new("TextButton", {
 		Name = "Dim",
 		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Color3.fromRGB(14, 9, 6),
-		BackgroundTransparency = 0.35,
+		BackgroundColor3 = C.BACKDROP,
+		BackgroundTransparency = 0.12,
 		AutoButtonColor = false,
 		Text = "",
 		Visible = false,
@@ -88,17 +88,8 @@ function SeasonUI.start()
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.57), -- un peu plus bas : laisse libres les boutons Roblox en haut à gauche
 		Size = UDim2.fromOffset(620, 372),
-		BackgroundColor3 = C.WOOD,
 	}, dim)
-	new("UICorner", { CornerRadius = UDim.new(0, 18) }, panel)
-	new("UIStroke", { Color = C.BRASS, Thickness = 3 }, panel)
-	local inner = new("Frame", {
-		Position = UDim2.fromOffset(6, 6),
-		Size = UDim2.new(1, -12, 1, -12),
-		BackgroundTransparency = 1,
-	}, panel)
-	new("UICorner", { CornerRadius = UDim.new(0, 13) }, inner)
-	new("UIStroke", { Color = C.BRASS_DARK, Thickness = 1.5, Transparency = 0.2 }, inner)
+	BaseUI.parchment(panel)
 	local fitScale = new("UIScale", {}, panel)
 	local function fit()
 		local size = gui.AbsoluteSize
@@ -110,7 +101,7 @@ function SeasonUI.start()
 	local function label(parent: Instance, props: { [string]: any }): TextLabel
 		props.BackgroundTransparency = props.BackgroundTransparency or 1
 		props.Font = props.Font or Enum.Font.GothamBold
-		props.TextColor3 = props.TextColor3 or C.CREAM
+		props.TextColor3 = props.TextColor3 or C.INK
 		props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
 		return new("TextLabel", props, parent)
 	end
@@ -120,8 +111,9 @@ function SeasonUI.start()
 		Position = UDim2.fromOffset(24, 14),
 		Size = UDim2.fromOffset(250, 16),
 		TextSize = 12,
-		TextColor3 = C.BRASS,
-		Text = text("season.caption"),
+		Font = Enum.Font.Merriweather,
+		TextColor3 = C.SEPIA,
+		Text = string.upper(text("season.caption")),
 	})
 	label(panel, {
 		Position = UDim2.fromOffset(24, 30),
@@ -134,8 +126,9 @@ function SeasonUI.start()
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromOffset(548, 18),
 		Size = UDim2.fromOffset(250, 36),
-		TextSize = 13,
-		TextColor3 = C.MUTED,
+		Font = Enum.Font.Garamond,
+		TextSize = 17,
+		TextColor3 = C.INK_SOFT,
 		TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Right,
 	})
@@ -155,20 +148,21 @@ function SeasonUI.start()
 		Size = UDim2.fromOffset(160, 30),
 		Font = Enum.Font.Merriweather,
 		TextSize = 24,
-		TextColor3 = C.BRASS_LIGHT,
+		TextColor3 = C.BORDEAUX,
 	})
 	local xpLabel = label(panel, {
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromOffset(330, 80),
 		Size = UDim2.fromOffset(140, 18),
-		TextSize = 13,
-		TextColor3 = C.MUTED,
+		Font = Enum.Font.Garamond,
+		TextSize = 16,
+		TextColor3 = C.INK_SOFT,
 		TextXAlignment = Enum.TextXAlignment.Right,
 	})
 	local track = new("Frame", {
 		Position = UDim2.fromOffset(24, 108),
 		Size = UDim2.fromOffset(306, 12),
-		BackgroundColor3 = Color3.fromRGB(22, 15, 11),
+		BackgroundColor3 = C.PARCH_DARK,
 		BorderSizePixel = 0,
 	}, panel)
 	new("UICorner", { CornerRadius = UDim.new(0, 6) }, track)
@@ -186,7 +180,7 @@ function SeasonUI.start()
 		TextSize = 14,
 		TextWrapped = true,
 	}, panel)
-	BaseUI.skinButton(premiumButton, "laiton")
+	BaseUI.skinButton(premiumButton, "bronze")
 	premiumButton.Activated:Connect(function()
 		if player:GetAttribute("SeasonPremium") ~= true and Season.Current.premiumGamePassId > 0 then
 			Remotes.get(Remotes.Names.ShopBuy):FireServer("season", "premium")
@@ -198,15 +192,17 @@ function SeasonUI.start()
 		Position = UDim2.fromOffset(24, 164),
 		Size = UDim2.fromOffset(64, 22),
 		TextSize = 12,
-		TextColor3 = C.BRASS,
-		Text = text("season.free"),
+		Font = Enum.Font.Merriweather,
+		TextColor3 = C.SEPIA,
+		Text = string.upper(text("season.free")),
 	})
 	label(panel, {
 		Position = UDim2.fromOffset(24, 244),
 		Size = UDim2.fromOffset(64, 22),
 		TextSize = 12,
-		TextColor3 = C.BRASS,
-		Text = text("season.premium"),
+		Font = Enum.Font.Merriweather,
+		TextColor3 = C.SEPIA,
+		Text = string.upper(text("season.premium")),
 	})
 	local scroller = new("ScrollingFrame", {
 		Position = UDim2.fromOffset(90, 132),
@@ -236,11 +232,11 @@ function SeasonUI.start()
 		local frame = new("Frame", {
 			Position = UDim2.fromOffset(0, y),
 			Size = UDim2.fromOffset(COLUMN_WIDTH, 84),
-			BackgroundColor3 = Color3.fromRGB(30, 22, 17),
+			BackgroundColor3 = C.PARCH,
 		}, parent)
-		new("UICorner", { CornerRadius = UDim.new(0, 10) }, frame)
+		new("UICorner", { CornerRadius = UDim.new(0, 5) }, frame)
 		if reward == nil then
-			BaseUI.brass(frame, 1, C.LOCKED)
+			BaseUI.brass(frame, 1, C.DISABLED)
 			return
 		end
 		local claimedSet = SeasonRules.decodeClaimed(
@@ -251,10 +247,10 @@ function SeasonUI.start()
 		local reachedTier = tier <= reached()
 		local claimable = reachedTier and not isClaimed and not premiumLocked
 		frame.BackgroundColor3 = if claimable
-			then C.GREEN
-			elseif isClaimed then Color3.fromRGB(46, 36, 29)
-			else Color3.fromRGB(58, 43, 33)
-		BaseUI.brass(frame, if claimable then 2 else 1.5, if claimable then C.BRASS else C.BRASS_DARK)
+			then C.FOREST
+			elseif isClaimed then C.PARCH_DARK
+			else C.PARCH_LIGHT
+		BaseUI.brass(frame, if claimable then 2 else 1.5, C.BRASS)
 		label(frame, {
 			Position = UDim2.fromOffset(4, 4),
 			Size = UDim2.new(1, -8, 0, 48),
@@ -262,7 +258,7 @@ function SeasonUI.start()
 			TextSize = 12,
 			TextWrapped = true,
 			TextXAlignment = Enum.TextXAlignment.Center,
-			TextColor3 = if isClaimed or not reachedTier or premiumLocked then C.MUTED else C.CREAM,
+			TextColor3 = if claimable then C.PARCH elseif isClaimed or not reachedTier or premiumLocked then C.SEPIA else C.INK,
 			Text = rewardText(reward),
 		})
 		label(frame, {
@@ -272,7 +268,7 @@ function SeasonUI.start()
 			Font = Enum.Font.GothamBlack,
 			TextSize = 12,
 			TextXAlignment = Enum.TextXAlignment.Center,
-			TextColor3 = if claimable then C.CREAM else C.MUTED,
+			TextColor3 = if claimable then C.PARCH else C.SEPIA,
 			Text = if isClaimed
 				then text("season.claimed")
 				elseif claimable then text("season.claim")
@@ -302,7 +298,7 @@ function SeasonUI.start()
 			Size = UDim2.new(1, 0, 0, 26),
 			Font = Enum.Font.Merriweather,
 			TextSize = 18,
-			TextColor3 = if tier <= reached() then C.BRASS_LIGHT else C.MUTED,
+			TextColor3 = if tier <= reached() then C.BORDEAUX else C.SEPIA,
 			TextXAlignment = Enum.TextXAlignment.Center,
 			Text = tostring(tier),
 		})

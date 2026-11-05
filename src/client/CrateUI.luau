@@ -15,10 +15,9 @@ local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local Relics = require(ReplicatedStorage.Shared.Config.Relics)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
-local COLOR_PANEL = Color3.fromRGB(40, 29, 23)
-local COLOR_TEXT = Color3.fromRGB(243, 234, 214)
-local COLOR_MUTED = Color3.fromRGB(190, 176, 150)
-local COLOR_GOLD = Color3.fromRGB(236, 206, 132)
+local COLOR_TEXT = BaseUI.Colors.INK
+local COLOR_MUTED = BaseUI.Colors.INK_SOFT
+local COLOR_GOLD = BaseUI.Colors.SEPIA
 
 local CrateUI = {}
 
@@ -81,8 +80,8 @@ function CrateUI.start()
 	-- (TOUTES les issues, somme 100 %) et les barres de pitié.
 	local dim = new("TextButton", {
 		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Color3.fromRGB(14, 9, 6),
-		BackgroundTransparency = 0.35,
+		BackgroundColor3 = BaseUI.Colors.BACKDROP,
+		BackgroundTransparency = 0.12,
 		AutoButtonColor = false,
 		Text = "",
 		Visible = false,
@@ -91,17 +90,8 @@ function CrateUI.start()
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.57), -- un peu plus bas : laisse libres les boutons Roblox en haut à gauche
 		Size = UDim2.fromOffset(600, 340),
-		BackgroundColor3 = COLOR_PANEL,
 	}, dim)
-	new("UICorner", { CornerRadius = UDim.new(0, 18) }, panel)
-	new("UIStroke", { Color = BaseUI.Colors.BRASS, Thickness = 3 }, panel)
-	local inner = new("Frame", {
-		Position = UDim2.fromOffset(6, 6),
-		Size = UDim2.new(1, -12, 1, -12),
-		BackgroundTransparency = 1,
-	}, panel)
-	new("UICorner", { CornerRadius = UDim.new(0, 13) }, inner)
-	new("UIStroke", { Color = BaseUI.Colors.BRASS_DARK, Thickness = 1.5, Transparency = 0.2 }, inner)
+	BaseUI.parchment(panel)
 	local fitScale = new("UIScale", {}, panel)
 	local function fit()
 		local size = gui.AbsoluteSize
@@ -113,7 +103,7 @@ function CrateUI.start()
 	local function label(parent: Instance, props: { [string]: any }): TextLabel
 		props.BackgroundTransparency = 1
 		props.TextColor3 = props.TextColor3 or COLOR_TEXT
-		props.Font = props.Font or Enum.Font.GothamBold
+		props.Font = props.Font or Enum.Font.Garamond
 		props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
 		return new("TextLabel", props, parent)
 	end
@@ -176,7 +166,7 @@ function CrateUI.start()
 		TextSize = 13,
 		TextWrapped = true,
 		TextYAlignment = Enum.TextYAlignment.Top,
-		TextColor3 = Color3.fromRGB(235, 160, 90),
+		TextColor3 = BaseUI.Colors.BORDEAUX_LIGHT,
 	})
 
 	-- Boutons, empilés depuis le bas de la colonne gauche (ceux qui disparaissent libèrent la place).
@@ -284,7 +274,7 @@ function CrateUI.start()
 			AnchorPoint = Vector2.new(0, 0.5),
 			Position = UDim2.new(0, 108, 0.5, 0),
 			Size = UDim2.fromOffset(176, 8),
-			BackgroundColor3 = Color3.fromRGB(22, 15, 11),
+			BackgroundColor3 = BaseUI.Colors.PARCH_DARK,
 			BorderSizePixel = 0,
 		}, frame)
 		new("UICorner", { CornerRadius = UDim.new(0, 4) }, track)
@@ -304,7 +294,7 @@ function CrateUI.start()
 	new("Frame", {
 		Position = UDim2.fromOffset(224, 267),
 		Size = UDim2.fromOffset(354, 2),
-		BackgroundColor3 = BaseUI.Colors.BRASS_DARK,
+		BackgroundColor3 = BaseUI.Colors.BRASS,
 		BorderSizePixel = 0,
 	}, panel)
 	local pityRows: { { title: TextLabel, count: TextLabel, fill: Frame, frame: Frame } } = {}
@@ -326,7 +316,7 @@ function CrateUI.start()
 		local track = new("Frame", {
 			Position = UDim2.fromOffset(0, 20),
 			Size = UDim2.new(1, 0, 0, 6),
-			BackgroundColor3 = Color3.fromRGB(22, 15, 11),
+			BackgroundColor3 = BaseUI.Colors.PARCH_DARK,
 			BorderSizePixel = 0,
 		}, frame)
 		new("UICorner", { CornerRadius = UDim.new(0, 3) }, track)
@@ -344,7 +334,7 @@ function CrateUI.start()
 		titleLabel.Text = text(crate.nameKey)
 		descLabel.Text = text(crate.nameKey .. ".desc")
 		for id, tab in tabButtons do
-			BaseUI.skinButton(tab, if id == crate.id then "laiton" else "bois")
+			BaseUI.skinButton(tab, if id == crate.id then "bronze" else "creme")
 		end
 		local fragments, stock = number("Fragments"), number("Crate_" .. crate.id)
 		fragmentsLabel.Text = text("ui.crates.fragments", fragments)
@@ -360,7 +350,7 @@ function CrateUI.start()
 		for _, rarity in Relics.Rarities do
 			local weight = crate.weights[rarity.id]
 			local row = oddsRows[rarity.id]
-			local color = BaseUI.readable(rarity.color)
+			local color = rarity.color
 			row.frame.Visible = weight ~= nil and weight > 0
 			row.name.Text = text(rarity.nameKey)
 			row.name.TextColor3 = color
@@ -398,7 +388,7 @@ function CrateUI.start()
 		openOne.Text = text("ui.crates.open", 1)
 		local tenCount = math.min(Crates.Rewards.maxBatchOpen, stock)
 		openTen.Text = text("ui.crates.open", math.max(2, tenCount))
-		BaseUI.skinButton(buyOne, if fragments >= crate.priceFragments then "laiton" else "bois")
+		BaseUI.skinButton(buyOne, if fragments >= crate.priceFragments then "bronze" else "bois")
 		BaseUI.skinButton(
 			buyTen,
 			if fragments >= crate.priceFragments * Crates.Rewards.maxBatchOpen then "laiton" else "bois"

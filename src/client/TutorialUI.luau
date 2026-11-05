@@ -18,10 +18,10 @@ local Tutorial = require(ReplicatedStorage.Shared.Config.Tutorial)
 local BaseUI = require(script.Parent.BaseUI)
 local MuseumView = require(script.Parent.MuseumView)
 
-local COLOR_PANEL = Color3.fromRGB(40, 29, 23)
-local COLOR_TEXT = Color3.fromRGB(243, 234, 214)
-local COLOR_GOLD = Color3.fromRGB(236, 206, 132)
-local COLOR_MUTED = Color3.fromRGB(190, 176, 150)
+local COLOR_PANEL = BaseUI.Colors.PARCH -- cartels du tutoriel : parchemin, texte encre
+local COLOR_TEXT = BaseUI.Colors.INK
+local COLOR_GOLD = BaseUI.Colors.BRASS_LIGHT -- flèche et chevrons (sur le décor, pas sur un cartel)
+local COLOR_MUTED = BaseUI.Colors.INK_SOFT
 
 local TutorialUI = {}
 
@@ -271,10 +271,10 @@ function TutorialUI.start()
 		Size = UDim2.fromScale(1, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundColor3 = COLOR_PANEL,
-		BackgroundTransparency = 0.1,
+		BackgroundTransparency = 0,
 	}, column)
-	new("UICorner", { CornerRadius = UDim.new(0, 14) }, bubble)
-	BaseUI.brass(bubble, 2.5)
+	new("UICorner", { CornerRadius = UDim.new(0, 6) }, bubble)
+	BaseUI.brass(bubble, 2)
 	new("UIPadding", {
 		PaddingTop = UDim.new(0, 6),
 		PaddingBottom = UDim.new(0, 6),
@@ -285,8 +285,8 @@ function TutorialUI.start()
 		Size = UDim2.fromScale(1, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBold,
-		TextSize = 15,
+		Font = Enum.Font.Garamond,
+		TextSize = 19,
 		TextColor3 = COLOR_TEXT,
 		TextWrapped = true,
 		RichText = true,
@@ -301,8 +301,7 @@ function TutorialUI.start()
 		BackgroundColor3 = COLOR_PANEL,
 		Visible = false,
 	}, gui)
-	new("UICorner", { CornerRadius = UDim.new(0, 18) }, welcome)
-	BaseUI.brass(welcome, 3)
+	BaseUI.parchment(welcome)
 	local welcomeScale = new("UIScale", {}, welcome)
 	local function fitWelcome()
 		local size = gui.AbsoluteSize
@@ -318,27 +317,27 @@ function TutorialUI.start()
 		return new("TextLabel", props, welcome)
 	end
 	welcomeLabel(14, 52, {
-		Font = Enum.Font.GothamBlack,
-		TextSize = 44,
-		TextColor3 = COLOR_GOLD,
+		Font = Enum.Font.Merriweather,
+		TextSize = 40,
+		TextColor3 = BaseUI.Colors.INK,
 		Text = text("game.title"),
 	})
 	welcomeLabel(68, 26, {
 		Font = Enum.Font.Merriweather,
-		TextSize = 22,
-		TextColor3 = BaseUI.Colors.CREAM,
+		TextSize = 20,
+		TextColor3 = BaseUI.Colors.BORDEAUX,
 		Text = text("tutorial.welcome.hello"),
 	})
 	welcomeLabel(98, 48, {
-		Font = Enum.Font.GothamBold,
-		TextSize = 17,
+		Font = Enum.Font.Garamond,
+		TextSize = 21,
 		TextColor3 = COLOR_TEXT,
 		Text = text("tutorial.welcome.goal"),
 	})
 	for index = 1, 3 do
 		welcomeLabel(152 + (index - 1) * 42, 40, {
-			Font = Enum.Font.GothamMedium,
-			TextSize = 16,
+			Font = Enum.Font.Garamond,
+			TextSize = 19,
 			TextColor3 = COLOR_MUTED,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			Text = "• " .. text("tutorial.welcome." .. index),
@@ -364,13 +363,13 @@ function TutorialUI.start()
 		Position = UDim2.fromScale(0.5, 0.47),
 		Size = UDim2.fromScale(0.62, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
-		BackgroundColor3 = Color3.fromRGB(30, 58, 42),
-		BackgroundTransparency = 0.05,
+		BackgroundColor3 = BaseUI.Colors.PARCH,
+		BackgroundTransparency = 0,
 		Visible = false,
 	}, gui)
-	new("UICorner", { CornerRadius = UDim.new(0, 14) }, toast)
+	new("UICorner", { CornerRadius = UDim.new(0, 6) }, toast)
 	new("UISizeConstraint", { MaxSize = Vector2.new(320, math.huge) }, toast)
-	new("UIStroke", { Color = BaseUI.Colors.GREEN, Thickness = 3 }, toast)
+	new("UIStroke", { Color = BaseUI.Colors.FOREST, Thickness = 3 }, toast)
 	new("UIPadding", {
 		PaddingTop = UDim.new(0, 7),
 		PaddingBottom = UDim.new(0, 7),
@@ -381,8 +380,8 @@ function TutorialUI.start()
 		Size = UDim2.fromScale(1, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBold,
-		TextSize = 14,
+		Font = Enum.Font.Garamond,
+		TextSize = 18,
 		TextColor3 = COLOR_TEXT,
 		TextWrapped = true,
 	}, toast)
@@ -424,13 +423,13 @@ function TutorialUI.start()
 		LayoutOrder = 3,
 		Size = UDim2.fromOffset(100, 24),
 		BackgroundColor3 = COLOR_PANEL,
-		BackgroundTransparency = 0.25,
-		Font = Enum.Font.GothamMedium,
-		TextSize = 12,
+		BackgroundTransparency = 0,
+		Font = Enum.Font.Merriweather,
+		TextSize = 10,
 		TextColor3 = COLOR_MUTED,
 		Text = text("tutorial.skip"),
 	}, column)
-	new("UICorner", { CornerRadius = UDim.new(0, 10) }, skip)
+	new("UICorner", { CornerRadius = UDim.new(0, 5) }, skip)
 	BaseUI.brass(skip, 1.5)
 	skip.Activated:Connect(function()
 		skippedFlag = true
@@ -650,11 +649,11 @@ function TutorialUI.start()
 		Size = UDim2.fromScale(0.62, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundColor3 = COLOR_PANEL,
-		BackgroundTransparency = 0.1,
+		BackgroundTransparency = 0,
 		Visible = false,
 	}, hintGui)
-	new("UICorner", { CornerRadius = UDim.new(0, 14) }, hintBubble)
-	new("UIStroke", { Color = COLOR_MUTED, Thickness = 2 }, hintBubble)
+	new("UICorner", { CornerRadius = UDim.new(0, 6) }, hintBubble)
+	new("UIStroke", { Color = BaseUI.Colors.BRASS, Thickness = 2 }, hintBubble)
 	new("UISizeConstraint", { MaxSize = Vector2.new(330, math.huge) }, hintBubble)
 	new("UIPadding", {
 		PaddingTop = UDim.new(0, 6),
@@ -666,8 +665,8 @@ function TutorialUI.start()
 		Size = UDim2.fromScale(1, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamMedium,
-		TextSize = 14,
+		Font = Enum.Font.Garamond,
+		TextSize = 18,
 		TextColor3 = COLOR_TEXT,
 		TextWrapped = true,
 	}, hintBubble)

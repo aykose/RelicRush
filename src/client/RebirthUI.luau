@@ -21,13 +21,12 @@ local HOLD_SECONDS = 1.5 -- maintien du bouton de confirmation
 
 local BaseUI = require(script.Parent.BaseUI)
 
-local COLOR_PANEL = Color3.fromRGB(40, 29, 23)
-local COLOR_TEXT = Color3.fromRGB(243, 234, 214)
-local COLOR_MUTED = Color3.fromRGB(190, 176, 150)
-local COLOR_GOOD_TEXT = Color3.fromRGB(128, 206, 156) -- le même vert, éclairci pour être LISIBLE comme texte sur le noyer sombre
-local COLOR_LOCKED_FILL = Color3.fromRGB(50, 64, 58) -- bouton de confirmation encore indisponible (vert éteint)
-local COLOR_LOSS = Color3.fromRGB(235, 110, 110)
-local COLOR_GOLD = Color3.fromRGB(236, 206, 132)
+local COLOR_TEXT = BaseUI.Colors.INK
+local COLOR_MUTED = BaseUI.Colors.SEPIA
+local COLOR_GOOD_TEXT = BaseUI.Colors.FOREST
+local COLOR_LOCKED_FILL = BaseUI.Colors.DISABLED -- bouton de confirmation encore indisponible
+local COLOR_LOSS = BaseUI.Colors.BORDEAUX_LIGHT
+local COLOR_GOLD = BaseUI.Colors.SEPIA
 
 local RebirthUI = {}
 
@@ -136,8 +135,8 @@ function RebirthUI.start()
 	local dim = new("TextButton", {
 		Name = "Dim",
 		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Color3.fromRGB(14, 9, 6),
-		BackgroundTransparency = 0.35,
+		BackgroundColor3 = BaseUI.Colors.BACKDROP,
+		BackgroundTransparency = 0.12,
 		AutoButtonColor = false,
 		Text = "",
 		Visible = false,
@@ -146,17 +145,8 @@ function RebirthUI.start()
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.57), -- un peu plus bas : laisse libres les boutons Roblox en haut à gauche
 		Size = UDim2.fromOffset(540, 394),
-		BackgroundColor3 = COLOR_PANEL,
 	}, dim)
-	rounded(panel, 18)
-	new("UIStroke", { Color = BaseUI.Colors.BRASS, Thickness = 3 }, panel)
-	local inner = new("Frame", {
-		Position = UDim2.fromOffset(6, 6),
-		Size = UDim2.new(1, -12, 1, -12),
-		BackgroundTransparency = 1,
-	}, panel)
-	rounded(inner, 13)
-	new("UIStroke", { Color = BaseUI.Colors.BRASS_DARK, Thickness = 1.5, Transparency = 0.2 }, inner)
+	BaseUI.parchment(panel)
 	local fitScale = new("UIScale", {}, panel)
 	local function fit()
 		local size = gui.AbsoluteSize
@@ -167,7 +157,7 @@ function RebirthUI.start()
 
 	local function label(props: { [string]: any }): TextLabel
 		props.BackgroundTransparency = 1
-		props.Font = props.Font or Enum.Font.GothamBold
+		props.Font = props.Font or Enum.Font.Garamond
 		props.TextColor3 = props.TextColor3 or COLOR_TEXT
 		props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Center
 		return new("TextLabel", props, panel)
@@ -176,16 +166,17 @@ function RebirthUI.start()
 	local captionLabel = label({
 		Position = UDim2.fromOffset(0, 10),
 		Size = UDim2.new(1, 0, 0, 16),
-		TextSize = 13,
-		TextColor3 = BaseUI.Colors.BRASS,
-		Text = text("ui.rebirth.caption"),
+		TextSize = 12,
+		Font = Enum.Font.Merriweather,
+		TextColor3 = BaseUI.Colors.SEPIA,
+		Text = string.upper(text("ui.rebirth.caption")),
 	})
 	local titleLabel = label({
 		Position = UDim2.fromOffset(0, 24),
 		Size = UDim2.new(1, 0, 0, 36),
 		Font = Enum.Font.Merriweather,
 		TextSize = 30,
-		TextColor3 = BaseUI.Colors.CREAM,
+		TextColor3 = BaseUI.Colors.INK,
 	})
 
 	-- Multiplicateur : actuel -> après le Rebirth (flèche dessinée avec deux traits).
@@ -215,7 +206,7 @@ function RebirthUI.start()
 		Size = UDim2.fromOffset(120, 36),
 		Font = Enum.Font.Merriweather,
 		TextSize = 30,
-		TextColor3 = COLOR_GOLD,
+		TextColor3 = BaseUI.Colors.FOREST,
 	})
 	new("Frame", {
 		Position = UDim2.fromOffset(244, 96),
@@ -251,7 +242,7 @@ function RebirthUI.start()
 	local track = new("Frame", {
 		Position = UDim2.fromOffset(24, 144),
 		Size = UDim2.fromOffset(492, 12),
-		BackgroundColor3 = Color3.fromRGB(22, 15, 11),
+		BackgroundColor3 = BaseUI.Colors.PARCH_DARK,
 		BorderSizePixel = 0,
 	}, panel)
 	rounded(track, 6)
@@ -293,17 +284,17 @@ function RebirthUI.start()
 		local chip = new("Frame", {
 			Position = UDim2.fromOffset(24 + column * 125, 202 + row * 28),
 			Size = UDim2.fromOffset(117, 24),
-			BackgroundColor3 = Color3.fromRGB(22, 15, 11),
+			BackgroundColor3 = BaseUI.Colors.PARCH_DARK,
 			Visible = false,
 		}, panel)
-		rounded(chip, 8)
-		new("UIStroke", { Color = BaseUI.Colors.BRASS_DARK, Thickness = 1.5 }, chip)
+		rounded(chip, 4)
+		new("UIStroke", { Color = BaseUI.Colors.BRASS, Thickness = 1.5 }, chip)
 		local chipLabel = new("TextLabel", {
 			Position = UDim2.fromOffset(4, 0),
 			Size = UDim2.new(1, -8, 1, 0),
 			BackgroundTransparency = 1,
-			Font = Enum.Font.GothamBold,
-			TextSize = 11,
+			Font = Enum.Font.Merriweather,
+			TextSize = 10,
 			TextColor3 = COLOR_TEXT,
 			TextTruncate = Enum.TextTruncate.AtEnd,
 		}, chip)
@@ -382,11 +373,11 @@ function RebirthUI.start()
 		BackgroundColor3 = COLOR_LOCKED_FILL,
 		ClipsDescendants = true,
 	}, panel)
-	rounded(confirmFace, 12)
-	BaseUI.brass(confirmFace, 2, BaseUI.Colors.BRASS_DARK)
+	rounded(confirmFace, 6)
+	BaseUI.brass(confirmFace, 1.5, BaseUI.Colors.BRASS)
 	local progress = new("Frame", {
 		Size = UDim2.fromScale(0, 1),
-		BackgroundColor3 = BaseUI.Colors.GREEN,
+		BackgroundColor3 = Color3.fromRGB(62, 150, 112),
 		BorderSizePixel = 0,
 	}, confirmFace)
 	local confirm = new("TextButton", {
@@ -396,7 +387,7 @@ function RebirthUI.start()
 		AutoButtonColor = false,
 		Font = Enum.Font.GothamBlack,
 		TextSize = 17,
-		TextColor3 = COLOR_TEXT,
+		TextColor3 = BaseUI.Colors.PARCH,
 		TextWrapped = true,
 		Text = text("ui.rebirth.hold"),
 	}, panel)
@@ -498,8 +489,8 @@ function RebirthUI.start()
 		loseRows[1].Text = text("ui.rebirth.loseCoins")
 		loseRows[2].Text = text("ui.rebirth.loseRelics", if #parts > 0 then table.concat(parts, ", ") else "0")
 
-		confirmFace.BackgroundColor3 = if canConfirm then Color3.fromRGB(38, 62, 46) else COLOR_LOCKED_FILL -- vert sombre : la barre de maintien (vert vif) reste visible par-dessus
-		confirm.TextColor3 = if canConfirm then COLOR_TEXT else COLOR_MUTED
+		confirmFace.BackgroundColor3 = if canConfirm then BaseUI.Colors.FOREST else COLOR_LOCKED_FILL -- vert sombre : la barre de maintien (vert vif) reste visible par-dessus
+		confirm.TextColor3 = if canConfirm then BaseUI.Colors.PARCH else BaseUI.Colors.SEPIA
 		confirm.Text = if canConfirm
 			then text("ui.rebirth.hold")
 			elseif not evaluation.available then text("ui.rebirth.soon")

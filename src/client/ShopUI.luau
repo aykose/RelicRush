@@ -47,8 +47,8 @@ function ShopUI.start()
 	local dim = new("TextButton", {
 		Name = "Dim",
 		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Color3.fromRGB(14, 9, 6),
-		BackgroundTransparency = 0.35,
+		BackgroundColor3 = C.BACKDROP,
+		BackgroundTransparency = 0.12,
 		AutoButtonColor = false,
 		Text = "",
 		Visible = false,
@@ -57,17 +57,8 @@ function ShopUI.start()
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.57), -- un peu plus bas : laisse libres les boutons Roblox en haut à gauche
 		Size = UDim2.fromOffset(620, 372),
-		BackgroundColor3 = C.WOOD,
 	}, dim)
-	new("UICorner", { CornerRadius = UDim.new(0, 18) }, panel)
-	new("UIStroke", { Color = C.BRASS, Thickness = 3 }, panel)
-	local inner = new("Frame", {
-		Position = UDim2.fromOffset(6, 6),
-		Size = UDim2.new(1, -12, 1, -12),
-		BackgroundTransparency = 1,
-	}, panel)
-	new("UICorner", { CornerRadius = UDim.new(0, 13) }, inner)
-	new("UIStroke", { Color = C.BRASS_DARK, Thickness = 1.5, Transparency = 0.2 }, inner)
+	BaseUI.parchment(panel)
 	local fitScale = new("UIScale", {}, panel)
 	local function fit()
 		local size = gui.AbsoluteSize
@@ -79,7 +70,7 @@ function ShopUI.start()
 	local function label(parent: Instance, props: { [string]: any }): TextLabel
 		props.BackgroundTransparency = 1
 		props.Font = props.Font or Enum.Font.GothamBold
-		props.TextColor3 = props.TextColor3 or C.CREAM
+		props.TextColor3 = props.TextColor3 or C.INK
 		props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
 		return new("TextLabel", props, parent)
 	end
@@ -88,8 +79,9 @@ function ShopUI.start()
 		Position = UDim2.fromOffset(24, 14),
 		Size = UDim2.fromOffset(300, 16),
 		TextSize = 12,
-		TextColor3 = C.BRASS,
-		Text = text("shop.caption"),
+		Font = Enum.Font.Merriweather,
+		TextColor3 = C.SEPIA,
+		Text = string.upper(text("shop.caption")),
 	})
 	label(panel, {
 		Position = UDim2.fromOffset(24, 30),
@@ -101,8 +93,9 @@ function ShopUI.start()
 	label(panel, {
 		Position = UDim2.fromOffset(250, 24),
 		Size = UDim2.fromOffset(280, 40),
-		TextSize = 12,
-		TextColor3 = C.MUTED,
+		Font = Enum.Font.Garamond,
+		TextSize = 16,
+		TextColor3 = C.INK_SOFT,
 		TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		Text = text("shop.note"),
@@ -161,15 +154,21 @@ function ShopUI.start()
 		local card = new("Frame", {
 			Position = UDim2.fromOffset((index - 1) * (cardWidth + cardGap), 0),
 			Size = UDim2.fromOffset(cardWidth, 176),
-			BackgroundColor3 = C.CREAM,
+			BackgroundColor3 = C.PARCH_LIGHT,
 		}, passRow)
-		new("UICorner", { CornerRadius = UDim.new(0, 12) }, card)
-		BaseUI.brass(card, 2)
+		new("UICorner", { CornerRadius = UDim.new(0, 6) }, card)
+		BaseUI.brass(card, 1.5)
+		local cardFilet = new("Frame", {
+			Position = UDim2.fromOffset(4, 4),
+			Size = UDim2.new(1, -8, 1, -8),
+			BackgroundTransparency = 1,
+		}, card)
+		new("UIStroke", { Color = C.BRASS, Thickness = 1, Transparency = 0.5 }, cardFilet)
 		local medal = new("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0),
 			Position = UDim2.new(0.5, 0, 0, 8),
 			Size = UDim2.fromOffset(40, 40),
-			BackgroundColor3 = C.WOOD,
+			BackgroundColor3 = C.BORDEAUX,
 		}, card)
 		new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, medal)
 		BaseUI.brass(medal, 2)
@@ -194,9 +193,9 @@ function ShopUI.start()
 		label(card, {
 			Position = UDim2.fromOffset(8, 76),
 			Size = UDim2.new(1, -16, 0, 50),
-			Font = Enum.Font.GothamMedium,
-			TextSize = 12,
-			TextColor3 = Color3.fromRGB(86, 66, 48),
+			Font = Enum.Font.Garamond,
+			TextSize = 15,
+			TextColor3 = C.INK_SOFT,
 			TextWrapped = true,
 			TextXAlignment = Enum.TextXAlignment.Center,
 			TextYAlignment = Enum.TextYAlignment.Top,
@@ -210,8 +209,9 @@ function ShopUI.start()
 		Position = UDim2.fromOffset(24, 262),
 		Size = UDim2.fromOffset(300, 16),
 		TextSize = 12,
-		TextColor3 = C.BRASS,
-		Text = text("shop.packs"),
+		Font = Enum.Font.Merriweather,
+		TextColor3 = C.SEPIA,
+		Text = string.upper(text("shop.packs")),
 	})
 	local packRow = new("ScrollingFrame", {
 		Position = UDim2.fromOffset(24, 282),
@@ -267,10 +267,10 @@ function ShopUI.start()
 		local row = new("Frame", {
 			Position = UDim2.fromOffset((index - 1) * 292, 0),
 			Size = UDim2.fromOffset(284, 70),
-			BackgroundColor3 = Color3.fromRGB(58, 43, 33),
+			BackgroundColor3 = C.PARCH_LIGHT,
 		}, packRow)
-		new("UICorner", { CornerRadius = UDim.new(0, 12) }, row)
-		BaseUI.brass(row, 1.5, C.BRASS_DARK)
+		new("UICorner", { CornerRadius = UDim.new(0, 6) }, row)
+		BaseUI.brass(row, 1.5)
 		label(row, {
 			Position = UDim2.fromOffset(12, 8),
 			Size = UDim2.fromOffset(150, 24),
@@ -281,9 +281,9 @@ function ShopUI.start()
 		label(row, {
 			Position = UDim2.fromOffset(12, 32),
 			Size = UDim2.fromOffset(150, 32),
-			Font = Enum.Font.GothamMedium,
-			TextSize = 12,
-			TextColor3 = C.MUTED,
+			Font = Enum.Font.Garamond,
+			TextSize = 15,
+			TextColor3 = C.INK_SOFT,
 			TextWrapped = true,
 			TextYAlignment = Enum.TextYAlignment.Top,
 			Text = text(pack.descKey, pack.descArg),

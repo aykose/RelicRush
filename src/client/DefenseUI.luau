@@ -18,10 +18,10 @@ local PRESS_DEBOUNCE = 0.3
 
 local BaseUI = require(script.Parent.BaseUI)
 
-local COLOR_PANEL = Color3.fromRGB(40, 29, 23)
-local COLOR_ALERT = Color3.fromRGB(128, 38, 52)
-local COLOR_ALARM_ON = Color3.fromRGB(36, 104, 78)
-local COLOR_TEXT = Color3.fromRGB(243, 234, 214)
+local COLOR_PANEL = BaseUI.Colors.BORDEAUX
+local COLOR_ALERT = BaseUI.Colors.BORDEAUX_LIGHT
+local COLOR_ALARM_ON = BaseUI.Colors.FOREST
+local COLOR_TEXT = BaseUI.Colors.PARCH
 
 local DefenseUI = {}
 
@@ -62,14 +62,14 @@ function DefenseUI.start()
 		Position = UDim2.new(0.5, 0, 0, 78), -- centre, sous la rangée du haut (pièces, Rebirth)
 		Size = UDim2.new(1, -472, 0, 56),
 		BackgroundColor3 = COLOR_ALERT,
-		BackgroundTransparency = 0.1,
-		Font = Enum.Font.GothamBlack,
+		BackgroundTransparency = 0,
+		Font = Enum.Font.Merriweather,
 		TextSize = 22,
 		TextColor3 = COLOR_TEXT,
 		TextWrapped = true,
 		Visible = false,
 	}, gui)
-	rounded(banner, 12)
+	rounded(banner, 6)
 	BaseUI.brass(banner)
 	new("UISizeConstraint", { MaxSize = Vector2.new(460, 56) }, banner)
 
@@ -80,13 +80,13 @@ function DefenseUI.start()
 		Position = UDim2.new(1, -12, 0, 62),
 		Size = UDim2.fromOffset(150, 84),
 		BackgroundColor3 = COLOR_ALERT,
-		Font = Enum.Font.GothamBlack,
+		Font = Enum.Font.Merriweather,
 		TextScaled = true,
 		TextColor3 = COLOR_TEXT,
 		Text = text("ui.net"),
 		Visible = false,
 	}, gui)
-	rounded(netButton, 18)
+	rounded(netButton, 8)
 	BaseUI.brass(netButton, 3)
 	new("UITextSizeConstraint", { MaxTextSize = 40 }, netButton)
 
@@ -97,13 +97,13 @@ function DefenseUI.start()
 		Position = UDim2.fromOffset(12, 64),
 		Size = UDim2.fromOffset(104, 34),
 		BackgroundColor3 = COLOR_PANEL,
-		BackgroundTransparency = 0.2,
-		Font = Enum.Font.GothamBold,
+		BackgroundTransparency = 0,
+		Font = Enum.Font.Merriweather,
 		TextScaled = true,
 		TextColor3 = COLOR_TEXT,
 		Text = text("ui.alarm"),
 	}, gui)
-	rounded(alarmButton, 14)
+	rounded(alarmButton, 6)
 	BaseUI.brass(alarmButton)
 	new("UITextSizeConstraint", { MaxTextSize = 14 }, alarmButton)
 
