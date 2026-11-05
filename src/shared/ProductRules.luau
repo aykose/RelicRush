@@ -41,6 +41,27 @@ function ProductRules.getPassByGamePassId(gamePassId: number): Products.Pass?
 	return nil
 end
 
+function ProductRules.getPotion(id: string): Products.Potion?
+	for _, potion in Products.Potions do
+		if potion.id == id then
+			return potion
+		end
+	end
+	return nil
+end
+
+function ProductRules.getPotionByProductId(productId: number): Products.Potion?
+	if productId <= 0 then
+		return nil
+	end
+	for _, potion in Products.Potions do
+		if potion.productId == productId then
+			return potion
+		end
+	end
+	return nil
+end
+
 function ProductRules.getPackByProductId(productId: number): Products.CoinPack?
 	if productId <= 0 then
 		return nil
@@ -113,10 +134,15 @@ function ProductRules.offlineCapHours(passes: Passes?, baseHours: number): numbe
 end
 
 -- Pièces versées par un pack : `minutes` de revenu par seconde actuel, avec un minimum, plafonné. Toujours un entier >= 1.
-function ProductRules.coinsForPack(pack: Products.CoinPack, incomePerSecond: number): number
+-- `rebirthThreshold` (optionnel) : seuil de pièces du Rebirth en cours ; le pack ne verse jamais plus de Products.MaxPackShareOfThreshold de ce seuil.
+function ProductRules.coinsForPack(pack: Products.CoinPack, incomePerSecond: number, rebirthThreshold: number?): number
 	local income = if incomePerSecond == incomePerSecond and incomePerSecond > 0 then incomePerSecond else 0
 	local amount = math.floor(income * 60 * pack.minutes)
-	return math.clamp(math.max(amount, pack.minCoins), 1, Products.MaxPackCoins)
+	local value = math.clamp(math.max(amount, pack.minCoins), 1, Products.MaxPackCoins)
+	if rebirthThreshold ~= nil and rebirthThreshold > 0 then
+		value = math.min(value, math.max(1, math.floor(rebirthThreshold * Products.MaxPackShareOfThreshold)))
+	end
+	return value
 end
 
 return ProductRules

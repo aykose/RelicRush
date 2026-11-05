@@ -12,9 +12,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Products = require(ReplicatedStorage.Shared.Config.Products)
 local ProductRules = require(ReplicatedStorage.Shared.ProductRules)
+local RebirthRules = require(ReplicatedStorage.Shared.RebirthRules)
 local Season = require(ReplicatedStorage.Shared.Config.Season)
 local SeasonRules = require(ReplicatedStorage.Shared.SeasonRules)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local BoostService = require(script.Parent.BoostService)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
 local MovementService = require(script.Parent.MovementService)
@@ -177,14 +179,27 @@ local function processReceipt(info: { [string]: any }): Enum.ProductPurchaseDeci
 			else Enum.ProductPurchaseDecision.NotProcessedYet
 	end
 	local pack = ProductRules.getPackByProductId(info.ProductId)
-	if pack == nil then
+	local potion = if pack == nil then ProductRules.getPotionByProductId(info.ProductId) else nil
+	if pack == nil and potion == nil then
 		warn(`[MonetizationService] produit inconnu {tostring(info.ProductId)}`)
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
-	local amount = ProductRules.coinsForPack(pack, EconomyService.getEffectiveIncome(player))
 	-- Versement et notation du reçu dans la même section, SANS yield : jamais l'un sans l'autre.
-	if not EconomyService.add(player, amount) then
-		return Enum.ProductPurchaseDecision.NotProcessedYet
+	if pack ~= nil then
+		-- Un pack ne verse jamais plus d'une part du seuil du Rebirth en cours (ne saute pas de niveau).
+		local amount = ProductRules.coinsForPack(
+			pack,
+			EconomyService.getEffectiveIncome(player),
+			RebirthRules.threshold(data.rebirths)
+		)
+		if not EconomyService.add(player, amount) then
+			return Enum.ProductPurchaseDecision.NotProcessedYet
+		end
+	elseif potion ~= nil then
+		BoostService.activate(potion.minutes, potion.multiplier)
+		for _, other in Players:GetPlayers() do
+			notify(other, "ok.luckPotion") -- tout le serveur en profite : tout le serveur le sait
+		end
 	end
 	table.insert(data.receipts, receiptId)
 	while #data.receipts > Products.ReceiptLogSize do
@@ -241,6 +256,16 @@ local function handleBuy(player: Player, kind: any, id: any)
 			notify(player, "err.shop.owned")
 		else
 			MarketplaceService:PromptGamePassPurchase(player, Season.Current.premiumGamePassId)
+		end
+	elseif kind == "potion" then
+		local potion = ProductRules.getPotion(id)
+		if potion == nil then
+			return
+		end
+		if potion.productId <= 0 then
+			notify(player, "err.shop.unavailable")
+		else
+			MarketplaceService:PromptProductPurchase(player, potion.productId)
 		end
 	elseif kind == "pack" then
 		local pack = ProductRules.getPack(id)

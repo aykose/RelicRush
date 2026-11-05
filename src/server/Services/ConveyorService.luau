@@ -14,6 +14,7 @@ local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local WingRules = require(ReplicatedStorage.Shared.WingRules)
 local MatchmakingRules = require(ReplicatedStorage.Shared.MatchmakingRules)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
+local BoostService = require(script.Parent.BoostService)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
 local MovementGuard = require(script.Parent.MovementGuard)
@@ -82,7 +83,7 @@ end
 local function spawnRelic()
 	local now = workspace:GetServerTimeNow()
 	removeExpired(now)
-	local roll = RelicFactory.roll({ wing = pickWing() })
+	local roll = RelicFactory.roll({ wing = pickWing(), rarityLuck = BoostService.rarityLuck() })
 	local relic: BeltRelic = {
 		id = HttpService:GenerateGUID(false),
 		itemId = roll.itemId,

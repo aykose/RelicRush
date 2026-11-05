@@ -88,7 +88,7 @@ for tier = 1, Season.tierCount do
 	end
 	-- Piste premium : cosmétiques exclusifs, tickets, un peu de pièces.
 	if tier % 3 == 0 then
-		premium = reward("coins", { minutes = 5 })
+		premium = reward("coins", { minutes = 8 }) -- audit 2026-11-05 : 5 min était trop maigre pour 399 R$ (les caisses restent interdites dans la piste premium : pas de loterie payante)
 	end
 	if tier == 10 or tier == 25 or tier == 40 then
 		premium = reward("tickets", { count = 2 })

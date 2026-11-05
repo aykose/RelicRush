@@ -72,7 +72,7 @@ Products.Passes = {
 		nameKey = "shop.pass.vip",
 		descKey = "shop.pass.vip.desc",
 		badge = "VIP",
-		incomeMultiplier = 1.25,
+		incomeMultiplier = 1.5, -- audit 2026-11-05 : x1,25 pour 799 R$ face au x2 à 499 R$ ne se justifiait pas (jamais d'avantage de défense : une alarme gratuite en plus serait une immunité)
 	},
 	{
 		id = "speed20",
@@ -104,7 +104,7 @@ Products.CoinPacks = {
 		priceRobux = 99,
 		nameKey = "shop.pack.coinsS",
 		minutes = 15,
-		minCoins = 2500,
+		minCoins = 5000,
 	},
 	{
 		id = "coinsM",
@@ -113,7 +113,7 @@ Products.CoinPacks = {
 		priceRobux = 249,
 		nameKey = "shop.pack.coinsM",
 		minutes = 45,
-		minCoins = 8000,
+		minCoins = 20000,
 	},
 	{
 		id = "coinsL",
@@ -121,10 +121,46 @@ Products.CoinPacks = {
 		productId = 0,
 		priceRobux = 699,
 		nameKey = "shop.pack.coinsL",
-		minutes = 120,
-		minCoins = 24000,
+		minutes = 150, -- audit 2026-11-05 : le pack L à 120 min coûtait plus cher par minute que le M ; 150 min pour 699 R$ = 4,7 R$/min (S 6,6, M 5,5)
+		minCoins = 60000,
 	},
 } :: { CoinPack }
+
+-- Potions de chance de SERVEUR : produits répétables qui augmentent la chance de rareté du tapis pour TOUS les joueurs du serveur (le geste est social ; l'acheteur n'a aucun avantage de
+-- concurrence sur les autres). Elles s'additionnent en temps (jamais en puissance). Les identifiants valent 0 tant que le produit n'est pas créé : « Bientôt ».
+export type Potion = {
+	id: string,
+	order: number,
+	productId: number, -- identifiant Roblox du produit (0 = pas encore créé)
+	priceRobux: number,
+	nameKey: string,
+	minutes: number, -- durée de l'effet
+	multiplier: number, -- multiplicateur de la chance de rareté (plafonné par Config/Boosts)
+}
+
+Products.Potions = {
+	{
+		id = "luck15",
+		order = 1,
+		productId = 0,
+		priceRobux = 99,
+		nameKey = "shop.potion.luck15",
+		minutes = 15,
+		multiplier = 2,
+	},
+	{
+		id = "luck60",
+		order = 2,
+		productId = 0,
+		priceRobux = 249,
+		nameKey = "shop.potion.luck60",
+		minutes = 60,
+		multiplier = 2,
+	},
+} :: { Potion }
+
+-- Un pack ne verse jamais plus que cette part du seuil du Rebirth EN COURS : un pack payant ne saute pas un niveau (audit 2026-11-05).
+Products.MaxPackShareOfThreshold = 0.25
 
 -- Garde-fous : un pack ne verse jamais plus que ce plafond (revenu aberrant ou configuration erronée).
 Products.MaxPackCoins = 1e12

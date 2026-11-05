@@ -221,7 +221,7 @@ function ShopUI.start()
 		Size = UDim2.fromOffset(572, 84),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
-		CanvasSize = UDim2.fromOffset(#Products.CoinPacks * 292 + 4, 0),
+		CanvasSize = UDim2.fromOffset((#Products.CoinPacks + #Products.Potions) * 292 + 4, 0),
 		ScrollingDirection = Enum.ScrollingDirection.X,
 		ScrollBarThickness = 4,
 		ScrollBarImageColor3 = C.BRASS,
@@ -231,7 +231,42 @@ function ShopUI.start()
 		{ PaddingLeft = UDim.new(0, 4), PaddingTop = UDim.new(0, 4), PaddingRight = UDim.new(0, 4) },
 		packRow
 	)
-	for index, pack in Products.CoinPacks do
+	-- Entrées de la rangée : packs de pièces puis potions de chance de serveur (même carte).
+	local entries: {
+		{
+			kind: string,
+			id: string,
+			nameKey: string,
+			descKey: string,
+			descArg: number,
+			productId: number,
+			priceRobux: number,
+		}
+	} =
+		{}
+	for _, pack in Products.CoinPacks do
+		table.insert(entries, {
+			kind = "pack",
+			id = pack.id,
+			nameKey = pack.nameKey,
+			descKey = "shop.pack.desc",
+			descArg = pack.minutes,
+			productId = pack.productId,
+			priceRobux = pack.priceRobux,
+		})
+	end
+	for _, potion in Products.Potions do
+		table.insert(entries, {
+			kind = "potion",
+			id = potion.id,
+			nameKey = potion.nameKey,
+			descKey = "shop.potion.desc",
+			descArg = potion.minutes,
+			productId = potion.productId,
+			priceRobux = potion.priceRobux,
+		})
+	end
+	for index, pack in entries do
 		local row = new("Frame", {
 			Position = UDim2.fromOffset((index - 1) * 292, 0),
 			Size = UDim2.fromOffset(284, 70),
@@ -254,7 +289,7 @@ function ShopUI.start()
 			TextColor3 = C.MUTED,
 			TextWrapped = true,
 			TextYAlignment = Enum.TextYAlignment.Top,
-			Text = text("shop.pack.desc", pack.minutes),
+			Text = text(pack.descKey, pack.descArg),
 		})
 		local button = new("TextButton", {
 			AnchorPoint = Vector2.new(1, 0.5),
@@ -268,7 +303,7 @@ function ShopUI.start()
 		BaseUI.skinButton(button, if pack.productId > 0 then "vert" else "bois")
 		button.Activated:Connect(function()
 			if pack.productId > 0 then
-				Remotes.get(Remotes.Names.ShopBuy):FireServer("pack", pack.id)
+				Remotes.get(Remotes.Names.ShopBuy):FireServer(pack.kind, pack.id)
 			end
 		end)
 	end
