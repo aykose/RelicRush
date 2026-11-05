@@ -35,14 +35,14 @@ Crates.List = {
 		nameKey = "crate.basic",
 		priceFragments = 120,
 		weights = {
-			Common = 53.05,
+			Common = 53.16,
 			Uncommon = 25,
 			Rare = 12.3,
 			Epic = 5.7,
 			Legendary = 2.7,
-			Mythic = 1,
+			Mythic = 0.9,
 			Divine = 0.2,
-			Secret = 0.05,
+			Secret = 0.04,
 		},
 		pity = {
 			{ everyN = 10, minRarityOrder = 3 }, -- une Rare ou mieux au plus tard toutes les 10 caisses
@@ -54,12 +54,17 @@ Crates.List = {
 -- Pitié CIBLÉE : après `afterCrates` caisses ouvertes sans avoir obtenu une relique exigée par le prochain Rebirth, la caisse suivante donne UNE des reliques exigées manquantes
 -- (la ligne de Config/Rebirth). Remède contre le blocage du Rebirth par le hasard (le tapis est partagé et concurrentiel).
 Crates.RequiredPity = {
-	afterCrates = 12,
+	afterCrates = 12, -- relique exigée de rareté inférieure à `highOrder`
+	highOrder = 7, -- Divine (7) et Secrète (8)
+	highAfterCrates = 40, -- relique exigée Divine ou Secrète : 12 caisses la rendaient presque gratuite (125 caisses au hasard, 4 000 pour une Secrète précise)
 }
 
 -- Récompenses d'une expédition (versées UNIQUEMENT à la fin validée, voir ExpeditionLobbyService.finish).
 Crates.Rewards = {
-	victoryFragments = 40,
+	victoryFragments = 40, -- au Rebirth 0 ; + fragmentsPerRebirth par niveau (les Fouilles gardent leur intérêt quand le tapis rapporte beaucoup plus)
+	fragmentsPerRebirth = 3,
+	overCapFragments = 20, -- victoire au-delà du plafond de caisses garanties du jour : plus de caisse, et seulement ceci en Fragments
+	minDamageForReward = 30, -- dégâts minimaux infligés pendant l'expédition pour être payé (victoire ou défaite) : pas de récompense sans participation
 	defeatFragments = 10, -- défaite ou temps écoulé : des Fragments, jamais de caisse
 	victoryCrate = "basic", -- la caisse garantie d'une victoire
 	maxGuaranteedPerDay = 12, -- plafond de caisses garanties par jour (jour UTC) : freine le farm

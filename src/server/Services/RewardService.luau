@@ -16,6 +16,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local CrateService = require(script.Parent.CrateService)
 local DataService = require(script.Parent.DataService)
 local ExpeditionLobbyService = require(script.Parent.ExpeditionLobbyService)
+local EnemyService = require(script.Parent.EnemyService)
 local FragmentService = require(script.Parent.FragmentService)
 local SeasonService = require(script.Parent.SeasonService)
 
@@ -47,35 +48,39 @@ function RewardService.grant(player: Player, runId: string, outcome: string, bon
 	local bonus = if type(bonusFragments) == "number" and bonusFragments == bonusFragments
 		then math.clamp(math.floor(bonusFragments), 0, maxBonus)
 		else 0
+	-- Participation : sans dégâts infligés, ni Fragments ni caisse (un membre resté dans la salle de départ ou absent au départ ne touche rien) ; une « victoire » sans participation n'est pas comptée.
+	if EnemyService.contribution(player) < Crates.Rewards.minDamageForReward then
+		summaryRemote:FireClient(player, { outcome = outcome, base = 0, bonus = 0, converted = 0, crate = false })
+		return true
+	end
 	SeasonService.onExpedition(player, outcome)
-	local fragments = CrateRules.fragmentsFor(outcome) + bonus
+	local today = ExpeditionRules.dayNumber(os.time())
+	if loot.day ~= today then
+		loot.day, loot.dayCount = today, 0
+	end
+	local overCap = outcome == "victory" and loot.dayCount >= Crates.Rewards.maxGuaranteedPerDay
+	local base = if overCap then Crates.Rewards.overCapFragments else CrateRules.fragmentsFor(outcome, data.rebirths)
+	local fragments = base + bonus
 	local gotFragments = FragmentService.add(player, fragments)
 
 	local gotCrate = false
 	local convertedFragments = 0
-	if outcome == "victory" then
-		local today = ExpeditionRules.dayNumber(os.time())
-		if loot.day ~= today then
-			loot.day, loot.dayCount = today, 0
-		end
-		if loot.dayCount < Crates.Rewards.maxGuaranteedPerDay then
-			gotCrate = CrateService.addCrates(player, Crates.Rewards.victoryCrate, 1)
-			if gotCrate then
-				loot.dayCount += 1
-			else
-				-- Stock de caisses plein : la caisse n'est pas perdue, elle est convertie en Fragments (son prix en boutique).
-				local crate = CrateRules.getCrate(Crates.Rewards.victoryCrate)
-				if crate ~= nil and FragmentService.add(player, crate.priceFragments) then
-					fragments += crate.priceFragments
-					convertedFragments = crate.priceFragments
-				end
+	if outcome == "victory" and not overCap then
+		gotCrate = CrateService.addCrates(player, Crates.Rewards.victoryCrate, 1)
+		loot.dayCount += 1 -- la caisse garantie COMPTE dans le plafond du jour, qu'elle soit donnée ou convertie
+		if not gotCrate then
+			-- Stock de caisses plein : la caisse n'est pas perdue, elle est convertie en Fragments (son prix en boutique).
+			local crate = CrateRules.getCrate(Crates.Rewards.victoryCrate)
+			if crate ~= nil and FragmentService.add(player, crate.priceFragments) then
+				fragments += crate.priceFragments
+				convertedFragments = crate.priceFragments
 			end
 		end
 	end
 	-- Détail affiché par l'écran de fin : ce qui a VRAIMENT été versé (rien si le versement de Fragments a échoué).
 	summaryRemote:FireClient(player, {
 		outcome = outcome,
-		base = if gotFragments then CrateRules.fragmentsFor(outcome) else 0,
+		base = if gotFragments then base else 0,
 		bonus = if gotFragments then bonus else 0,
 		converted = convertedFragments,
 		crate = gotCrate,

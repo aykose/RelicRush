@@ -55,8 +55,6 @@ Settings.Vault = {
 -- Reset des pièces et des reliques d'ordre < keepFromOrder (jusqu'à Épique), en vitrine comme en coffre. Valeurs à régler après un
 -- test chronométré (cible : Rebirth 1 en 30 à 40 min).
 Settings.Rebirth = {
-	baseThreshold = 1000000,
-	thresholdFactor = 2.5,
 	incomeBonus = 0.08, -- par Rebirth, additif : revenu x (1 + 0,08 x niveau) = x3,4 au niveau 30 (option C du conseil, 2026-11-04)
 	slotsPerRebirth = 2,
 	keepFromOrder = 5, -- les raretés d'ordre >= 5 (Légendaire et plus) survivent au Rebirth
@@ -133,6 +131,7 @@ Settings.Features = {
 -- Outils de TEST, actifs uniquement dans Studio (RunService:IsStudio) : jamais dans le vrai jeu.
 Settings.Dev = {
 	freshStudioProfile = true, -- Studio SEULEMENT : chaque Play repart d'un profil vierge (avancée remise à zéro pour tester) ; mettre false pour garder la progression entre deux Play. Sans effet en production.
+	studioFragments = 0, -- Fragments garantis au chargement du profil de test (Studio seulement ; mettre par exemple 2000 pour tester les caisses et la pitié sans jouer des expéditions)
 	studioTickets = 9999, -- tickets de fouille garantis au chargement du profil de test (9999 = le plafond de DataService)
 }
 

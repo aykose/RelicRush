@@ -212,6 +212,14 @@ local function handleOpen(player: Player, crateId: any, count: any)
 		end
 		local missing = RebirthRules.missingItems(owned, data.rebirths)
 		local reqCounter = (data.loot.pity["req"] or { 0 })[1] or 0
+		-- Plafond par niveau de Rebirth : au plus autant de pitiés que de reliques exigées (revendre une relique donnée par la pitié ne permet pas de la redemander à l'infini).
+		local levelState = data.loot.pity["reqLevel"] or { data.rebirths, 0 }
+		if levelState[1] ~= data.rebirths then
+			levelState = { data.rebirths, 0 }
+		end
+		local pityGrants = levelState[2] or 0
+		local requirement = RebirthRules.requirement(data.rebirths)
+		local pityCap = if requirement ~= nil then #(requirement.relics or {}) else 0
 		local rolls: { { itemId: string, mutationId: string?, rarityId: string } } = {}
 		for _ = 1, count do
 			local rarityId, newPity = CrateRules.roll(crate, pity, function()
@@ -225,18 +233,31 @@ local function handleOpen(player: Player, crateId: any, count: any)
 			local itemId, mutationId, finalRarity = roll.itemId, roll.mutationId, rarityId
 			if owned[itemId] ~= true and table.find(missing, itemId) ~= nil then
 				reqCounter = 0 -- une relique exigée est tombée naturellement
-			elseif #missing > 0 then
+			elseif #missing > 0 and pityGrants < pityCap then
 				reqCounter += 1
-				if reqCounter >= Crates.RequiredPity.afterCrates then
-					local wanted = missing[rng:NextInteger(1, #missing)]
+				-- Les reliques exigées modestes d'abord (après 12 caisses) ; une Divine ou Secrète seulement après 40 (sinon la pitié ciblée la rendait presque gratuite).
+				local pool: { string } = {}
+				for _, candidate in missing do
+					local info = RelicInfo.getItem(candidate)
+					local order = if info ~= nil then (RelicInfo.getItemRarity(candidate) or { order = 0 }).order else 0
+					local need = if order >= Crates.RequiredPity.highOrder
+						then Crates.RequiredPity.highAfterCrates
+						else Crates.RequiredPity.afterCrates
+					if info ~= nil and info.obtainable ~= false and reqCounter >= need then
+						table.insert(pool, candidate)
+					end
+				end
+				if #pool > 0 then
+					local wanted = pool[rng:NextInteger(1, #pool)]
 					local info = RelicInfo.getItem(wanted)
-					if info ~= nil and info.obtainable ~= false then
+					if info ~= nil then
 						itemId = wanted
 						finalRarity = info.rarity
 						mutationId = RelicFactory.rollMutationOnly(info.wing, 1)
 						owned[wanted] = true
 						table.remove(missing, table.find(missing, wanted) :: number)
 						reqCounter = 0
+						pityGrants += 1
 					end
 				end
 			end
@@ -246,6 +267,7 @@ local function handleOpen(player: Player, crateId: any, count: any)
 		data.loot.crates[crateId] = (data.loot.crates[crateId] or 0) - count
 		data.loot.pity[crateId] = pity
 		data.loot.pity["req"] = { reqCounter }
+		data.loot.pity["reqLevel"] = { data.rebirths, pityGrants }
 		local results = {}
 		for _, roll in rolls do
 			local placed = placeOrReserve(player, data, roll.itemId, roll.mutationId)

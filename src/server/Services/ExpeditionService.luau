@@ -361,6 +361,7 @@ local function startRun(groupId: string, players: { Player })
 		EnemyService.createGroup(groupId, present, origin.Y)
 		local startCenter = LabyrinthRules.roomCenter(layout, layout.startId, origin)
 		for position, player in present do
+			EnemyService.resetContribution(player)
 			HealthService.enter(player, groupId)
 			local offset = (position - (#present + 1) / 2) * ENTRY_SPACING
 			teleport(player, CFrame.new(startCenter + Vector3.new(offset, 3, Labyrinth.Layout.roomSize.Z / 4)))
@@ -615,6 +616,8 @@ local function tickRun(run: Run)
 			EnemyService.setBounds(run.groupId, nil)
 			for _, player in run.players do
 				notify(player, "run.roomCleared")
+				-- Pas de régénération passive : chaque salle vaincue rend une part des PV max (un joueur KO ne se soigne pas, il faut le relever).
+				HealthService.heal(player, Combat.Player.maxHealth * Combat.Player.roomClearHealFraction)
 			end
 		end
 	end

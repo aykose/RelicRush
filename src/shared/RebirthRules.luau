@@ -14,13 +14,10 @@ local Wings = require(ReplicatedStorage.Shared.Config.Wings)
 local RebirthRules = {}
 
 -- Pièces nécessaires pour passer du niveau `level` au suivant.
--- Lit la table de Config/Rebirth (seuil = revenu moyen visé x durée visée) ; au-delà de la table (niveau pas encore jouable), repli sur l'ancienne formule.
+-- Lit la table de Config/Rebirth (seuil = revenu moyen visé x durée visée) ; au-delà de la table (niveau pas encore jouable) : le dernier seuil connu, plafonné (l'écran affiche « bientôt »).
 function RebirthRules.threshold(level: number): number
-	local row = RebirthConfig.Levels[level + 1]
-	if row ~= nil then
-		return row.coins
-	end
-	return math.floor(Settings.Rebirth.baseThreshold * Settings.Rebirth.thresholdFactor ^ level)
+	local row = RebirthConfig.Levels[math.clamp(level + 1, 1, #RebirthConfig.Levels)]
+	return row.coins
 end
 
 -- Multiplicateur de revenu permanent d'un niveau de Rebirth.

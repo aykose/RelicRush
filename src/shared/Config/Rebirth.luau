@@ -68,7 +68,7 @@ Rebirth.Levels = {
 	{
 		coins = 1300000000,
 		relics = { "egypt_book_thoth", "egypt_eye_ra", "egypt_feather_maat" },
-		mutated = 1,
+		extraMutated = 1,
 		wingSet = { wing = "Egypt", count = 8 },
 		bonusRelic = { item = "special_curator", mutationWing = "Egypt", mutationLuck = 8 },
 	},

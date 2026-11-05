@@ -29,7 +29,7 @@ Généré depuis `Config/Rebirth`, `Settings.Rebirth` et `Config/Cosmetics` (202
 | 17 | Égypte | 530 M | 2 h 11 | x2,36 | 30 | — | Sarcophage d'or (Légendaire) + Barque solaire de Khéops (Mythique) |
 | 18 | Égypte | 710 M | 2 h 17 | x2,44 | 30 | — | Couronne Pschent (Mythique) + Barque solaire de Khéops (Mythique) + Œil de Râ (Divine) + 1 autre relique mutée de rareté Rare ou mieux |
 | 19 | Égypte | 940 M | 2 h 23 | x2,52 | 30 | — | Barque solaire de Khéops (Mythique) + Œil de Râ (Divine) + Plume de Maât (Divine) + 1 autre relique mutée de rareté Rare ou mieux |
-| 20 | Égypte | 1,3 Mrd | 2 h 29 | x2,60 | 30 | Titre Gardien du temps ; Aile Préhistoire ; Relique du Conservateur (Secrète spéciale, mutation x8) | Livre de Thot (Secrète) + Œil de Râ (Divine) + Plume de Maât (Divine) + set de 8 reliques d'Égypte ; dont 1 mutée(s) |
+| 20 | Égypte | 1,3 Mrd | 2 h 29 | x2,60 | 30 | Titre Gardien du temps ; Aile Préhistoire ; Relique du Conservateur (Secrète spéciale, mutation x8) | Livre de Thot (Secrète) + Œil de Râ (Divine) + Plume de Maât (Divine) + set de 8 reliques d'Égypte + 1 autre relique mutée de rareté Rare ou mieux |
 
 ## Notes
 - Après le niveau 20, l'écran affiche « Prochain Rebirth : bientôt » tant que le chapitre suivant n'a pas de lignes (arrive avec l'Aile Préhistoire).

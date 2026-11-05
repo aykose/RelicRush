@@ -111,8 +111,11 @@ function CrateRules.roll(crate: Crates.Crate, pity: { number }, rng: () -> numbe
 end
 
 -- Fragments gagnés pour une fin d'expédition : "victory" ou "defeat" (défaite ou temps écoulé).
-function CrateRules.fragmentsFor(outcome: string): number
-	return if outcome == "victory" then Crates.Rewards.victoryFragments else Crates.Rewards.defeatFragments
+function CrateRules.fragmentsFor(outcome: string, rebirths: number?): number
+	if outcome == "victory" then
+		return Crates.Rewards.victoryFragments + Crates.Rewards.fragmentsPerRebirth * math.max(0, rebirths or 0)
+	end
+	return Crates.Rewards.defeatFragments
 end
 
 -- Revenu par seconde moyen d'UNE relique tirée dans cette caisse (pour comparer au tapis et régler l'équilibrage). Les mutations ne sont pas comptées.

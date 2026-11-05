@@ -312,6 +312,17 @@ function EnemyService.onKilled(listener: KilledListener)
 end
 
 -- Inflige des dégâts à un ennemi. Rend true s'il en meurt. Appelé par les services de combat serveur, jamais par le client.
+-- Dégâts infligés par chaque joueur depuis le début de SON expédition (récompense conditionnée à une participation réelle : audit 2026-11-05).
+local contribution: { [number]: number } = {}
+
+function EnemyService.contribution(player: Player): number
+	return contribution[player.UserId] or 0
+end
+
+function EnemyService.resetContribution(player: Player)
+	contribution[player.UserId] = 0
+end
+
 function EnemyService.damage(groupId: string, enemyId: number, amount: number, source: Player?): boolean
 	local group = groups[groupId]
 	local enemy = if group then group.enemies[enemyId] else nil
@@ -319,6 +330,9 @@ function EnemyService.damage(groupId: string, enemyId: number, amount: number, s
 		return false
 	end
 	enemy.health -= amount
+	if source ~= nil then
+		contribution[source.UserId] = (contribution[source.UserId] or 0) + amount
+	end
 	if enemy.health > 0 then
 		return false
 	end

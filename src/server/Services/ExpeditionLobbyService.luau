@@ -16,6 +16,7 @@ local ExpeditionRules = require(ReplicatedStorage.Shared.ExpeditionRules)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local DataService = require(script.Parent.DataService)
+local FragmentService = require(script.Parent.FragmentService)
 local MuseumService = require(script.Parent.MuseumService)
 local StealService = require(script.Parent.StealService)
 
@@ -371,6 +372,9 @@ function ExpeditionLobbyService.init()
 			local data = DataService.get(player)
 			if data ~= nil and data.digs.tickets < Settings.Dev.studioTickets then
 				data.digs.tickets = Settings.Dev.studioTickets
+			end
+			if data ~= nil and data.loot.fragments < Settings.Dev.studioFragments then
+				FragmentService.add(player, Settings.Dev.studioFragments - data.loot.fragments) -- seul FragmentService écrit les Fragments
 			end
 		end
 		publish(player)

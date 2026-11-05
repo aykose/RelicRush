@@ -39,18 +39,19 @@ local Combat = {}
 
 -- Le joueur : santé partagée en « cœurs » à l'affichage (la santé réelle est en points), attaque automatique au contact, esquive à délai fixe.
 Combat.Player = {
-	maxHealth = 100,
+	maxHealth = 140, -- conseil 2026-11-05 : 100 PV ne tenaient pas face à ~600 de dégâts bruts sur les 3 vagues (victoire solo ~15 %)
 	attackDamage = 10,
 	attackInterval = 0.8, -- secondes entre deux coups automatiques
 	attackRange = 6, -- studs
 	attackHalfAngle = 70, -- degrés de part et d'autre du regard : un cône de 140° devant soi
 	dodgeDistance = 11, -- studs parcourus par l'esquive (déplacement fait par le SERVEUR)
 	dodgeDuration = 0.25, -- secondes
-	dodgeCooldown = 1.5,
+	dodgeCooldown = 1.0, -- 1,5 s ne couvrait qu'un coup sur 3 ou 4
 	dodgeInvulnerability = 0.35, -- secondes sans dégâts après le début de l'esquive
 	reviveSeconds = 3, -- temps de maintien d'un coéquipier à côté d'un joueur KO
 	reviveRange = 7, -- studs
 	reviveHealthFraction = 0.5, -- santé rendue à la réanimation
+	roomClearHealFraction = 0.4, -- part des PV max rendue à chaque joueur debout quand une salle de combat est vaincue (il n'y a pas de régénération passive)
 	downedSeconds = 30, -- au bout de ce temps, un joueur KO non relevé est retiré de l'expédition (sans perte)
 }
 
@@ -70,7 +71,7 @@ Combat.Enemies = {
 		damage = 5,
 		attackRange = 3,
 		attackInterval = 1.2,
-		windup = 0.3,
+		windup = 0.5, -- 0,3 s était inférieur à un temps de réaction mobile (coup inesquivable)
 		size = Vector3.new(1.6, 1, 2),
 		color = Color3.fromRGB(40, 110, 90),
 	},
@@ -104,7 +105,7 @@ Combat.Enemies = {
 Combat.Boss = {
 	id = "anubis",
 	nameKey = "combat.boss.anubis",
-	health = 1500, -- pour UN joueur
+	health = 1000, -- pour UN joueur (1 500 : 96 s de frappe sans erreur en solo)
 	speed = 7,
 	phases = { 1, 0.5 }, -- fractions de vie qui déclenchent la phase suivante (la musique de tension monte)
 	attacks = {
@@ -131,7 +132,7 @@ table.insert(Combat.Enemies, {
 
 -- Difficulté selon le nombre de joueurs : points de vie multipliés par (1 + hpPerExtraPlayer x (joueurs - 1)), nombre d'ennemis idem.
 Combat.Scaling = {
-	hpPerExtraPlayer = 0.6,
+	hpPerExtraPlayer = 0.75, -- 0,6 : une équipe de 4 faisait x4 les dégâts pour x2,8 la vie (trop facile)
 	countPerExtraPlayer = 0.5,
 	maxEnemiesPerGroup = 8, -- plafond simultané par groupe (performance)
 }
