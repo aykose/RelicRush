@@ -205,6 +205,10 @@ local function refundQuota(thief: Player)
 	local log = stealTimes[thief.UserId]
 	if log ~= nil and #log > 0 then
 		table.remove(log)
+		local profile = DataService.get(thief)
+		if profile ~= nil then
+			profile.antiGrief.stealTimes = table.clone(log)
+		end
 	end
 end
 
@@ -248,6 +252,10 @@ local function deliver(carry: Carry)
 	end
 	local thief, victim = carry.thief, carry.victim
 	protectedUntil[victim.UserId] = os.time() + Settings.Steal.protectionAfterTheft
+	local victimProfile = DataService.get(victim)
+	if victimProfile ~= nil then
+		victimProfile.antiGrief.protectedUntil = protectedUntil[victim.UserId] -- survit à un changement de serveur
+	end
 	EconomyService.refreshIncome(victim)
 	EconomyService.refreshIncome(thief)
 	endCarry(carry, "ok.delivered")
@@ -336,6 +344,10 @@ local function handleCommit(thief: Player)
 	end
 	StealRules.prune(log, os.time())
 	table.insert(log, os.time())
+	local thiefProfile = DataService.get(thief)
+	if thiefProfile ~= nil then
+		thiefProfile.antiGrief.stealTimes = table.clone(log) -- le quota survit à un changement de serveur
+	end
 
 	local now = os.clock()
 	carries[thief] = {
@@ -560,7 +572,15 @@ function StealService.init()
 		end
 	end)
 
-	DataService.onLoaded(function(player)
+	DataService.onLoaded(function(player, data)
+		-- Quota de vols et protection restaurés depuis la sauvegarde (on garde le plus contraignant des deux : mémoire du serveur ou profil).
+		local saved = data.antiGrief
+		if #saved.stealTimes > #(stealTimes[player.UserId] or {}) then
+			stealTimes[player.UserId] = table.clone(saved.stealTimes)
+		end
+		if saved.protectedUntil > (protectedUntil[player.UserId] or 0) then
+			protectedUntil[player.UserId] = saved.protectedUntil
+		end
 		-- Protection d'arrivée : accordée une seule fois par serveur et par joueur (quitter et revenir ne la renouvelle pas).
 		if firstArrival[player.UserId] == nil then
 			firstArrival[player.UserId] = os.clock()

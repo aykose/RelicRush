@@ -25,6 +25,11 @@ export type RelicRecord = {
 	slot: number?, -- numéro de vitrine, nil = pas posée
 }
 
+export type AntiGriefData = {
+	stealTimes: { number }, -- os.time() des derniers vols RÉUSSIS du joueur (quota : 3 par 10 min)
+	protectedUntil: number, -- os.time() de fin de la protection après avoir été volé
+}
+
 export type TutorialData = {
 	step: number, -- indice dans Tutorial.Steps, au-delà du dernier = fini ou passé
 	giftGiven: boolean, -- la relique offerte a déjà été posée (une seule fois par compte)
@@ -68,6 +73,8 @@ export type PlayerData = {
 	playTime: number, -- secondes jouées cumulées
 	lastSeen: number, -- os.time() de la dernière sauvegarde
 	alarmFreeAt: number, -- os.time() à partir duquel l'alarme gratuite est de nouveau disponible (0 = tout de suite)
+	alarmReadyAt: number, -- os.time() à partir duquel on peut réactiver l'alarme (délai après un bouclier) : persisté pour qu'un changement de serveur ne le contourne pas
+	antiGrief: AntiGriefData, -- limites anti-grief qui doivent survivre à un changement de serveur
 }
 
 type PlayerCallback = (player: Player, data: PlayerData) -> ()
@@ -92,6 +99,8 @@ local TEMPLATE: PlayerData = {
 	playTime = 0,
 	lastSeen = 0,
 	alarmFreeAt = 0,
+	alarmReadyAt = 0,
+	antiGrief = { stealTimes = {}, protectedUntil = 0 },
 }
 
 -- En Studio on écrit dans un autre DataStore pour ne pas polluer les vraies sauvegardes.
@@ -152,8 +161,38 @@ local function cleanNumber(value: any, fallback: number, max: number): number
 	return math.min(math.floor(value), max)
 end
 
+-- Migration de schéma : appelée au chargement, AVANT le nettoyage. Aucune migration pour l'instant (schéma 1) ; une future version ajoute ici une étape « si version < N ».
+local function migrate(data: PlayerData)
+	local version: any = data.version
+	if type(version) ~= "number" then
+		version = 1
+	end
+	data.version = math.max(version, Settings.Data.schemaVersion)
+end
+
+-- Relique corrompue (pas une table, item absent ou mal typé) : retirée AVANT tout calcul. Un item inconnu de la config est GARDÉ (jamais de perte par erreur) ; seules les entrées
+-- inutilisables sont écartées (et signalées), pour qu'une sauvegarde abîmée ne bloque jamais le chargement du joueur.
+local function cleanRelics(data: PlayerData)
+	if type(data.relics) ~= "table" then
+		data.relics = {}
+		return
+	end
+	for id, record: any in data.relics do
+		local valid = type(id) == "string" and type(record) == "table" and type(record.item) == "string"
+		if valid and record.mutation ~= nil and type(record.mutation) ~= "string" then
+			record.mutation = nil
+		end
+		if not valid then
+			warn(`[DataService] relique corrompue écartée : {tostring(id)}`)
+			data.relics[id] = nil
+		end
+	end
+end
+
 local function sanitize(data: PlayerData)
 	local maxInt = 2 ^ 53 - 1
+	migrate(data)
+	cleanRelics(data)
 	data.coins = cleanNumber(data.coins, 0, maxInt)
 	data.slots = math.max(
 		cleanNumber(data.slots, Settings.Museum.startingSlots, Settings.Museum.maxSlots),
@@ -334,6 +373,17 @@ local function sanitize(data: PlayerData)
 	data.playTime = cleanNumber(data.playTime, 0, maxInt)
 	data.lastSeen = cleanNumber(data.lastSeen, 0, maxInt)
 	data.alarmFreeAt = cleanNumber(data.alarmFreeAt, 0, maxInt)
+	data.alarmReadyAt = cleanNumber(data.alarmReadyAt, 0, maxInt)
+	local antiGrief: any = if type(data.antiGrief) == "table" then data.antiGrief else {}
+	local times: { number } = {}
+	if type(antiGrief.stealTimes) == "table" then
+		for _, value in antiGrief.stealTimes do
+			if type(value) == "number" and value == value and value > 0 and #times < 10 then
+				table.insert(times, math.floor(value))
+			end
+		end
+	end
+	data.antiGrief = { stealTimes = times, protectedUntil = cleanNumber(antiGrief.protectedUntil, 0, maxInt) }
 	-- Une vitrine invalide ou déjà occupée par une autre relique est retirée (la relique, elle, est conservée) :
 	-- sinon deux reliques sur le même socle rapporteraient du revenu mais une seule serait visible.
 	local usedSlots: { [number]: boolean } = {}

@@ -95,38 +95,46 @@ local function handleRequest(player: Player)
 			return
 		end
 
-		-- Section atomique : aucun yield jusqu'à la fin du reset.
-		-- Toutes les mutations de DONNÉES d'abord (tout ou rien), l'affichage ensuite : une erreur d'affichage ne laisse jamais un
-		-- reset à moitié fait dans la sauvegarde.
+		-- Section atomique : aucun yield jusqu'à la fin du reset. TOUT ce qui peut échouer (évaluation, tirage de la mutation de la relique bonus) est calculé AVANT la première écriture ;
+		-- les mutations de DONNÉES se font ensuite d'une traite ; l'affichage (attributs, socles, notification) est séparé dans son propre pcall : une erreur d'affichage ne laisse
+		-- jamais un reset à moitié fait dans la sauvegarde (audit 2026-11-05).
 		local evaluation = RebirthRules.evaluate(data.relics, data.rebirths, MuseumService.isLocked)
 		local lost = RebirthRules.plan(data.relics, evaluation.protect) -- les reliques exigées sont gardées
+		local newLevel = data.rebirths + 1
+		local reward = RebirthRules.rewardFor(newLevel)
+		local bonus = RebirthRules.bonusRelicAt(newLevel)
+		local bonusMutation: string? = nil
+		local grantBonus = bonus ~= nil and data.codex[bonus.item] ~= true
+		if grantBonus and bonus ~= nil then
+			bonusMutation = RelicFactory.rollMutationOnly(bonus.mutationWing, bonus.mutationLuck)
+		end
 		if not MuseumService.removeManyData(data, lost) then
 			notify(player, "err.rebirth.busy")
 			return
 		end
 		EconomyService.resetCoins(player)
-		data.rebirths += 1
-		data.slots = math.max(data.slots, RebirthRules.slotsFor(data.rebirths))
-		local reward = RebirthRules.rewardFor(data.rebirths)
+		data.rebirths = newLevel
+		data.slots = math.max(data.slots, RebirthRules.slotsFor(newLevel))
 		if reward ~= nil then
 			data.cosmetics[reward.id] = true
 		end
-		player:SetAttribute("Rebirths", data.rebirths)
-		-- Relique spéciale du niveau (une seule fois : jamais si le Catalogue la connaît déjà).
-		local bonus = RebirthRules.bonusRelicAt(data.rebirths)
-		if bonus ~= nil and data.codex[bonus.item] ~= true then
+		if grantBonus and bonus ~= nil then
+			-- Relique spéciale du niveau : jamais perdue (vitrine libre, sinon réserve), une seule fois (le Catalogue la retient).
 			CodexRules.discover(data.codex, bonus.item)
-			CrateService.grantRelic(
-				player,
-				data,
-				bonus.item,
-				RelicFactory.rollMutationOnly(bonus.mutationWing, bonus.mutationLuck)
+			CrateService.grantRelic(player, data, bonus.item, bonusMutation)
+		end
+		local displayOk, displayErr = pcall(function()
+			player:SetAttribute("Rebirths", data.rebirths)
+			MuseumService.ensurePedestals(player)
+			MuseumService.refreshDisplay(player)
+			EconomyService.refreshIncome(player)
+			SeasonService.onRebirth(player)
+		end)
+		if not displayOk then
+			warn(
+				`[RebirthService] affichage après Rebirth échoué pour {player.Name} (les données sont bonnes) : {displayErr}`
 			)
 		end
-		MuseumService.ensurePedestals(player)
-		MuseumService.refreshDisplay(player)
-		EconomyService.refreshIncome(player)
-		SeasonService.onRebirth(player)
 		notify(player, "ok.rebirth")
 	end)
 	if not ok then

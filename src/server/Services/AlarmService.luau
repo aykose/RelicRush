@@ -113,6 +113,7 @@ local function handleActivate(player: Player)
 	purgeExpired()
 	activeUntil[player.UserId] = now + Settings.Alarm.durationSeconds
 	readyAt[player.UserId] = now + Settings.Alarm.durationSeconds + Settings.Alarm.cooldownAfterSeconds
+	data.alarmReadyAt = readyAt[player.UserId] -- survit à un changement de serveur
 	publish(player)
 	for _, callback in listeners do
 		local ok, err = pcall(callback, player)
@@ -132,7 +133,10 @@ end
 function AlarmService.init()
 	notifyRemote = Remotes.get(Remotes.Names.Notify)
 	Remotes.get(Remotes.Names.ActivateAlarm).OnServerEvent:Connect(handleActivate)
-	DataService.onLoaded(publish)
+	DataService.onLoaded(function(player, data)
+		readyAt[player.UserId] = math.max(readyAt[player.UserId] or 0, data.alarmReadyAt)
+		publish(player)
+	end)
 	Players.PlayerRemoving:Connect(function(player)
 		lastRequest[player] = nil
 		purgeExpired()

@@ -605,6 +605,11 @@ for i, st in TutorialCfg.Steps do
 end
 check("tutoriel : Catalogue puis Rebirth présentés d'affilée", wingsIdx == catalogueIdx + 1 and rebirthIdx == wingsIdx + 1 and rebirthInfoIdx == rebirthIdx + 1, true)
 
+section("Sécurité des données (DataService, audit 2026-11-05)")
+local DataServiceT = require(SSS.Server.Services.DataService)
+check("DataService expose get", type(DataServiceT.get), "function")
+local TemplateOk = pcall(function() return require(SSS.Server.Services.StealService) end)
+check("StealService se charge", TemplateOk, true)
 section("Combat : règles pures (CombatRules)")
 local CombatRules = require(RS.Shared.CombatRules)
 local CombatCfg = require(Config.Combat)

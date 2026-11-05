@@ -69,6 +69,29 @@ local function ownsOnRoblox(player: Player, gamePassId: number): boolean
 	return ok and owns == true
 end
 
+-- Même lecture, mais NIL quand l'appel échoue : on ne retire jamais un passe sur un doute réseau (audit 2026-11-05 : un passe remboursé doit finir par être retiré).
+local function checkOwnership(player: Player, gamePassId: number): boolean?
+	local ok, owns = pcall(function()
+		return MarketplaceService:UserOwnsGamePassAsync(player.UserId, gamePassId)
+	end)
+	if not ok then
+		return nil
+	end
+	return owns == true
+end
+
+-- Retire un passe que Roblox ne confirme plus (remboursé, révoqué). Rend true si quelque chose a changé.
+local function revokePass(player: Player, passId: string): boolean
+	local data = DataService.get(player)
+	if data == nil or data.passes[passId] ~= true then
+		return false
+	end
+	data.passes[passId] = nil
+	publish(player, data)
+	applyEffects(player)
+	return true
+end
+
 -- Fin de la fenêtre d'achat : l'événement ne prouve RIEN à lui seul (un client truqué peut le simuler) ; on ne l'utilise que comme signal pour
 -- interroger Roblox, et on n'accorde le passe que si Roblox confirme la possession (quelques essais : la mise à jour de leur côté peut tarder).
 local function onPassFinished(player: Player, gamePassId: number, wasPurchased: boolean)
@@ -105,9 +128,15 @@ local function onLoaded(player: Player, data: DataService.PlayerData)
 	publish(player, data)
 	task.spawn(function()
 		for _, pass in Products.Passes do
-			if pass.gamePassId > 0 and data.passes[pass.id] ~= true then
-				if ownsOnRoblox(player, pass.gamePassId) and player.Parent == Players then
+			if pass.gamePassId > 0 then
+				local owns = checkOwnership(player, pass.gamePassId) -- true / false / nil (réseau : on ne touche à rien)
+				if player.Parent ~= Players then
+					return
+				end
+				if owns == true and data.passes[pass.id] ~= true then
 					grantPass(player, pass.id)
+				elseif owns == false and data.passes[pass.id] == true then
+					revokePass(player, pass.id)
 				end
 			end
 		end
