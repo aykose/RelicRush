@@ -10,7 +10,7 @@ Généré depuis `Config/Rebirth`, `Settings.Rebirth` et `Config/Cosmetics` (202
 
 | Niveau | Chapitre | Pièces | Durée visée | Revenu | Vitrines | Récompenses | Reliques exigées |
 |---|---|---|---|---|---|---|---|
-| 1 | Classique | 1 M | 35 min | x1,08 | 8 | Titre Conservateur I | La Grande Vague (Rare) |
+| 1 | Classique | 700,000 | 35 min | x1,08 | 8 | Titre Conservateur I | La Grande Vague (Rare) |
 | 2 | Classique | 1,7 M | 41 min | x1,16 | 10 | Titre Conservateur II | La Grande Vague (Rare) + La Naissance de Vénus (Rare) |
 | 3 | Classique | 2,8 M | 47 min | x1,24 | 12 | Titre Conservateur III | La Jeune Fille à la perle (Épique) |
 | 4 | Classique | 4,4 M | 53 min | x1,32 | 14 | Titre Archiviste | La Liberté guidant le peuple (Rare) + Le Baiser (Épique) |
@@ -20,16 +20,16 @@ Généré depuis `Config/Rebirth`, `Settings.Rebirth` et `Config/Cosmetics` (202
 | 8 | Classique | 27 M | 1 h 17 | x1,64 | 22 | — | Le Penseur (Légendaire) + Victoire de Samothrace (Légendaire) |
 | 9 | Classique | 42 M | 1 h 23 | x1,72 | 24 | — | David (Mythique) |
 | 10 | Classique | 64 M | 1 h 29 | x1,80 | 26 | Titre Directeur du musée ; Aile Égypte | Le Discobole (Légendaire) + La Création d'Adam (Mythique) + set de 8 reliques de la Classique |
-| 11 | Égypte | 67 M | 1 h 10 | x1,88 | 28 | — | Sceptre Was (Épique) |
-| 12 | Égypte | 95 M | 1 h 18 | x1,96 | 30 | — | Sceptre Was (Épique) + Pectoral au scarabée ailé (Épique) |
-| 13 | Égypte | 130 M | 1 h 26 | x2,04 | 30 | Titre Grand collectionneur | Masque de Toutânkhamon (Légendaire) |
-| 14 | Égypte | 190 M | 1 h 34 | x2,12 | 30 | — | Crosse et fléau royaux (Épique) + Sarcophage d'or (Légendaire) |
-| 15 | Égypte | 260 M | 1 h 42 | x2,20 | 30 | — | Masque de Toutânkhamon (Légendaire) + Buste de Néfertiti (Légendaire) |
-| 16 | Égypte | 350 M | 1 h 50 | x2,28 | 30 | Titre Maître des reliques | Couronne Pschent (Mythique) |
-| 17 | Égypte | 480 M | 1 h 58 | x2,36 | 30 | — | Sarcophage d'or (Légendaire) + Barque solaire de Khéops (Mythique) |
-| 18 | Égypte | 650 M | 2 h 06 | x2,44 | 30 | — | Couronne Pschent (Mythique) + Barque solaire de Khéops (Mythique) + Œil de Râ (Divine) ; dont 1 mutée(s) |
-| 19 | Égypte | 880 M | 2 h 14 | x2,52 | 30 | — | Barque solaire de Khéops (Mythique) + Œil de Râ (Divine) + Plume de Maât (Divine) ; dont 1 mutée(s) |
-| 20 | Égypte | 1,2 Mrd | 2 h 22 | x2,60 | 30 | Titre Gardien du temps ; Aile Préhistoire ; Relique du Conservateur (Secrète spéciale, mutation x8) | Livre de Thot (Secrète) + Œil de Râ (Divine) + Plume de Maât (Divine) + set de 8 reliques d'Égypte ; dont 2 mutée(s) |
+| 11 | Égypte | 91 M | 1 h 10 | x1,88 | 28 | — | Sceptre Was (Épique) |
+| 12 | Égypte | 120 M | 1 h 18 | x1,96 | 30 | — | Sceptre Was (Épique) + Pectoral au scarabée ailé (Épique) |
+| 13 | Égypte | 170 M | 1 h 26 | x2,04 | 30 | Titre Grand collectionneur | Masque de Toutânkhamon (Légendaire) |
+| 14 | Égypte | 220 M | 1 h 34 | x2,12 | 30 | — | Crosse et fléau royaux (Épique) + Sarcophage d'or (Légendaire) |
+| 15 | Égypte | 300 M | 1 h 42 | x2,20 | 30 | — | Masque de Toutânkhamon (Légendaire) + Buste de Néfertiti (Légendaire) |
+| 16 | Égypte | 400 M | 1 h 50 | x2,28 | 30 | Titre Maître des reliques | Couronne Pschent (Mythique) |
+| 17 | Égypte | 530 M | 1 h 58 | x2,36 | 30 | — | Sarcophage d'or (Légendaire) + Barque solaire de Khéops (Mythique) |
+| 18 | Égypte | 710 M | 2 h 06 | x2,44 | 30 | — | Couronne Pschent (Mythique) + Barque solaire de Khéops (Mythique) + Œil de Râ (Divine) |
+| 19 | Égypte | 940 M | 2 h 14 | x2,52 | 30 | — | Barque solaire de Khéops (Mythique) + Œil de Râ (Divine) + Plume de Maât (Divine) |
+| 20 | Égypte | 1,3 Mrd | 2 h 22 | x2,60 | 30 | Titre Gardien du temps ; Aile Préhistoire ; Relique du Conservateur (Secrète spéciale, mutation x8) | Livre de Thot (Secrète) + Œil de Râ (Divine) + Plume de Maât (Divine) + set de 8 reliques d'Égypte ; dont 1 mutée(s) |
 
 ## Notes
 - Après le niveau 20, l'écran affiche « Prochain Rebirth : bientôt » tant que le chapitre suivant n'a pas de lignes (arrive avec l'Aile Préhistoire).

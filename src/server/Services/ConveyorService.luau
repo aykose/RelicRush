@@ -76,7 +76,7 @@ local function pickWing(): string
 		end
 	end
 	local common = MatchmakingRules.commonWings(levels)
-	return common[math.random(1, #common)]
+	return MatchmakingRules.pickWing(common, Settings.Conveyor.newestWingShare, math.random())
 end
 
 local function spawnRelic()

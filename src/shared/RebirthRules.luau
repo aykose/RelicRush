@@ -66,8 +66,10 @@ export type Evaluation = {
 	available: boolean, -- false : aucune ligne pour ce niveau (le Rebirth n'est pas encore jouable)
 	ok: boolean, -- toutes les exigences sont remplies
 	items: { { item: string?, rarity: string?, have: boolean, mutated: boolean } }, -- une entrée par exigence : item précis OU rareté « ou mieux »
-	mutatedNeed: number,
+	mutatedNeed: number, -- mutations exigées sur les reliques demandées
 	mutatedHave: number,
+	extraNeed: number, -- reliques supplémentaires (Rare ou mieux) qui doivent être mutées
+	extraHave: number,
 	setWing: string?,
 	setNeed: number,
 	setHave: number,
@@ -105,6 +107,8 @@ function RebirthRules.evaluateLevel(
 		items = {},
 		mutatedNeed = 0,
 		mutatedHave = 0,
+		extraNeed = 0,
+		extraHave = 0,
 		setWing = nil,
 		setNeed = 0,
 		setHave = 0,
@@ -115,6 +119,7 @@ function RebirthRules.evaluateLevel(
 	end
 	result.available = true
 	result.mutatedNeed = level.mutated or 0
+	result.extraNeed = level.extraMutated or 0
 
 	-- Identifiants triés (résultat déterministe) ; les reliques mutées passent en premier (elles servent d'abord l'exigence de mutation).
 	local ids: { string } = {}
@@ -187,6 +192,30 @@ function RebirthRules.evaluateLevel(
 		end
 	end
 
+	-- Mutations SUPPLÉMENTAIRES : des reliques mutées de rareté Rare ou mieux, hors celles déjà retenues ; les plus modestes d'abord (on garde les belles libres pour le reste).
+	if result.extraNeed > 0 then
+		local extras: { string } = {}
+		for _, id in ids do
+			local rarity = RelicInfo.getItemRarity(records[id].item)
+			if result.protect[id] ~= true and records[id].mutation ~= nil and rarity ~= nil and rarity.order >= 3 then
+				table.insert(extras, id)
+			end
+		end
+		table.sort(extras, function(a, b)
+			local ra = RelicInfo.getItemRarity(records[a].item)
+			local rb = RelicInfo.getItemRarity(records[b].item)
+			local oa, ob = if ra then ra.order else 0, if rb then rb.order else 0
+			if oa ~= ob then
+				return oa < ob
+			end
+			return a < b
+		end)
+		result.extraHave = math.min(#extras, result.extraNeed)
+		for index = 1, result.extraHave do
+			result.protect[extras[index]] = true
+		end
+	end
+
 	local setOk = true
 	local wingSet = level.wingSet
 	if wingSet ~= nil then
@@ -220,8 +249,36 @@ function RebirthRules.evaluateLevel(
 		setOk = #candidates >= wingSet.count
 	end
 
-	result.ok = allHave and result.mutatedHave >= result.mutatedNeed and setOk
+	result.ok = allHave and result.mutatedHave >= result.mutatedNeed and result.extraHave >= result.extraNeed and setOk
 	return result
+end
+
+-- Reliques PRÉCISES exigées par le prochain Rebirth que le joueur ne possède pas (ni en vitrine, ni en coffre, ni en réserve). Sert à la pitié ciblée des caisses.
+-- `ownedItems` : identifiant d'item -> vrai.
+function RebirthRules.missingItems(ownedItems: { [string]: boolean }, currentLevel: number): { string }
+	local missing: { string } = {}
+	local level = RebirthRules.requirement(currentLevel)
+	if level ~= nil then
+		for _, itemId in level.relics or {} do
+			if ownedItems[itemId] ~= true then
+				table.insert(missing, itemId)
+			end
+		end
+	end
+	return missing
+end
+
+-- Cette relique précise est-elle exigée par le prochain Rebirth ? (message de prévention avant une vente)
+function RebirthRules.isRequiredItem(itemId: string, currentLevel: number): boolean
+	local level = RebirthRules.requirement(currentLevel)
+	if level ~= nil then
+		for _, id in level.relics or {} do
+			if id == itemId then
+				return true
+			end
+		end
+	end
+	return false
 end
 
 -- Aile débloquée en gagnant ce niveau de Rebirth (hors Égypte, dès le départ), nil sinon.

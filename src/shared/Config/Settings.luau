@@ -12,6 +12,7 @@ Settings.Conveyor = {
 	buyCooldown = 0.25, -- secondes minimum entre deux demandes d'achat d'un même joueur
 	-- Le tapis est un ANNEAU (décision de l'utilisateur, 2026-11-05) : les reliques en font presque le tour (arcDegrees) en travelTime secondes. Le décor (tools/studio/build_conveyor.luau)
 	-- et la formule de position (ConveyorPath) lisent les mêmes valeurs. Rayon 55 : arc de ~326 studs (le tapis droit faisait 104) ; la Faille des Fouilles est posée AU CENTRE de l'anneau.
+	newestWingShare = 0.7, -- le tapis tire l'Aile la plus récente à 70 % (les autres se partagent 30 %) : une relique précise de la dernière Aile n'a plus ses chances divisées par deux
 	ring = {
 		centerX = 0,
 		centerZ = 0,
@@ -119,7 +120,9 @@ Settings.Alarm = {
 Settings.Economy = {
 	startingCoins = 500, -- de quoi acheter deux Communes pour démarrer
 	tickInterval = 1, -- secondes entre deux versements de revenu
-	offlineCapHours = 2, -- plafond du revenu hors ligne (8 avec le pass, plus tard)
+	offlineCapHours = 2, -- plafond du revenu hors ligne au maximum (8 avec le pass)
+	offlineBaseHours = 0.5, -- plafond hors ligne au Rebirth 0 : le sommeil ne remplace pas la porte des pièces au début
+	offlineHoursPerRebirth = 0.15, -- + cette part par niveau de Rebirth, jusqu'à offlineCapHours (atteint au Rebirth 10)
 }
 
 -- Interrupteurs : désactiver une fonctionnalité sans toucher au reste du jeu (ex. si les Fouilles posent problème après un lancement).

@@ -123,7 +123,13 @@ local function onLoaded(player: Player, data: DataService.PlayerData)
 		data.lastSeen,
 		now,
 		getMultiplier(player),
-		ProductRules.offlineCapHours(data.passes, Settings.Economy.offlineCapHours)
+		ProductRules.offlineCapHours(
+			data.passes,
+			math.min(
+				Settings.Economy.offlineCapHours,
+				Settings.Economy.offlineBaseHours + Settings.Economy.offlineHoursPerRebirth * data.rebirths
+			)
+		)
 	)
 	-- lastSeen avancé dans la même section sans yield : crédit et horodatage sont sauvegardés ensemble.
 	data.lastSeen = now

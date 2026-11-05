@@ -5,7 +5,7 @@
 -- soit « une relique de cette rareté ou mieux » (`rarities`, utile pour un chapitre sans Aile propre). Chapitre 1 = Classique (Aile de base), 2 = Égypte, 3 = Préhistoire (à venir).
 -- Le dernier niveau d'un chapitre exige le set de 8 reliques de l'Aile (`wingSet`) et offre un titre ; le niveau 10 débloque l'Égypte, le 20 la Préhistoire (Config/Wings, requiredRebirth).
 -- Le Rebirth 20 offre aussi la relique spéciale. Un niveau SANS ligne n'est pas encore jouable (« bientôt ») : ajouter une Aile = ajouter un chapitre et ses lignes.
--- Seuil de pièces (`coins`) = revenu moyen visé x durée visée du chapitre : Classique 35 min +6 min par niveau, Égypte 70 min +8 min par niveau. Tout est PROVISOIRE, à régler avec la bêta.
+-- Seuil de pièces (`coins`) = revenu moyen visé x durée visée du chapitre : Classique 35 min +6 min par niveau, Égypte 95 min +6 min par niveau. Tout est PROVISOIRE, à régler avec la bêta.
 
 export type WingSet = {
 	wing: string, -- Aile dont il faut posséder le set
@@ -23,6 +23,7 @@ export type Level = {
 	relics: { string }?, -- reliques précises à posséder (identifiants d'items, tous différents)
 	rarities: { string }?, -- une relique par entrée, de cette rareté OU MIEUX (identifiants de rareté)
 	mutated: number?, -- parmi les reliques exigées, combien doivent porter une mutation (n'importe laquelle)
+	extraMutated: number?, -- en plus : combien de reliques SUPPLÉMENTAIRES (n'importe laquelle de rareté Rare ou mieux, non déjà exigée) doivent porter une mutation
 	wingSet: WingSet?, -- set d'une Aile à posséder en plus
 	bonusRelic: BonusRelic?, -- relique spéciale offerte en gagnant CE Rebirth
 }
@@ -44,7 +45,7 @@ Rebirth.Chapters = {
 
 Rebirth.Levels = {
 	-- Chapitre 1 : CLASSIQUE (Aile de base, niveaux 1 à 10). Reliques PRÉCISES de l'Aile, de Rare à Mythique ; le niveau 10 exige le set de 8.
-	{ coins = 1000000, relics = { "art_great_wave" } },
+	{ coins = 700000, relics = { "art_great_wave" } },
 	{ coins = 1700000, relics = { "art_great_wave", "art_birth_venus" } },
 	{ coins = 2800000, relics = { "art_pearl_girl" } },
 	{ coins = 4400000, relics = { "art_liberty", "art_kiss" } },
@@ -55,19 +56,19 @@ Rebirth.Levels = {
 	{ coins = 42000000, relics = { "art_david" } },
 	{ coins = 64000000, relics = { "art_discobolus", "art_creation_adam" }, wingSet = { wing = "Classic", count = 8 } },
 	-- Chapitre 2 : ÉGYPTE (niveaux 11 à 20). Reliques PRÉCISES de l'Aile, d'Épique à Secrète ; le dernier niveau exige le set de 8 et offre la relique spéciale.
-	{ coins = 67000000, relics = { "egypt_was" } },
-	{ coins = 95000000, relics = { "egypt_was", "egypt_pectoral" } },
-	{ coins = 130000000, relics = { "egypt_mask_tut" } },
-	{ coins = 190000000, relics = { "egypt_crook_flail", "egypt_sarcophagus" } },
-	{ coins = 260000000, relics = { "egypt_mask_tut", "egypt_nefertiti" } },
-	{ coins = 350000000, relics = { "egypt_pschent" } },
-	{ coins = 480000000, relics = { "egypt_sarcophagus", "egypt_barque" } },
-	{ coins = 650000000, relics = { "egypt_pschent", "egypt_barque", "egypt_eye_ra" }, mutated = 1 },
-	{ coins = 880000000, relics = { "egypt_barque", "egypt_eye_ra", "egypt_feather_maat" }, mutated = 1 },
+	{ coins = 91000000, relics = { "egypt_was" } },
+	{ coins = 120000000, relics = { "egypt_was", "egypt_pectoral" } },
+	{ coins = 170000000, relics = { "egypt_mask_tut" } },
+	{ coins = 220000000, relics = { "egypt_crook_flail", "egypt_sarcophagus" } },
+	{ coins = 300000000, relics = { "egypt_mask_tut", "egypt_nefertiti" } },
+	{ coins = 400000000, relics = { "egypt_pschent" } },
+	{ coins = 530000000, relics = { "egypt_sarcophagus", "egypt_barque" } },
+	{ coins = 710000000, relics = { "egypt_pschent", "egypt_barque", "egypt_eye_ra" }, extraMutated = 1 },
+	{ coins = 940000000, relics = { "egypt_barque", "egypt_eye_ra", "egypt_feather_maat" }, extraMutated = 1 },
 	{
-		coins = 1200000000,
+		coins = 1300000000,
 		relics = { "egypt_book_thoth", "egypt_eye_ra", "egypt_feather_maat" },
-		mutated = 2,
+		mutated = 1,
 		wingSet = { wing = "Egypt", count = 8 },
 		bonusRelic = { item = "special_curator", mutationWing = "Egypt", mutationLuck = 8 },
 	},

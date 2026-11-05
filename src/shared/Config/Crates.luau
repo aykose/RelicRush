@@ -46,17 +46,23 @@ Crates.List = {
 		},
 		pity = {
 			{ everyN = 10, minRarityOrder = 3 }, -- une Rare ou mieux au plus tard toutes les 10 caisses
-			{ everyN = 500, minRarityOrder = 7 }, -- une Divine ou mieux au plus tard toutes les 500 caisses (mesuré : à 100 ou 200 la pitié multipliait les Divines)
+			{ everyN = 150, minRarityOrder = 7 }, -- une Divine ou mieux au plus tard toutes les 150 caisses (audit 2026-11-05 : 500 laissait des joueurs bloqués ; à re-mesurer)
 		},
 	},
 } :: { Crate }
+
+-- Pitié CIBLÉE : après `afterCrates` caisses ouvertes sans avoir obtenu une relique exigée par le prochain Rebirth, la caisse suivante donne UNE des reliques exigées manquantes
+-- (la ligne de Config/Rebirth). Remède contre le blocage du Rebirth par le hasard (le tapis est partagé et concurrentiel).
+Crates.RequiredPity = {
+	afterCrates = 12,
+}
 
 -- Récompenses d'une expédition (versées UNIQUEMENT à la fin validée, voir ExpeditionLobbyService.finish).
 Crates.Rewards = {
 	victoryFragments = 40,
 	defeatFragments = 10, -- défaite ou temps écoulé : des Fragments, jamais de caisse
 	victoryCrate = "basic", -- la caisse garantie d'une victoire
-	maxGuaranteedPerDay = 8, -- plafond de caisses garanties par jour (jour UTC) : freine le farm
+	maxGuaranteedPerDay = 12, -- plafond de caisses garanties par jour (jour UTC) : freine le farm
 	maxUnopenedCrates = 500, -- stock maximal de caisses non ouvertes dans le profil
 	maxHistory = 20, -- dernières ouvertures gardées pour l'historique
 	maxRewardLog = 30, -- derniers identifiants d'expéditions payées (idempotence)

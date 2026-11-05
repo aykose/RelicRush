@@ -12,6 +12,7 @@ local RunService = game:GetService("RunService")
 local ConveyorView = require(script.Parent.ConveyorView)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
+local RebirthRules = require(ReplicatedStorage.Shared.RebirthRules)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
@@ -209,7 +210,14 @@ local function update(pedestal: Instance)
 	local sellPrice = RelicInfo.getSellPrice(itemId, if type(mutationId) == "string" then mutationId else nil)
 	if sellPrice ~= nil and pedestal:GetAttribute("OwnerUserId") == Players.LocalPlayer.UserId then
 		prompt.ObjectText = description.name
-		prompt.ActionText = Locale.get(Players.LocalPlayer.LocaleId, "ui.sell", Format.number(sellPrice))
+		local requiredNow =
+			RebirthRules.isRequiredItem(itemId, tonumber(Players.LocalPlayer:GetAttribute("Rebirths")) or 0)
+		-- Prévention simple (pas d'interdiction) : la vente d'une relique exigée par le prochain Rebirth est signalée dans l'invite.
+		prompt.ActionText = Locale.get(
+			Players.LocalPlayer.LocaleId,
+			if requiredNow then "ui.sell.required" else "ui.sell",
+			Format.number(sellPrice)
+		)
 		prompt.Enabled = true
 	else
 		prompt.Enabled = false

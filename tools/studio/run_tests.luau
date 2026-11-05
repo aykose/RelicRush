@@ -401,7 +401,7 @@ check("vitrine 4 non débloquée refusée", MuseumService.moveData(vd, "a", 7), 
 
 section("Rebirth : règles pures (RebirthRules)")
 local RebirthRules = require(RS.Shared.RebirthRules)
-check("seuil Rebirth 1 = 1 M", RebirthRules.threshold(0), 1000000)
+check("seuil Rebirth 1 = 700 000 (audit 2026-11-05)", RebirthRules.threshold(0), 700000)
 check("seuil Rebirth 2 (table)", RebirthRules.threshold(1), 1700000)
 check("revenu niveau 0", RebirthRules.incomeMultiplier(0), 1)
 near("revenu niveau 10 = +80 %", RebirthRules.incomeMultiplier(10), 1.8, 1e-9)
@@ -412,8 +412,8 @@ check("seuils strictement croissants sur les 20 niveaux", thresholdsOk, true)
 check("vitrines niveau 0", RebirthRules.slotsFor(0), 6)
 check("vitrines niveau 3", RebirthRules.slotsFor(3), 12)
 check("vitrines plafonnées à 30", RebirthRules.slotsFor(100), Settings.Museum.maxSlots)
-check("Rebirth impossible sous le seuil", RebirthRules.canRebirth(999999, 0), false)
-check("Rebirth possible au seuil", RebirthRules.canRebirth(1000000, 0), true)
+check("Rebirth impossible sous le seuil", RebirthRules.canRebirth(699999, 0), false)
+check("Rebirth possible au seuil", RebirthRules.canRebirth(700000, 0), true)
 check("Épique perdue", RebirthRules.isKept("egypt_was"), false)
 check("Légendaire gardée", RebirthRules.isKept("egypt_mask_tut"), true)
 check("Secrète gardée", RebirthRules.isKept("egypt_book_thoth"), true)
@@ -478,9 +478,31 @@ local base20 = { a = { item = "egypt_eye_ra" }, b = { item = "egypt_feather_maat
 for i, id in { "egypt_scarab", "egypt_ankh", "egypt_ushabti", "egypt_djed", "egypt_palette" } do base20["s" .. i] = { item = id } end
 check("Rebirth 20 : sans mutation, refusé", RebirthRules.evaluate(base20, 19).ok, false)
 base20.a.mutation = "Sand"
-check("Rebirth 20 : une seule mutation sur deux exigées, refusé", RebirthRules.evaluate(base20, 19).ok, false)
-base20.b.mutation = "Sand"
-check("Rebirth 20 : deux mutations + set de 8, accepté", RebirthRules.evaluate(base20, 19).ok, true)
+check("Rebirth 20 : UNE mutation sur une relique exigée + set de 8, accepté", RebirthRules.evaluate(base20, 19).ok, true)
+-- Rebirth 18 : une relique SUPPLÉMENTAIRE de rareté Rare ou mieux doit être mutée (pas forcément une relique exigée)
+local base18 = { a = { item = "egypt_pschent" }, b = { item = "egypt_barque" }, c = { item = "egypt_eye_ra" } }
+check("Rebirth 18 : sans mutation supplémentaire, refusé", RebirthRules.evaluate(base18, 17).ok, false)
+base18.d = { item = "art_palette", mutation = "Gilded" }
+check("Rebirth 18 : une Commune mutée ne compte pas (Rare ou mieux exigée)", RebirthRules.evaluate(base18, 17).ok, false)
+base18.d = { item = "art_great_wave", mutation = "Gilded" }
+check("Rebirth 18 : une Rare mutée supplémentaire suffit", RebirthRules.evaluate(base18, 17).ok, true)
+check("Rebirth 18 : la mutée supplémentaire est protégée", RebirthRules.evaluate(base18, 17).protect.d, true)
+local base18b = { a = { item = "egypt_pschent" }, b = { item = "egypt_barque" }, c = { item = "egypt_eye_ra", mutation = "Golden" } }
+check("Rebirth 18 : la mutation d'une relique exigée ne compte PAS comme supplémentaire", RebirthRules.evaluate(base18b, 17).ok, false)
+-- relique exigée manquante / exigée (message de prévention, pitié ciblée)
+check("Rebirth 1 : La Grande Vague est exigée", RebirthRules.isRequiredItem("art_great_wave", 0), true)
+check("Rebirth 1 : une autre relique n'est pas exigée", RebirthRules.isRequiredItem("art_palette", 0), false)
+check("reliques exigées manquantes (Rebirth 2)", table.concat(RebirthRules.missingItems({ art_great_wave = true }, 1), ","), "art_birth_venus")
+check("aucune relique exigée manquante", #RebirthRules.missingItems({ art_great_wave = true, art_birth_venus = true }, 1), 0)
+check("pitié ciblée configurée", require(Config.Crates).RequiredPity.afterCrates > 0 and require(Config.Crates).RequiredPity.afterCrates <= 20, true)
+check("Divine garantie au plus tard toutes les 150 caisses", (function() for _, p in require(Config.Crates).List[1].pity do if p.minRarityOrder == 7 then return p.everyN end end end)(), 150)
+-- Aile du tapis : l'Aile la plus récente à 70 %
+local MMt = require(RS.Shared.MatchmakingRules)
+local newestHits = 0
+for k = 0, 999 do if MMt.pickWing({ "Classic", "Egypt" }, 0.7, k / 1000) == "Egypt" then newestHits += 1 end end
+check("tapis : l'Aile la plus récente sort à 70 %", newestHits, 700)
+check("tapis : une seule Aile commune", MMt.pickWing({ "Classic" }, 0.7, 0.95), "Classic")
+check("tapis : les autres Ailes se partagent 30 %", MMt.pickWing({ "A", "B", "C" }, 0.7, 0.8) == "A" and MMt.pickWing({ "A", "B", "C" }, 0.7, 0.95) == "B" and MMt.pickWing({ "A", "B", "C" }, 0.7, 0.2) == "C", true)
 local setRecords = { n = { item = "art_discobolus" }, p = { item = "art_creation_adam" } }
 local setItems = { "art_palette", "art_easel", "art_plaster_bust", "art_greek_mask", "art_gold_brush", "art_charcoal" }
 for i, id in setItems do setRecords["s" .. i] = { item = id } end

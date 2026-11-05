@@ -53,6 +53,20 @@ function MatchmakingRules.commonWings(rebirthLevels: { number }): { string }
 	return result
 end
 
+-- Choisit l'Aile du prochain spawn parmi les Ailes communes (ordre croissant) : la PLUS RÉCENTE (la dernière) avec la probabilité `newestShare`, les autres se partagent le reste.
+-- `roll` : nombre aléatoire dans [0, 1[ (injecté pour les tests).
+function MatchmakingRules.pickWing(common: { string }, newestShare: number, roll: number): string
+	local count = #common
+	if count <= 1 then
+		return common[1]
+	end
+	if roll < newestShare then
+		return common[count]
+	end
+	local others = (roll - newestShare) / math.max(1 - newestShare, 1e-9) -- re-normalisé dans [0, 1[
+	return common[math.clamp(math.floor(others * (count - 1)) + 1, 1, count - 1)]
+end
+
 -- Serveur où envoyer un joueur de ce palier : même palier, pas plein, battement récent, pas le serveur actuel. On remplit d'abord le plus peuplé (les joueurs se retrouvent).
 function MatchmakingRules.pickRoom(
 	rooms: { Room },

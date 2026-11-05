@@ -12,6 +12,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CrateRules = require(ReplicatedStorage.Shared.CrateRules)
 local Crates = require(ReplicatedStorage.Shared.Config.Crates)
+local RebirthRules = require(ReplicatedStorage.Shared.RebirthRules)
+local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local Relics = require(ReplicatedStorage.Shared.Config.Relics)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local DataService = require(script.Parent.DataService)
@@ -200,6 +202,16 @@ local function handleOpen(player: Player, crateId: any, count: any)
 	local ok, err = pcall(function()
 		-- Étape 1 : tirer TOUT sans rien écrire. Une erreur ici (config incohérente) ne coûte rien et ne donne rien : le joueur peut réessayer sans gain.
 		local pity = table.clone(data.loot.pity[crateId] or CrateRules.newPity(crate))
+		-- Pitié ciblée : relique exigée manquante garantie après `afterCrates` caisses sans en voir une (compteur dans loot.pity["req"]).
+		local owned: { [string]: boolean } = {}
+		for _, record in data.relics do
+			owned[record.item] = true
+		end
+		for _, entry in data.loot.reserve do
+			owned[entry.item] = true
+		end
+		local missing = RebirthRules.missingItems(owned, data.rebirths)
+		local reqCounter = (data.loot.pity["req"] or { 0 })[1] or 0
 		local rolls: { { itemId: string, mutationId: string?, rarityId: string } } = {}
 		for _ = 1, count do
 			local rarityId, newPity = CrateRules.roll(crate, pity, function()
@@ -210,11 +222,30 @@ local function handleOpen(player: Player, crateId: any, count: any)
 			if roll == nil then
 				error(`caisse {crateId} : aucune relique {rarityId} dans l'Aile {crate.wing}`)
 			end
-			table.insert(rolls, { itemId = roll.itemId, mutationId = roll.mutationId, rarityId = rarityId })
+			local itemId, mutationId, finalRarity = roll.itemId, roll.mutationId, rarityId
+			if owned[itemId] ~= true and table.find(missing, itemId) ~= nil then
+				reqCounter = 0 -- une relique exigée est tombée naturellement
+			elseif #missing > 0 then
+				reqCounter += 1
+				if reqCounter >= Crates.RequiredPity.afterCrates then
+					local wanted = missing[rng:NextInteger(1, #missing)]
+					local info = RelicInfo.getItem(wanted)
+					if info ~= nil and info.obtainable ~= false then
+						itemId = wanted
+						finalRarity = info.rarity
+						mutationId = RelicFactory.rollMutationOnly(info.wing, 1)
+						owned[wanted] = true
+						table.remove(missing, table.find(missing, wanted) :: number)
+						reqCounter = 0
+					end
+				end
+			end
+			table.insert(rolls, { itemId = itemId, mutationId = mutationId, rarityId = finalRarity })
 		end
 		-- Étape 2 : écrire (stock et pitié d'abord, puis reliques, sans yield). placeOrReserve ne peut pas échouer : sans vitrine, la relique va en réserve.
 		data.loot.crates[crateId] = (data.loot.crates[crateId] or 0) - count
 		data.loot.pity[crateId] = pity
+		data.loot.pity["req"] = { reqCounter }
 		local results = {}
 		for _, roll in rolls do
 			local placed = placeOrReserve(player, data, roll.itemId, roll.mutationId)
