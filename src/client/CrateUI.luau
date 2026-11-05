@@ -350,7 +350,7 @@ function CrateUI.start()
 		for _, rarity in Relics.Rarities do
 			local weight = crate.weights[rarity.id]
 			local row = oddsRows[rarity.id]
-			local color = rarity.color
+			local color = BaseUI.onParchment(rarity.color)
 			row.frame.Visible = weight ~= nil and weight > 0
 			row.name.Text = text(rarity.nameKey)
 			row.name.TextColor3 = color

@@ -277,7 +277,7 @@ function BuyUI.start()
 		targetPrice = description.price
 		nameLabel.Text = description.name
 		rarityLabel.Text = "·  " .. description.rarityName .. "  ·"
-		rarityLabel.TextColor3 = description.color
+		rarityLabel.TextColor3 = BaseUI.onParchment(description.color)
 		cardStroke.Color = BaseUI.Colors.BRASS
 		priceLabel.Text = Format.number(description.price)
 		cardIncomeLabel.Text = text("ui.perSecond", Format.number(description.income))

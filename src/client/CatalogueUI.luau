@@ -282,7 +282,7 @@ function CatalogueUI.start()
 			if known then
 				discovered += 1
 			end
-			local color = rarity.color
+			local color = BaseUI.onParchment(rarity.color)
 			local cell = new("Frame", {
 				LayoutOrder = index,
 				BackgroundColor3 = if known then C.PARCH_LIGHT else C.PARCH,
