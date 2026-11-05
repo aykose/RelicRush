@@ -1,6 +1,6 @@
 --!strict
 
--- Musées : données (quelle relique est dans quelle vitrine) et affichage. Les 12 musées sont préconstruits dans
+-- Musées : données (quelle relique est dans quelle vitrine) et affichage. Les 11 musées de joueurs (+ 1 musée de Services, attribut Services = true) sont préconstruits dans
 -- Workspace.Museums ; le serveur assigne le premier libre à chaque joueur et écrit sur chaque socle les attributs
 -- OwnerUserId, ItemId, MutationId, Locked. Les attributs sont la seule vérité pour l'AFFICHAGE : les clients créent
 -- eux-mêmes le modèle de relique à partir d'eux (MuseumView). Le serveur ne les relit JAMAIS pour décider (vol,

@@ -1,13 +1,14 @@
 -- À coller dans la barre de commande de Studio (mode édition) : construit le Portail des Fouilles (la « faille ») dans la plaza, à l'ouest du tapis. Deux piliers, un
 -- linteau, un disque lumineux (la faille) et une invite (ProximityPrompt « RiftPrompt ») : le client (ExpeditionUI) y branche le panneau de départ en expédition. Décor
 -- volontairement simple (formes), à remplacer par le vrai modèle pendant la passe esthétique. Idempotent.
--- NB (2026-11-05) : la Faille déjà posée dans la place a été agrandie de x1,3 avec Model:ScaleTo (attribut Scaled = true) ; après avoir rejoué ce script, refaire workspace.Portal:ScaleTo(1.3).
+-- (2026-11-05) : posée au centre de l'anneau et agrandie de x1,3 par ce script lui-même (Model:ScaleTo en fin de construction).
 
 if workspace:FindFirstChild("Portal") then
 	return "Workspace.Portal existe déjà, rien modifié"
 end
 
-local CENTER = Vector3.new(-30, 0, 0) -- 30 studs à l'ouest du tapis (x = 0), face au tapis (+X)
+local CENTER = Vector3.new(0, 0, 0) -- AU CENTRE de l'anneau du tapis (audit/demande 2026-11-05)
+local SCALE = 1.3 -- la Faille est agrandie de x1,3 après construction
 
 local model = Instance.new("Model")
 model.Name = "Portal"
@@ -58,4 +59,6 @@ prompt.Parent = rift
 
 model.PrimaryPart = model:FindFirstChild("Base")
 model.Parent = workspace
+model:ScaleTo(model:GetScale() * SCALE) -- agrandi de x1,3 (attribut Scaled pour savoir qu'il l'est déjà)
+model:SetAttribute("Scaled", true)
 return "Portail construit en " .. tostring(CENTER)

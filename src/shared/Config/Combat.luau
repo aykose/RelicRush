@@ -147,7 +147,7 @@ Combat.Waves = {
 Combat.Expedition = {
 	durationSeconds = 480, -- 8 minutes AU PLUS (décision de l'utilisateur : une expédition dure de 5 à 8 minutes)
 	maxPlayers = 4,
-	arenas = 3, -- pool d'arènes (un serveur de 12 joueurs = 3 groupes de 4)
+	arenas = 3, -- pool d'arènes (un serveur de 11 joueurs = 2 groupes de 4 + 3 joueurs ; 3 arènes suffisent)
 	reconnectSeconds = 60, -- une place est gardée si le joueur se reconnecte
 	cooldownSeconds = 1800, -- délai entre deux expéditions (30 min) ; un ticket permet de l'ignorer
 	leaveCountsAfterSeconds = 60, -- quitter une expédition APRÈS ce délai compte comme terminée pour celui qui part (ni gratuite ni délai évités)

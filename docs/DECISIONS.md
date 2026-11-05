@@ -1,5 +1,19 @@
 # Journal des décisions
 
+> **Décisions en vigueur (2026-11-05)** : lire ce tableau d'abord ; le reste est le journal chronologique (certaines entrées anciennes sont REMPLACÉES, voir la colonne de droite).
+>
+> | Sujet | En vigueur | Remplace |
+> | --- | --- | --- |
+> | Joueurs / musées | 11 joueurs ; 11 musées de joueurs + 1 musée de Services | 12 joueurs / 12 musées |
+> | Tapis | Anneau, rayon 55, 45 s, Faille au centre | tapis droit de 104 studs, 40 s |
+> | Menus | Plaques au sol dans le musée Services | boutons du HUD, Hub provisoire sur la plaza |
+> | Rebirth | 20 niveaux, chapitres Classique / Égypte, R1 = 700 000, reliques exigées gardées | seuil 1 M x2,5, 30 niveaux, mutations dès le 20 |
+> | Aile de base | « Classique » (32 reliques) | « Galerie des Maîtres », Antiquité |
+> | Bonus de set | +5 % par set, SEULEMENT sur les reliques de l'Aile | bonus global plafonné à 25 % |
+> | Boutique | Pack L 150 min, packs plafonnés à 25 % du seuil, VIP x1,5, potions de chance de serveur | Pack L 120 min, VIP x1,25 |
+> | Matchmaking | Palier calculé côté serveur, aucune donnée client crue | palier lu dans le TeleportData |
+> | Tests | `tools/studio/run_tests.luau` en session Play (≈610 vérifications) | ≈105 |
+
 Décisions structurantes prises pendant le développement. Chaque entrée : le choix, pourquoi, et ce qui
 ferait changer d'avis. Les décisions marquées « solo » ont été prises par Claude pendant une session
 autonome (2026-10-31) après un /conseil, et sont à relire par le propriétaire du projet.
@@ -803,3 +817,13 @@ Calculs faits à partir des données actuelles (`Config/Relics`, `Config/Crates`
 - **Bouton Acheter** : 220 x 56 à l'échelle 0,76 (~167 x 43, cible tactile suffisante), texte 24 **centré** ; la pastille « E » est supprimée (elle décalait visuellement le texte ; la touche E reste active au clavier, mais plus d'indication à l'écran : la priorité est le mobile).
 - **Bouton Alarme** : 104 x 34, texte 14 maximum.
 - **À mesurer sur appareil** : taille réelle des cibles tactiles (minimum conseillé 44 px) ; au besoin remonter les boutons Compris / Passer.
+
+
+### Correctifs de l'audit du 2026-11-05 (sur « fais tout » de l'utilisateur, avec une seule exception)
+
+- **Exception voulue par l'utilisateur** : PAS d'interdiction de vendre une relique exigée par le prochain Rebirth ; seulement un message de prévention dans l'invite de vente (« Vendre X - requise pour ton Rebirth ! », `ui.sell.required`).
+- **A, équilibre** : le tapis tire l'Aile la plus récente à 70 % (`Settings.Conveyor.newestWingShare`, `MatchmakingRules.pickWing`) ; Rebirth 1 = 700 000 ; chapitre Égypte 95 min +6 par niveau (au lieu de 70 +8) ; R18-R19 exigent UNE autre relique mutée Rare ou mieux (`extraMutated`), R20 une seule mutée ; pitié ciblée des reliques exigées (après 12 caisses sans en voir une, `Crates.RequiredPity`, compteur dans `loot.pity["req"]`) ; pitié Divine toutes les 150 caisses (500 avant) ; plafond de caisses garanties 12 par jour ; revenu hors ligne : 0,5 h au Rebirth 0 puis +0,15 h par niveau jusqu'à 2 h.
+- **B, sécurité** : matchmaking sans donnée client (palier de la sauvegarde ou de MemoryStore, renvois comptés par UserId, réservation de place atomique, amis ensemble, palier oublié serveur vide) ; quota de vols, protection et délai d'alarme PERSISTÉS dans le profil (`antiGrief`, `alarmReadyAt`) ; Rebirth : tout est calculé avant la première écriture et l'affichage est dans son propre `pcall` ; `sanitize` valide chaque relique (une relique corrompue est écartée au lieu de bloquer le chargement) et une fonction `migrate` existe ; un passe remboursé est retiré (jamais sur un doute réseau).
+- **C, monétisation** : pack L 150 min / 699 R$ ; minimums 5 000 / 20 000 / 60 000 ; un pack ne verse jamais plus de 25 % du seuil du Rebirth en cours ; VIP x1,5 (pas d'alarme gratuite supplémentaire : ce serait une immunité) ; **potions de chance de serveur** (15 min 99 R$, 1 h 249 R$, x2 pour tout le serveur, le temps s'additionne, la puissance non ; identifiants à 0 = « Bientôt ») ; piste premium du Pass : 8 min de revenu au lieu de 5. **Non fait volontairement** : caisses dans la piste premium (la config l'interdit : pas de loterie payante).
+- **D, performance** : reliques de vitrine animées seulement à moins de 70 studs et une image sur deux ; boucles « cacher en expédition » remplacées par un seul signal ; `BuyUI` n'écrit qu'au changement ; chevrons du tutoriel : filtre fixe, sol relevé à 10 Hz.
+- **E, process** : README, ARCHITECTURE et commentaires remis à jour, tableau des décisions en vigueur en tête de ce journal. **Non fait** : tests automatiques dans `check.sh` (Lune non installé : les tests restent dans Studio), export du décor en fichier (impossible depuis un script), suppression du mode « boutons » (laissé comme secours), bouton « Menu » hors du musée Services.

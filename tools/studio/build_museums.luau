@@ -1,5 +1,5 @@
 -- À coller dans la barre de commande de Studio (mode édition) pour reconstruire Workspace.Museums.
--- 12 musées en cercle autour de la plaza : sol, murs, 6 socles Slot_N, Spawn, panneau Sign.
+-- 12 musées en cercle autour de la plaza (11 pour les joueurs, le dernier pour les Services) : sol, murs, 6 socles Slot_N, Spawn, panneau Sign.
 -- Chaque musée regarde le centre (sa « porte » est le côté -Z local). Le serveur (MuseumService) assigne
 -- le premier musée libre (attribut OwnerUserId = 0) à chaque joueur et écrit les attributs des socles.
 

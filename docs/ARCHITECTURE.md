@@ -50,3 +50,23 @@ Rojo est la source de vérité des scripts (`src/`). Le décor (tapis, musées) 
 - Annonces Divine et Secrète : faites (message `Announce`, bandeau coloré côté client).
 - Test avec un ami (10 minutes sans explication), puis équilibrage.
 - Étape 2 : vol, alarme, filet, vitrines verrouillées, contrôle serveur de la vitesse et de la téléportation du personnage.
+
+
+## État au 2026-11-05 (ce qui s'est ajouté depuis l'étape 1)
+
+La carte : un **anneau** de tapis (rayon 55, `Settings.Conveyor.ring`) avec la **Faille des Fouilles au centre**, 11 musées de joueurs en cercle (rayon 150) et un 12e musée marqué `Services = true` qui porte les **plaques** des menus
+(Boutique, Catalogue, Pass de Saison, Rebirth ; `PlatesView`). 11 joueurs max. Le décor vit dans la place Studio (voir README pour le reconstruire).
+
+| Domaine | Modules | Rôle |
+| --- | --- | --- |
+| Rebirth par chapitres | `Config/Rebirth`, `RebirthRules`, `RebirthService`, `RebirthUI` | Un compteur global ; chapitres Classique (1-10), Égypte (11-20) ; reliques exigées gardées et protégées ; seuils en table ; `evaluate` pur partagé serveur/client. |
+| Ailes | `Config/Wings`, `WingRules`, `Config/Relics` (32 Classique + 24 Égypte), `MatchmakingRules` | Déblocage par Rebirth ; le tapis tire l'Aile la plus récente à 70 %. |
+| Matchmaking | `MatchmakingService`, `MatchmakingRules` | Palier = nombre d'Ailes débloquées ; MemoryStore ; rien du client n'est cru. |
+| Boutique | `Config/Products`, `ProductRules`, `MonetizationService`, `BoostService`, `ShopUI` | Passes, packs plafonnés, potions de chance de serveur ; reçus idempotents. |
+| Saison | `Config/Season`, `SeasonRules`, `SeasonService`, `SeasonUI` | 60 paliers (tous construits à l'ouverture), XP serveur plafonné. |
+| Catalogue | `Config/Codex`, `CodexRules`, `CatalogueUI` | +5 % par set de 8, UNIQUEMENT sur les reliques de l'Aile du set. |
+| Tutoriel | `Config/Tutorial`, `TutorialService`, `TutorialDummyService`, `TutorialUI` | 11 étapes pilotées par la config ; actions client en liste blanche. |
+| Fouilles | `Config/Combat`, `Config/Labyrinth`, `ExpeditionService`, `EnemyService`, `CombatService`... | Voir DECISIONS.md. |
+| Conformité | `PolicyService`, `PolicyRules` | Point d'appel unique pour les caisses payantes et l'échange (pas encore consommé). |
+
+Dernière relecture complète : `docs/AUDIT_2026-11-05.md` (correctifs appliqués dans le journal des décisions).
