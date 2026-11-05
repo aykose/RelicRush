@@ -52,7 +52,7 @@ Revenu hors ligne : plafond 2 h (8 h avec le pass).
 
 ## Rebirth
 
-Seuil : 1 000 000 pièces, puis ×2,5 à chaque Rebirth. Chaque Rebirth : +25 % de revenu permanent, +2 vitrines, un cosmétique. Reset des pièces et des reliques jusqu'à Épique ; on garde Légendaire et plus, le Codex et les cosmétiques.
+Seuil : 700 000 pièces au Rebirth 1, puis une table par niveau (Config/Rebirth, durées visées par chapitre) ; chaque niveau exige aussi des reliques précises, gardées. Chaque Rebirth : +8 % de revenu permanent, +2 vitrines, un cosmétique. Reset des pièces et des reliques jusqu'à Épique ; on garde Légendaire et plus, le Codex et les cosmétiques.
 
 ## Systèmes sociaux et rétention
 
