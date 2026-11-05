@@ -286,7 +286,7 @@ function TutorialUI.start()
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
 		Font = Enum.Font.Garamond,
-		TextSize = 19,
+		TextSize = 16,
 		TextColor3 = COLOR_TEXT,
 		TextWrapped = true,
 		RichText = true,
@@ -296,7 +296,7 @@ function TutorialUI.start()
 	local welcome = new("Frame", {
 		Name = "Welcome",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.56),
+		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(430, 350),
 		BackgroundColor3 = COLOR_PANEL,
 		Visible = false,
@@ -381,7 +381,7 @@ function TutorialUI.start()
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
 		Font = Enum.Font.Garamond,
-		TextSize = 18,
+		TextSize = 15,
 		TextColor3 = COLOR_TEXT,
 		TextWrapped = true,
 	}, toast)
@@ -666,7 +666,7 @@ function TutorialUI.start()
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
 		Font = Enum.Font.Garamond,
-		TextSize = 18,
+		TextSize = 15,
 		TextColor3 = COLOR_TEXT,
 		TextWrapped = true,
 	}, hintBubble)

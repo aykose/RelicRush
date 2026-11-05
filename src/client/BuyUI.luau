@@ -75,7 +75,7 @@ function BuyUI.start()
 		BackgroundTransparency = 0,
 	}, gui)
 	rounded(hud, 6)
-	new("UIScale", { Scale = 0.72 }, hud) -- panneau des pièces compact (petit téléphone)
+	new("UIScale", { Scale = 0.62 }, hud) -- panneau des pièces compact (petit téléphone)
 	BaseUI.brass(hud)
 	local hudCaption = new("TextLabel", {
 		Position = UDim2.fromOffset(14, 4),
@@ -116,7 +116,7 @@ function BuyUI.start()
 		Visible = false,
 	}, gui)
 	rounded(card, 6)
-	new("UIScale", { Scale = 0.85 }, card)
+	new("UIScale", { Scale = 0.72 }, card)
 	local cardStroke = new("UIStroke", { Color = BaseUI.Colors.BRASS, Thickness = 2.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, card)
 	local function cardLabel(y: number, height: number, font: Enum.Font, size: number, xScale: number, wScale: number)
 		return new("TextLabel", {
@@ -190,7 +190,7 @@ function BuyUI.start()
 		Text = text("ui.buy"),
 	}, gui)
 	rounded(button, 8)
-	new("UIScale", { Scale = 0.76 }, button)
+	new("UIScale", { Scale = 0.62 }, button)
 	BaseUI.brass(button, 2, BaseUI.Colors.BRASS)
 	-- Message temporaire (erreurs d'achat, bienvenue hors ligne), en haut au centre.
 	local toast = new("TextLabel", {

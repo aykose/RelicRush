@@ -86,14 +86,14 @@ function SeasonUI.start()
 	}, gui)
 	local panel = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.57), -- un peu plus bas : laisse libres les boutons Roblox en haut à gauche
+		Position = UDim2.fromScale(0.5, 0.5), -- centré
 		Size = UDim2.fromOffset(620, 372),
 	}, dim)
 	BaseUI.parchment(panel)
 	local fitScale = new("UIScale", {}, panel)
 	local function fit()
 		local size = gui.AbsoluteSize
-		fitScale.Scale = math.clamp(math.min(size.X * 0.96 / 620, size.Y * 0.8 / 372), 0.4, 2)
+		fitScale.Scale = math.clamp(math.min(size.X * 0.96 / 620, size.Y * 0.84 / 372), 0.4, 2)
 	end
 	fit()
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
