@@ -82,7 +82,7 @@ function BuyUI.start()
 		Size = UDim2.new(1, -28, 0, 16),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.Merriweather,
-		TextSize = 11,
+		TextSize = 13,
 		TextColor3 = BaseUI.Colors.BRASS_LIGHT,
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, hud)

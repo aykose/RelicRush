@@ -69,7 +69,7 @@ function SeasonUI.start()
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -12, 0, 58),
 		Size = UDim2.fromOffset(126, 38),
-		Font = Enum.Font.GothamBlack,
+		Font = Enum.Font.Merriweather,
 		TextSize = 18,
 		Text = text("ui.season"),
 	}, gui)
@@ -100,7 +100,7 @@ function SeasonUI.start()
 
 	local function label(parent: Instance, props: { [string]: any }): TextLabel
 		props.BackgroundTransparency = props.BackgroundTransparency or 1
-		props.Font = props.Font or Enum.Font.GothamBold
+		props.Font = props.Font or Enum.Font.Merriweather
 		props.TextColor3 = props.TextColor3 or C.INK
 		props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
 		return new("TextLabel", props, parent)
@@ -136,7 +136,7 @@ function SeasonUI.start()
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -14, 0, 14),
 		Size = UDim2.fromOffset(36, 36),
-		Font = Enum.Font.GothamBlack,
+		Font = Enum.Font.Merriweather,
 		TextSize = 20,
 		Text = "X",
 	}, panel)
@@ -176,7 +176,7 @@ function SeasonUI.start()
 	local premiumButton = new("TextButton", {
 		Position = UDim2.fromOffset(350, 70),
 		Size = UDim2.fromOffset(246, 50),
-		Font = Enum.Font.GothamBlack,
+		Font = Enum.Font.Merriweather,
 		TextSize = 14,
 		TextWrapped = true,
 	}, panel)
@@ -254,8 +254,8 @@ function SeasonUI.start()
 		label(frame, {
 			Position = UDim2.fromOffset(4, 4),
 			Size = UDim2.new(1, -8, 0, 48),
-			Font = Enum.Font.GothamBold,
-			TextSize = 12,
+			Font = Enum.Font.Garamond,
+			TextSize = 16,
 			TextWrapped = true,
 			TextXAlignment = Enum.TextXAlignment.Center,
 			TextColor3 = if claimable then C.PARCH elseif isClaimed or not reachedTier or premiumLocked then C.SEPIA else C.INK,
@@ -265,8 +265,8 @@ function SeasonUI.start()
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.new(0.5, 0, 1, -5),
 			Size = UDim2.new(1, -8, 0, 22),
-			Font = Enum.Font.GothamBlack,
-			TextSize = 12,
+			Font = Enum.Font.Merriweather,
+			TextSize = 10,
 			TextXAlignment = Enum.TextXAlignment.Center,
 			TextColor3 = if claimable then C.PARCH else C.SEPIA,
 			Text = if isClaimed

@@ -125,7 +125,7 @@ function RebirthUI.start()
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -12, 0, 8),
 		Size = UDim2.fromOffset(126, 38),
-		Font = Enum.Font.GothamBlack,
+		Font = Enum.Font.Merriweather,
 		TextSize = 19,
 		Text = text("ui.rebirth"),
 	}, gui)
@@ -262,7 +262,7 @@ function RebirthUI.start()
 	local bonusLabel = label({
 		Position = UDim2.fromOffset(24, 160),
 		Size = UDim2.fromOffset(492, 18),
-		Font = Enum.Font.GothamBold,
+		Font = Enum.Font.Merriweather,
 		TextSize = 14,
 		TextColor3 = COLOR_GOOD_TEXT,
 	})
@@ -362,7 +362,7 @@ function RebirthUI.start()
 	local cancel = new("TextButton", {
 		Position = UDim2.fromOffset(24, 340),
 		Size = UDim2.fromOffset(190, 44),
-		Font = Enum.Font.GothamBlack,
+		Font = Enum.Font.Merriweather,
 		TextSize = 18,
 		Text = text("ui.rebirth.cancel"),
 	}, panel)
@@ -385,7 +385,7 @@ function RebirthUI.start()
 		Size = confirmFace.Size,
 		BackgroundTransparency = 1,
 		AutoButtonColor = false,
-		Font = Enum.Font.GothamBlack,
+		Font = Enum.Font.Merriweather,
 		TextSize = 17,
 		TextColor3 = BaseUI.Colors.PARCH,
 		TextWrapped = true,

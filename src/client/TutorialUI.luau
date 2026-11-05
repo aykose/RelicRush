@@ -330,14 +330,14 @@ function TutorialUI.start()
 	})
 	welcomeLabel(98, 48, {
 		Font = Enum.Font.Garamond,
-		TextSize = 21,
+		TextSize = 18,
 		TextColor3 = COLOR_TEXT,
 		Text = text("tutorial.welcome.goal"),
 	})
 	for index = 1, 3 do
 		welcomeLabel(152 + (index - 1) * 42, 40, {
 			Font = Enum.Font.Garamond,
-			TextSize = 19,
+			TextSize = 16,
 			TextColor3 = COLOR_MUTED,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			Text = "• " .. text("tutorial.welcome." .. index),
@@ -504,7 +504,7 @@ function TutorialUI.start()
 		)
 		-- Petit compteur d'étapes au-dessus du texte.
 		label.Text =
-			`<font size="11" color="#BEB096">{text("tutorial.progress", index :: number, #Tutorial.Steps)}</font>\n{message}`
+			`<font size="12" color="#80622F">{text("tutorial.progress", index :: number, #Tutorial.Steps)}</font>\n{message}`
 		local isCard = step.card == true
 		welcome.Visible = isCard
 		column.Visible = not isCard -- la carte de bienvenue remplace la bulle

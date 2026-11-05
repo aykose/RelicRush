@@ -71,7 +71,7 @@ function CatalogueUI.start()
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -12, 0, 108),
 		Size = UDim2.fromOffset(126, 38),
-		Font = Enum.Font.GothamBlack,
+		Font = Enum.Font.Merriweather,
 		TextSize = 20,
 		Text = text("ui.catalogue"),
 	}, gui)
@@ -102,7 +102,7 @@ function CatalogueUI.start()
 
 	local function label(parent: Instance, props: { [string]: any }): TextLabel
 		props.BackgroundTransparency = props.BackgroundTransparency or 1
-		props.Font = props.Font or Enum.Font.GothamBold
+		props.Font = props.Font or Enum.Font.Merriweather
 		props.TextColor3 = props.TextColor3 or C.INK
 		props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
 		return new("TextLabel", props, parent)
@@ -146,7 +146,7 @@ function CatalogueUI.start()
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -14, 0, 14),
 		Size = UDim2.fromOffset(36, 36),
-		Font = Enum.Font.GothamBlack,
+		Font = Enum.Font.Merriweather,
 		TextSize = 20,
 		Text = "X",
 	}, panel)
@@ -169,7 +169,7 @@ function CatalogueUI.start()
 		local tab = new("TextButton", {
 			LayoutOrder = wing.order,
 			Size = UDim2.fromOffset(if wing.enabled then 100 else 54, 30),
-			Font = Enum.Font.GothamBlack,
+			Font = Enum.Font.Merriweather,
 			TextSize = 14,
 			Text = if wing.enabled then text(wing.nameKey) else text("catalogue.wingTab", wing.order),
 		}, tabsRow)

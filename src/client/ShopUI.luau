@@ -38,7 +38,7 @@ function ShopUI.start()
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -12, 0, 158),
 		Size = UDim2.fromOffset(126, 38),
-		Font = Enum.Font.GothamBlack,
+		Font = Enum.Font.Merriweather,
 		TextSize = 20,
 		Text = text("ui.shop"),
 	}, gui)
@@ -69,7 +69,7 @@ function ShopUI.start()
 
 	local function label(parent: Instance, props: { [string]: any }): TextLabel
 		props.BackgroundTransparency = 1
-		props.Font = props.Font or Enum.Font.GothamBold
+		props.Font = props.Font or Enum.Font.Merriweather
 		props.TextColor3 = props.TextColor3 or C.INK
 		props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
 		return new("TextLabel", props, parent)
@@ -104,7 +104,7 @@ function ShopUI.start()
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -14, 0, 14),
 		Size = UDim2.fromOffset(36, 36),
-		Font = Enum.Font.GothamBlack,
+		Font = Enum.Font.Merriweather,
 		TextSize = 20,
 		Text = "X",
 	}, panel)
@@ -117,7 +117,7 @@ function ShopUI.start()
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.new(0.5, 0, 1, -10),
 			Size = UDim2.new(1, -20, 0, 38),
-			Font = Enum.Font.GothamBlack,
+			Font = Enum.Font.Merriweather,
 			TextSize = 14,
 			TextWrapped = true,
 			Text = if available then text("shop.buy", price) else text("shop.soon"),
@@ -174,7 +174,7 @@ function ShopUI.start()
 		BaseUI.brass(medal, 2)
 		label(medal, {
 			Size = UDim2.fromScale(1, 1),
-			Font = Enum.Font.GothamBlack,
+			Font = Enum.Font.Merriweather,
 			TextSize = 16,
 			TextColor3 = C.BRASS_LIGHT,
 			TextXAlignment = Enum.TextXAlignment.Center,
@@ -292,7 +292,7 @@ function ShopUI.start()
 			AnchorPoint = Vector2.new(1, 0.5),
 			Position = UDim2.new(1, -10, 0.5, 0),
 			Size = UDim2.fromOffset(100, 46),
-			Font = Enum.Font.GothamBlack,
+			Font = Enum.Font.Merriweather,
 			TextSize = 14,
 			TextWrapped = true,
 			Text = if pack.productId > 0 then text("shop.buy", pack.priceRobux) else text("shop.soon"),

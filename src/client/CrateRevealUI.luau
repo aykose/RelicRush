@@ -224,7 +224,7 @@ function CrateRevealUI.show(crateId: string, reveal: Reveal)
 		label({
 			Position = UDim2.new(column * 0.5, 0, 0, 86),
 			Size = UDim2.new(0.5, 0, 0, 28),
-			Font = Enum.Font.GothamBlack,
+			Font = Enum.Font.Merriweather,
 			TextSize = if column == 0 then 20 else 24,
 			TextColor3 = if column == 0 then C.INK else C.FOREST,
 			Text = if column == 0
@@ -250,7 +250,7 @@ function CrateRevealUI.show(crateId: string, reveal: Reveal)
 	local ok = new("TextButton", {
 		LayoutOrder = 1,
 		Size = UDim2.new(if stock >= 1 then 0.45 else 1, -4, 1, 0),
-		Font = Enum.Font.GothamBlack,
+		Font = Enum.Font.Merriweather,
 		TextSize = 20,
 		Text = text("ui.ok"),
 	}, bar)
@@ -261,7 +261,7 @@ function CrateRevealUI.show(crateId: string, reveal: Reveal)
 		local again = new("TextButton", {
 			LayoutOrder = 2,
 			Size = UDim2.new(0.55, -4, 1, 0),
-			Font = Enum.Font.GothamBlack,
+			Font = Enum.Font.Merriweather,
 			TextSize = 18,
 			TextWrapped = true,
 			Text = text("ui.crates.open", count),

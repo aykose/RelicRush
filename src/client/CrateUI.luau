@@ -70,7 +70,7 @@ function CrateUI.start()
 	local badge = new("TextButton", {
 		Position = UDim2.fromOffset(16, 160),
 		Size = UDim2.fromOffset(150, 44),
-		Font = Enum.Font.GothamBlack,
+		Font = Enum.Font.Merriweather,
 		TextSize = 18,
 		Visible = false,
 	}, gui)
@@ -148,7 +148,7 @@ function CrateUI.start()
 	new("UICorner", { CornerRadius = UDim.new(0, 4) }, tag)
 	label(tag, {
 		Size = UDim2.fromScale(1, 1),
-		Font = Enum.Font.GothamBlack,
+		Font = Enum.Font.Merriweather,
 		TextSize = 14,
 		TextColor3 = BaseUI.Colors.INK,
 		TextXAlignment = Enum.TextXAlignment.Center,
@@ -188,7 +188,7 @@ function CrateUI.start()
 		local b = new("TextButton", {
 			LayoutOrder = order,
 			Size = UDim2.new(1, 0, 0, 40),
-			Font = Enum.Font.GothamBlack,
+			Font = Enum.Font.Merriweather,
 			TextSize = 15,
 			TextWrapped = true,
 		}, buttons)
@@ -206,7 +206,7 @@ function CrateUI.start()
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -10, 0, 10),
 		Size = UDim2.fromOffset(36, 36),
-		Font = Enum.Font.GothamBlack,
+		Font = Enum.Font.Merriweather,
 		TextSize = 20,
 		Text = "X",
 		ZIndex = 10,
@@ -243,7 +243,7 @@ function CrateUI.start()
 		local tab = new("TextButton", {
 			LayoutOrder = index,
 			Size = UDim2.new(1 / #Crates.List, -6, 1, 0),
-			Font = Enum.Font.GothamBold,
+			Font = Enum.Font.Merriweather,
 			TextSize = 14,
 			Text = text(crate.nameKey),
 		}, tabsRow)

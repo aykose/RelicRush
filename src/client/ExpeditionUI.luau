@@ -236,7 +236,7 @@ function ExpeditionUI.start()
 		local b = new("TextButton", {
 			LayoutOrder = order,
 			Size = UDim2.new(1, 0, 0, height),
-			Font = Enum.Font.GothamBlack,
+			Font = Enum.Font.Merriweather,
 			TextSize = 18,
 			TextWrapped = true,
 			Text = textValue,
@@ -262,7 +262,7 @@ function ExpeditionUI.start()
 			LayoutOrder = index,
 			Size = UDim2.new(0.25, -5, 1, 0),
 			BackgroundTransparency = 0,
-			Font = Enum.Font.GothamBlack,
+			Font = Enum.Font.Merriweather,
 			TextSize = 13,
 			TextXAlignment = Enum.TextXAlignment.Center,
 		})
@@ -277,7 +277,7 @@ function ExpeditionUI.start()
 	local closeButton = new("TextButton", {
 		Position = UDim2.fromOffset(224, 272),
 		Size = UDim2.fromOffset(282, 38),
-		Font = Enum.Font.GothamBlack,
+		Font = Enum.Font.Merriweather,
 		TextSize = 16,
 		Text = text("ui.close"),
 	}, panel)
@@ -319,7 +319,7 @@ function ExpeditionUI.start()
 			local fallback = new("TextButton", {
 				Position = UDim2.fromOffset(16, 104),
 				Size = UDim2.fromOffset(130, 48),
-				Font = Enum.Font.GothamBlack,
+				Font = Enum.Font.Merriweather,
 				TextSize = 20,
 				Text = text("expedition.title"),
 			}, gui)
