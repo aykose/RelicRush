@@ -97,7 +97,7 @@ function DefenseUI.start()
 		Name = "AlarmButton",
 		AnchorPoint = Vector2.new(0, 0),
 		Position = UDim2.fromOffset(12, 64),
-		Size = UDim2.fromOffset(126, 46),
+		Size = UDim2.fromOffset(104, 34),
 		BackgroundColor3 = COLOR_PANEL,
 		BackgroundTransparency = 0.2,
 		Font = Enum.Font.GothamBold,
@@ -107,7 +107,7 @@ function DefenseUI.start()
 	}, gui)
 	rounded(alarmButton, 14)
 	BaseUI.brass(alarmButton)
-	new("UITextSizeConstraint", { MaxTextSize = 22 }, alarmButton)
+	new("UITextSizeConstraint", { MaxTextSize = 14 }, alarmButton)
 
 	local lastNet = -math.huge
 	netButton.Activated:Connect(function()

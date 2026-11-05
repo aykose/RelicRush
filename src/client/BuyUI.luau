@@ -177,36 +177,20 @@ function BuyUI.start()
 	local button = new("TextButton", {
 		Name = "BuyButton",
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -10),
-		Size = UDim2.fromOffset(260, 64),
+		Position = UDim2.new(0.5, 0, 1, -8),
+		Size = UDim2.fromOffset(220, 56),
 		BackgroundColor3 = COLOR_BUY_POOR,
 		AutoButtonColor = true,
 		Font = Enum.Font.GothamBlack,
-		TextSize = 28,
+		TextSize = 24,
 		TextColor3 = COLOR_TEXT,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextYAlignment = Enum.TextYAlignment.Center,
 		Text = text("ui.buy"),
 	}, gui)
 	rounded(button, 18)
-	new("UIScale", { Scale = 0.78 }, button)
+	new("UIScale", { Scale = 0.76 }, button)
 	BaseUI.brass(button, 3, BaseUI.Colors.BRASS)
-	if UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled then -- l'indication de touche n'a de sens que sans écran tactile
-		local keycap = new("Frame", {
-			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, -16, 0.5, 0),
-			Size = UDim2.fromOffset(36, 36),
-			BackgroundColor3 = BaseUI.Colors.CREAM,
-		}, button)
-		rounded(keycap, 7)
-		new("TextLabel", {
-			Size = UDim2.fromScale(1, 1),
-			BackgroundTransparency = 1,
-			Font = Enum.Font.GothamBlack,
-			TextSize = 24,
-			TextColor3 = BaseUI.Colors.INK,
-			Text = "E",
-		}, keycap)
-	end
-
 	-- Message temporaire (erreurs d'achat, bienvenue hors ligne), en haut au centre.
 	local toast = new("TextLabel", {
 		Name = "Toast",

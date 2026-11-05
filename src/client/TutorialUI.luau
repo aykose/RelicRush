@@ -255,12 +255,12 @@ function TutorialUI.start()
 	-- Bulle en haut, sous la zone des messages.
 	local column = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 84),
-		Size = UDim2.fromScale(0.8, 0),
+		Position = UDim2.new(0.5, 0, 0, 78),
+		Size = UDim2.fromScale(0.62, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
 	}, gui)
-	new("UISizeConstraint", { MaxSize = Vector2.new(420, math.huge) }, column)
+	new("UISizeConstraint", { MaxSize = Vector2.new(330, math.huge) }, column)
 	new("UIListLayout", {
 		Padding = UDim.new(0, 6),
 		HorizontalAlignment = Enum.HorizontalAlignment.Center,
@@ -276,17 +276,17 @@ function TutorialUI.start()
 	new("UICorner", { CornerRadius = UDim.new(0, 14) }, bubble)
 	BaseUI.brass(bubble, 2.5)
 	new("UIPadding", {
-		PaddingTop = UDim.new(0, 10),
-		PaddingBottom = UDim.new(0, 10),
-		PaddingLeft = UDim.new(0, 14),
-		PaddingRight = UDim.new(0, 14),
+		PaddingTop = UDim.new(0, 6),
+		PaddingBottom = UDim.new(0, 6),
+		PaddingLeft = UDim.new(0, 10),
+		PaddingRight = UDim.new(0, 10),
 	}, bubble)
 	local label = new("TextLabel", {
 		Size = UDim2.fromScale(1, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamBold,
-		TextSize = 22,
+		TextSize = 15,
 		TextColor3 = COLOR_TEXT,
 		TextWrapped = true,
 		RichText = true,
@@ -297,7 +297,7 @@ function TutorialUI.start()
 		Name = "Welcome",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.56),
-		Size = UDim2.fromOffset(460, 356),
+		Size = UDim2.fromOffset(430, 330),
 		BackgroundColor3 = COLOR_PANEL,
 		Visible = false,
 	}, gui)
@@ -306,7 +306,7 @@ function TutorialUI.start()
 	local welcomeScale = new("UIScale", {}, welcome)
 	local function fitWelcome()
 		local size = gui.AbsoluteSize
-		welcomeScale.Scale = math.clamp(math.min(size.X * 0.94 / 460, size.Y * 0.78 / 356), 0.4, 2)
+		welcomeScale.Scale = math.clamp(math.min(size.X * 0.9 / 430, size.Y * 0.86 / 330), 0.4, 2)
 	end
 	fitWelcome()
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitWelcome)
@@ -361,28 +361,28 @@ function TutorialUI.start()
 	local toast = new("Frame", {
 		Name = "DoneToast",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.74, 0),
+		Position = UDim2.fromScale(0.5, 0.47),
+		Size = UDim2.fromScale(0.62, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundColor3 = Color3.fromRGB(30, 58, 42),
 		BackgroundTransparency = 0.05,
 		Visible = false,
 	}, gui)
 	new("UICorner", { CornerRadius = UDim.new(0, 14) }, toast)
-	new("UISizeConstraint", { MaxSize = Vector2.new(440, math.huge) }, toast)
+	new("UISizeConstraint", { MaxSize = Vector2.new(320, math.huge) }, toast)
 	new("UIStroke", { Color = BaseUI.Colors.GREEN, Thickness = 3 }, toast)
 	new("UIPadding", {
-		PaddingTop = UDim.new(0, 12),
-		PaddingBottom = UDim.new(0, 12),
-		PaddingLeft = UDim.new(0, 16),
-		PaddingRight = UDim.new(0, 16),
+		PaddingTop = UDim.new(0, 7),
+		PaddingBottom = UDim.new(0, 7),
+		PaddingLeft = UDim.new(0, 10),
+		PaddingRight = UDim.new(0, 10),
 	}, toast)
 	local toastLabel = new("TextLabel", {
 		Size = UDim2.fromScale(1, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamBold,
-		TextSize = 21,
+		TextSize = 14,
 		TextColor3 = COLOR_TEXT,
 		TextWrapped = true,
 	}, toast)
@@ -410,9 +410,9 @@ function TutorialUI.start()
 	-- « Compris » : termine une étape d'explication (visible seulement pour ces étapes).
 	local ackButton = new("TextButton", {
 		LayoutOrder = 2,
-		Size = UDim2.fromOffset(200, 48),
+		Size = UDim2.fromOffset(140, 34),
 		Font = Enum.Font.GothamBlack,
-		TextSize = 22,
+		TextSize = 16,
 		Text = text("tutorial.ok"),
 		Visible = false,
 	}, column)
@@ -422,11 +422,11 @@ function TutorialUI.start()
 	local skippedFlag = false -- vrai juste après « Passer l'étape » : pas de félicitation pour une étape sautée
 	local skip = new("TextButton", {
 		LayoutOrder = 3,
-		Size = UDim2.fromOffset(120, 36),
+		Size = UDim2.fromOffset(100, 24),
 		BackgroundColor3 = COLOR_PANEL,
 		BackgroundTransparency = 0.25,
 		Font = Enum.Font.GothamMedium,
-		TextSize = 17,
+		TextSize = 12,
 		TextColor3 = COLOR_MUTED,
 		Text = text("tutorial.skip"),
 	}, column)
@@ -505,7 +505,7 @@ function TutorialUI.start()
 		)
 		-- Petit compteur d'étapes au-dessus du texte.
 		label.Text =
-			`<font size="15" color="#BEB096">{text("tutorial.progress", index :: number, #Tutorial.Steps)}</font>\n{message}`
+			`<font size="11" color="#BEB096">{text("tutorial.progress", index :: number, #Tutorial.Steps)}</font>\n{message}`
 		local isCard = step.card == true
 		welcome.Visible = isCard
 		column.Visible = not isCard -- la carte de bienvenue remplace la bulle
@@ -633,8 +633,8 @@ function TutorialUI.start()
 	}, player:WaitForChild("PlayerGui"))
 	local hintBubble = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 84),
-		Size = UDim2.fromScale(0.8, 0),
+		Position = UDim2.new(0.5, 0, 0, 78),
+		Size = UDim2.fromScale(0.62, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundColor3 = COLOR_PANEL,
 		BackgroundTransparency = 0.1,
@@ -642,19 +642,19 @@ function TutorialUI.start()
 	}, hintGui)
 	new("UICorner", { CornerRadius = UDim.new(0, 14) }, hintBubble)
 	new("UIStroke", { Color = COLOR_MUTED, Thickness = 2 }, hintBubble)
-	new("UISizeConstraint", { MaxSize = Vector2.new(420, math.huge) }, hintBubble)
+	new("UISizeConstraint", { MaxSize = Vector2.new(330, math.huge) }, hintBubble)
 	new("UIPadding", {
-		PaddingTop = UDim.new(0, 10),
-		PaddingBottom = UDim.new(0, 10),
-		PaddingLeft = UDim.new(0, 14),
-		PaddingRight = UDim.new(0, 14),
+		PaddingTop = UDim.new(0, 6),
+		PaddingBottom = UDim.new(0, 6),
+		PaddingLeft = UDim.new(0, 10),
+		PaddingRight = UDim.new(0, 10),
 	}, hintBubble)
 	local hintLabel = new("TextLabel", {
 		Size = UDim2.fromScale(1, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamMedium,
-		TextSize = 20,
+		TextSize = 14,
 		TextColor3 = COLOR_TEXT,
 		TextWrapped = true,
 	}, hintBubble)

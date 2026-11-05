@@ -796,3 +796,10 @@ Calculs faits à partir des données actuelles (`Config/Relics`, `Config/Crates`
 
 - **Symptôme** : au départ tout va bien, puis en faisant glisser la piste les paliers « disparaissent un par un » sans que les suivants apparaissent. Cause probable : la piste ne gardait que les colonnes visibles et les recréait selon la position de défilement ; le défilement tactile (inertie) ne déclenchait pas la recréation, et les colonnes sorties de l'écran étaient détruites. Deux correctifs précédents (complétion après mise en page, vérification à chaque image) n'ont pas suffi sur l'appareil de l'utilisateur.
 - **Correctif** : plus de virtualisation. Les **60 paliers sont tous construits** à l'ouverture de la fenêtre (une fois, puis seulement quand l'état change : XP, premium, paliers réclamés) ; le défilement ne touche plus à rien. Coût : ~650 éléments d'interface (mesuré), créés seulement fenêtre ouverte. Vérifié en Play : 60 colonnes à toutes les positions de défilement (0, 1500, 4000, 8000, 11000), aucune erreur. À confirmer sur l'appareil de l'utilisateur.
+
+### Mobile : tutoriel compact, boutons Acheter et Alarme plus petits (demande de l'utilisateur, 2026-11-05, sur captures d'émulateur 650 x 300)
+
+- **Tutoriel** : bulle d'étape 62 % de la largeur (330 px maximum), texte 15 (avant 22), marges réduites, compteur « Étape n / 11 » en petit ; boutons « Compris » 140 x 34 et « Passer l'étape » 100 x 24 ; message « Bien joué » 320 px maximum, texte 14 (avant 21) ; astuces contextuelles aussi en 14 ; carte de bienvenue 430 x 330, 90 % de la largeur / 86 % de la hauteur. Vérifié en capture : la bulle ne recouvre plus le centre de l'écran.
+- **Bouton Acheter** : 220 x 56 à l'échelle 0,76 (~167 x 43, cible tactile suffisante), texte 24 **centré** ; la pastille « E » est supprimée (elle décalait visuellement le texte ; la touche E reste active au clavier, mais plus d'indication à l'écran : la priorité est le mobile).
+- **Bouton Alarme** : 104 x 34, texte 14 maximum.
+- **À mesurer sur appareil** : taille réelle des cibles tactiles (minimum conseillé 44 px) ; au besoin remonter les boutons Compris / Passer.
