@@ -53,9 +53,7 @@ function DefenseUI.start()
 	}, player:WaitForChild("PlayerGui"))
 
 	-- Aucun vol pendant une expédition (le serveur l'interdit) : alarme, filet et alerte sont masqués pour libérer l'écran.
-	RunService.Heartbeat:Connect(function()
-		gui.Enabled = player:GetAttribute("ExpeditionState") ~= "inExpedition"
-	end)
+	BaseUI.hideInExpedition(gui)
 
 	-- Bandeau d'alerte : qui te vole, et le temps qui reste avant que la relique ne revienne toute seule.
 	local banner = new("TextLabel", {

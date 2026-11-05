@@ -20,6 +20,7 @@ local VaultRules = require(ReplicatedStorage.Shared.VaultRules)
 
 local DISPLAY_HEIGHT = 3.4 -- hauteur du centre de la relique au-dessus du centre du socle
 local MODEL_SIZE = Vector3.new(2.2, 2.2, 2.2)
+local ANIMATE_RANGE = 70 -- studs : au-delà, la relique n'est plus animée (elle reste posée)
 
 local MuseumView = {}
 
@@ -236,6 +237,7 @@ local function update(pedestal: Instance)
 		)
 	end
 	movePrompt.Enabled = mine
+	model.CFrame = CFrame.new((pedestal :: BasePart).Position + Vector3.new(0, DISPLAY_HEIGHT, 0)) -- posée tout de suite (les lointaines ne sont plus animées)
 	models[pedestal] = model
 	phases[pedestal] = math.random() * math.pi * 2
 end
@@ -322,6 +324,7 @@ function MuseumView.showStatic(pedestal: BasePart, itemId: string)
 	label.Text = description.name
 	label.TextColor3 = description.color
 	model.Parent = folder
+	model.CFrame = CFrame.new(pedestal.Position + Vector3.new(0, DISPLAY_HEIGHT, 0))
 	models[pedestal] = model
 	phases[pedestal] = 0
 end
@@ -348,13 +351,27 @@ function MuseumView.start()
 		end
 	end)
 
+	-- Animation (flottement et rotation) : seulement les reliques PROCHES de la caméra (< ANIMATE_RANGE studs) et une image sur deux ; les autres restent posées à leur place
+	-- (audit performance 2026-11-05 : jusqu'à 330 reliques animées à chaque image sur un téléphone d'entrée de gamme).
+	local frame = 0
 	RunService.RenderStepped:Connect(function()
+		frame += 1
+		if frame % 2 ~= 0 then
+			return
+		end
+		local camera = workspace.CurrentCamera
+		if camera == nil then
+			return
+		end
+		local cameraPosition = camera.CFrame.Position
 		local clock = os.clock()
 		for pedestal, model in models do
-			local base = (pedestal :: BasePart).Position + Vector3.new(0, DISPLAY_HEIGHT, 0)
-			local bob = math.sin(clock * 1.6 + phases[pedestal]) * 0.25
-			model.CFrame = CFrame.new(base + Vector3.new(0, bob, 0))
-				* CFrame.Angles(0, clock * 0.8 + phases[pedestal], 0)
+			local pedestalPosition = (pedestal :: BasePart).Position
+			if (pedestalPosition - cameraPosition).Magnitude <= ANIMATE_RANGE then
+				local bob = math.sin(clock * 1.6 + phases[pedestal]) * 0.25
+				model.CFrame = CFrame.new(pedestalPosition + Vector3.new(0, DISPLAY_HEIGHT + bob, 0))
+					* CFrame.Angles(0, clock * 0.8 + phases[pedestal], 0)
+			end
 		end
 	end)
 end

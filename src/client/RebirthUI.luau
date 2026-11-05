@@ -118,9 +118,7 @@ function RebirthUI.start()
 	}, player:WaitForChild("PlayerGui"))
 
 	-- Pendant une expédition, le HUD du musée (Rebirth, Maison, alarme, achat) disparaît : il recouvrait la mini-carte et les boutons de combat.
-	RunService.Heartbeat:Connect(function()
-		gui.Enabled = player:GetAttribute("ExpeditionState") ~= "inExpedition"
-	end)
+	BaseUI.hideInExpedition(gui)
 
 	-- Bouton du HUD : colonne droite, tout en haut (loin du saut en bas à droite ; le filet vient dessous pendant un vol).
 	local openButton = new("TextButton", {
@@ -566,7 +564,7 @@ function RebirthUI.start()
 	local function onChange()
 		if dim.Visible then
 			refresh()
-		else
+		elseif openButton.Visible then -- en mode plaques le bouton est caché : inutile de le re-habiller à chaque variation de pièces
 			local level = number("Rebirths")
 			BaseUI.skinButton(
 				openButton,

@@ -11,6 +11,7 @@
 
 local TweenService = game:GetService("TweenService")
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local EgyptUI = require(script.Parent.EgyptUI)
@@ -176,6 +177,16 @@ function BaseUI.modal(
 	}, card)
 	BaseUI.placard(title)
 	return gui, card, fit
+end
+
+-- Cache une interface pendant une expédition : UN signal d'attribut au lieu d'une boucle par image (audit performance 2026-11-05).
+function BaseUI.hideInExpedition(gui: ScreenGui)
+	local player = Players.LocalPlayer
+	local function update()
+		gui.Enabled = player:GetAttribute("ExpeditionState") ~= "inExpedition"
+	end
+	update()
+	player:GetAttributeChangedSignal("ExpeditionState"):Connect(update)
 end
 
 -- Quand une fenêtre plein écran (boutique, catalogue, saison, Rebirth) est ouverte, les boutons de menu du HUD se cachent : sinon ils la recouvrent (petit écran).

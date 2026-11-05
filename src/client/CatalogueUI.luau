@@ -6,7 +6,6 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 
 local BaseUI = require(script.Parent.BaseUI)
 local Codex = require(ReplicatedStorage.Shared.Config.Codex)
@@ -64,9 +63,7 @@ function CatalogueUI.start()
 	}, player:WaitForChild("PlayerGui"))
 
 	-- Le HUD du musée disparaît pendant une expédition (comme le bouton Rebirth).
-	RunService.Heartbeat:Connect(function()
-		gui.Enabled = player:GetAttribute("ExpeditionState") ~= "inExpedition"
-	end)
+	BaseUI.hideInExpedition(gui)
 
 	-- Bouton du HUD : colonne gauche, sous Maison / Alarme / Caisses.
 	local openButton = new("TextButton", {

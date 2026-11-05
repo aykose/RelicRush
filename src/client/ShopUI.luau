@@ -6,7 +6,6 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 
 local BaseUI = require(script.Parent.BaseUI)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
@@ -32,9 +31,7 @@ function ShopUI.start()
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
 	}, player:WaitForChild("PlayerGui"))
-	RunService.Heartbeat:Connect(function()
-		gui.Enabled = player:GetAttribute("ExpeditionState") ~= "inExpedition"
-	end)
+	BaseUI.hideInExpedition(gui)
 
 	local openButton = new("TextButton", {
 		Name = "ShopButton",

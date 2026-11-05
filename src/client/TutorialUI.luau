@@ -572,6 +572,10 @@ function TutorialUI.start()
 	end
 	local rayParams = RaycastParams.new()
 	rayParams.FilterType = Enum.RaycastFilterType.Exclude
+	local filterCharacter: Instance? = nil
+	local filterDummy: Instance? = nil
+	local lastGroundAt = -math.huge
+	local cachedGroundY = 0
 	local function hideChevrons()
 		chevronFolder.Parent = nil
 	end
@@ -583,9 +587,18 @@ function TutorialUI.start()
 			hideChevrons()
 			return
 		end
-		rayParams.FilterDescendantsInstances = { character :: Instance, chevronFolder, dummy :: any }
-		local hit = workspace:Raycast(root.Position, Vector3.new(0, -12, 0), rayParams)
-		local y = (if hit then hit.Position.Y else root.Position.Y - 3) + 0.1
+		-- Filtre recréé seulement quand le personnage ou le socle change ; sol relevé à 10 Hz (le reste suit chaque image).
+		if filterCharacter ~= character or filterDummy ~= dummy then
+			filterCharacter, filterDummy = character, dummy
+			rayParams.FilterDescendantsInstances = { character :: Instance, chevronFolder, dummy :: any }
+		end
+		local clockNow = os.clock()
+		if clockNow - lastGroundAt >= 0.1 then
+			lastGroundAt = clockNow
+			local hit = workspace:Raycast(root.Position, Vector3.new(0, -12, 0), rayParams)
+			cachedGroundY = if hit then hit.Position.Y else root.Position.Y - 3
+		end
+		local y = cachedGroundY + 0.1
 		local from = Vector3.new(root.Position.X, y, root.Position.Z)
 		local to = Vector3.new(target.Position.X, y, target.Position.Z)
 		local offset = to - from

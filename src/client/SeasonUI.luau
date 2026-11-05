@@ -6,7 +6,6 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 
 local BaseUI = require(script.Parent.BaseUI)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
@@ -62,9 +61,7 @@ function SeasonUI.start()
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
 	}, player:WaitForChild("PlayerGui"))
-	RunService.Heartbeat:Connect(function()
-		gui.Enabled = player:GetAttribute("ExpeditionState") ~= "inExpedition"
-	end)
+	BaseUI.hideInExpedition(gui)
 
 	-- Bouton du HUD : colonne droite, sous le filet (loin du saut).
 	local openButton = new("TextButton", {

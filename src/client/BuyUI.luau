@@ -375,16 +375,24 @@ function BuyUI.start()
 	end)
 	refreshHud()
 
-	local elapsed = 0
-	RunService.Heartbeat:Connect(function(dt)
-		-- Pendant une expédition : ni achat au tapis ni « Maison » (refusé par le serveur) ni pièces (inutiles en expédition, et elles chevauchaient les boutons Roblox), pour libérer l'écran.
-		local inExpedition = player:GetAttribute("ExpeditionState") == "inExpedition"
+	-- Pendant une expédition : ni achat au tapis ni pièces (inutiles en expédition, et elles chevauchaient les boutons Roblox) ; les messages passent sous la flèche de guidage.
+	-- Les propriétés ne sont réécrites qu'au CHANGEMENT d'état (signal d'attribut), pas à chaque image.
+	local inExpedition = false
+	local function applyExpedition()
+		inExpedition = player:GetAttribute("ExpeditionState") == "inExpedition"
 		button.Visible = not inExpedition
-		-- Les messages passent sous la flèche de guidage pendant une expédition.
 		toast.Position = UDim2.new(0.5, 0, 0, if inExpedition then 118 else 140)
 		hud.Visible = not inExpedition
 		if inExpedition then
 			card.Visible = false
+		end
+	end
+	applyExpedition()
+	player:GetAttributeChangedSignal("ExpeditionState"):Connect(applyExpedition)
+
+	local elapsed = 0
+	RunService.Heartbeat:Connect(function(dt)
+		if inExpedition then
 			return
 		end
 		elapsed += dt
