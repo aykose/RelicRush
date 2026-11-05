@@ -297,7 +297,7 @@ function TutorialUI.start()
 		Name = "Welcome",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.56),
-		Size = UDim2.fromOffset(430, 330),
+		Size = UDim2.fromOffset(430, 350),
 		BackgroundColor3 = COLOR_PANEL,
 		Visible = false,
 	}, gui)
@@ -305,7 +305,7 @@ function TutorialUI.start()
 	local welcomeScale = new("UIScale", {}, welcome)
 	local function fitWelcome()
 		local size = gui.AbsoluteSize
-		welcomeScale.Scale = math.clamp(math.min(size.X * 0.9 / 430, size.Y * 0.86 / 330), 0.4, 2)
+		welcomeScale.Scale = math.clamp(math.min(size.X * 0.9 / 430, size.Y * 0.86 / 350), 0.4, 2)
 	end
 	fitWelcome()
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitWelcome)
@@ -335,7 +335,7 @@ function TutorialUI.start()
 		Text = text("tutorial.welcome.goal"),
 	})
 	for index = 1, 3 do
-		welcomeLabel(152 + (index - 1) * 42, 40, {
+		welcomeLabel(142 + (index - 1) * 34, 32, {
 			Font = Enum.Font.Garamond,
 			TextSize = 16,
 			TextColor3 = COLOR_MUTED,
@@ -346,9 +346,9 @@ function TutorialUI.start()
 	local startButton = new("TextButton", {
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -16),
-		Size = UDim2.fromOffset(220, 52),
-		Font = Enum.Font.GothamBlack,
-		TextSize = 24,
+		Size = UDim2.fromOffset(220, 46),
+		Font = Enum.Font.Merriweather,
+		TextSize = 20,
 		Text = text("tutorial.start"),
 	}, welcome)
 	BaseUI.skinButton(startButton, "vert")
