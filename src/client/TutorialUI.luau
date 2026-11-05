@@ -394,7 +394,7 @@ function TutorialUI.start()
 		local token = toastToken
 		toastLabel.Text = text(textKey)
 		toast.Visible = true
-		local duration = math.max(4.5, 2.5 + #toastLabel.Text * 0.06)
+		local duration = math.max(3, 1.5 + #toastLabel.Text * 0.04) -- court : le temps de lire, pas plus
 		holdUntil = os.clock() + duration
 		task.delay(duration, function()
 			if token == toastToken then
@@ -514,7 +514,8 @@ function TutorialUI.start()
 	end
 	local function refreshDummy()
 		local position = player:GetAttribute("TutorialDummy")
-		if typeof(position) == "Vector3" then
+		-- Le socle n'apparaît qu'avec l'étape du vol : pas pendant le message « Bien joué » de l'étape d'avant.
+		if typeof(position) == "Vector3" and holdUntil <= os.clock() then
 			if dummy == nil then
 				createDummy(position)
 			end
@@ -536,7 +537,10 @@ function TutorialUI.start()
 			Remotes.get(Remotes.Names.TutorialAction):FireServer(action)
 		end
 	end)
-	refreshFn = refresh
+	refreshFn = function()
+		refresh()
+		refreshDummy() -- à la fin du message, le socle apparaît avec l'étape du vol
+	end
 	player:GetAttributeChangedSignal("TutorialStep"):Connect(refresh)
 	player:GetAttributeChangedSignal("TutorialCarry"):Connect(refresh)
 	player:GetAttributeChangedSignal("TutorialDummy"):Connect(refreshDummy)
