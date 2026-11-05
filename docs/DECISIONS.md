@@ -791,3 +791,8 @@ Calculs faits à partir des données actuelles (`Config/Relics`, `Config/Crates`
 
 - Le socle d'entraînement n'apparaît plus pendant le message « Bien joué » de l'étape précédente : il est créé à la fin du message, avec l'étape du vol (`refreshDummy` attend `holdUntil`). Vérifié en Play : pendant le message, étape 4 côté serveur mais aucun socle ; 5 s plus tard, le socle est là.
 - Durée des messages « Bien joué » réduite : `max(3 s, 1,5 s + 0,04 s par caractère)` (avant `max(4,5 s, 2,5 s + 0,06 s par caractère)`), soit environ 3 à 5 s.
+
+### Pass de Saison : fin de la virtualisation (symptôme précis donné par l'utilisateur, 2026-11-05)
+
+- **Symptôme** : au départ tout va bien, puis en faisant glisser la piste les paliers « disparaissent un par un » sans que les suivants apparaissent. Cause probable : la piste ne gardait que les colonnes visibles et les recréait selon la position de défilement ; le défilement tactile (inertie) ne déclenchait pas la recréation, et les colonnes sorties de l'écran étaient détruites. Deux correctifs précédents (complétion après mise en page, vérification à chaque image) n'ont pas suffi sur l'appareil de l'utilisateur.
+- **Correctif** : plus de virtualisation. Les **60 paliers sont tous construits** à l'ouverture de la fenêtre (une fois, puis seulement quand l'état change : XP, premium, paliers réclamés) ; le défilement ne touche plus à rien. Coût : ~650 éléments d'interface (mesuré), créés seulement fenêtre ouverte. Vérifié en Play : 60 colonnes à toutes les positions de défilement (0, 1500, 4000, 8000, 11000), aucune erreur. À confirmer sur l'appareil de l'utilisateur.

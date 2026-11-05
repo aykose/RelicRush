@@ -314,36 +314,21 @@ function SeasonUI.start()
 		columns[tier] = column
 	end
 
-	-- Ne garde que les colonnes visibles (±1) : on reconstruit celles dont l'état a changé.
+	-- Les 60 paliers sont TOUS construits (une fois par changement d'état), sans virtualisation : la version qui ne gardait que les colonnes visibles perdait des paliers pendant le défilement
+	-- tactile (ils disparaissaient un par un sans être recréés). Coût : ~850 éléments d'interface, créés seulement quand la fenêtre est ouverte et que l'état change.
+	local trackBuilt = false
 	local function renderTrack(force: boolean)
-		local first = math.max(1, math.floor(scroller.CanvasPosition.X / PITCH))
-		local last = math.min(
-			Season.tierCount,
-			-- Largeur visible au moins 520 : pendant l'ouverture ou un redimensionnement l'écran peut mesurer 0 un instant, et la piste resterait vide.
-			math.ceil(
-				(
-					scroller.CanvasPosition.X
-					+ math.max(scroller.AbsoluteWindowSize.X / math.max(fitScale.Scale, 0.01), 520)
-				) / PITCH
-			) + 1
-		)
-		if force then
-			for tier, column in columns do
-				column:Destroy()
-				columns[tier] = nil
-			end
+		if trackBuilt and not force then
+			return
 		end
 		for tier, column in columns do
-			if tier < first - 1 or tier > last + 1 then
-				column:Destroy()
-				columns[tier] = nil
-			end
+			column:Destroy()
+			columns[tier] = nil
 		end
-		for tier = first, last do
-			if columns[tier] == nil then
-				buildColumn(tier)
-			end
+		for tier = 1, Season.tierCount do
+			buildColumn(tier)
 		end
+		trackBuilt = true
 	end
 
 	local function refresh()
@@ -375,31 +360,6 @@ function SeasonUI.start()
 		renderTrack(true)
 	end
 
-	scroller:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
-		if dim.Visible then
-			renderTrack(false)
-		end
-	end)
-	-- Filet de sécurité : tant que la fenêtre est ouverte, on compare la position à chaque image (le défilement tactile ou à l'inertie ne signale pas toujours chaque pas) et on
-	-- complète la piste dès qu'elle change. Coût négligeable : une comparaison par image.
-	local lastRenderedX = -1
-	RunService.Heartbeat:Connect(function()
-		if dim.Visible then
-			local x = math.floor(scroller.CanvasPosition.X / (PITCH / 2))
-			if x ~= lastRenderedX then
-				lastRenderedX = x
-				renderTrack(false)
-			end
-		else
-			lastRenderedX = -1
-		end
-	end)
-	-- Écran redimensionné (rotation du téléphone, émulateur) : on complète la piste visible.
-	scroller:GetPropertyChangedSignal("AbsoluteWindowSize"):Connect(function()
-		if dim.Visible then
-			renderTrack(false)
-		end
-	end)
 	for _, name in { "SeasonXP", "SeasonPremium", "SeasonClaimedFree", "SeasonClaimedPremium" } do
 		player:GetAttributeChangedSignal(name):Connect(function()
 			if dim.Visible then
@@ -413,11 +373,6 @@ function SeasonUI.start()
 		local target = math.clamp(SeasonRules.tierFor(number("SeasonXP")), 1, Season.tierCount)
 		scroller.CanvasPosition = Vector2.new(math.max(0, (target - 2) * PITCH), 0)
 		refresh()
-		task.defer(function() -- une fois la mise en page faite (la taille réelle n'est connue qu'à l'image suivante)
-			if dim.Visible then
-				renderTrack(false)
-			end
-		end)
 	end
 	BaseUI.bindPanel("season", dim, openButton, open)
 	openButton.Activated:Connect(open)
