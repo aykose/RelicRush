@@ -86,19 +86,13 @@ function CatalogueUI.start()
 		Text = "",
 		Visible = false,
 	}, gui)
-	local panel = new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5), -- centré
-		Size = UDim2.fromOffset(620, 372),
-	}, dim)
-	BaseUI.parchment(panel)
-	local fitScale = new("UIScale", {}, panel)
-	local function fit()
-		local size = gui.AbsoluteSize
-		fitScale.Scale = math.clamp(math.min(size.X * 0.96 / 620, size.Y * 0.84 / 372), 0.4, 2)
-	end
-	fit()
-	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	local panel, content, closeButton = BaseUI.window(dim, {
+		width = 620,
+		height = 372,
+		title = text("ui.catalogue"),
+		icon = "book",
+		color = C.FOREST,
+	})
 
 	local function label(parent: Instance, props: { [string]: any }): TextLabel
 		props.BackgroundTransparency = props.BackgroundTransparency or 1
@@ -108,57 +102,25 @@ function CatalogueUI.start()
 		return new("TextLabel", props, parent)
 	end
 
-	-- En-tête : registre, titre, compteur de l'Aile.
-	label(panel, {
-		Position = UDim2.fromOffset(24, 14),
-		Size = UDim2.fromOffset(300, 16),
-		TextSize = 12,
-		Font = Enum.Font.FredokaOne,
-		TextColor3 = C.SEPIA,
-		Text = string.upper(text("catalogue.caption")),
-	})
-	label(panel, {
-		Position = UDim2.fromOffset(24, 30),
-		Size = UDim2.fromOffset(300, 40),
-		Font = Enum.Font.FredokaOne,
-		TextSize = 32,
-		Text = text("ui.catalogue"),
-	})
+	-- En-tête : compteur de l'Aile (blanc, à droite du bandeau).
 	local countLabel = label(panel, {
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromOffset(540, 12),
-		Size = UDim2.fromOffset(200, 34),
-		Font = Enum.Font.FredokaOne,
-		TextSize = 30,
-		TextColor3 = C.INK,
+		Position = UDim2.new(1, -56, 0, 0),
+		Size = UDim2.fromOffset(150, 50),
+		TextSize = 26,
+		TextColor3 = C.WHITE,
+		TextStrokeColor3 = C.OUTLINE,
+		TextStrokeTransparency = 0.2,
 		TextXAlignment = Enum.TextXAlignment.Right,
 	})
-	local wingLabel = label(panel, {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromOffset(540, 46),
-		Size = UDim2.fromOffset(220, 16),
-		TextSize = 12,
-		Font = Enum.Font.FredokaOne,
-		TextColor3 = C.SEPIA,
-		TextXAlignment = Enum.TextXAlignment.Right,
-	})
-	local closeButton = new("TextButton", {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -14, 0, 14),
-		Size = UDim2.fromOffset(36, 36),
-		Font = Enum.Font.FredokaOne,
-		TextSize = 20,
-		Text = "X",
-	}, panel)
-	BaseUI.skinButton(closeButton, "velours")
 
 	-- Onglets : une Aile par onglet (les Ailes pas encore ouvertes sont éteintes).
 	local selectedWing = Wings.List[1].id
 	local tabsRow = new("Frame", {
-		Position = UDim2.fromOffset(24, 76),
-		Size = UDim2.fromOffset(572, 30),
+		Position = UDim2.fromOffset(16, 8),
+		Size = UDim2.fromOffset(588, 30),
 		BackgroundTransparency = 1,
-	}, panel)
+	}, content)
 	new("UIListLayout", {
 		FillDirection = Enum.FillDirection.Horizontal,
 		Padding = UDim.new(0, 6),
@@ -169,89 +131,86 @@ function CatalogueUI.start()
 		local tab = new("TextButton", {
 			LayoutOrder = wing.order,
 			Size = UDim2.fromOffset(if wing.enabled then 100 else 54, 30),
-			Font = Enum.Font.FredokaOne,
 			TextSize = 14,
 			Text = if wing.enabled then text(wing.nameKey) else text("catalogue.wingTab", wing.order),
 		}, tabsRow)
-		BaseUI.skinButton(tab, "creme")
+		BaseUI.skinButton(tab, "violet")
 		tabs[wing.id] = tab
 	end
 
 	-- Grille des reliques (défilante : sur un petit écran toutes les cases restent accessibles).
 	local grid = new("ScrollingFrame", {
-		Position = UDim2.fromOffset(24, 114),
-		Size = UDim2.fromOffset(572, 186),
+		Position = UDim2.fromOffset(16, 46),
+		Size = UDim2.fromOffset(588, 206),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		ScrollBarThickness = 5,
-		ScrollBarImageColor3 = C.BRASS,
+		ScrollBarImageColor3 = C.OUTLINE,
 		CanvasSize = UDim2.new(),
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
-	}, panel)
-	new(
-		"UIPadding",
-		{ PaddingLeft = UDim.new(0, 4), PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4) },
-		grid
-	)
+	}, content)
 	new("UIGridLayout", {
-		CellSize = UDim2.fromOffset(104, 70),
+		CellSize = UDim2.fromOffset(104, 88),
 		CellPadding = UDim2.fromOffset(8, 8),
 		SortOrder = Enum.SortOrder.LayoutOrder,
 	}, grid)
 	new(
 		"UIPadding",
-		{ PaddingRight = UDim.new(0, 8), PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 4) },
+		{
+			PaddingLeft = UDim.new(0, 6),
+			PaddingRight = UDim.new(0, 8),
+			PaddingTop = UDim.new(0, 4),
+			PaddingBottom = UDim.new(0, 4),
+		},
 		grid
 	)
-	local soonLabel = label(panel, {
-		Position = UDim2.fromOffset(24, 180),
+	local soonLabel = label(content, {
+		Position = UDim2.fromOffset(24, 110),
 		Size = UDim2.fromOffset(572, 30),
-		Font = Enum.Font.FredokaOne,
-		TextSize = 20,
+		TextSize = 22,
 		TextColor3 = C.SEPIA,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Text = text("catalogue.soon"),
 		Visible = false,
 	})
 
-	-- Pied : progression vers le prochain set et bonus actuel.
-	local setLabel = label(panel, {
-		Position = UDim2.fromOffset(24, 310),
-		Size = UDim2.fromOffset(300, 16),
-		Font = Enum.Font.FredokaOne,
-		TextSize = 17,
-		TextColor3 = C.INK_SOFT,
-	})
-	local bonusLabel = label(panel, {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromOffset(596, 310),
-		Size = UDim2.fromOffset(280, 16),
-		Font = Enum.Font.FredokaOne,
-		TextSize = 17,
-		TextColor3 = C.FOREST,
-		TextXAlignment = Enum.TextXAlignment.Right,
-	})
+	-- Pied : barre de progression vers le prochain set (le texte DANS la barre), puis Aile et bonus.
 	local track = new("Frame", {
-		Position = UDim2.fromOffset(24, 330),
-		Size = UDim2.fromOffset(572, 12),
-		BackgroundColor3 = C.PARCH_DARK,
+		Position = UDim2.fromOffset(16, 260),
+		Size = UDim2.fromOffset(588, 24),
+		BackgroundColor3 = C.OUTLINE,
 		BorderSizePixel = 0,
-	}, panel)
-	new("UICorner", { CornerRadius = UDim.new(0, 6) }, track)
-	new("UIStroke", { Color = C.BRASS_DARK, Thickness = 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, track)
+		ClipsDescendants = true,
+	}, content)
+	new("UICorner", { CornerRadius = UDim.new(0, 8) }, track)
+	BaseUI.brass(track, 1.5)
 	local fill = new("Frame", {
 		Size = UDim2.fromScale(0, 1),
-		BackgroundColor3 = C.BRASS,
+		BackgroundColor3 = C.FOREST,
 		BorderSizePixel = 0,
 	}, track)
-	new("UICorner", { CornerRadius = UDim.new(0, 6) }, fill)
-	label(panel, {
-		Position = UDim2.fromOffset(24, 346),
-		Size = UDim2.fromOffset(572, 16),
-		Font = Enum.Font.FredokaOne,
+	new("UICorner", { CornerRadius = UDim.new(0, 8) }, fill)
+	local setLabel = label(track, {
+		Size = UDim2.fromScale(1, 1),
 		TextSize = 15,
-		TextColor3 = C.INK_SOFT,
-		Text = text("catalogue.rule", Codex.setSize, string.format("%g", Codex.bonusPerSet * 100)),
+		TextColor3 = C.WHITE,
+		TextStrokeColor3 = C.OUTLINE,
+		TextStrokeTransparency = 0.2,
+		TextXAlignment = Enum.TextXAlignment.Center,
+	})
+	local wingLabel = label(content, {
+		Position = UDim2.fromOffset(20, 290),
+		Size = UDim2.fromOffset(240, 20),
+		TextSize = 14,
+		TextColor3 = C.SEPIA,
+	})
+	local bonusLabel = label(content, {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromOffset(600, 290),
+		Size = UDim2.fromOffset(340, 20),
+		TextSize = 15,
+		TextColor3 = C.FOREST,
+		TextXAlignment = Enum.TextXAlignment.Right,
 	})
 
 	local function refresh()
@@ -263,7 +222,7 @@ function CatalogueUI.start()
 			end
 		end
 		for id, tab in tabs do
-			BaseUI.skinButton(tab, if id == selectedWing then "bronze" else "creme")
+			BaseUI.skinButton(tab, if id == selectedWing then "laiton" else "violet")
 		end
 		local items = if wing ~= nil and wing.enabled then itemsOfWing(selectedWing) else {}
 		soonLabel.Visible = wing ~= nil and not wing.enabled
@@ -282,30 +241,33 @@ function CatalogueUI.start()
 			if known then
 				discovered += 1
 			end
-			local color = BaseUI.onParchment(rarity.color)
+			local color = rarity.color
 			local cell = new("Frame", {
 				LayoutOrder = index,
-				BackgroundColor3 = if known then C.PARCH_LIGHT else C.PARCH,
+				BackgroundColor3 = C.WHITE,
 			}, grid)
-			new("UICorner", { CornerRadius = UDim.new(0, 4) }, cell)
-			new("UIStroke", {
-				Color = if known then C.BRASS else C.DISABLED,
-				Thickness = if known then 3 else 1.5,
-				Transparency = 0,
-				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-			}, cell)
-			local gem =
-				BaseUI.gem(cell, 26, UDim2.new(0.5, 0, 0, 4), Vector2.new(0.5, 0), if known then color else C.DISABLED)
-			gem.Name = "Gem"
+			new("UICorner", { CornerRadius = UDim.new(0, 9) }, cell)
+			local base = if known then color else Color3.fromRGB(96, 84, 128)
+			new("UIGradient", { Color = ColorSequence.new(base:Lerp(C.WHITE, 0.3), base), Rotation = 90 }, cell)
+			BaseUI.brass(cell, 1.5)
+			-- Image de la relique (silhouette sombre tant qu'elle est inconnue), nom court dessous.
+			BaseUI.icon(cell, "amphora", {
+				Name = "Gem",
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.new(0.5, 0, 0, 5),
+				Size = UDim2.fromOffset(44, 44),
+				ImageColor3 = if known then C.WHITE else Color3.fromRGB(46, 34, 66),
+			})
 			label(cell, {
 				AnchorPoint = Vector2.new(0.5, 1),
 				Position = UDim2.new(0.5, 0, 1, -3),
-				Size = UDim2.new(1, -8, 0, 34),
-				Font = Enum.Font.FredokaOne,
-				TextSize = 11,
+				Size = UDim2.new(1, -8, 0, 32),
+				TextSize = 12,
 				TextWrapped = true,
 				TextXAlignment = Enum.TextXAlignment.Center,
-				TextColor3 = if known then C.INK else C.SEPIA,
+				TextColor3 = C.WHITE,
+				TextStrokeColor3 = C.OUTLINE,
+				TextStrokeTransparency = 0.2,
 				Text = if known then text(item.nameKey) else "???",
 			})
 		end
