@@ -279,6 +279,7 @@ function DailyUI.start()
 	for _, name in { "DailyNext", "DailyLastDay" } do
 		player:GetAttributeChangedSignal(name):Connect(refresh)
 	end
+	player:GetAttributeChangedSignal("TutorialStep"):Connect(refreshGift) -- le cadeau apparaît dès la fin du tutoriel
 
 	-- Ouverture automatique : une seule fois par session, quand une récompense attend et que le tutoriel est terminé (ou sauté). Le compte à rebours et le passage de minuit sont suivis
 	-- toutes les 30 s pendant que la fenêtre est ouverte ; le bouton cadeau se met à jour toutes les 20 s.
