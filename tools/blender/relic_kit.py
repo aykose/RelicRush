@@ -1,7 +1,7 @@
 """Outils de modélisation des reliques (Blender, Python). Style : LOW-POLY monochrome (la couleur finale vient de la rareté, appliquée par le jeu sur le MeshPart).
 
 Conventions (à respecter pour TOUT modèle de relique) :
-  * hauteur normalisée à 1,0 unité Blender (le jeu l'agrandit : ~2,2 studs de haut), origine au CENTRE DU DESSOUS, axe Z vers le haut ;
+  * taille normalisée : la plus grande dimension vaut 1,0 unité Blender (le jeu l'agrandit : ~2,2 studs), origine au CENTRE DU DESSOUS, axe Z vers le haut ;
   * moins de ~800 faces par modèle (mobile) ; ombrage plat ;
   * nom de l'objet = identifiant de la relique dans Config/Relics (ex. art_amphora) ; export FBX + GLB dans assets/3d/relics/.
 Utilisation depuis le serveur MCP de Blender : `import sys; sys.path.append(r"D:\\dev\\RelicRush\\tools\\blender"); import relic_kit as K`.
@@ -149,3 +149,33 @@ def export(ob, name=None):
     bpy.ops.export_scene.fbx(filepath=os.path.join(OUT, name + ".fbx"), use_selection=True, apply_scale_options="FBX_SCALE_ALL", axis_forward="-Z", axis_up="Y")
     bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, name + ".glb"), use_selection=True, export_format="GLB")
     return len(ob.data.polygons)
+
+
+def finish(ob, name, export=True):
+    """Normalise (hauteur 1,0, origine au centre du dessous, ombrage plat) puis exporte FBX + GLB dans OUT. Rend l'objet."""
+    ob.name = name
+    ob.data.name = name
+    bpy.context.view_layer.objects.active = ob
+    bpy.ops.object.select_all(action="DESELECT")
+    ob.select_set(True)
+    ob.rotation_euler = (0, 0, 0)
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    corners = [Vector(c) for c in ob.bound_box]
+    lo = Vector((min(c.x for c in corners), min(c.y for c in corners), min(c.z for c in corners)))
+    hi = Vector((max(c.x for c in corners), max(c.y for c in corners), max(c.z for c in corners)))
+    # Le modèle tient dans un cube de 1 : la plus grande dimension (hauteur, largeur ou profondeur) vaut 1. Un objet plat (scarabée) reste donc plus bas que 1 au lieu de devenir géant.
+    height = max(hi.z - lo.z, hi.x - lo.x, hi.y - lo.y, 1e-6)
+    center_bottom = Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))
+    for v in ob.data.vertices:
+        v.co = (v.co - center_bottom) / height
+    for p in ob.data.polygons:
+        p.use_smooth = False
+    ob.data.update()
+    faces = len(ob.data.polygons)
+    if export:
+        base = os.path.join(OUT, name)
+        bpy.ops.object.select_all(action="DESELECT")
+        ob.select_set(True)
+        bpy.ops.export_scene.fbx(filepath=base + ".fbx", use_selection=True, apply_unit_scale=True)
+        bpy.ops.export_scene.gltf(filepath=base + ".glb", use_selection=True, export_format="GLB")
+    return faces
