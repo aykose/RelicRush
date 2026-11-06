@@ -16,6 +16,8 @@ local CodexRules = require(ReplicatedStorage.Shared.CodexRules)
 local ProductRules = require(ReplicatedStorage.Shared.ProductRules)
 local Season = require(ReplicatedStorage.Shared.Config.Season)
 local SeasonRules = require(ReplicatedStorage.Shared.SeasonRules)
+local DailyRules = require(ReplicatedStorage.Shared.DailyRules)
+local DailyReward = require(ReplicatedStorage.Shared.Config.DailyReward)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 
@@ -65,6 +67,7 @@ export type PlayerData = {
 	rebirths: number, -- niveau de Rebirth
 	cosmetics: { [string]: boolean }, -- cosmétiques possédés (id -> true), jamais perdus au Rebirth
 	season: SeasonRules.State, -- progression du Pass de Saison (XP, paliers réclamés, plafonds du jour) ; remise à zéro quand une nouvelle saison commence
+	daily: DailyRules.State, -- récompense de connexion : jour du cycle à réclamer et dernier jour UTC réclamé (DailyService est le seul à l'écrire)
 	passes: { [string]: boolean }, -- passes Robux possédés (id interne -> true), recopiés depuis Roblox par MonetizationService ; jamais retirés par le jeu
 	receipts: { string }, -- derniers reçus de produits Robux déjà versés (idempotence : jamais deux fois le même achat)
 	codex: { [string]: boolean }, -- Catalogue : items de relique déjà possédés une fois (id -> true), jamais retirés (ni vente, ni vol, ni Rebirth)
@@ -92,6 +95,7 @@ local TEMPLATE: PlayerData = {
 	passes = {},
 	receipts = {},
 	season = SeasonRules.newState(Season.Current.id),
+	daily = DailyRules.newState(),
 	tutorial = { step = 1, giftGiven = false, rewardGiven = false, seen = {} },
 	digs = { freeDay = 0, cooldownUntil = 0, tickets = 0, reserved = false },
 	loot = { fragments = 0, crates = {}, pity = {}, reserve = {}, log = {}, history = {}, day = 0, dayCount = 0 },
@@ -369,6 +373,12 @@ local function sanitize(data: PlayerData)
 			rebirthDone = rawSeason.rebirthDone == true,
 		}
 	end
+	-- Récompense de connexion : le jour du cycle reste entier dans [1, cycleLength] ; un dernier jour réclamé absurde est ramené à 0 (jamais bloqué pour toujours dans le futur).
+	local rawDaily: any = if type(data.daily) == "table" then data.daily else {}
+	data.daily = {
+		next = math.max(1, cleanNumber(rawDaily.next, 1, DailyReward.cycleLength)),
+		last = math.min(cleanNumber(rawDaily.last, 0, maxInt), DailyRules.dayNumber(os.time()) + 1),
+	}
 	data.extraVaults = cleanNumber(data.extraVaults, 0, Settings.Vault.maxVaults)
 	data.playTime = cleanNumber(data.playTime, 0, maxInt)
 	data.lastSeen = cleanNumber(data.lastSeen, 0, maxInt)

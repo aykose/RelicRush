@@ -37,6 +37,7 @@ Remotes.Names = {
 	RewardSummary = "RewardSummary", -- ({ outcome, base, bonus, converted, crate }) récompense d'une expédition (déjà versée), au joueur concerné : Fragments de base, bonus des coffres, Fragments à la place d'une caisse, caisse obtenue
 	ShopBuy = "ShopBuy", -- (kind: "pass" | "pack", id: string) demande d'ouvrir la fenêtre d'achat Roblox d'un article de la boutique (le serveur vérifie l'article, l'identifiant Roblox et la possession)
 	SeasonClaim = "SeasonClaim", -- (track: "free" | "premium", tier: number) réclamer la récompense d'un palier du Pass de Saison (le serveur vérifie tout)
+	DailyClaim = "DailyClaim", -- () réclamer la récompense de connexion du jour (le serveur vérifie le jour UTC, le jour du cycle et que rien n'a déjà été réclamé)
 	GoHome = "GoHome", -- () téléportation vers son musée (bouton « Maison »)
 	RequestSnapshot = "RequestSnapshot", -- () le client est prêt et demande l'état du tapis (un push à l'arrivée serait perdu)
 	-- Serveur -> client
