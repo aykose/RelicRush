@@ -76,7 +76,7 @@ function BuyUI.start()
 	rounded(hud, 14)
 	hud.BackgroundColor3 = BaseUI.Colors.OUTLINE
 	hud.BackgroundTransparency = 0.15
-	new("UIScale", { Scale = 0.62 }, hud) -- panneau des pièces compact (petit téléphone)
+	new("UIScale", { Scale = 0.78 }, hud) -- panneau des pièces compact (petit téléphone)
 	BaseUI.brass(hud)
 	BaseUI.icon(hud, "coin", { Position = UDim2.fromOffset(8, 10), Size = UDim2.fromOffset(50, 50) })
 	BaseUI.icon(hud, "arrow_up", { Position = UDim2.fromOffset(66, 50), Size = UDim2.fromOffset(16, 16) })
