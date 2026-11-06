@@ -135,7 +135,7 @@ function CrateRevealUI.show(crateId: string, reveal: Reveal)
 		Position = UDim2.new(0.5, 0, 0, 6),
 		Size = UDim2.new(1, -20, 0, 18),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.Merriweather,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 12,
 		TextColor3 = C.BRASS_LIGHT,
 		Text = string.upper(text("reveal.header", crateName)),
@@ -163,7 +163,7 @@ function CrateRevealUI.show(crateId: string, reveal: Reveal)
 		Position = UDim2.fromOffset(190, 172),
 		Size = UDim2.fromOffset(190, 22),
 		BackgroundColor3 = accent,
-		Font = Enum.Font.Merriweather,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 11,
 		TextColor3 = C.INK,
 		Text = string.upper(text("reveal.new")),
@@ -185,7 +185,7 @@ function CrateRevealUI.show(crateId: string, reveal: Reveal)
 	label({
 		Position = UDim2.fromOffset(10, 6),
 		Size = UDim2.new(1, -20, 0, 32),
-		Font = Enum.Font.Merriweather,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 22,
 		TextColor3 = C.INK,
 		TextTruncate = Enum.TextTruncate.AtEnd,
@@ -215,7 +215,7 @@ function CrateRevealUI.show(crateId: string, reveal: Reveal)
 		local caption = label({
 			Position = UDim2.new(column * 0.5, 0, 0, 70),
 			Size = UDim2.new(0.5, 0, 0, 16),
-			Font = Enum.Font.Merriweather,
+			Font = Enum.Font.FredokaOne,
 			TextSize = 10,
 			TextColor3 = C.SEPIA,
 			Text = string.upper(text(if column == 0 then "reveal.status" else "ui.incomeLabel")),
@@ -224,7 +224,7 @@ function CrateRevealUI.show(crateId: string, reveal: Reveal)
 		label({
 			Position = UDim2.new(column * 0.5, 0, 0, 86),
 			Size = UDim2.new(0.5, 0, 0, 28),
-			Font = Enum.Font.Merriweather,
+			Font = Enum.Font.FredokaOne,
 			TextSize = if column == 0 then 20 else 24,
 			TextColor3 = if column == 0 then C.INK else C.FOREST,
 			Text = if column == 0
@@ -250,7 +250,7 @@ function CrateRevealUI.show(crateId: string, reveal: Reveal)
 	local ok = new("TextButton", {
 		LayoutOrder = 1,
 		Size = UDim2.new(if stock >= 1 then 0.45 else 1, -4, 1, 0),
-		Font = Enum.Font.Merriweather,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 20,
 		Text = text("ui.ok"),
 	}, bar)
@@ -261,7 +261,7 @@ function CrateRevealUI.show(crateId: string, reveal: Reveal)
 		local again = new("TextButton", {
 			LayoutOrder = 2,
 			Size = UDim2.new(0.55, -4, 1, 0),
-			Font = Enum.Font.Merriweather,
+			Font = Enum.Font.FredokaOne,
 			TextSize = 18,
 			TextWrapped = true,
 			Text = text("ui.crates.open", count),

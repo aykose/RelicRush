@@ -285,7 +285,7 @@ function TutorialUI.start()
 		Size = UDim2.fromScale(1, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
-		Font = Enum.Font.Garamond,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 16,
 		TextColor3 = COLOR_TEXT,
 		TextWrapped = true,
@@ -317,26 +317,26 @@ function TutorialUI.start()
 		return new("TextLabel", props, welcome)
 	end
 	welcomeLabel(14, 52, {
-		Font = Enum.Font.Merriweather,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 40,
 		TextColor3 = BaseUI.Colors.INK,
 		Text = text("game.title"),
 	})
 	welcomeLabel(68, 26, {
-		Font = Enum.Font.Merriweather,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 20,
 		TextColor3 = BaseUI.Colors.BORDEAUX,
 		Text = text("tutorial.welcome.hello"),
 	})
 	welcomeLabel(98, 48, {
-		Font = Enum.Font.Garamond,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 18,
 		TextColor3 = COLOR_TEXT,
 		Text = text("tutorial.welcome.goal"),
 	})
 	for index = 1, 3 do
 		welcomeLabel(142 + (index - 1) * 34, 32, {
-			Font = Enum.Font.Garamond,
+			Font = Enum.Font.FredokaOne,
 			TextSize = 16,
 			TextColor3 = COLOR_MUTED,
 			TextXAlignment = Enum.TextXAlignment.Left,
@@ -347,7 +347,7 @@ function TutorialUI.start()
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -16),
 		Size = UDim2.fromOffset(220, 46),
-		Font = Enum.Font.Merriweather,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 20,
 		Text = text("tutorial.start"),
 	}, welcome)
@@ -380,7 +380,7 @@ function TutorialUI.start()
 		Size = UDim2.fromScale(1, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
-		Font = Enum.Font.Garamond,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 15,
 		TextColor3 = COLOR_TEXT,
 		TextWrapped = true,
@@ -424,7 +424,7 @@ function TutorialUI.start()
 		Size = UDim2.fromOffset(100, 24),
 		BackgroundColor3 = COLOR_PANEL,
 		BackgroundTransparency = 0,
-		Font = Enum.Font.Merriweather,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 10,
 		TextColor3 = COLOR_MUTED,
 		Text = text("tutorial.skip"),
@@ -665,7 +665,7 @@ function TutorialUI.start()
 		Size = UDim2.fromScale(1, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
-		Font = Enum.Font.Garamond,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 15,
 		TextColor3 = COLOR_TEXT,
 		TextWrapped = true,

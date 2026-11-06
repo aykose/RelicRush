@@ -125,7 +125,7 @@ function RebirthUI.start()
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -12, 0, 8),
 		Size = UDim2.fromOffset(126, 38),
-		Font = Enum.Font.Merriweather,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 19,
 		Text = text("ui.rebirth"),
 	}, gui)
@@ -157,7 +157,7 @@ function RebirthUI.start()
 
 	local function label(props: { [string]: any }): TextLabel
 		props.BackgroundTransparency = 1
-		props.Font = props.Font or Enum.Font.Garamond
+		props.Font = props.Font or Enum.Font.FredokaOne
 		props.TextColor3 = props.TextColor3 or COLOR_TEXT
 		props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Center
 		return new("TextLabel", props, panel)
@@ -167,14 +167,14 @@ function RebirthUI.start()
 		Position = UDim2.fromOffset(0, 10),
 		Size = UDim2.new(1, 0, 0, 16),
 		TextSize = 12,
-		Font = Enum.Font.Merriweather,
+		Font = Enum.Font.FredokaOne,
 		TextColor3 = BaseUI.Colors.SEPIA,
 		Text = string.upper(text("ui.rebirth.caption")),
 	})
 	local titleLabel = label({
 		Position = UDim2.fromOffset(0, 24),
 		Size = UDim2.new(1, 0, 0, 36),
-		Font = Enum.Font.Merriweather,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 30,
 		TextColor3 = BaseUI.Colors.INK,
 	})
@@ -190,7 +190,7 @@ function RebirthUI.start()
 	local currentLabel = label({
 		Position = UDim2.fromOffset(110, 80),
 		Size = UDim2.fromOffset(120, 36),
-		Font = Enum.Font.Merriweather,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 30,
 		TextColor3 = COLOR_MUTED,
 	})
@@ -204,7 +204,7 @@ function RebirthUI.start()
 	local nextLabel = label({
 		Position = UDim2.fromOffset(310, 80),
 		Size = UDim2.fromOffset(120, 36),
-		Font = Enum.Font.Merriweather,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 30,
 		TextColor3 = BaseUI.Colors.FOREST,
 	})
@@ -262,7 +262,7 @@ function RebirthUI.start()
 	local bonusLabel = label({
 		Position = UDim2.fromOffset(24, 160),
 		Size = UDim2.fromOffset(492, 18),
-		Font = Enum.Font.Merriweather,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 14,
 		TextColor3 = COLOR_GOOD_TEXT,
 	})
@@ -293,7 +293,7 @@ function RebirthUI.start()
 			Position = UDim2.fromOffset(4, 0),
 			Size = UDim2.new(1, -8, 1, 0),
 			BackgroundTransparency = 1,
-			Font = Enum.Font.Merriweather,
+			Font = Enum.Font.FredokaOne,
 			TextSize = 10,
 			TextColor3 = COLOR_TEXT,
 			TextTruncate = Enum.TextTruncate.AtEnd,
@@ -362,7 +362,7 @@ function RebirthUI.start()
 	local cancel = new("TextButton", {
 		Position = UDim2.fromOffset(24, 340),
 		Size = UDim2.fromOffset(190, 44),
-		Font = Enum.Font.Merriweather,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 18,
 		Text = text("ui.rebirth.cancel"),
 	}, panel)
@@ -385,7 +385,7 @@ function RebirthUI.start()
 		Size = confirmFace.Size,
 		BackgroundTransparency = 1,
 		AutoButtonColor = false,
-		Font = Enum.Font.Merriweather,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 17,
 		TextColor3 = BaseUI.Colors.PARCH,
 		TextWrapped = true,

@@ -1,9 +1,10 @@
 --!strict
 
--- Récompense de connexion (thème musée) : sept cases (jours 1 à 7), la case du jour à réclamer, un gros bouton « Réclamer » et le compte à rebours jusqu'à la prochaine. Tout est AFFICHAGE :
--- le jour du cycle (DailyNext) et le dernier jour réclamé (DailyLastDay) viennent d'attributs écrits par le serveur ; le client n'envoie que DailyClaim (sans paramètre) et le serveur vérifie
--- tout. Le client lit l'heure du SERVEUR (GetServerTimeNow) pour l'affichage seulement. La fenêtre s'ouvre toute seule une fois par session quand une récompense attend (le tutoriel fini) ;
--- un petit bouton « cadeau » reste visible tant qu'elle n'est pas réclamée. Conception 620 x 372, mise à l'échelle de l'écran (mobile d'abord).
+-- Récompense de connexion (thème musée cartoon, d'après le PDF « UI Musée Roblox ») : six tuiles colorées (jours 1 à 6) et une grande tuile pour le jour 7. Chaque tuile = le numéro du jour,
+-- une ICÔNE, la quantité en quelques mots, puis un bouton d'état : « Réclamer » (vert, touchable), « Fait » (jaune), compte à rebours (gris), cadenas (gris). Tout est AFFICHAGE : le jour du
+-- cycle (DailyNext) et le dernier jour réclamé (DailyLastDay) viennent d'attributs écrits par le serveur ; le client n'envoie que DailyClaim (sans paramètre) et le serveur vérifie tout.
+-- Le client lit l'heure du SERVEUR (GetServerTimeNow) pour l'affichage seulement. La fenêtre s'ouvre toute seule une fois par session quand une récompense attend (le tutoriel fini) ;
+-- un petit bouton « cadeau » reste visible tant qu'elle n'est pas réclamée.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -22,8 +23,21 @@ local DailyUI = {}
 
 local player = Players.LocalPlayer
 
-local CELL_HEIGHT = 84
-local CELL_GAP = 8
+local WIDTH = 620
+local HEIGHT = 372
+local GAP = 8
+local SMALL_W = 136
+local TALL_W = 156
+local ROW_H = 130
+
+-- Couleur d'une tuile et icône selon le type de récompense.
+local KIND_STYLE: { [string]: { color: Color3, icon: string } } = {
+	coins = { color = C.YELLOW, icon = "coin" },
+	tickets = { color = C.BLUE, icon = "ticket" },
+	luck = { color = C.PURPLE, icon = "flask" },
+	fragments = { color = C.BLUE, icon = "gem" },
+	crate = { color = C.BORDEAUX, icon = "chest" },
+}
 
 local function text(key: string, ...: any): string
 	return Locale.get(player.LocaleId, key, ...)
@@ -34,17 +48,14 @@ local function number(name: string, fallback: number): number
 	return if type(value) == "number" then value else fallback
 end
 
-local function rewardText(reward: DailyReward.Reward): string
-	if reward.kind == "coins" then
-		return text("daily.reward.coins", reward.minutes or 0)
-	elseif reward.kind == "tickets" then
-		return text("daily.reward.tickets", reward.count or 0)
-	elseif reward.kind == "luck" then
-		return text("daily.reward.luck", reward.minutes or 0)
+-- Quantité en quelques signes (l'icône dit de quoi il s'agit).
+local function amountText(reward: DailyReward.Reward): string
+	if reward.kind == "coins" or reward.kind == "luck" then
+		return text("daily.short.minutes", reward.minutes or 0)
 	elseif reward.kind == "fragments" then
-		return text("daily.reward.fragments", reward.count or 0)
+		return "+" .. tostring(reward.count or 0)
 	end
-	return text("daily.reward.crate", reward.count or 0)
+	return "x" .. tostring(reward.count or 1)
 end
 
 -- « 5 h 12 min » ou « 12 min ».
@@ -77,114 +88,83 @@ function DailyUI.start()
 	}, player:WaitForChild("PlayerGui"))
 	BaseUI.hideInExpedition(gui)
 
-	-- Petit bouton « cadeau » : visible seulement quand une récompense attend et que la fenêtre est fermée. Ce n'est pas un bouton de menu du HUD (il ne se cache pas en mode plaques).
+	-- Petit bouton « cadeau » (image seule) : visible quand une récompense attend et que la fenêtre est fermée. Ce n'est pas un bouton de menu du HUD (il ne se cache pas en mode plaques).
 	local giftButton = new("TextButton", {
 		Name = "DailyButton",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -12, 0, 208),
-		Size = UDim2.fromOffset(126, 38),
-		Font = Enum.Font.Merriweather,
-		TextSize = 14,
-		TextWrapped = true,
-		Text = text("ui.daily"),
+		Size = UDim2.fromOffset(64, 64),
+		Text = "",
 		Visible = false,
 	}, gui)
 	BaseUI.skinButton(giftButton, "vert")
+	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, giftButton)
+	BaseUI.icon(giftButton, "gift", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.7, 0.7),
+	})
+	local dot = new("Frame", {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 2, 0, -2),
+		Size = UDim2.fromOffset(20, 20),
+		BackgroundColor3 = C.BORDEAUX_LIGHT,
+	}, giftButton)
+	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, dot)
+	BaseUI.brass(dot, 1)
 
 	local dim = new("TextButton", {
 		Name = "Dim",
 		Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = C.BACKDROP,
-		BackgroundTransparency = 0.12,
+		BackgroundTransparency = 0.25,
 		AutoButtonColor = false,
 		Text = "",
 		Visible = false,
 	}, gui)
-	local panel = new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(620, 372),
-	}, dim)
-	BaseUI.parchment(panel)
-	local fitScale = new("UIScale", {}, panel)
-	local function fit()
-		local size = gui.AbsoluteSize
-		fitScale.Scale = math.clamp(math.min(size.X * 0.96 / 620, size.Y * 0.84 / 372), 0.4, 2)
-	end
-	fit()
-	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
-
-	local function label(parent: Instance, props: { [string]: any }): TextLabel
-		props.BackgroundTransparency = props.BackgroundTransparency or 1
-		props.Font = props.Font or Enum.Font.Merriweather
-		props.TextColor3 = props.TextColor3 or C.INK
-		props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
-		return new("TextLabel", props, parent)
-	end
-
-	label(panel, {
-		Position = UDim2.fromOffset(24, 14),
-		Size = UDim2.fromOffset(300, 16),
-		TextSize = 12,
-		TextColor3 = C.SEPIA,
-		Text = string.upper(text("daily.caption")),
+	local _, content, closeButton = BaseUI.window(dim, {
+		width = WIDTH,
+		height = HEIGHT,
+		title = text("daily.caption"),
+		icon = "ticket",
+		color = C.BLUE,
 	})
-	label(panel, {
-		Position = UDim2.fromOffset(24, 30),
-		Size = UDim2.fromOffset(480, 38),
-		TextSize = 28,
-		Text = text("daily.title"),
-	})
-	local closeButton = new("TextButton", {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -14, 0, 14),
-		Size = UDim2.fromOffset(36, 36),
-		TextSize = 20,
-		Text = "X",
-	}, panel)
-	BaseUI.skinButton(closeButton, "velours")
 
-	-- Sept cases : 4 sur la première rangée, puis les jours 5 et 6 et un jour 7 double (la caisse).
-	local cellWidth = (572 - 3 * CELL_GAP) / 4
-	local cells: { Frame } = {}
+	-- Sept tuiles : 3 x 2 petites à gauche (jours 1 à 6), une grande à droite (jour 7).
+	local tiles: { Frame } = {}
 	for day = 1, DailyReward.cycleLength do
-		local row = if day <= 4 then 0 else 1
-		local column = if day <= 4 then day - 1 else day - 5
-		local frame = new("Frame", {
-			Position = UDim2.fromOffset(24 + column * (cellWidth + CELL_GAP), 80 + row * (CELL_HEIGHT + CELL_GAP)),
-			Size = UDim2.fromOffset(
-				if day == DailyReward.cycleLength then cellWidth * 2 + CELL_GAP else cellWidth,
-				CELL_HEIGHT
-			),
-			BackgroundColor3 = C.PARCH_LIGHT,
-		}, panel)
-		new("UICorner", { CornerRadius = UDim.new(0, 5) }, frame)
-		cells[day] = frame
+		local isLast = day == DailyReward.cycleLength
+		local column = if isLast then 3 else (day - 1) % 3
+		local row = if isLast then 0 else (day - 1) // 3
+		local tile = new("Frame", {
+			Position = UDim2.fromOffset(16 + column * (SMALL_W + GAP), 10 + row * (ROW_H + GAP)),
+			Size = UDim2.fromOffset(if isLast then TALL_W else SMALL_W, if isLast then ROW_H * 2 + GAP else ROW_H),
+			BackgroundColor3 = C.WHITE,
+		}, content)
+		new("UICorner", { CornerRadius = UDim.new(0, 10) }, tile)
+		tiles[day] = tile
 	end
 
-	local claimButton = new("TextButton", {
+	new("TextLabel", {
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 264),
-		Size = UDim2.fromOffset(300, 52),
-		TextSize = 20,
-		Text = text("daily.claim"),
-	}, panel)
-	BaseUI.skinButton(claimButton, "vert")
-	local noteLabel = label(panel, {
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 324),
-		Size = UDim2.fromOffset(572, 34),
-		Font = Enum.Font.Garamond,
-		TextSize = 16,
+		Position = UDim2.new(0.5, 0, 0, 10 + 2 * ROW_H + GAP + 8),
+		Size = UDim2.fromOffset(WIDTH - 32, 22),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.FredokaOne,
+		TextSize = 15,
 		TextColor3 = C.INK_SOFT,
 		TextWrapped = true,
-		TextXAlignment = Enum.TextXAlignment.Center,
 		Text = text("daily.note"),
-	})
-	_ = noteLabel
+	}, content)
 
-	-- Remplit les cases selon l'état (jamais plus de 7 cases : on reconstruit leur contenu seulement quand l'état change).
-	local function renderCells()
+	local function claim()
+		if available() then
+			Remotes.get(Remotes.Names.DailyClaim):FireServer()
+		end
+	end
+
+	-- Reconstruit le contenu des tuiles (7 tuiles seulement ; appelé quand l'état change).
+	local function renderTiles()
 		local nextDay = number("DailyNext", 1)
 		local canClaim = available()
 		-- Jours déjà faits : ceux avant `nextDay`, ou tout le cycle si le jour 7 vient d'être réclamé aujourd'hui.
@@ -192,57 +172,82 @@ function DailyUI.start()
 		if not canClaim and nextDay == 1 and number("DailyLastDay", 0) > 0 then
 			doneCount = DailyReward.cycleLength
 		end
-		for day, frame in cells do
-			for _, child in frame:GetChildren() do
+		for day, tile in tiles do
+			for _, child in tile:GetChildren() do
 				if not child:IsA("UICorner") then
 					child:Destroy()
 				end
 			end
 			local reward = DailyRules.rewardAt(day)
+			local style = if reward ~= nil then KIND_STYLE[reward.kind] else nil
+			local color = if style ~= nil then style.color else C.YELLOW
 			local done = day <= doneCount
 			local isToday = canClaim and day == nextDay
-			frame.BackgroundColor3 = if isToday then C.FOREST elseif done then C.PARCH_DARK else C.PARCH_LIGHT
-			BaseUI.brass(frame, if isToday then 2.5 else 1.5, C.BRASS)
-			label(frame, {
-				Position = UDim2.fromOffset(6, 4),
-				Size = UDim2.new(1, -12, 0, 18),
-				TextSize = 12,
-				TextXAlignment = Enum.TextXAlignment.Center,
-				TextColor3 = if isToday then C.BRASS_LIGHT else C.SEPIA,
+			local isNext = not canClaim and day == nextDay and not done
+			-- Fond : couleur du type (éteinte si déjà faite), dégradé clair en haut.
+			local base = if done then color:Lerp(C.DISABLED, 0.55) else color
+			new("UIGradient", { Color = ColorSequence.new(base:Lerp(C.WHITE, 0.35), base), Rotation = 90 }, tile)
+			BaseUI.brass(tile, if isToday then 2.5 else 1.5)
+			local tall = day == DailyReward.cycleLength
+			new("TextLabel", {
+				Position = UDim2.fromOffset(0, 6),
+				Size = UDim2.new(1, 0, 0, 22),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.FredokaOne,
+				TextSize = if tall then 22 else 17,
+				TextColor3 = C.WHITE,
+				TextStrokeColor3 = C.OUTLINE,
+				TextStrokeTransparency = 0.2,
 				Text = string.upper(text("daily.day", day)),
-			})
-			if reward ~= nil then
-				label(frame, {
-					Position = UDim2.fromOffset(6, 24),
-					Size = UDim2.new(1, -12, 0, 36),
-					Font = Enum.Font.Garamond,
-					TextSize = 17,
-					TextWrapped = true,
-					TextXAlignment = Enum.TextXAlignment.Center,
-					TextColor3 = if isToday then C.PARCH elseif done then C.SEPIA else C.INK,
-					Text = rewardText(reward),
+			}, tile)
+			if style ~= nil and reward ~= nil then
+				local iconSize = if tall then 84 else 48
+				BaseUI.icon(tile, style.icon, {
+					AnchorPoint = Vector2.new(0.5, 0),
+					Position = UDim2.new(0.5, 0, 0, if tall then 50 else 28),
+					Size = UDim2.fromOffset(iconSize, iconSize),
+					ImageTransparency = if done then 0.35 else 0,
 				})
+				new("TextLabel", {
+					AnchorPoint = Vector2.new(0.5, 0),
+					Position = UDim2.new(0.5, 0, 0, if tall then 148 else 76),
+					Size = UDim2.new(1, -8, 0, 18),
+					BackgroundTransparency = 1,
+					Font = Enum.Font.FredokaOne,
+					TextSize = if tall then 20 else 15,
+					TextColor3 = C.INK,
+					Text = amountText(reward),
+				}, tile)
 			end
-			label(frame, {
+			-- Bouton d'état en bas de la tuile.
+			local status = new("TextButton", {
 				AnchorPoint = Vector2.new(0.5, 1),
-				Position = UDim2.new(0.5, 0, 1, -5),
-				Size = UDim2.new(1, -12, 0, 18),
-				TextSize = 11,
-				TextXAlignment = Enum.TextXAlignment.Center,
-				TextColor3 = if isToday then C.PARCH else C.SEPIA,
-				Text = if done then text("daily.claimed") elseif isToday then text("daily.today") else "",
-			})
-		end
-	end
-
-	-- Bouton principal : « Réclamer » (vert) ou le compte à rebours (éteint).
-	local function renderButton()
-		if available() then
-			claimButton.Text = text("daily.claim")
-			BaseUI.skinButton(claimButton, "vert")
-		else
-			claimButton.Text = text("daily.nextIn", untilText(DailyRules.secondsToNextDay(serverNow())))
-			BaseUI.skinButton(claimButton, "bois")
+				Position = UDim2.new(0.5, 0, 1, -6),
+				Size = UDim2.new(1, -14, 0, if tall then 34 else 26),
+				TextSize = if tall then 16 else 13,
+				Text = "",
+			}, tile)
+			if isToday then
+				status.Text = text("daily.claim")
+				BaseUI.skinButton(status, "vert")
+				status.Activated:Connect(claim)
+			elseif done then
+				status.Text = text("daily.claimed")
+				BaseUI.skinButton(status, "laiton")
+				status.Active = false
+			elseif isNext then
+				status.Text = untilText(DailyRules.secondsToNextDay(serverNow()))
+				BaseUI.skinButton(status, "bois")
+				status.Active = false
+			else
+				BaseUI.skinButton(status, "bois")
+				BaseUI.icon(status, "lock", {
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = UDim2.fromScale(0.5, 0.5),
+					Size = UDim2.fromOffset(18, 18),
+				})
+				status.Active = false
+			end
 		end
 	end
 
@@ -251,16 +256,10 @@ function DailyUI.start()
 	end
 
 	local function refresh()
-		renderCells()
-		renderButton()
+		renderTiles()
 		refreshGift()
 	end
 
-	claimButton.Activated:Connect(function()
-		if available() then
-			Remotes.get(Remotes.Names.DailyClaim):FireServer()
-		end
-	end)
 	closeButton.Activated:Connect(function()
 		dim.Visible = false
 	end)
@@ -280,13 +279,17 @@ function DailyUI.start()
 		player:GetAttributeChangedSignal(name):Connect(refresh)
 	end
 
-	-- Ouverture automatique : une seule fois par session, quand une récompense attend et que le tutoriel est terminé (ou sauté). Le compte à rebours et le passage de minuit sont suivis à 1 Hz
-	-- seulement pendant que la fenêtre est ouverte ; le bouton cadeau se met à jour toutes les 20 s.
+	-- Ouverture automatique : une seule fois par session, quand une récompense attend et que le tutoriel est terminé (ou sauté). Le compte à rebours et le passage de minuit sont suivis
+	-- toutes les 30 s pendant que la fenêtre est ouverte ; le bouton cadeau se met à jour toutes les 20 s.
 	task.spawn(function()
 		local autoOpened = false
+		local ticks = 0
 		while true do
 			if dim.Visible then
-				renderButton()
+				ticks += 1
+				if ticks % 30 == 0 then
+					renderTiles()
+				end
 			elseif not autoOpened and available() and number("TutorialStep", 1) > #Tutorial.Steps then
 				autoOpened = true
 				open()

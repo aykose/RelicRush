@@ -81,7 +81,7 @@ function BuyUI.start()
 		Position = UDim2.fromOffset(14, 4),
 		Size = UDim2.new(1, -28, 0, 16),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.Merriweather,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 13,
 		TextColor3 = BaseUI.Colors.BRASS_LIGHT,
 		TextXAlignment = Enum.TextXAlignment.Left,
@@ -90,7 +90,7 @@ function BuyUI.start()
 		Position = UDim2.fromOffset(14, 18),
 		Size = UDim2.new(1, -28, 0, 32),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.Merriweather,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 26,
 		TextColor3 = COLOR_TEXT_LIGHT,
 		TextXAlignment = Enum.TextXAlignment.Left,
@@ -99,7 +99,7 @@ function BuyUI.start()
 		Position = UDim2.fromOffset(14, 48),
 		Size = UDim2.new(1, -28, 0, 18),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.Garamond,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 19,
 		TextColor3 = BaseUI.Colors.BRASS_LIGHT,
 		TextXAlignment = Enum.TextXAlignment.Left,
@@ -117,7 +117,11 @@ function BuyUI.start()
 	}, gui)
 	rounded(card, 6)
 	new("UIScale", { Scale = 0.72 }, card)
-	local cardStroke = new("UIStroke", { Color = BaseUI.Colors.BRASS, Thickness = 2.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, card)
+	local cardStroke = new(
+		"UIStroke",
+		{ Color = BaseUI.Colors.BRASS, Thickness = 2.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border },
+		card
+	)
 	local function cardLabel(y: number, height: number, font: Enum.Font, size: number, xScale: number, wScale: number)
 		return new("TextLabel", {
 			Position = UDim2.new(xScale, if xScale == 0 then 12 else 0, 0, y),
@@ -129,8 +133,8 @@ function BuyUI.start()
 			TextTruncate = Enum.TextTruncate.AtEnd,
 		}, card)
 	end
-	local nameLabel = cardLabel(6, 30, Enum.Font.Merriweather, 22, 0, 1)
-	local rarityLabel = cardLabel(36, 20, Enum.Font.Merriweather, 14, 0, 1)
+	local nameLabel = cardLabel(6, 30, Enum.Font.FredokaOne, 22, 0, 1)
+	local rarityLabel = cardLabel(36, 20, Enum.Font.FredokaOne, 14, 0, 1)
 	new("Frame", {
 		Position = UDim2.fromOffset(14, 62),
 		Size = UDim2.new(1, -28, 0, 2),
@@ -144,13 +148,13 @@ function BuyUI.start()
 		BackgroundColor3 = BaseUI.Colors.BRASS,
 		BorderSizePixel = 0,
 	}, card)
-	local priceCaption = cardLabel(68, 16, Enum.Font.Merriweather, 10, 0, 0.5)
+	local priceCaption = cardLabel(68, 16, Enum.Font.FredokaOne, 10, 0, 0.5)
 	priceCaption.TextColor3 = COLOR_MUTED
-	local priceLabel = cardLabel(84, 30, Enum.Font.Merriweather, 24, 0, 0.5)
+	local priceLabel = cardLabel(84, 30, Enum.Font.FredokaOne, 24, 0, 0.5)
 	priceLabel.TextColor3 = COLOR_TEXT
-	local incomeCaption = cardLabel(68, 16, Enum.Font.Merriweather, 10, 0.5, 0.5)
+	local incomeCaption = cardLabel(68, 16, Enum.Font.FredokaOne, 10, 0.5, 0.5)
 	incomeCaption.TextColor3 = COLOR_MUTED
-	local cardIncomeLabel = cardLabel(84, 30, Enum.Font.Merriweather, 24, 0.5, 0.5)
+	local cardIncomeLabel = cardLabel(84, 30, Enum.Font.FredokaOne, 24, 0.5, 0.5)
 	cardIncomeLabel.TextColor3 = COLOR_INCOME
 	priceCaption.Text = string.upper(text("ui.priceLabel"))
 	incomeCaption.Text = string.upper(text("ui.incomeLabel"))
@@ -182,7 +186,7 @@ function BuyUI.start()
 		Size = UDim2.fromOffset(220, 56),
 		BackgroundColor3 = COLOR_BUY_POOR,
 		AutoButtonColor = true,
-		Font = Enum.Font.Merriweather,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 24,
 		TextColor3 = COLOR_TEXT_LIGHT,
 		TextXAlignment = Enum.TextXAlignment.Center,
@@ -201,7 +205,7 @@ function BuyUI.start()
 		BackgroundColor3 = COLOR_PANEL,
 		BackgroundTransparency = 1,
 		TextTransparency = 1,
-		Font = Enum.Font.Merriweather,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 17,
 		TextColor3 = COLOR_TEXT_LIGHT,
 		TextWrapped = true,

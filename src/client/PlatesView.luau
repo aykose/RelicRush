@@ -85,7 +85,7 @@ local function buildPlaceholder(folder: Folder)
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.Merriweather
+	label.Font = Enum.Font.FredokaOne
 	label.TextScaled = true
 	label.TextColor3 = Color3.fromRGB(40, 29, 23)
 	label.Text = text("ui.hub")

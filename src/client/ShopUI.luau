@@ -38,7 +38,7 @@ function ShopUI.start()
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -12, 0, 158),
 		Size = UDim2.fromOffset(126, 38),
-		Font = Enum.Font.Merriweather,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 20,
 		Text = text("ui.shop"),
 	}, gui)
@@ -53,72 +53,45 @@ function ShopUI.start()
 		Text = "",
 		Visible = false,
 	}, gui)
-	local panel = new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5), -- centré
-		Size = UDim2.fromOffset(620, 372),
-	}, dim)
-	BaseUI.parchment(panel)
-	local fitScale = new("UIScale", {}, panel)
-	local function fit()
-		local size = gui.AbsoluteSize
-		fitScale.Scale = math.clamp(math.min(size.X * 0.96 / 620, size.Y * 0.84 / 372), 0.4, 2)
-	end
-	fit()
-	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	local panel, content, closeButton = BaseUI.window(dim, {
+		width = 620,
+		height = 372,
+		title = text("ui.shop"),
+		icon = "bag",
+		color = C.BORDEAUX,
+	})
+	_ = panel
 
 	local function label(parent: Instance, props: { [string]: any }): TextLabel
 		props.BackgroundTransparency = 1
-		props.Font = props.Font or Enum.Font.Merriweather
+		props.Font = props.Font or Enum.Font.FredokaOne
 		props.TextColor3 = props.TextColor3 or C.INK
 		props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
 		return new("TextLabel", props, parent)
 	end
 
-	label(panel, {
-		Position = UDim2.fromOffset(24, 14),
-		Size = UDim2.fromOffset(300, 16),
-		TextSize = 12,
-		Font = Enum.Font.Merriweather,
-		TextColor3 = C.SEPIA,
-		Text = string.upper(text("shop.caption")),
-	})
-	label(panel, {
-		Position = UDim2.fromOffset(24, 30),
-		Size = UDim2.fromOffset(250, 40),
-		Font = Enum.Font.Merriweather,
-		TextSize = 32,
-		Text = text("ui.shop"),
-	})
-	label(panel, {
-		Position = UDim2.fromOffset(250, 24),
-		Size = UDim2.fromOffset(280, 40),
-		Font = Enum.Font.Garamond,
-		TextSize = 16,
-		TextColor3 = C.INK_SOFT,
-		TextWrapped = true,
-		TextXAlignment = Enum.TextXAlignment.Right,
-		Text = text("shop.note"),
-	})
-	local closeButton = new("TextButton", {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -14, 0, 14),
-		Size = UDim2.fromOffset(36, 36),
-		Font = Enum.Font.Merriweather,
-		TextSize = 20,
-		Text = "X",
-	}, panel)
-	BaseUI.skinButton(closeButton, "velours")
+	-- Image et couleur de chaque article (l'image parle avant le texte).
+	local PASS_STYLE: { [string]: { icon: string, color: Color3 } } = {
+		income2 = { icon = "coin", color = C.YELLOW },
+		slots6 = { icon = "frame", color = C.BLUE },
+		offline8 = { icon = "star", color = C.ORANGE },
+		vip = { icon = "crown", color = C.BORDEAUX },
+		speed20 = { icon = "bolt", color = C.FOREST },
+		vaults3 = { icon = "chest", color = C.PURPLE },
+	}
+	local ENTRY_STYLE: { [string]: { icon: string, color: Color3 } } = {
+		pack = { icon = "coin", color = C.YELLOW },
+		potion = { icon = "flask", color = C.PURPLE },
+	}
 
-	-- Bouton d'achat d'une carte : « Acheter · R$ 499 », « Possédé » ou « Bientôt ».
+	-- Bouton d'achat d'une carte : « R$ 499 », « Possédé » ou « Bientôt ».
 	local passButtons: { [string]: TextButton } = {}
 	local function buyButton(parent: Instance, kind: string, id: string, price: number, available: boolean): TextButton
 		local button = new("TextButton", {
 			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.new(0.5, 0, 1, -10),
-			Size = UDim2.new(1, -20, 0, 38),
-			Font = Enum.Font.Merriweather,
-			TextSize = 14,
+			Position = UDim2.new(0.5, 0, 1, -8),
+			Size = UDim2.new(1, -16, 0, 32),
+			TextSize = 16,
 			TextWrapped = true,
 			Text = if available then text("shop.buy", price) else text("shop.soon"),
 		}, parent)
@@ -131,98 +104,98 @@ function ShopUI.start()
 		return button
 	end
 
-	-- Passes : une carte crème par passe (quatre en rangée).
-	local cardWidth = 126 -- un peu plus étroit : la 5e carte dépasse à droite et invite à défiler
+	-- Cartes de couleur : fond en dégradé, grosse icône, nom, petite description sur cartouche crème, bouton vert.
+	local function tint(frame: GuiObject, color: Color3)
+		frame.BackgroundColor3 = C.WHITE
+		new("UIGradient", { Color = ColorSequence.new(color:Lerp(C.WHITE, 0.35), color), Rotation = 90 }, frame)
+	end
+
+	-- Passes : une carte par passe (la rangée défile au doigt).
+	local cardWidth = 136
 	local cardGap = 9
-	-- Rangée qui défile au doigt (6 passes : elles ne tiennent pas toutes dans la largeur).
 	local passRow = new("ScrollingFrame", {
-		Position = UDim2.fromOffset(24, 76),
-		Size = UDim2.fromOffset(572, 188),
+		Position = UDim2.fromOffset(16, 6),
+		Size = UDim2.fromOffset(588, 192),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
-		CanvasSize = UDim2.fromOffset(#Products.Passes * (cardWidth + cardGap) - cardGap + 8, 0),
+		CanvasSize = UDim2.fromOffset(#Products.Passes * (cardWidth + cardGap) - cardGap + 12, 0),
 		ScrollingDirection = Enum.ScrollingDirection.X,
 		ScrollBarThickness = 4,
-		ScrollBarImageColor3 = C.BRASS,
-	}, panel)
+		ScrollBarImageColor3 = C.OUTLINE,
+	}, content)
 	new(
 		"UIPadding",
 		{ PaddingLeft = UDim.new(0, 4), PaddingTop = UDim.new(0, 4), PaddingRight = UDim.new(0, 4) },
 		passRow
 	)
 	for index, pass in Products.Passes do
+		local style = PASS_STYLE[pass.id] or { icon = "star", color = C.YELLOW }
 		local card = new("Frame", {
 			Position = UDim2.fromOffset((index - 1) * (cardWidth + cardGap), 0),
 			Size = UDim2.fromOffset(cardWidth, 176),
-			BackgroundColor3 = C.PARCH_LIGHT,
 		}, passRow)
-		new("UICorner", { CornerRadius = UDim.new(0, 6) }, card)
+		tint(card, style.color)
+		new("UICorner", { CornerRadius = UDim.new(0, 10) }, card)
 		BaseUI.brass(card, 1.5)
-		local cardFilet = new("Frame", {
-			Position = UDim2.fromOffset(4, 4),
-			Size = UDim2.new(1, -8, 1, -8),
-			BackgroundTransparency = 1,
-		}, card)
-		new("UIStroke", { Color = C.BRASS, Thickness = 1, Transparency = 0.5 }, cardFilet)
-		local medal = new("Frame", {
+		BaseUI.icon(card, style.icon, {
 			AnchorPoint = Vector2.new(0.5, 0),
 			Position = UDim2.new(0.5, 0, 0, 8),
-			Size = UDim2.fromOffset(40, 40),
-			BackgroundColor3 = C.BORDEAUX,
-		}, card)
-		new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, medal)
-		BaseUI.brass(medal, 2)
-		label(medal, {
-			Size = UDim2.fromScale(1, 1),
-			Font = Enum.Font.Merriweather,
-			TextSize = 16,
-			TextColor3 = C.BRASS_LIGHT,
-			TextXAlignment = Enum.TextXAlignment.Center,
-			Text = pass.badge,
+			Size = UDim2.fromOffset(52, 52),
 		})
+		BaseUI.pill(card, {
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -6, 0, 6),
+			Size = UDim2.fromOffset(40, 20),
+			TextSize = 13,
+		}, C.OUTLINE, pass.badge)
 		label(card, {
-			Position = UDim2.fromOffset(6, 52),
-			Size = UDim2.new(1, -12, 0, 22),
-			Font = Enum.Font.Merriweather,
-			TextSize = 15,
-			TextColor3 = C.INK,
+			Position = UDim2.fromOffset(4, 62),
+			Size = UDim2.new(1, -8, 0, 22),
+			TextSize = 16,
+			TextColor3 = C.WHITE,
+			TextStrokeColor3 = C.OUTLINE,
+			TextStrokeTransparency = 0.2,
 			TextXAlignment = Enum.TextXAlignment.Center,
 			TextTruncate = Enum.TextTruncate.AtEnd,
 			Text = text(pass.nameKey),
 		})
-		label(card, {
-			Position = UDim2.fromOffset(8, 76),
+		local desc = new("Frame", {
+			Position = UDim2.fromOffset(8, 84),
 			Size = UDim2.new(1, -16, 0, 50),
-			Font = Enum.Font.Garamond,
-			TextSize = 15,
+			BackgroundColor3 = C.PARCH_LIGHT,
+		}, card)
+		new("UICorner", { CornerRadius = UDim.new(0, 6) }, desc)
+		BaseUI.brass(desc, 1)
+		label(desc, {
+			Position = UDim2.fromOffset(4, 0),
+			Size = UDim2.new(1, -8, 1, 0),
+			TextSize = 12,
 			TextColor3 = C.INK_SOFT,
 			TextWrapped = true,
 			TextXAlignment = Enum.TextXAlignment.Center,
-			TextYAlignment = Enum.TextYAlignment.Top,
 			Text = text(pass.descKey),
 		})
 		passButtons[pass.id] = buyButton(card, "pass", pass.id, pass.priceRobux, pass.gamePassId > 0)
 	end
 
-	-- Packs de pièces : une ligne par pack.
-	label(panel, {
-		Position = UDim2.fromOffset(24, 262),
-		Size = UDim2.fromOffset(300, 16),
-		TextSize = 12,
-		Font = Enum.Font.Merriweather,
+	-- Packs de pièces et potions : une ligne par article (icône, nom, durée, bouton).
+	label(content, {
+		Position = UDim2.fromOffset(20, 204),
+		Size = UDim2.fromOffset(300, 18),
+		TextSize = 15,
 		TextColor3 = C.SEPIA,
-		Text = string.upper(text("shop.packs")),
+		Text = text("shop.packs"),
 	})
 	local packRow = new("ScrollingFrame", {
-		Position = UDim2.fromOffset(24, 282),
-		Size = UDim2.fromOffset(572, 84),
+		Position = UDim2.fromOffset(16, 226),
+		Size = UDim2.fromOffset(588, 84),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		CanvasSize = UDim2.fromOffset((#Products.CoinPacks + #Products.Potions) * 292 + 4, 0),
 		ScrollingDirection = Enum.ScrollingDirection.X,
 		ScrollBarThickness = 4,
-		ScrollBarImageColor3 = C.BRASS,
-	}, panel)
+		ScrollBarImageColor3 = C.OUTLINE,
+	}, content)
 	new(
 		"UIPadding",
 		{ PaddingLeft = UDim.new(0, 4), PaddingTop = UDim.new(0, 4), PaddingRight = UDim.new(0, 4) },
@@ -264,36 +237,43 @@ function ShopUI.start()
 		})
 	end
 	for index, pack in entries do
+		local style = ENTRY_STYLE[pack.kind] or ENTRY_STYLE.pack
 		local row = new("Frame", {
 			Position = UDim2.fromOffset((index - 1) * 292, 0),
-			Size = UDim2.fromOffset(284, 70),
-			BackgroundColor3 = C.PARCH_LIGHT,
+			Size = UDim2.fromOffset(284, 72),
 		}, packRow)
-		new("UICorner", { CornerRadius = UDim.new(0, 6) }, row)
+		tint(row, style.color)
+		new("UICorner", { CornerRadius = UDim.new(0, 10) }, row)
 		BaseUI.brass(row, 1.5)
+		BaseUI.icon(row, style.icon, {
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, 8, 0.5, 0),
+			Size = UDim2.fromOffset(48, 48),
+		})
 		label(row, {
-			Position = UDim2.fromOffset(12, 8),
-			Size = UDim2.fromOffset(150, 24),
-			Font = Enum.Font.Merriweather,
+			Position = UDim2.fromOffset(64, 10),
+			Size = UDim2.fromOffset(112, 24),
 			TextSize = 17,
+			TextColor3 = C.WHITE,
+			TextStrokeColor3 = C.OUTLINE,
+			TextStrokeTransparency = 0.2,
+			TextTruncate = Enum.TextTruncate.AtEnd,
 			Text = text(pack.nameKey),
 		})
 		label(row, {
-			Position = UDim2.fromOffset(12, 32),
-			Size = UDim2.fromOffset(150, 32),
-			Font = Enum.Font.Garamond,
-			TextSize = 15,
-			TextColor3 = C.INK_SOFT,
+			Position = UDim2.fromOffset(64, 36),
+			Size = UDim2.fromOffset(112, 28),
+			TextSize = 13,
+			TextColor3 = C.INK,
 			TextWrapped = true,
 			TextYAlignment = Enum.TextYAlignment.Top,
 			Text = text(pack.descKey, pack.descArg),
 		})
 		local button = new("TextButton", {
 			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, -10, 0.5, 0),
-			Size = UDim2.fromOffset(100, 46),
-			Font = Enum.Font.Merriweather,
-			TextSize = 14,
+			Position = UDim2.new(1, -8, 0.5, 0),
+			Size = UDim2.fromOffset(92, 44),
+			TextSize = 15,
 			TextWrapped = true,
 			Text = if pack.productId > 0 then text("shop.buy", pack.priceRobux) else text("shop.soon"),
 		}, row)

@@ -75,7 +75,7 @@ function ExpeditionUI.start()
 	local function label(parent: Instance, props: { [string]: any }): TextLabel
 		props.BackgroundTransparency = props.BackgroundTransparency or 1
 		props.TextColor3 = props.TextColor3 or COLOR_TEXT
-		props.Font = props.Font or Enum.Font.Garamond
+		props.Font = props.Font or Enum.Font.FredokaOne
 		props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
 		return new("TextLabel", props, parent)
 	end
@@ -189,7 +189,7 @@ function ExpeditionUI.start()
 	local title = label(panel, {
 		Position = UDim2.fromOffset(224, 22),
 		Size = UDim2.fromOffset(282, 58),
-		Font = Enum.Font.Merriweather,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 28,
 		TextYAlignment = Enum.TextYAlignment.Bottom,
 		Text = text("expedition.title"),
@@ -200,7 +200,7 @@ function ExpeditionUI.start()
 		Position = UDim2.fromOffset(0, 6),
 		Size = UDim2.new(1, 0, 0, 14),
 		TextSize = 10,
-		Font = Enum.Font.Merriweather,
+		Font = Enum.Font.FredokaOne,
 		TextColor3 = BaseUI.Colors.BRASS_LIGHT,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Text = text("expedition.access"),
@@ -218,7 +218,7 @@ function ExpeditionUI.start()
 		Position = UDim2.fromOffset(506, 88),
 		Size = UDim2.fromOffset(100, 32),
 		TextSize = 15,
-		Font = Enum.Font.Merriweather,
+		Font = Enum.Font.FredokaOne,
 		TextColor3 = COLOR_TEXT,
 		TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Right,
@@ -236,7 +236,7 @@ function ExpeditionUI.start()
 		local b = new("TextButton", {
 			LayoutOrder = order,
 			Size = UDim2.new(1, 0, 0, height),
-			Font = Enum.Font.Merriweather,
+			Font = Enum.Font.FredokaOne,
 			TextSize = 18,
 			TextWrapped = true,
 			Text = textValue,
@@ -262,7 +262,7 @@ function ExpeditionUI.start()
 			LayoutOrder = index,
 			Size = UDim2.new(0.25, -5, 1, 0),
 			BackgroundTransparency = 0,
-			Font = Enum.Font.Merriweather,
+			Font = Enum.Font.FredokaOne,
 			TextSize = 13,
 			TextXAlignment = Enum.TextXAlignment.Center,
 		})
@@ -277,7 +277,7 @@ function ExpeditionUI.start()
 	local closeButton = new("TextButton", {
 		Position = UDim2.fromOffset(224, 272),
 		Size = UDim2.fromOffset(282, 38),
-		Font = Enum.Font.Merriweather,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 16,
 		Text = text("ui.close"),
 	}, panel)
@@ -319,7 +319,7 @@ function ExpeditionUI.start()
 			local fallback = new("TextButton", {
 				Position = UDim2.fromOffset(16, 104),
 				Size = UDim2.fromOffset(130, 48),
-				Font = Enum.Font.Merriweather,
+				Font = Enum.Font.FredokaOne,
 				TextSize = 20,
 				Text = text("expedition.title"),
 			}, gui)

@@ -69,7 +69,7 @@ function SeasonUI.start()
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -12, 0, 58),
 		Size = UDim2.fromOffset(126, 38),
-		Font = Enum.Font.Merriweather,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 18,
 		Text = text("ui.season"),
 	}, gui)
@@ -100,7 +100,7 @@ function SeasonUI.start()
 
 	local function label(parent: Instance, props: { [string]: any }): TextLabel
 		props.BackgroundTransparency = props.BackgroundTransparency or 1
-		props.Font = props.Font or Enum.Font.Merriweather
+		props.Font = props.Font or Enum.Font.FredokaOne
 		props.TextColor3 = props.TextColor3 or C.INK
 		props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
 		return new("TextLabel", props, parent)
@@ -111,14 +111,14 @@ function SeasonUI.start()
 		Position = UDim2.fromOffset(24, 14),
 		Size = UDim2.fromOffset(250, 16),
 		TextSize = 12,
-		Font = Enum.Font.Merriweather,
+		Font = Enum.Font.FredokaOne,
 		TextColor3 = C.SEPIA,
 		Text = string.upper(text("season.caption")),
 	})
 	label(panel, {
 		Position = UDim2.fromOffset(24, 30),
 		Size = UDim2.fromOffset(300, 38),
-		Font = Enum.Font.Merriweather,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 30,
 		Text = text(Season.Current.nameKey),
 	})
@@ -126,7 +126,7 @@ function SeasonUI.start()
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromOffset(548, 18),
 		Size = UDim2.fromOffset(250, 36),
-		Font = Enum.Font.Garamond,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 17,
 		TextColor3 = C.INK_SOFT,
 		TextWrapped = true,
@@ -136,7 +136,7 @@ function SeasonUI.start()
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -14, 0, 14),
 		Size = UDim2.fromOffset(36, 36),
-		Font = Enum.Font.Merriweather,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 20,
 		Text = "X",
 	}, panel)
@@ -146,7 +146,7 @@ function SeasonUI.start()
 	local tierLabel = label(panel, {
 		Position = UDim2.fromOffset(24, 74),
 		Size = UDim2.fromOffset(160, 30),
-		Font = Enum.Font.Merriweather,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 24,
 		TextColor3 = C.BORDEAUX,
 	})
@@ -154,7 +154,7 @@ function SeasonUI.start()
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromOffset(330, 80),
 		Size = UDim2.fromOffset(140, 18),
-		Font = Enum.Font.Garamond,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 16,
 		TextColor3 = C.INK_SOFT,
 		TextXAlignment = Enum.TextXAlignment.Right,
@@ -176,7 +176,7 @@ function SeasonUI.start()
 	local premiumButton = new("TextButton", {
 		Position = UDim2.fromOffset(350, 70),
 		Size = UDim2.fromOffset(246, 50),
-		Font = Enum.Font.Merriweather,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 14,
 		TextWrapped = true,
 	}, panel)
@@ -192,7 +192,7 @@ function SeasonUI.start()
 		Position = UDim2.fromOffset(24, 164),
 		Size = UDim2.fromOffset(64, 22),
 		TextSize = 12,
-		Font = Enum.Font.Merriweather,
+		Font = Enum.Font.FredokaOne,
 		TextColor3 = C.SEPIA,
 		Text = string.upper(text("season.free")),
 	})
@@ -200,7 +200,7 @@ function SeasonUI.start()
 		Position = UDim2.fromOffset(24, 244),
 		Size = UDim2.fromOffset(64, 22),
 		TextSize = 12,
-		Font = Enum.Font.Merriweather,
+		Font = Enum.Font.FredokaOne,
 		TextColor3 = C.SEPIA,
 		Text = string.upper(text("season.premium")),
 	})
@@ -246,26 +246,26 @@ function SeasonUI.start()
 		local premiumLocked = trackName == "premium" and player:GetAttribute("SeasonPremium") ~= true
 		local reachedTier = tier <= reached()
 		local claimable = reachedTier and not isClaimed and not premiumLocked
-		frame.BackgroundColor3 = if claimable
-			then C.FOREST
-			elseif isClaimed then C.PARCH_DARK
-			else C.PARCH_LIGHT
+		frame.BackgroundColor3 = if claimable then C.FOREST elseif isClaimed then C.PARCH_DARK else C.PARCH_LIGHT
 		BaseUI.brass(frame, if claimable then 2 else 1.5, C.BRASS)
 		label(frame, {
 			Position = UDim2.fromOffset(4, 4),
 			Size = UDim2.new(1, -8, 0, 48),
-			Font = Enum.Font.Garamond,
+			Font = Enum.Font.FredokaOne,
 			TextSize = 16,
 			TextWrapped = true,
 			TextXAlignment = Enum.TextXAlignment.Center,
-			TextColor3 = if claimable then C.PARCH elseif isClaimed or not reachedTier or premiumLocked then C.SEPIA else C.INK,
+			TextColor3 = if claimable
+				then C.PARCH
+				elseif isClaimed or not reachedTier or premiumLocked then C.SEPIA
+				else C.INK,
 			Text = rewardText(reward),
 		})
 		label(frame, {
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.new(0.5, 0, 1, -5),
 			Size = UDim2.new(1, -8, 0, 22),
-			Font = Enum.Font.Merriweather,
+			Font = Enum.Font.FredokaOne,
 			TextSize = 10,
 			TextXAlignment = Enum.TextXAlignment.Center,
 			TextColor3 = if claimable then C.PARCH else C.SEPIA,
@@ -296,7 +296,7 @@ function SeasonUI.start()
 		label(column, {
 			Position = UDim2.fromOffset(0, 0),
 			Size = UDim2.new(1, 0, 0, 26),
-			Font = Enum.Font.Merriweather,
+			Font = Enum.Font.FredokaOne,
 			TextSize = 18,
 			TextColor3 = if tier <= reached() then C.BORDEAUX else C.SEPIA,
 			TextXAlignment = Enum.TextXAlignment.Center,

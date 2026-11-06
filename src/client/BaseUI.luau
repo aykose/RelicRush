@@ -22,13 +22,13 @@ local BaseUI = {}
 BaseUI.Colors = {
 	WOOD = Color3.fromRGB(40, 29, 23), -- panneaux : noyer sombre
 	WOOD_LIGHT = Color3.fromRGB(68, 50, 39),
-	BRASS = Color3.fromRGB(201, 162, 74), -- cadres, filets, bouton principal
-	BRASS_LIGHT = Color3.fromRGB(236, 206, 132),
-	BRASS_DARK = Color3.fromRGB(118, 86, 34),
+	BRASS = Color3.fromRGB(255, 196, 40), -- remplissages dorés (barres, pastilles) ; les contours utilisent OUTLINE
+	BRASS_LIGHT = Color3.fromRGB(255, 232, 130),
+	BRASS_DARK = Color3.fromRGB(222, 148, 20),
 	BRONZE = Color3.fromRGB(150, 108, 44), -- boutons secondaires
 	CREAM = Color3.fromRGB(243, 234, 214), -- cartels et texte
 	CREAM_DARK = Color3.fromRGB(214, 200, 168),
-	INK = Color3.fromRGB(38, 27, 19), -- texte sur crème et sur laiton
+	INK = Color3.fromRGB(58, 31, 51), -- texte sur crème et sur jaune
 	VELVET = Color3.fromRGB(128, 38, 52), -- alertes
 	GREEN = Color3.fromRGB(36, 104, 78), -- actions positives
 	LOCKED = Color3.fromRGB(86, 72, 62), -- indisponible
@@ -47,17 +47,24 @@ BaseUI.Colors = {
 	SILVER = Color3.fromRGB(200, 214, 236),
 	SILVER_LIGHT = Color3.fromRGB(235, 242, 255),
 	TEXT = Color3.fromRGB(243, 234, 214),
-	-- PALETTE « MUSÉE CLASSIQUE » (refonte 2026-11-05, d'après les maquettes de l'utilisateur) : parchemin, bordeaux, vert forêt, filet d'or.
-	PARCH = Color3.fromRGB(245, 236, 219), -- fond des fenêtres (papier de cartel)
-	PARCH_DARK = Color3.fromRGB(232, 220, 192), -- tuiles, rails de barre
-	PARCH_LIGHT = Color3.fromRGB(252, 246, 232), -- cartes posées sur le parchemin
-	BORDEAUX = Color3.fromRGB(90, 29, 43), -- bandeaux, boutons principaux
-	BORDEAUX_LIGHT = Color3.fromRGB(139, 26, 43), -- alerte, action forte
-	FOREST = Color3.fromRGB(31, 74, 62), -- action positive
-	SEPIA = Color3.fromRGB(128, 98, 50), -- petites capitales, légendes (lisible sur parchemin)
-	INK_SOFT = Color3.fromRGB(86, 66, 48), -- texte courant sur parchemin
-	DISABLED = Color3.fromRGB(205, 196, 168),
-	BACKDROP = Color3.fromRGB(18, 20, 16), -- fond assombri derrière les fenêtres
+	-- PALETTE « MUSÉE CARTOON » (refonte 2026-11-06, d'après le PDF « UI Musée Roblox » de l'utilisateur) : panneaux crème-jaune, contours violet très foncé, boutons « bonbon » brillants.
+	-- Les NOMS de la refonte précédente (PARCH, BORDEAUX, FOREST...) sont conservés : seuls les tons changent, pour que tous les écrans suivent d'un coup.
+	PARCH = Color3.fromRGB(255, 238, 186), -- fond des fenêtres
+	PARCH_DARK = Color3.fromRGB(246, 214, 140), -- tuiles, rails de barre
+	PARCH_LIGHT = Color3.fromRGB(255, 249, 224), -- cartes posées sur le fond
+	BORDEAUX = Color3.fromRGB(232, 60, 148), -- bandeaux, bouton principal : rose bonbon
+	BORDEAUX_LIGHT = Color3.fromRGB(240, 76, 86), -- alerte, action forte : rouge
+	FOREST = Color3.fromRGB(66, 196, 92), -- action positive : vert
+	SEPIA = Color3.fromRGB(140, 98, 56), -- petites légendes (lisible sur crème)
+	INK_SOFT = Color3.fromRGB(96, 64, 80), -- texte courant sur crème
+	DISABLED = Color3.fromRGB(176, 172, 196), -- indisponible : gris-lilas
+	BACKDROP = Color3.fromRGB(24, 14, 30), -- fond assombri derrière les fenêtres
+	OUTLINE = Color3.fromRGB(58, 31, 51), -- contour de TOUT (panneaux, boutons, pastilles)
+	YELLOW = Color3.fromRGB(255, 196, 40),
+	BLUE = Color3.fromRGB(64, 172, 255),
+	PURPLE = Color3.fromRGB(130, 84, 232),
+	ORANGE = Color3.fromRGB(255, 140, 40),
+	WHITE = Color3.fromRGB(255, 255, 255),
 }
 local C = BaseUI.Colors
 local new = EgyptUI.new
@@ -69,86 +76,202 @@ BaseUI.gem = EgyptUI.gem
 BaseUI.sparkles = EgyptUI.sparkles
 BaseUI.buttonBar = EgyptUI.buttonBar
 
--- Bordure de laiton NETTE sur un élément (le trait suit le bord, jamais le texte : mode Border).
+-- Contour NET d'un élément (le trait suit le bord, jamais le texte : mode Border). Style cartoon : le contour est TOUJOURS le violet très foncé (C.OUTLINE), épais ; une couleur
+-- explicite autre que l'or (ex. vert d'un état « réclamable ») est respectée.
 function BaseUI.brass(instance: Instance, thickness: number?, color: Color3?)
 	local existing = instance:FindFirstChildOfClass("UIStroke")
 	if existing ~= nil then
 		existing:Destroy()
 	end
+	local tint = color
+	if tint == nil or tint == C.BRASS or tint == C.BRASS_DARK or tint == C.BRASS_LIGHT then
+		tint = C.OUTLINE
+	end
 	return new("UIStroke", {
-		Color = color or C.BRASS,
-		Thickness = thickness or 2,
+		Color = tint,
+		Thickness = math.max(2.5, (thickness or 2) * 1.3),
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 	}, instance)
 end
 
--- Transforme un titre (TextLabel) en BANDEAU : plaque bordeaux à texte parchemin, serif, filet d'or, centrée.
+-- Transforme un titre (TextLabel) en BANDEAU : plaque rose bonbon à texte blanc cerné de foncé, centrée.
 function BaseUI.placard(label: TextLabel)
 	label.BackgroundColor3 = C.BORDEAUX
 	label.BackgroundTransparency = 0
-	label.TextColor3 = C.PARCH
-	label.Font = Enum.Font.Merriweather
+	label.TextColor3 = C.WHITE
+	label.TextStrokeColor3 = C.OUTLINE
+	label.TextStrokeTransparency = 0.2
+	label.Font = Enum.Font.FredokaOne
 	label.TextXAlignment = Enum.TextXAlignment.Center
 	if label:FindFirstChildOfClass("UICorner") == nil then
-		new("UICorner", { CornerRadius = UDim.new(0, 5) }, label)
+		new("UICorner", { CornerRadius = UDim.new(0, 10) }, label)
 	end
 	BaseUI.brass(label, 1.5)
 end
 
--- Style de bouton (maquettes « musée classique ») : « bordeaux » (principal), « vert » (positif), « velours » (alerte forte), « creme » (secondaire à contour d'or), « laiton » (or),
--- « bois » (indisponible), « bronze » (= bordeaux, ancien nom). Capitales serif, filet d'or fin.
+-- Boutons « bonbon » : aplat vif, reflet clair en haut (dégradé), contour foncé épais. Couleurs : « bordeaux »/« bronze » (rose, principal), « vert » (positif), « velours » (rouge, alerte),
+-- « laiton » (jaune), « bleu », « violet », « orange », « creme » (secondaire clair), « bois » (indisponible). Les textes clairs sont cernés de foncé ; les textes sur jaune/crème sont foncés.
+local CANDY = {
+	bordeaux = { fill = Color3.fromRGB(232, 60, 148), light = false },
+	bronze = { fill = Color3.fromRGB(232, 60, 148), light = false },
+	vert = { fill = Color3.fromRGB(66, 196, 92), light = false },
+	velours = { fill = Color3.fromRGB(240, 76, 86), light = false },
+	bleu = { fill = Color3.fromRGB(64, 172, 255), light = false },
+	violet = { fill = Color3.fromRGB(130, 84, 232), light = false },
+	orange = { fill = Color3.fromRGB(255, 140, 40), light = false },
+	laiton = { fill = Color3.fromRGB(255, 196, 40), light = true },
+	creme = { fill = Color3.fromRGB(255, 249, 224), light = true },
+	bois = { fill = Color3.fromRGB(176, 172, 196), light = true },
+}
 function BaseUI.skinButton(button: GuiButton, kind: string)
-	local fill, text, stroke = C.BORDEAUX, C.BRASS_LIGHT, C.BRASS
-	if kind == "laiton" then
-		fill, text, stroke = C.BRASS, C.INK, C.BRASS_DARK
-	elseif kind == "vert" then
-		fill, text = C.FOREST, C.PARCH
-	elseif kind == "velours" then
-		fill, text = C.BORDEAUX_LIGHT, C.PARCH
-	elseif kind == "creme" then
-		fill, text = C.PARCH, C.INK
-	elseif kind == "bois" then
-		fill, text, stroke = C.DISABLED, C.SEPIA, C.BRASS_DARK
+	local def = CANDY[kind] or CANDY.bordeaux
+	-- Un UIGradient teinterait AUSSI le texte du bouton : le reflet clair est un petit cadre translucide en haut (il ne reçoit pas les clics).
+	button.BackgroundColor3 = def.fill
+	for _, child in button:GetChildren() do
+		if child.Name == "Shine" or child:IsA("UIGradient") then
+			child:Destroy()
+		end
 	end
-	button.BackgroundColor3 = fill
+	local shine = new("Frame", {
+		Name = "Shine",
+		Position = UDim2.fromOffset(5, 3),
+		Size = UDim2.new(1, -10, 0.36, 0),
+		BackgroundColor3 = C.WHITE,
+		BackgroundTransparency = 0.72,
+		Active = false,
+		ZIndex = 0,
+	}, button)
+	new("UICorner", { CornerRadius = UDim.new(0, 6) }, shine)
 	if button:IsA("TextButton") then
-		button.TextColor3 = text
-		button.Font = Enum.Font.Merriweather
-		button.Text = string.upper(button.Text)
-		button:GetPropertyChangedSignal("Text"):Connect(function()
-			local upper = string.upper(button.Text)
-			if button.Text ~= upper then
-				button.Text = upper
-			end
-		end)
+		button.Font = Enum.Font.FredokaOne
+		if def.light then
+			button.TextColor3 = if kind == "bois" then C.INK_SOFT else C.INK
+			button.TextStrokeTransparency = 1
+		else
+			button.TextColor3 = C.WHITE
+			button.TextStrokeColor3 = C.OUTLINE
+			button.TextStrokeTransparency = 0.25
+		end
 	end
 	if button:FindFirstChildOfClass("UICorner") == nil then
-		new("UICorner", { CornerRadius = UDim.new(0, 6) }, button)
+		new("UICorner", { CornerRadius = UDim.new(0, 9) }, button)
 	end
-	BaseUI.brass(button, 1.5, stroke)
+	BaseUI.brass(button, 1.5)
 end
 
--- Fenêtre « parchemin » : fond de parchemin, bordure d'or et second filet intérieur (cartel de musée). Rend le cadre intérieur (utile pour poser du contenu à 6 px du bord).
+-- Une icône (image) : ImageLabel carré. `name` vient de Config/Icons.
+local Icons = require(ReplicatedStorage.Shared.Config.Icons)
+function BaseUI.icon(parent: Instance, name: string, props: { [string]: any }?): ImageLabel
+	local options = props or {}
+	options.BackgroundTransparency = 1
+	options.Image = Icons.get(name)
+	options.ScaleType = options.ScaleType or Enum.ScaleType.Fit
+	return new("ImageLabel", options, parent)
+end
+
+-- Fenêtre cartoon complète : panneau crème centré (mis à l'échelle de l'écran), bandeau de titre COLORÉ, pastille ronde d'icône qui déborde à gauche, bouton X rouge. Rend (panneau,
+-- contenu, bouton X) ; le contenu commence sous le bandeau (y = 56). `dim` est le fond assombri cliquable déjà créé par l'écran (le panneau est posé dedans).
+function BaseUI.window(
+	dim: GuiObject,
+	options: { width: number, height: number, title: string, icon: string, color: Color3 }
+): (Frame, Frame, TextButton)
+	local panel = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(options.width, options.height),
+	}, dim)
+	BaseUI.parchment(panel)
+	local scale = new("UIScale", {}, panel)
+	local function fit()
+		local gui = dim:FindFirstAncestorOfClass("ScreenGui")
+		local size = if gui ~= nil then gui.AbsoluteSize else Vector2.new(800, 400)
+		scale.Scale = math.clamp(math.min(size.X * 0.96 / options.width, size.Y * 0.88 / options.height), 0.4, 2)
+	end
+	fit()
+	local gui = dim:FindFirstAncestorOfClass("ScreenGui")
+	if gui ~= nil then
+		gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	end
+	local header = new("Frame", { Name = "Header", Size = UDim2.new(1, 0, 0, 50), BackgroundColor3 = C.WHITE }, panel)
+	new("UICorner", { CornerRadius = UDim.new(0, 12) }, header)
+	new("UIGradient", {
+		Color = ColorSequence.new(options.color:Lerp(Color3.new(1, 1, 1), 0.3), options.color),
+		Rotation = 90,
+	}, header)
+	local filler = new("Frame", {
+		Position = UDim2.fromOffset(0, 24),
+		Size = UDim2.new(1, 0, 0, 26),
+		BackgroundColor3 = C.WHITE,
+		BorderSizePixel = 0,
+	}, panel)
+	new("UIGradient", {
+		Color = ColorSequence.new(options.color:Lerp(Color3.new(1, 1, 1), 0.3), options.color),
+		Rotation = 90,
+		Offset = Vector2.new(0, -0.5),
+	}, filler)
+	new("Frame", {
+		Position = UDim2.fromOffset(0, 50),
+		Size = UDim2.new(1, 0, 0, 3),
+		BackgroundColor3 = C.OUTLINE,
+		BorderSizePixel = 0,
+	}, panel)
+	new("TextLabel", {
+		Name = "Title",
+		Position = UDim2.fromOffset(62, 0),
+		Size = UDim2.new(1, -120, 0, 50),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.FredokaOne,
+		TextSize = 26,
+		TextColor3 = C.WHITE,
+		TextStrokeColor3 = C.OUTLINE,
+		TextStrokeTransparency = 0.2,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Text = options.title,
+	}, panel)
+	local badge = new("Frame", {
+		Name = "Badge",
+		Position = UDim2.fromOffset(-16, -16),
+		Size = UDim2.fromOffset(62, 62),
+		BackgroundColor3 = C.PARCH,
+	}, panel)
+	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, badge)
+	BaseUI.brass(badge, 2)
+	BaseUI.icon(badge, options.icon, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.68, 0.68),
+	})
+	local close = new("TextButton", {
+		Name = "Close",
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -9, 0, 25),
+		Size = UDim2.fromOffset(34, 34),
+		TextSize = 20,
+		Text = "X",
+	}, panel)
+	BaseUI.skinButton(close, "velours")
+	local content = new("Frame", {
+		Name = "Content",
+		Position = UDim2.fromOffset(0, 56),
+		Size = UDim2.new(1, 0, 1, -56),
+		BackgroundTransparency = 1,
+	}, panel)
+	return panel, content, close
+end
+
+-- Fenêtre cartoon : fond crème-jaune, gros contour foncé. Rend rien (le contenu se pose directement dans le panneau).
 function BaseUI.parchment(panel: GuiObject)
 	panel.BackgroundColor3 = C.PARCH
 	if panel:FindFirstChildOfClass("UICorner") == nil then
-		new("UICorner", { CornerRadius = UDim.new(0, 8) }, panel)
+		new("UICorner", { CornerRadius = UDim.new(0, 14) }, panel)
 	end
 	BaseUI.brass(panel, 2.5)
-	local inner = new("Frame", {
-		Name = "Filet",
-		Position = UDim2.fromOffset(7, 7),
-		Size = UDim2.new(1, -14, 1, -14),
-		BackgroundTransparency = 1,
-		Active = false,
-	}, panel)
-	new("UIStroke", { Color = C.BRASS, Thickness = 1, Transparency = 0.25 }, inner)
 end
 
 -- Petite capitale espacée (« CATALOGUE RAISONNÉ », « PRIX »…). Lisible sur parchemin par défaut.
 function BaseUI.kicker(parent: Instance, props: { [string]: any }): TextLabel
 	props.BackgroundTransparency = 1
-	props.Font = Enum.Font.Merriweather
+	props.Font = Enum.Font.FredokaOne
 	props.TextColor3 = props.TextColor3 or C.SEPIA
 	props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
 	props.Text = string.upper(props.Text or "")
@@ -159,7 +282,7 @@ end
 function BaseUI.pill(parent: Instance, props: { [string]: any }, color: Color3, text: string): TextLabel
 	props.BackgroundColor3 = color
 	props.BackgroundTransparency = 0
-	props.Font = Enum.Font.Merriweather
+	props.Font = Enum.Font.FredokaOne
 	props.TextColor3 = C.PARCH_LIGHT
 	props.Text = string.upper(text)
 	local label = new("TextLabel", props, parent)

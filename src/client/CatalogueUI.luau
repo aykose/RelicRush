@@ -71,7 +71,7 @@ function CatalogueUI.start()
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -12, 0, 108),
 		Size = UDim2.fromOffset(126, 38),
-		Font = Enum.Font.Merriweather,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 20,
 		Text = text("ui.catalogue"),
 	}, gui)
@@ -102,7 +102,7 @@ function CatalogueUI.start()
 
 	local function label(parent: Instance, props: { [string]: any }): TextLabel
 		props.BackgroundTransparency = props.BackgroundTransparency or 1
-		props.Font = props.Font or Enum.Font.Merriweather
+		props.Font = props.Font or Enum.Font.FredokaOne
 		props.TextColor3 = props.TextColor3 or C.INK
 		props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
 		return new("TextLabel", props, parent)
@@ -113,14 +113,14 @@ function CatalogueUI.start()
 		Position = UDim2.fromOffset(24, 14),
 		Size = UDim2.fromOffset(300, 16),
 		TextSize = 12,
-		Font = Enum.Font.Merriweather,
+		Font = Enum.Font.FredokaOne,
 		TextColor3 = C.SEPIA,
 		Text = string.upper(text("catalogue.caption")),
 	})
 	label(panel, {
 		Position = UDim2.fromOffset(24, 30),
 		Size = UDim2.fromOffset(300, 40),
-		Font = Enum.Font.Merriweather,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 32,
 		Text = text("ui.catalogue"),
 	})
@@ -128,7 +128,7 @@ function CatalogueUI.start()
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromOffset(540, 12),
 		Size = UDim2.fromOffset(200, 34),
-		Font = Enum.Font.Merriweather,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 30,
 		TextColor3 = C.INK,
 		TextXAlignment = Enum.TextXAlignment.Right,
@@ -138,7 +138,7 @@ function CatalogueUI.start()
 		Position = UDim2.fromOffset(540, 46),
 		Size = UDim2.fromOffset(220, 16),
 		TextSize = 12,
-		Font = Enum.Font.Merriweather,
+		Font = Enum.Font.FredokaOne,
 		TextColor3 = C.SEPIA,
 		TextXAlignment = Enum.TextXAlignment.Right,
 	})
@@ -146,7 +146,7 @@ function CatalogueUI.start()
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -14, 0, 14),
 		Size = UDim2.fromOffset(36, 36),
-		Font = Enum.Font.Merriweather,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 20,
 		Text = "X",
 	}, panel)
@@ -169,7 +169,7 @@ function CatalogueUI.start()
 		local tab = new("TextButton", {
 			LayoutOrder = wing.order,
 			Size = UDim2.fromOffset(if wing.enabled then 100 else 54, 30),
-			Font = Enum.Font.Merriweather,
+			Font = Enum.Font.FredokaOne,
 			TextSize = 14,
 			Text = if wing.enabled then text(wing.nameKey) else text("catalogue.wingTab", wing.order),
 		}, tabsRow)
@@ -206,7 +206,7 @@ function CatalogueUI.start()
 	local soonLabel = label(panel, {
 		Position = UDim2.fromOffset(24, 180),
 		Size = UDim2.fromOffset(572, 30),
-		Font = Enum.Font.Merriweather,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 20,
 		TextColor3 = C.SEPIA,
 		TextXAlignment = Enum.TextXAlignment.Center,
@@ -218,7 +218,7 @@ function CatalogueUI.start()
 	local setLabel = label(panel, {
 		Position = UDim2.fromOffset(24, 310),
 		Size = UDim2.fromOffset(300, 16),
-		Font = Enum.Font.Garamond,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 17,
 		TextColor3 = C.INK_SOFT,
 	})
@@ -226,7 +226,7 @@ function CatalogueUI.start()
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromOffset(596, 310),
 		Size = UDim2.fromOffset(280, 16),
-		Font = Enum.Font.Garamond,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 17,
 		TextColor3 = C.FOREST,
 		TextXAlignment = Enum.TextXAlignment.Right,
@@ -248,7 +248,7 @@ function CatalogueUI.start()
 	label(panel, {
 		Position = UDim2.fromOffset(24, 346),
 		Size = UDim2.fromOffset(572, 16),
-		Font = Enum.Font.Garamond,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 15,
 		TextColor3 = C.INK_SOFT,
 		Text = text("catalogue.rule", Codex.setSize, string.format("%g", Codex.bonusPerSet * 100)),
@@ -294,19 +294,14 @@ function CatalogueUI.start()
 				Transparency = 0,
 				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 			}, cell)
-			local gem = BaseUI.gem(
-				cell,
-				26,
-				UDim2.new(0.5, 0, 0, 4),
-				Vector2.new(0.5, 0),
-				if known then color else C.DISABLED
-			)
+			local gem =
+				BaseUI.gem(cell, 26, UDim2.new(0.5, 0, 0, 4), Vector2.new(0.5, 0), if known then color else C.DISABLED)
 			gem.Name = "Gem"
 			label(cell, {
 				AnchorPoint = Vector2.new(0.5, 1),
 				Position = UDim2.new(0.5, 0, 1, -3),
 				Size = UDim2.new(1, -8, 0, 34),
-				Font = Enum.Font.Merriweather,
+				Font = Enum.Font.FredokaOne,
 				TextSize = 11,
 				TextWrapped = true,
 				TextXAlignment = Enum.TextXAlignment.Center,
