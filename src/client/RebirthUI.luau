@@ -22,7 +22,6 @@ local HOLD_SECONDS = 1.5 -- maintien du bouton de confirmation
 local BaseUI = require(script.Parent.BaseUI)
 
 local COLOR_TEXT = BaseUI.Colors.INK
-local COLOR_MUTED = BaseUI.Colors.SEPIA
 local COLOR_GOOD_TEXT = BaseUI.Colors.FOREST
 local COLOR_LOCKED_FILL = BaseUI.Colors.DISABLED -- bouton de confirmation encore indisponible
 local COLOR_LOSS = BaseUI.Colors.BORDEAUX_LIGHT
@@ -141,19 +140,15 @@ function RebirthUI.start()
 		Text = "",
 		Visible = false,
 	}, gui)
-	local panel = new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5), -- centré
-		Size = UDim2.fromOffset(540, 394),
-	}, dim)
-	BaseUI.parchment(panel)
-	local fitScale = new("UIScale", {}, panel)
-	local function fit()
-		local size = gui.AbsoluteSize
-		fitScale.Scale = math.clamp(math.min(size.X * 0.96 / 540, size.Y * 0.84 / 394), 0.4, 2)
-	end
-	fit()
-	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	local panel, _, closeX = BaseUI.window(dim, {
+		width = 540,
+		height = 420,
+		title = "Rebirth",
+		icon = "rebirth",
+		color = BaseUI.Colors.BORDEAUX_LIGHT,
+	})
+	local titleLabel: TextLabel = panel.Title
+	local C = BaseUI.Colors
 
 	local function label(props: { [string]: any }): TextLabel
 		props.BackgroundTransparency = 1
@@ -163,113 +158,101 @@ function RebirthUI.start()
 		return new("TextLabel", props, panel)
 	end
 
+	-- Chapitre : petit texte blanc à droite du bandeau.
 	local captionLabel = label({
-		Position = UDim2.fromOffset(0, 10),
-		Size = UDim2.new(1, 0, 0, 16),
-		TextSize = 12,
-		Font = Enum.Font.FredokaOne,
-		TextColor3 = BaseUI.Colors.SEPIA,
-		Text = string.upper(text("ui.rebirth.caption")),
-	})
-	local titleLabel = label({
-		Position = UDim2.fromOffset(0, 24),
-		Size = UDim2.new(1, 0, 0, 36),
-		Font = Enum.Font.FredokaOne,
-		TextSize = 30,
-		TextColor3 = BaseUI.Colors.INK,
-	})
-
-	-- Multiplicateur : actuel -> après le Rebirth (flèche dessinée avec deux traits).
-	label({
-		Position = UDim2.fromOffset(110, 68),
-		Size = UDim2.fromOffset(120, 14),
-		TextSize = 12,
-		TextColor3 = COLOR_MUTED,
-		Text = text("ui.rebirth.current"),
-	})
-	local currentLabel = label({
-		Position = UDim2.fromOffset(110, 80),
-		Size = UDim2.fromOffset(120, 36),
-		Font = Enum.Font.FredokaOne,
-		TextSize = 30,
-		TextColor3 = COLOR_MUTED,
-	})
-	label({
-		Position = UDim2.fromOffset(310, 68),
-		Size = UDim2.fromOffset(120, 14),
-		TextSize = 12,
-		TextColor3 = COLOR_MUTED,
-		Text = text("ui.rebirth.after"),
-	})
-	local nextLabel = label({
-		Position = UDim2.fromOffset(310, 80),
-		Size = UDim2.fromOffset(120, 36),
-		Font = Enum.Font.FredokaOne,
-		TextSize = 30,
-		TextColor3 = BaseUI.Colors.FOREST,
-	})
-	new("Frame", {
-		Position = UDim2.fromOffset(244, 96),
-		Size = UDim2.fromOffset(42, 3),
-		BackgroundColor3 = BaseUI.Colors.BRASS,
-		BorderSizePixel = 0,
-	}, panel)
-	new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromOffset(286, 97.5),
-		Size = UDim2.fromOffset(11, 11),
-		Rotation = 45,
-		BackgroundColor3 = BaseUI.Colors.BRASS,
-		BorderSizePixel = 0,
-	}, panel)
-
-	-- Objectif : barre de progression des pièces vers le seuil.
-	local goalLabel = label({
-		Position = UDim2.fromOffset(24, 124),
-		Size = UDim2.fromOffset(300, 16),
-		TextSize = 13,
-		TextColor3 = COLOR_MUTED,
-		TextXAlignment = Enum.TextXAlignment.Left,
-	})
-	local goalValue = label({
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromOffset(516, 124),
-		Size = UDim2.fromOffset(200, 16),
+		Position = UDim2.new(1, -52, 0, 0),
+		Size = UDim2.fromOffset(190, 50),
 		TextSize = 13,
-		TextColor3 = COLOR_GOLD,
+		TextColor3 = C.WHITE,
+		TextStrokeColor3 = C.OUTLINE,
+		TextStrokeTransparency = 0.3,
+		TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Right,
 	})
-	local track = new("Frame", {
-		Position = UDim2.fromOffset(24, 144),
-		Size = UDim2.fromOffset(492, 12),
-		BackgroundColor3 = BaseUI.Colors.PARCH_DARK,
-		BorderSizePixel = 0,
-	}, panel)
-	rounded(track, 6)
-	new(
-		"UIStroke",
-		{ Color = BaseUI.Colors.BRASS_DARK, Thickness = 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border },
-		track
-	)
-	local fill = new("Frame", {
-		Size = UDim2.fromScale(0, 1),
-		BackgroundColor3 = BaseUI.Colors.BRASS,
-		BorderSizePixel = 0,
-	}, track)
-	rounded(fill, 6)
 
-	-- Bonus de ce Rebirth : vitrines et récompense.
+	-- Deux lignes « avant -> après » : revenu (jaune) et vitrines (violet). Une icône, un nombre, une flèche : pas de phrase.
+	local function compareRow(y: number, color: Color3, iconName: string): (TextLabel, TextLabel)
+		local function pill(x: number): TextLabel
+			local frame = new("Frame", {
+				Position = UDim2.fromOffset(x, y),
+				Size = UDim2.fromOffset(212, 40),
+				BackgroundColor3 = C.WHITE,
+			}, panel)
+			new("UIGradient", { Color = ColorSequence.new(color:Lerp(C.WHITE, 0.35), color), Rotation = 90 }, frame)
+			rounded(frame, 9)
+			BaseUI.brass(frame, 1.5)
+			BaseUI.icon(frame, iconName, {
+				AnchorPoint = Vector2.new(0, 0.5),
+				Position = UDim2.new(0, 10, 0.5, 0),
+				Size = UDim2.fromOffset(28, 28),
+			})
+			return new("TextLabel", {
+				Position = UDim2.fromOffset(44, 0),
+				Size = UDim2.new(1, -52, 1, 0),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.FredokaOne,
+				TextSize = 24,
+				TextColor3 = C.WHITE,
+				TextStrokeColor3 = C.OUTLINE,
+				TextStrokeTransparency = 0.2,
+				TextXAlignment = Enum.TextXAlignment.Left,
+			}, frame)
+		end
+		local before = pill(24)
+		local after = pill(304)
+		BaseUI.icon(panel, "arrow_up", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromOffset(270, y + 20),
+			Size = UDim2.fromOffset(30, 30),
+			Rotation = 90,
+		})
+		return before, after
+	end
+	local currentLabel, nextLabel = compareRow(64, C.YELLOW, "coin")
+	local slotsCurrent, slotsNext = compareRow(112, C.PURPLE, "frame")
+
+	-- Récompense du niveau (une ligne courte, verte).
 	local bonusLabel = label({
-		Position = UDim2.fromOffset(24, 160),
+		Position = UDim2.fromOffset(24, 158),
 		Size = UDim2.fromOffset(492, 18),
-		Font = Enum.Font.FredokaOne,
 		TextSize = 14,
 		TextColor3 = COLOR_GOOD_TEXT,
 	})
 
+	-- Objectif : barre de progression des pièces vers le seuil, le chiffre DANS la barre, une pièce à gauche.
+	local track = new("Frame", {
+		Position = UDim2.fromOffset(48, 182),
+		Size = UDim2.fromOffset(468, 24),
+		BackgroundColor3 = C.OUTLINE,
+		BorderSizePixel = 0,
+		ClipsDescendants = true,
+	}, panel)
+	rounded(track, 8)
+	BaseUI.brass(track, 1.5)
+	local fill = new("Frame", {
+		Size = UDim2.fromScale(0, 1),
+		BackgroundColor3 = C.FOREST,
+		BorderSizePixel = 0,
+	}, track)
+	rounded(fill, 8)
+	local goalValue = new("TextLabel", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.FredokaOne,
+		TextSize = 15,
+		TextColor3 = C.WHITE,
+		TextStrokeColor3 = C.OUTLINE,
+		TextStrokeTransparency = 0.2,
+	}, track)
+	BaseUI.icon(panel, "coin", {
+		Position = UDim2.fromOffset(20, 178),
+		Size = UDim2.fromOffset(32, 32),
+	})
+
 	-- Reliques EXIGÉES (précises, gardées après le Rebirth) : une pastille par relique, cochée si on la possède ; puis mutations et set d'Aile si demandés.
 	label({
-		Position = UDim2.fromOffset(24, 184),
+		Position = UDim2.fromOffset(24, 214),
 		Size = UDim2.fromOffset(492, 16),
 		TextSize = 13,
 		TextColor3 = COLOR_GOLD,
@@ -282,19 +265,19 @@ function RebirthUI.start()
 		local column = (index - 1) % 4
 		local row = (index - 1) // 4
 		local chip = new("Frame", {
-			Position = UDim2.fromOffset(24 + column * 125, 202 + row * 28),
+			Position = UDim2.fromOffset(24 + column * 125, 232 + row * 28),
 			Size = UDim2.fromOffset(117, 24),
-			BackgroundColor3 = BaseUI.Colors.PARCH_DARK,
+			BackgroundColor3 = C.PARCH_LIGHT,
 			Visible = false,
 		}, panel)
-		rounded(chip, 4)
-		new("UIStroke", { Color = BaseUI.Colors.BRASS, Thickness = 1.5 }, chip)
+		rounded(chip, 8)
+		new("UIStroke", { Color = C.OUTLINE, Thickness = 2 }, chip)
 		local chipLabel = new("TextLabel", {
 			Position = UDim2.fromOffset(4, 0),
 			Size = UDim2.new(1, -8, 1, 0),
 			BackgroundTransparency = 1,
 			Font = Enum.Font.FredokaOne,
-			TextSize = 10,
+			TextSize = 11,
 			TextColor3 = COLOR_TEXT,
 			TextTruncate = Enum.TextTruncate.AtEnd,
 		}, chip)
@@ -311,7 +294,7 @@ function RebirthUI.start()
 			chip.label.TextColor3 = if done then COLOR_GOOD_TEXT else COLOR_LOSS
 			local stroke = chip.frame:FindFirstChildOfClass("UIStroke")
 			if stroke ~= nil then
-				stroke.Color = if done then (color or BaseUI.Colors.BRASS) else COLOR_LOSS
+				stroke.Color = if done then (color or C.OUTLINE) else COLOR_LOSS
 			end
 		end
 	end
@@ -319,9 +302,9 @@ function RebirthUI.start()
 	-- Deux colonnes : ce qu'on garde, ce qui repart à zéro.
 	local function column(x: number, head: string, headColor: Color3, mark: string): ({ TextLabel }, { TextLabel })
 		label({
-			Position = UDim2.fromOffset(x, 262),
+			Position = UDim2.fromOffset(x, 292),
 			Size = UDim2.fromOffset(240, 16),
-			TextSize = 13,
+			TextSize = 14,
 			TextColor3 = headColor,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			Text = head,
@@ -329,7 +312,7 @@ function RebirthUI.start()
 		local rows: { TextLabel } = {}
 		local marks: { TextLabel } = {}
 		for index = 1, 2 do
-			local y = 280 + (index - 1) * 24
+			local y = 310 + (index - 1) * 24
 			marks[index] = label({
 				Position = UDim2.fromOffset(x, y),
 				Size = UDim2.fromOffset(20, 22),
@@ -341,15 +324,15 @@ function RebirthUI.start()
 			rows[index] = label({
 				Position = UDim2.fromOffset(x + 20, y),
 				Size = UDim2.fromOffset(222, 22),
-				TextSize = 15,
+				TextSize = 14,
 				TextXAlignment = Enum.TextXAlignment.Left,
 				TextTruncate = Enum.TextTruncate.AtEnd,
 			})
 			new("Frame", {
 				Position = UDim2.fromOffset(x, y + 22),
-				Size = UDim2.fromOffset(240, 1),
-				BackgroundColor3 = BaseUI.Colors.BRASS_DARK,
-				BackgroundTransparency = 0.5,
+				Size = UDim2.fromOffset(240, 2),
+				BackgroundColor3 = C.OUTLINE,
+				BackgroundTransparency = 0.7,
 				BorderSizePixel = 0,
 			}, panel)
 		end
@@ -360,24 +343,23 @@ function RebirthUI.start()
 
 	-- Boutons : « Plus tard » et le bouton de confirmation à MAINTENIR (la barre se remplit dessus).
 	local cancel = new("TextButton", {
-		Position = UDim2.fromOffset(24, 340),
+		Position = UDim2.fromOffset(24, 362),
 		Size = UDim2.fromOffset(190, 44),
-		Font = Enum.Font.FredokaOne,
 		TextSize = 18,
 		Text = text("ui.rebirth.cancel"),
 	}, panel)
-	BaseUI.skinButton(cancel, "bronze")
+	BaseUI.skinButton(cancel, "creme")
 	local confirmFace = new("Frame", {
-		Position = UDim2.fromOffset(226, 340),
+		Position = UDim2.fromOffset(226, 362),
 		Size = UDim2.fromOffset(290, 44),
 		BackgroundColor3 = COLOR_LOCKED_FILL,
 		ClipsDescendants = true,
 	}, panel)
-	rounded(confirmFace, 6)
-	BaseUI.brass(confirmFace, 1.5, BaseUI.Colors.BRASS)
+	rounded(confirmFace, 9)
+	BaseUI.brass(confirmFace, 1.5)
 	local progress = new("Frame", {
 		Size = UDim2.fromScale(0, 1),
-		BackgroundColor3 = Color3.fromRGB(62, 150, 112),
+		BackgroundColor3 = C.YELLOW,
 		BorderSizePixel = 0,
 	}, confirmFace)
 	local confirm = new("TextButton", {
@@ -387,10 +369,15 @@ function RebirthUI.start()
 		AutoButtonColor = false,
 		Font = Enum.Font.FredokaOne,
 		TextSize = 17,
-		TextColor3 = BaseUI.Colors.PARCH,
+		TextColor3 = C.WHITE,
+		TextStrokeColor3 = C.OUTLINE,
+		TextStrokeTransparency = 0.25,
 		TextWrapped = true,
 		Text = text("ui.rebirth.hold"),
 	}, panel)
+	closeX.Activated:Connect(function()
+		dim.Visible = false
+	end)
 
 	local canConfirm = false
 	local holdingSince: number? = nil
@@ -411,14 +398,13 @@ function RebirthUI.start()
 			else text("ui.rebirth.caption")
 		currentLabel.Text = "x" .. string.format("%g", RebirthRules.incomeMultiplier(level))
 		nextLabel.Text = "x" .. string.format("%g", RebirthRules.incomeMultiplier(level + 1))
-		goalLabel.Text = text("ui.rebirth.goal", Format.number(threshold))
+		slotsCurrent.Text = tostring(math.min(RebirthRules.slotsFor(level), MuseumLayout.capacity))
+		slotsNext.Text = tostring(math.min(RebirthRules.slotsFor(level + 1), MuseumLayout.capacity))
 		goalValue.Text = Format.number(coins) .. " / " .. Format.number(threshold)
 		fill.Size = UDim2.fromScale(math.clamp(coins / math.max(1, threshold), 0, 1), 1)
 
-		local slotsNow = math.min(RebirthRules.slotsFor(level), MuseumLayout.capacity)
-		local slotsNext = math.min(RebirthRules.slotsFor(level + 1), MuseumLayout.capacity)
 		local reward = RebirthRules.rewardFor(level + 1)
-		local bonus = text("ui.rebirth.slots", slotsNow, slotsNext)
+		local bonus = ""
 		if reward ~= nil then
 			bonus ..= "   ·   " .. text("ui.rebirth.reward", text(reward.nameKey))
 		end
@@ -434,7 +420,7 @@ function RebirthUI.start()
 				if info then text(info.nameKey) else relicReward.item
 			)
 		end
-		bonusLabel.Text = bonus
+		bonusLabel.Text = string.gsub(bonus, "^%s*·%s*", "")
 
 		-- Pastilles des reliques exigées.
 		local chipIndex = 0
@@ -490,7 +476,8 @@ function RebirthUI.start()
 		loseRows[2].Text = text("ui.rebirth.loseRelics", if #parts > 0 then table.concat(parts, ", ") else "0")
 
 		confirmFace.BackgroundColor3 = if canConfirm then BaseUI.Colors.FOREST else COLOR_LOCKED_FILL -- vert sombre : la barre de maintien (vert vif) reste visible par-dessus
-		confirm.TextColor3 = if canConfirm then BaseUI.Colors.PARCH else BaseUI.Colors.SEPIA
+		confirm.TextColor3 = if canConfirm then BaseUI.Colors.WHITE else BaseUI.Colors.INK_SOFT
+		confirm.TextStrokeTransparency = if canConfirm then 0.25 else 1
 		confirm.Text = if canConfirm
 			then text("ui.rebirth.hold")
 			elseif not evaluation.available then text("ui.rebirth.soon")
