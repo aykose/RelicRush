@@ -162,6 +162,18 @@ function CrateUI.start()
 	end
 	local buyOne = button("laiton")
 	local buyTen = button("laiton")
+	-- Boutons d'achat : « 10 x   1200 » et la gemme à droite (l'image dit « Fragments »).
+	for _, buyButton in { buyOne, buyTen } do
+		local padding = buyButton:FindFirstChildOfClass("UIPadding")
+		if padding ~= nil then
+			padding.PaddingRight = UDim.new(0, 36)
+		end
+		BaseUI.icon(buyButton, "gem", {
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, 34, 0.5, 0),
+			Size = UDim2.fromOffset(28, 28),
+		})
+	end
 	local openOne = button("vert")
 	local openTen = button("vert")
 
