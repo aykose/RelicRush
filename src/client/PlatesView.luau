@@ -15,6 +15,7 @@ local RunService = game:GetService("RunService")
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local BaseUI = require(script.Parent.BaseUI)
+local Icons = require(ReplicatedStorage.Shared.Config.Icons)
 
 local PlatesView = {}
 
@@ -26,10 +27,11 @@ local HUB_CENTER = Vector3.new(-80, 0, 34) -- hors de l'anneau du tapis (rayon 4
 local PLATFORM_HEIGHT = 1
 local PLATE_SIZE = Vector3.new(6.5, 0.4, 6.5)
 local PLATES = {
-	{ panel = "shop", textKey = "ui.shop", z = -12.5, color = Color3.fromRGB(196, 150, 60) },
-	{ panel = "catalogue", textKey = "ui.catalogue", z = -4.2, color = Color3.fromRGB(150, 110, 70) },
-	{ panel = "season", textKey = "ui.season", z = 4.2, color = Color3.fromRGB(150, 110, 70) },
-	{ panel = "rebirth", textKey = "ui.rebirth", z = 12.5, color = Color3.fromRGB(70, 130, 90) },
+	{ panel = "shop", textKey = "ui.shop", icon = "bag", z = -13.1, color = Color3.fromRGB(232, 60, 148) },
+	{ panel = "catalogue", textKey = "ui.catalogue", icon = "book", z = -6.6, color = Color3.fromRGB(66, 196, 92) },
+	{ panel = "daily", textKey = "ui.daily", icon = "gift", z = 0, color = Color3.fromRGB(64, 172, 255) },
+	{ panel = "season", textKey = "ui.season", icon = "crown", z = 6.6, color = Color3.fromRGB(130, 84, 232) },
+	{ panel = "rebirth", textKey = "ui.rebirth", icon = "rebirth", z = 13.1, color = Color3.fromRGB(240, 76, 86) },
 }
 local TRIGGER_MARGIN = 0.3 -- tolérance autour de la plaque (studs)
 local COOLDOWN = 1.2 -- secondes avant qu'une même plaque se redéclenche
@@ -147,39 +149,42 @@ function PlatesView.start()
 			-- Liseré clair autour de la plaque (se lit de loin).
 			local border = Instance.new("SelectionBox")
 			border.Adornee = plate
-			border.Color3 = Color3.fromRGB(243, 234, 214)
+			border.Color3 = BaseUI.Colors.OUTLINE
 			border.LineThickness = 0.06
 			border.SurfaceTransparency = 1
 			border.Parent = plate
 
-			-- Nom au-dessus, en studs : la taille suit la distance, les étiquettes ne se chevauchent jamais.
+			-- Icône au-dessus de la plaque, nom dessous, en studs : la taille suit la distance, les étiquettes ne se chevauchent jamais.
 			local billboard = Instance.new("BillboardGui")
-			billboard.Size = UDim2.fromScale(7, 2)
-			billboard.StudsOffset = Vector3.new(0, 2.8, 0)
+			billboard.Size = UDim2.fromScale(6, 4.4)
+			billboard.StudsOffset = Vector3.new(0, 3.6, 0)
 			billboard.AlwaysOnTop = false
-			billboard.MaxDistance = 90
+			billboard.MaxDistance = 110
 			billboard.Adornee = plate
 			billboard.Parent = plate
+			local image = Instance.new("ImageLabel")
+			image.AnchorPoint = Vector2.new(0.5, 0)
+			image.Position = UDim2.fromScale(0.5, 0)
+			image.Size = UDim2.fromScale(0, 0.74)
+			image.BackgroundTransparency = 1
+			image.Image = Icons.get(def.icon)
+			image.Parent = billboard
+			local aspect = Instance.new("UIAspectRatioConstraint")
+			aspect.AspectRatio = 1
+			aspect.DominantAxis = Enum.DominantAxis.Height
+			aspect.Parent = image
 			local label = Instance.new("TextLabel")
-			label.Size = UDim2.fromScale(1, 1)
-			label.BackgroundColor3 = Color3.fromRGB(40, 29, 23)
-			label.BackgroundTransparency = 0.1
-			label.Font = Enum.Font.GothamBlack
+			label.AnchorPoint = Vector2.new(0.5, 1)
+			label.Position = UDim2.fromScale(0.5, 1)
+			label.Size = UDim2.fromScale(1, 0.26)
+			label.BackgroundTransparency = 1
+			label.Font = Enum.Font.FredokaOne
 			label.TextScaled = true
-			label.TextColor3 = Color3.fromRGB(243, 234, 214)
+			label.TextColor3 = Color3.new(1, 1, 1)
+			label.TextStrokeColor3 = BaseUI.Colors.OUTLINE
+			label.TextStrokeTransparency = 0
 			label.Text = text(def.textKey)
 			label.Parent = billboard
-			local limit = Instance.new("UITextSizeConstraint")
-			limit.MaxTextSize = 26
-			limit.MinTextSize = 8
-			limit.Parent = label
-			local corner = Instance.new("UICorner")
-			corner.CornerRadius = UDim.new(0, 10)
-			corner.Parent = label
-			local stroke = Instance.new("UIStroke")
-			stroke.Color = Color3.fromRGB(196, 150, 60)
-			stroke.Thickness = 2
-			stroke.Parent = label
 
 			table.insert(plates, { part = plate, def = def, inside = false, lastAt = -math.huge, base = plate.Color })
 		end
