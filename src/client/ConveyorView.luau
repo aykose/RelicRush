@@ -8,6 +8,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local ModelView = require(script.Parent.ModelView)
 local ConveyorPath = require(ReplicatedStorage.Shared.ConveyorPath)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -67,11 +68,22 @@ local function createModel(): BasePart
 	local text = Instance.new("TextLabel")
 	text.Name = "Text"
 	text.Size = UDim2.fromScale(1, 1)
-	text.BackgroundTransparency = 1
+	-- Plaque cartoon : fond violet foncé translucide, coins ronds, nom dans la couleur de la rareté.
+	text.BackgroundColor3 = Color3.fromRGB(58, 31, 51)
+	text.BackgroundTransparency = 0.2
 	text.TextScaled = true
-	text.Font = Enum.Font.GothamBold
-	text.TextStrokeTransparency = 0.3
+	text.Font = Enum.Font.FredokaOne
+	text.TextStrokeTransparency = 1
 	text.Parent = gui
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 10)
+	corner.Parent = text
+	local padding = Instance.new("UIPadding")
+	padding.PaddingLeft = UDim.new(0, 8)
+	padding.PaddingRight = UDim.new(0, 8)
+	padding.PaddingTop = UDim.new(0, 3)
+	padding.PaddingBottom = UDim.new(0, 3)
+	padding.Parent = text
 
 	gui.Parent = part
 	return part
@@ -105,6 +117,7 @@ local function release(id: string)
 	local model = models[id]
 	if model ~= nil then
 		models[id] = nil
+		ModelView.clear(model)
 		model.Parent = nil
 		table.insert(pool, model)
 	end
@@ -135,6 +148,8 @@ local function add(payload: any)
 	label.Text = description.name
 	label.TextColor3 = description.color
 	model.Parent = folder
+	model:SetAttribute("ItemId", relic.itemId)
+	ModelView.apply(model, relic.itemId, description.color, 0)
 
 	relics[relic.id] = relic
 	models[relic.id] = model
