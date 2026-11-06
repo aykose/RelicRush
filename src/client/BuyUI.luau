@@ -68,7 +68,8 @@ function BuyUI.start()
 	-- HUD : pièces et revenu.
 	local hud = new("Frame", {
 		Name = "Hud",
-		Position = UDim2.fromOffset(214, 8),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -12, 0, 8),
 		Size = UDim2.fromOffset(214, 70),
 		BackgroundColor3 = COLOR_PANEL,
 		BackgroundTransparency = 0,
@@ -215,7 +216,7 @@ function BuyUI.start()
 	local toast = new("TextLabel", {
 		Name = "Toast",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 140),
+		Position = UDim2.new(0.5, 0, 0, 170),
 		Size = UDim2.new(1, -472, 0, 56), -- laisse libres les colonnes de côté et les boutons de combat
 		BackgroundColor3 = COLOR_PANEL,
 		BackgroundTransparency = 1,

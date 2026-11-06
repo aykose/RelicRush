@@ -255,7 +255,7 @@ function TutorialUI.start()
 	-- Bulle en haut, sous la zone des messages.
 	local column = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 78),
+		Position = UDim2.new(0.5, 0, 0, 8),
 		Size = UDim2.fromScale(0.62, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
@@ -297,7 +297,7 @@ function TutorialUI.start()
 		Name = "Welcome",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(430, 350),
+		Size = UDim2.fromOffset(430, 410),
 		BackgroundColor3 = COLOR_PANEL,
 		Visible = false,
 	}, gui)
@@ -305,7 +305,7 @@ function TutorialUI.start()
 	local welcomeScale = new("UIScale", {}, welcome)
 	local function fitWelcome()
 		local size = gui.AbsoluteSize
-		welcomeScale.Scale = math.clamp(math.min(size.X * 0.9 / 430, size.Y * 0.86 / 350), 0.4, 2)
+		welcomeScale.Scale = math.clamp(math.min(size.X * 0.9 / 430, size.Y * 0.86 / 410), 0.4, 2)
 	end
 	fitWelcome()
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitWelcome)
@@ -316,19 +316,19 @@ function TutorialUI.start()
 		props.TextWrapped = true
 		return new("TextLabel", props, welcome)
 	end
-	welcomeLabel(14, 52, {
+	welcomeLabel(16, 52, {
 		Font = Enum.Font.FredokaOne,
 		TextSize = 40,
 		TextColor3 = BaseUI.Colors.INK,
 		Text = text("game.title"),
 	})
-	welcomeLabel(68, 26, {
+	welcomeLabel(76, 26, {
 		Font = Enum.Font.FredokaOne,
 		TextSize = 20,
 		TextColor3 = BaseUI.Colors.BORDEAUX,
 		Text = text("tutorial.welcome.hello"),
 	})
-	welcomeLabel(98, 48, {
+	welcomeLabel(112, 52, {
 		Font = Enum.Font.FredokaOne,
 		TextSize = 18,
 		TextColor3 = COLOR_TEXT,
@@ -338,10 +338,10 @@ function TutorialUI.start()
 	local pointIcons = { "coin", "bell", "rebirth" }
 	local pointColors = { BaseUI.Colors.YELLOW, BaseUI.Colors.BORDEAUX, BaseUI.Colors.BORDEAUX_LIGHT }
 	for index = 1, 3 do
-		local y = 152 + (index - 1) * 44
+		local y = 186 + (index - 1) * 56
 		local disc = new("Frame", {
 			Position = UDim2.fromOffset(22, y),
-			Size = UDim2.fromOffset(40, 40),
+			Size = UDim2.fromOffset(44, 44),
 			BackgroundColor3 = pointColors[index],
 		}, welcome)
 		new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, disc)
@@ -378,7 +378,7 @@ function TutorialUI.start()
 	local toast = new("Frame", {
 		Name = "DoneToast",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.47),
+		Position = UDim2.fromScale(0.5, 0.26),
 		Size = UDim2.fromScale(0.62, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundColor3 = BaseUI.Colors.PARCH,
@@ -663,7 +663,7 @@ function TutorialUI.start()
 	}, player:WaitForChild("PlayerGui"))
 	local hintBubble = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 78),
+		Position = UDim2.new(0.5, 0, 0, 8),
 		Size = UDim2.fromScale(0.62, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundColor3 = COLOR_PANEL,
