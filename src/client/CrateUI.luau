@@ -17,7 +17,6 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
 local COLOR_TEXT = BaseUI.Colors.INK
 local COLOR_MUTED = BaseUI.Colors.INK_SOFT
-local COLOR_GOLD = BaseUI.Colors.SEPIA
 
 local CrateUI = {}
 
@@ -86,19 +85,15 @@ function CrateUI.start()
 		Text = "",
 		Visible = false,
 	}, gui)
-	local panel = new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5), -- centré
-		Size = UDim2.fromOffset(600, 340),
-	}, dim)
-	BaseUI.parchment(panel)
-	local fitScale = new("UIScale", {}, panel)
-	local function fit()
-		local size = gui.AbsoluteSize
-		fitScale.Scale = math.clamp(math.min(size.X * 0.96 / 600, size.Y * 0.84 / 340), 0.4, 2)
-	end
-	fit()
-	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	local windowPanel, panel, closeButton = BaseUI.window(dim, {
+		width = 620,
+		height = 392,
+		title = "",
+		icon = "chest",
+		color = BaseUI.Colors.BORDEAUX_LIGHT,
+	})
+	local titleLabel: TextLabel = windowPanel.Title
+	local C = BaseUI.Colors
 
 	local function label(parent: Instance, props: { [string]: any }): TextLabel
 		props.BackgroundTransparency = 1
@@ -108,71 +103,40 @@ function CrateUI.start()
 		return new("TextLabel", props, parent)
 	end
 
-	-- Coffre dessiné en blocs (aucune image) : corps de bois, couvercle, deux sangles de laiton et une étiquette « N°1 ».
+	-- Colonne gauche : grande image du coffre sur fond orange, Fragments et stock avec leurs icônes.
 	local art = new("Frame", {
-		Position = UDim2.fromOffset(40, 16),
-		Size = UDim2.fromOffset(140, 90),
-		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(20, 8),
+		Size = UDim2.fromOffset(180, 112),
+		BackgroundColor3 = C.WHITE,
 	}, panel)
-	local body = new("Frame", {
-		Position = UDim2.fromOffset(10, 32),
-		Size = UDim2.fromOffset(120, 58),
-		BackgroundColor3 = Color3.fromRGB(112, 78, 44),
-	}, art)
-	new("UICorner", { CornerRadius = UDim.new(0, 6) }, body)
-	BaseUI.brass(body, 2, Color3.fromRGB(46, 30, 18))
-	local lid = new("Frame", {
-		Position = UDim2.fromOffset(4, 12),
-		Size = UDim2.fromOffset(132, 24),
-		BackgroundColor3 = Color3.fromRGB(140, 100, 58),
-		ZIndex = 2,
-	}, art)
-	new("UICorner", { CornerRadius = UDim.new(0, 6) }, lid)
-	BaseUI.brass(lid, 2, Color3.fromRGB(46, 30, 18))
-	for _, x in { 26, 82 } do
-		new("Frame", {
-			Position = UDim2.fromOffset(x, 12),
-			Size = UDim2.fromOffset(12, 78),
-			BackgroundColor3 = BaseUI.Colors.BRASS,
-			BorderSizePixel = 0,
-			ZIndex = 3,
-		}, art)
-	end
-	local tag = new("Frame", {
+	new("UICorner", { CornerRadius = UDim.new(0, 12) }, art)
+	new("UIGradient", { Color = ColorSequence.new(C.ORANGE:Lerp(C.WHITE, 0.35), C.ORANGE), Rotation = 90 }, art)
+	BaseUI.brass(art, 1.5)
+	BaseUI.icon(art, "chest", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromOffset(70, 58),
-		Size = UDim2.fromOffset(32, 28),
-		BackgroundColor3 = BaseUI.Colors.CREAM,
-		ZIndex = 4,
-	}, art)
-	new("UICorner", { CornerRadius = UDim.new(0, 4) }, tag)
-	label(tag, {
-		Size = UDim2.fromScale(1, 1),
-		Font = Enum.Font.FredokaOne,
-		TextSize = 14,
-		TextColor3 = BaseUI.Colors.INK,
-		TextXAlignment = Enum.TextXAlignment.Center,
-		Text = "N°1",
-		ZIndex = 5,
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(100, 100),
 	})
 
+	BaseUI.icon(panel, "gem", { Position = UDim2.fromOffset(20, 128), Size = UDim2.fromOffset(24, 24) })
 	local fragmentsLabel =
-		label(panel, { Position = UDim2.fromOffset(20, 114), Size = UDim2.fromOffset(180, 22), TextSize = 17 })
+		label(panel, { Position = UDim2.fromOffset(50, 128), Size = UDim2.fromOffset(150, 24), TextSize = 17 })
+	BaseUI.icon(panel, "chest", { Position = UDim2.fromOffset(20, 154), Size = UDim2.fromOffset(24, 24) })
 	local stockLabel =
-		label(panel, { Position = UDim2.fromOffset(20, 136), Size = UDim2.fromOffset(180, 22), TextSize = 17 })
+		label(panel, { Position = UDim2.fromOffset(50, 154), Size = UDim2.fromOffset(150, 24), TextSize = 17 })
 	local waitingLabel = label(panel, {
-		Position = UDim2.fromOffset(20, 150),
+		Position = UDim2.fromOffset(20, 180),
 		Size = UDim2.fromOffset(180, 32),
 		TextSize = 13,
 		TextWrapped = true,
 		TextYAlignment = Enum.TextYAlignment.Top,
-		TextColor3 = BaseUI.Colors.BORDEAUX_LIGHT,
+		TextColor3 = C.BORDEAUX_LIGHT,
 	})
 
 	-- Boutons, empilés depuis le bas de la colonne gauche (ceux qui disparaissent libèrent la place).
 	local buttons = new("Frame", {
 		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 20, 1, -16),
+		Position = UDim2.new(0, 20, 1, -12),
 		Size = UDim2.fromOffset(180, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
@@ -187,7 +151,7 @@ function CrateUI.start()
 		order += 1
 		local b = new("TextButton", {
 			LayoutOrder = order,
-			Size = UDim2.new(1, 0, 0, 40),
+			Size = UDim2.new(1, 0, 0, 38),
 			Font = Enum.Font.FredokaOne,
 			TextSize = 15,
 			TextWrapped = true,
@@ -196,40 +160,21 @@ function CrateUI.start()
 		BaseUI.skinButton(b, kind)
 		return b
 	end
-	local buyOne = button("bronze")
-	local buyTen = button("bronze")
+	local buyOne = button("laiton")
+	local buyTen = button("laiton")
 	local openOne = button("vert")
 	local openTen = button("vert")
 
-	-- Fermer : bouton carré en haut à droite du panneau.
-	local closeButton = new("TextButton", {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -10, 0, 10),
-		Size = UDim2.fromOffset(36, 36),
-		Font = Enum.Font.FredokaOne,
-		TextSize = 20,
-		Text = "X",
-		ZIndex = 10,
-	}, panel)
-	BaseUI.skinButton(closeButton, "velours")
-
-	-- Colonne de droite : cartel, description (ou sélecteur si plusieurs caisses), chances.
-	local titleLabel = new("TextLabel", {
-		Position = UDim2.fromOffset(224, 14),
-		Size = UDim2.fromOffset(316, 42),
-		Font = Enum.Font.FredokaOne,
-		TextSize = 24,
-	}, panel)
-	BaseUI.placard(titleLabel)
+	-- Colonne de droite : description (ou sélecteur si plusieurs caisses), chances.
 	local descLabel = label(panel, {
-		Position = UDim2.fromOffset(224, 60),
-		Size = UDim2.fromOffset(354, 20),
+		Position = UDim2.fromOffset(224, 8),
+		Size = UDim2.fromOffset(376, 20),
 		TextSize = 15,
 		TextColor3 = COLOR_MUTED,
 	})
 	local tabsRow = new("Frame", {
-		Position = UDim2.fromOffset(224, 58),
-		Size = UDim2.fromOffset(354, 24),
+		Position = UDim2.fromOffset(224, 6),
+		Size = UDim2.fromOffset(376, 26),
 		BackgroundTransparency = 1,
 		Visible = #Crates.List > 1,
 	}, panel)
@@ -247,85 +192,88 @@ function CrateUI.start()
 			TextSize = 14,
 			Text = text(crate.nameKey),
 		}, tabsRow)
-		BaseUI.skinButton(tab, "bronze")
+		BaseUI.skinButton(tab, "violet")
 		tabButtons[crate.id] = tab
 	end
 	descLabel.Visible = #Crates.List <= 1
 	local oddsTitle = label(panel, {
-		Position = UDim2.fromOffset(224, 86),
-		Size = UDim2.fromOffset(354, 16),
-		TextSize = 13,
+		Position = UDim2.fromOffset(224, 36),
+		Size = UDim2.fromOffset(376, 18),
+		TextSize = 14,
 		TextColor3 = COLOR_MUTED,
 	})
 
-	-- Une ligne par rareté (dans l'ordre de la config) : nom coloré, barre proportionnelle, pourcentage réel. Les raretés sans chance sont masquées.
+	-- Une ligne par rareté (dans l'ordre de la config) : barre de la couleur de la rareté, proportionnelle à la chance, le nom à gauche et le pourcentage réel à droite (cerné de foncé).
+	-- Les raretés sans chance sont masquées.
 	local oddsRows: { [string]: { frame: Frame, name: TextLabel, fill: Frame, percent: TextLabel } } = {}
 	local oddsList = new("Frame", {
-		Position = UDim2.fromOffset(224, 104),
-		Size = UDim2.fromOffset(354, 160),
+		Position = UDim2.fromOffset(224, 56),
+		Size = UDim2.fromOffset(376, 190),
 		BackgroundTransparency = 1,
 	}, panel)
-	new("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder }, oddsList)
+	new("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 2) }, oddsList)
 	for index, rarity in Relics.Rarities do
-		local frame =
-			new("Frame", { LayoutOrder = index, Size = UDim2.new(1, 0, 0, 20), BackgroundTransparency = 1 }, oddsList)
-		local name = label(frame, { Size = UDim2.fromOffset(100, 20), TextSize = 14 })
-		local track = new("Frame", {
-			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(0, 108, 0.5, 0),
-			Size = UDim2.fromOffset(176, 8),
-			BackgroundColor3 = BaseUI.Colors.PARCH_DARK,
-			BorderSizePixel = 0,
-		}, frame)
-		new("UICorner", { CornerRadius = UDim.new(0, 4) }, track)
-		local fill = new("Frame", { Size = UDim2.fromScale(0, 1), BorderSizePixel = 0 }, track)
-		new("UICorner", { CornerRadius = UDim.new(0, 4) }, fill)
+		local frame = new("Frame", {
+			LayoutOrder = index,
+			Size = UDim2.new(1, 0, 0, 21),
+			BackgroundColor3 = C.OUTLINE,
+			ClipsDescendants = true,
+		}, oddsList)
+		new("UICorner", { CornerRadius = UDim.new(0, 7) }, frame)
+		local fill =
+			new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.WHITE, BorderSizePixel = 0 }, frame)
+		new("UICorner", { CornerRadius = UDim.new(0, 7) }, fill)
+		local name = label(frame, {
+			Position = UDim2.fromOffset(8, 0),
+			Size = UDim2.fromOffset(150, 21),
+			TextSize = 14,
+			TextColor3 = C.WHITE,
+			TextStrokeColor3 = C.OUTLINE,
+			TextStrokeTransparency = 0.2,
+		})
 		local percent = label(frame, {
 			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.fromScale(1, 0),
-			Size = UDim2.fromOffset(64, 20),
-			TextSize = 15,
+			Position = UDim2.new(1, -8, 0, 0),
+			Size = UDim2.fromOffset(80, 21),
+			TextSize = 14,
+			TextColor3 = C.WHITE,
+			TextStrokeColor3 = C.OUTLINE,
+			TextStrokeTransparency = 0.2,
 			TextXAlignment = Enum.TextXAlignment.Right,
 		})
 		oddsRows[rarity.id] = { frame = frame, name = name, fill = fill, percent = percent }
 	end
 
-	-- Barres de pitié (une par règle de la caisse, au plus 2) : « Rare ou mieux garantie    0 / 10 caisses ».
-	new("Frame", {
-		Position = UDim2.fromOffset(224, 267),
-		Size = UDim2.fromOffset(354, 2),
-		BackgroundColor3 = BaseUI.Colors.BRASS,
-		BorderSizePixel = 0,
-	}, panel)
+	-- Barres de pitié (une par règle de la caisse, au plus 2) : plaque sombre, barre jaune qui se remplit, « Rare ou mieux garantie  0 / 10 caisses ».
 	local pityRows: { { title: TextLabel, count: TextLabel, fill: Frame, frame: Frame } } = {}
 	for index = 1, 2 do
 		local frame = new("Frame", {
-			Position = UDim2.fromOffset(224, 272 + (index - 1) * 31),
-			Size = UDim2.fromOffset(354, 28),
-			BackgroundTransparency = 1,
+			Position = UDim2.fromOffset(224, 252 + (index - 1) * 32),
+			Size = UDim2.fromOffset(376, 28),
+			BackgroundColor3 = C.OUTLINE,
+			ClipsDescendants = true,
 		}, panel)
-		local title = label(frame, { Size = UDim2.fromOffset(220, 18), TextSize = 14 })
-		local count = label(frame, {
-			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.fromScale(1, 0),
-			Size = UDim2.fromOffset(130, 18),
-			TextSize = 14,
-			TextColor3 = COLOR_GOLD,
-			TextXAlignment = Enum.TextXAlignment.Right,
-		})
-		local track = new("Frame", {
-			Position = UDim2.fromOffset(0, 20),
-			Size = UDim2.new(1, 0, 0, 6),
-			BackgroundColor3 = BaseUI.Colors.PARCH_DARK,
-			BorderSizePixel = 0,
-		}, frame)
-		new("UICorner", { CornerRadius = UDim.new(0, 3) }, track)
+		new("UICorner", { CornerRadius = UDim.new(0, 8) }, frame)
 		local fill = new("Frame", {
 			Size = UDim2.fromScale(0, 1),
-			BackgroundColor3 = BaseUI.Colors.BRASS,
+			BackgroundColor3 = C.PURPLE,
 			BorderSizePixel = 0,
-		}, track)
-		new("UICorner", { CornerRadius = UDim.new(0, 3) }, fill)
+		}, frame)
+		new("UICorner", { CornerRadius = UDim.new(0, 8) }, fill)
+		local title = label(frame, {
+			Position = UDim2.fromOffset(8, 0),
+			Size = UDim2.fromOffset(240, 28),
+			TextSize = 13,
+			TextColor3 = C.WHITE,
+		})
+		local count = label(frame, {
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -8, 0, 0),
+			Size = UDim2.fromOffset(130, 28),
+			TextSize = 13,
+			TextColor3 = C.WHITE,
+			TextXAlignment = Enum.TextXAlignment.Right,
+		})
 		pityRows[index] = { title = title, count = count, fill = fill, frame = frame }
 	end
 
@@ -334,7 +282,7 @@ function CrateUI.start()
 		titleLabel.Text = text(crate.nameKey)
 		descLabel.Text = text(crate.nameKey .. ".desc")
 		for id, tab in tabButtons do
-			BaseUI.skinButton(tab, if id == crate.id then "bronze" else "creme")
+			BaseUI.skinButton(tab, if id == crate.id then "laiton" else "violet")
 		end
 		local fragments, stock = number("Fragments"), number("Crate_" .. crate.id)
 		fragmentsLabel.Text = text("ui.crates.fragments", fragments)
@@ -350,12 +298,10 @@ function CrateUI.start()
 		for _, rarity in Relics.Rarities do
 			local weight = crate.weights[rarity.id]
 			local row = oddsRows[rarity.id]
-			local color = BaseUI.onParchment(rarity.color)
+			local color = rarity.color
 			row.frame.Visible = weight ~= nil and weight > 0
 			row.name.Text = text(rarity.nameKey)
-			row.name.TextColor3 = color
 			row.fill.BackgroundColor3 = color
-			row.percent.TextColor3 = color
 			if weight ~= nil and maxWeight > 0 then
 				row.percent.Text = string.format("%g", weight) .. " %"
 				row.fill.Size = UDim2.fromScale(math.clamp(weight / maxWeight, 0.015, 1), 1)
@@ -388,7 +334,7 @@ function CrateUI.start()
 		openOne.Text = text("ui.crates.open", 1)
 		local tenCount = math.min(Crates.Rewards.maxBatchOpen, stock)
 		openTen.Text = text("ui.crates.open", math.max(2, tenCount))
-		BaseUI.skinButton(buyOne, if fragments >= crate.priceFragments then "bronze" else "bois")
+		BaseUI.skinButton(buyOne, if fragments >= crate.priceFragments then "laiton" else "bois")
 		BaseUI.skinButton(
 			buyTen,
 			if fragments >= crate.priceFragments * Crates.Rewards.maxBatchOpen then "laiton" else "bois"
