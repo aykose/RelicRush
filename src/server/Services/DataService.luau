@@ -377,7 +377,7 @@ local function sanitize(data: PlayerData)
 	local rawDaily: any = if type(data.daily) == "table" then data.daily else {}
 	data.daily = {
 		next = math.max(1, cleanNumber(rawDaily.next, 1, DailyReward.cycleLength)),
-		last = math.min(cleanNumber(rawDaily.last, 0, maxInt), DailyRules.dayNumber(os.time()) + 1),
+		last = math.min(cleanNumber(rawDaily.last, 0, maxInt), DailyRules.dayNumber(os.time())),
 	}
 	data.extraVaults = cleanNumber(data.extraVaults, 0, Settings.Vault.maxVaults)
 	data.playTime = cleanNumber(data.playTime, 0, maxInt)

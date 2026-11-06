@@ -19,6 +19,8 @@ DailyReward.cycleLength = 7
 DailyReward.coinsFloor = 500 -- pièces minimum d'une récompense en pièces (débutants)
 DailyReward.maxShareOfThreshold = 0.05 -- une récompense en pièces ne dépasse jamais cette part du seuil du Rebirth en cours (le pack Robux le plus petit en vaut bien plus)
 
+DailyReward.maxLuckStackMinutes = 10 -- la potion gratuite n'allonge jamais l'effet au-delà de ce temps restant (11 joueurs qui réclament ne donnent pas une heure de chance gratuite)
+
 DailyReward.Days = {
 	{ kind = "coins", minutes = 5 },
 	{ kind = "tickets", count = 1 },

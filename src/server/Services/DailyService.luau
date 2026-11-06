@@ -61,7 +61,7 @@ local function giveReward(player: Player, data: DataService.PlayerData, reward: 
 		if (reward.minutes or 0) <= 0 then
 			return false
 		end
-		BoostService.activate(reward.minutes or 0, reward.multiplier or 1)
+		BoostService.activate(reward.minutes or 0, reward.multiplier or 1, DailyReward.maxLuckStackMinutes)
 		for _, other in Players:GetPlayers() do
 			notify(other, "ok.luckPotion") -- tout le serveur en profite : tout le serveur le sait
 		end
@@ -91,7 +91,7 @@ local function handleClaim(player: Player)
 	end
 	-- Versement puis note « réclamé » dans la même section, sans yield.
 	if not giveReward(player, data, reward) then
-		notify(player, "err.daily.full")
+		notify(player, "err.daily.full") -- plafond atteint (caisses, tickets, pièces) : le joueur réessaiera
 		return
 	end
 	DailyRules.markClaimed(data.daily, now)

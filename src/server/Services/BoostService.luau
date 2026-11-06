@@ -22,10 +22,15 @@ function BoostService.rarityLuck(): number
 end
 
 -- Active ou prolonge l'effet. Rend la nouvelle fin d'effet (os.time()).
-function BoostService.activate(minutes: number, factor: number): number
+-- `maxRemainingMinutes` (optionnel) : la fin d'effet ne dépasse jamais now + ce plafond. Les sources GRATUITES (récompense de connexion) s'en servent pour ne pas empiler des heures de chance
+-- qui dévalueraient les potions payantes ; les potions payantes ne passent pas de plafond.
+function BoostService.activate(minutes: number, factor: number, maxRemainingMinutes: number?): number
 	local now = os.time()
 	local base = math.max(activeUntil, now)
 	activeUntil = base + math.floor(minutes * 60)
+	if maxRemainingMinutes ~= nil then
+		activeUntil = math.max(base, math.min(activeUntil, now + math.floor(maxRemainingMinutes * 60)))
+	end
 	multiplier = math.max(if now < base then multiplier else 1, factor)
 	workspace:SetAttribute("LuckBoostUntil", activeUntil)
 	return activeUntil
