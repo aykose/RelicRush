@@ -61,7 +61,8 @@ function ModelView.clear(root: BasePart)
 end
 
 -- Habille `root` pour la relique `itemId`. `transparency` : celle voulue pour la relique (fantôme pendant un vol). Sans modèle prêt, la gemme garde cette transparence.
-function ModelView.apply(root: BasePart, itemId: string, color: Color3, transparency: number)
+-- `scale` (optionnel, 1 par défaut) : multiplie la taille d'affichage (une relique portée est plus petite).
+function ModelView.apply(root: BasePart, itemId: string, color: Color3, transparency: number, scale: number?)
 	ModelView.clear(root)
 	root.Transparency = transparency
 	local def = RelicModels.get(itemId)
@@ -76,7 +77,7 @@ function ModelView.apply(root: BasePart, itemId: string, color: Color3, transpar
 		end
 		local skin = template:Clone()
 		skin.Name = "Skin"
-		skin.Size = def.size * RelicModels.displayStuds
+		skin.Size = def.size * RelicModels.displayStuds * (scale or 1)
 		skin.Color = color
 		skin.Material = Enum.Material.SmoothPlastic
 		skin.Transparency = transparency

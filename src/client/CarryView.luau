@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local ConveyorView = require(script.Parent.ConveyorView)
+local ModelView = require(script.Parent.ModelView)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 
 local CARRY_HEIGHT = 3.4 -- au-dessus du centre de la tête
@@ -52,6 +53,8 @@ local function update(player: Player)
 	part.Material = Enum.Material.Neon
 	part.Color = description.color
 	part.Parent = folder
+	part:SetAttribute("ItemId", itemId)
+	ModelView.apply(part, itemId, description.color, 0, 0.75)
 	models[player] = part
 end
 
@@ -79,11 +82,13 @@ function CarryView.start()
 	countdown.AnchorPoint = Vector2.new(0.5, 0)
 	countdown.Position = UDim2.new(0.5, 0, 0, 84)
 	countdown.Size = UDim2.fromOffset(360, 48)
-	countdown.BackgroundColor3 = Color3.fromRGB(40, 29, 23)
-	countdown.BackgroundTransparency = 0.2
-	countdown.Font = Enum.Font.GothamBlack
+	countdown.BackgroundColor3 = Color3.fromRGB(58, 31, 51)
+	countdown.BackgroundTransparency = 0.15
+	countdown.Font = Enum.Font.FredokaOne
 	countdown.TextSize = 26
-	countdown.TextColor3 = Color3.fromRGB(236, 206, 132)
+	countdown.TextColor3 = Color3.fromRGB(255, 255, 255)
+	countdown.TextStrokeColor3 = Color3.fromRGB(58, 31, 51)
+	countdown.TextStrokeTransparency = 0.2
 	countdown.Visible = false
 	countdown.Parent = gui
 	local corner = Instance.new("UICorner")
