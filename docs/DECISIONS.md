@@ -12,7 +12,9 @@
 > | Bonus de set | +5 % par set, SEULEMENT sur les reliques de l'Aile | bonus global plafonné à 25 % |
 > | Boutique | Pack L 150 min, packs plafonnés à 25 % du seuil, VIP x1,5, potions de chance de serveur | Pack L 120 min, VIP x1,25 |
 > | Matchmaking | Palier calculé côté serveur, aucune donnée client crue | palier lu dans le TeleportData |
-> | Tests | `tools/studio/run_tests.luau` en session Play (≈610 vérifications) | ≈105 |
+> | Tests | `tools/studio/run_tests.luau` en session Play (≈650 vérifications) | ≈105 |
+> | Interface du musée | Style CARTOON (PDF « UI Musée Roblox », 2026-11-06) : panneaux crème, contours violet foncé, boutons « bonbon », icônes images, `BaseUI.window` | refonte « parchemin / bordeaux » du 2026-11-05 |
+> | Récompense de connexion | 7 jours, pause sans perte, jour UTC serveur, potion gratuite plafonnée à 10 min | – |
 
 Décisions structurantes prises pendant le développement. Chaque entrée : le choix, pourquoi, et ce qui
 ferait changer d'avis. Les décisions marquées « solo » ont été prises par Claude pendant une session
@@ -849,3 +851,10 @@ Calculs faits à partir des données actuelles (`Config/Relics`, `Config/Crates`
 - Pièces : minutes de revenu actuel, minimum 500, **plafond 5 % du seuil du Rebirth en cours** (jamais un saut de niveau). Versement et note « réclamé » dans la même section sans yield ; si le versement échoue (stock de caisses plein, plafond de tickets), rien n'est noté.
 - Code : `DailyRules` (règles pures, testées), `DailyService` (seul à écrire `data.daily`), Remote `DailyClaim` sans paramètre, `DailyUI` (fenêtre de 7 cases, bouton cadeau visible tant que la récompense attend, ouverture automatique une fois par session une fois le tutoriel fini). Pas de plaque 3D pour l'instant (la fenêtre est déjà enregistrée sous le nom « daily » pour `BaseUI.openPanel`).
 - **À surveiller à la bêta** (ce qui ferait changer d'avis) : la potion gratuite ou la caisse du J7 qui feraient baisser les ventes payantes (alors J7 cosmétique ou sans caisse) ; une rétention J7 faible (alors rattrapage GRATUIT une fois par cycle). Piste premium liée au Pass de Saison : décision à part. Les 3 quêtes quotidiennes de CLAUDE.md restent à faire.
+
+### Refonte de l'interface du musée en style cartoon (2026-11-06, demande de l'utilisateur, d'après le PDF « UI Musée Roblox »)
+- Remplace la refonte « parchemin » de la veille. **Images avant texte** : chaque écran a des icônes (pièce, gemme, coffre, cloche...) ; les mots ne restent que là où l'image ne suffit pas. Choix de l'utilisateur : style seulement (les éléments du PDF sans système derrière, comme la barre Réputation, Salles, Réserve, la barre d'objets et les bulles de boost, sont notés pour plus tard) ; icônes dessinées par Claude.
+- Langage visuel : fond crème-jaune, contour violet très foncé (`C.OUTLINE`), boutons « bonbon » (rose, vert, rouge, bleu, violet, orange, jaune, gris), police FredokaOne, bandeau coloré + pastille ronde d'icône + X rouge. `BaseUI.window` fabrique la fenêtre ; `BaseUI.icon` pose une image ; les noms de couleurs (PARCH, BORDEAUX = rose, FOREST = vert) sont conservés pour que tous les écrans suivent.
+- Icônes : `tools/icons/make_icons.py` (PNG dans `assets/ui/icons/`), téléversées avec l'outil MCP `upload_image`, identifiants dans `Config/Icons`. Écrans refaits : Récompense du jour, Boutique, Rebirth, Catalogue, Pass de Saison, Caisses + révélation, Faille, HUD (pièces, alarme, filet, achat), plaques des menus (grandes icônes ; une cinquième plaque pour la récompense du jour). Thème égyptien (EgyptUI) non touché.
+- Vérifications : audit automatique en Play (éléments hors du panneau, textes coupés) = 0 problème après correction ; relecture anti-triche du serveur et revue du code client sans bug bloquant ; corrections appliquées (piste de saison reconstruite seulement au changement, reflet des boutons, passe possédé non cliquable).
+- **3D** : Blender n'a aucun générateur ni bibliothèque activés : modélisation low-poly par script (`tools/blender/relic_kit.py`, `relics_batch1.py`, `relics_batch2.py`). 38 modèles exportés en FBX + GLB dans `assets/3d/relics/` (le modèle commun `art_painting_generic` servira aux 18 tableaux). Normalisation : la plus grande dimension vaut 1. Reste à importer dans Studio et à brancher (repli sur la gemme).
