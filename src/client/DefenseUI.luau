@@ -20,7 +20,6 @@ local BaseUI = require(script.Parent.BaseUI)
 
 local COLOR_PANEL = BaseUI.Colors.BORDEAUX
 local COLOR_ALERT = BaseUI.Colors.BORDEAUX_LIGHT
-local COLOR_ALARM_ON = BaseUI.Colors.FOREST
 local COLOR_TEXT = BaseUI.Colors.PARCH
 
 local DefenseUI = {}
@@ -86,9 +85,14 @@ function DefenseUI.start()
 		Text = text("ui.net"),
 		Visible = false,
 	}, gui)
-	rounded(netButton, 8)
-	BaseUI.brass(netButton, 3)
-	new("UITextSizeConstraint", { MaxTextSize = 40 }, netButton)
+	BaseUI.skinButton(netButton, "velours")
+	BaseUI.icon(netButton, "net", {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 8, 0.5, 0),
+		Size = UDim2.fromOffset(60, 60),
+	})
+	new("UIPadding", { PaddingLeft = UDim.new(0, 68) }, netButton)
+	new("UITextSizeConstraint", { MaxTextSize = 34 }, netButton)
 
 	-- Alarme : colonne gauche, sous le bouton Maison.
 	local alarmButton = new("TextButton", {
@@ -103,9 +107,21 @@ function DefenseUI.start()
 		TextColor3 = COLOR_TEXT,
 		Text = text("ui.alarm"),
 	}, gui)
-	rounded(alarmButton, 6)
-	BaseUI.brass(alarmButton)
+	alarmButton.Size = UDim2.fromOffset(140, 40)
+	BaseUI.icon(alarmButton, "bell", {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 4, 0.5, 0),
+		Size = UDim2.fromOffset(30, 30),
+	})
+	new("UIPadding", { PaddingLeft = UDim.new(0, 42), PaddingRight = UDim.new(0, 6) }, alarmButton)
 	new("UITextSizeConstraint", { MaxTextSize = 14 }, alarmButton)
+	local alarmSkin = ""
+	local function setAlarmSkin(kind: string)
+		if alarmSkin ~= kind then -- seulement au changement d'état : skinButton recrée le reflet du bouton
+			alarmSkin = kind
+			BaseUI.skinButton(alarmButton, kind)
+		end
+	end
 
 	local lastNet = -math.huge
 	netButton.Activated:Connect(function()
@@ -149,13 +165,11 @@ function DefenseUI.start()
 		local alarmUntil = number("AlarmUntil")
 		if alarmUntil ~= nil and alarmUntil > serverNow then
 			alarmButton.Text = text("ui.alarmActive", math.ceil(alarmUntil - serverNow))
-			alarmButton.BackgroundColor3 = COLOR_ALARM_ON
-			alarmButton.BackgroundTransparency = 0
+			setAlarmSkin("vert")
 		elseif (number("AlarmReadyAt") or 0) > serverNow then
 			-- Délai de recharge après un bouclier : aucune réactivation possible, gratuite ou payante.
 			alarmButton.Text = text("ui.alarmCooldown", math.ceil((number("AlarmReadyAt") :: number) - serverNow))
-			alarmButton.BackgroundColor3 = COLOR_PANEL
-			alarmButton.BackgroundTransparency = 0.5
+			setAlarmSkin("bois")
 		else
 			local freeAt = number("AlarmFreeAt") or 0
 			if freeAt <= serverNow then
@@ -164,8 +178,7 @@ function DefenseUI.start()
 				alarmButton.Text =
 					text("ui.alarmPrice", Format.number(AlarmRules.getPrice(number("IncomePerSecond") or 0)))
 			end
-			alarmButton.BackgroundColor3 = COLOR_PANEL
-			alarmButton.BackgroundTransparency = 0.2
+			setAlarmSkin("bordeaux")
 		end
 	end
 

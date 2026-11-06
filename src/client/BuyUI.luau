@@ -25,7 +25,6 @@ local TOAST_SECONDS = 2.5
 local BaseUI = require(script.Parent.BaseUI)
 
 local COLOR_PANEL = BaseUI.Colors.BORDEAUX -- plaque des pièces, message temporaire
-local COLOR_BUY = BaseUI.Colors.FOREST
 local COLOR_BUY_POOR = BaseUI.Colors.DISABLED
 local COLOR_TEXT = BaseUI.Colors.INK -- texte du cartel (parchemin)
 local COLOR_TEXT_LIGHT = BaseUI.Colors.PARCH -- texte sur bordeaux ou forêt
@@ -74,10 +73,15 @@ function BuyUI.start()
 		BackgroundColor3 = COLOR_PANEL,
 		BackgroundTransparency = 0,
 	}, gui)
-	rounded(hud, 6)
+	rounded(hud, 14)
+	hud.BackgroundColor3 = BaseUI.Colors.OUTLINE
+	hud.BackgroundTransparency = 0.15
 	new("UIScale", { Scale = 0.62 }, hud) -- panneau des pièces compact (petit téléphone)
 	BaseUI.brass(hud)
+	BaseUI.icon(hud, "coin", { Position = UDim2.fromOffset(8, 10), Size = UDim2.fromOffset(50, 50) })
+	BaseUI.icon(hud, "arrow_up", { Position = UDim2.fromOffset(66, 50), Size = UDim2.fromOffset(16, 16) })
 	local hudCaption = new("TextLabel", {
+		Visible = false, -- l'icône de pièce remplace le mot « Pièces »
 		Position = UDim2.fromOffset(14, 4),
 		Size = UDim2.new(1, -28, 0, 16),
 		BackgroundTransparency = 1,
@@ -87,8 +91,10 @@ function BuyUI.start()
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, hud)
 	local coinsLabel = new("TextLabel", {
-		Position = UDim2.fromOffset(14, 18),
-		Size = UDim2.new(1, -28, 0, 32),
+		Position = UDim2.fromOffset(64, 8),
+		Size = UDim2.new(1, -72, 0, 38),
+		TextStrokeColor3 = BaseUI.Colors.OUTLINE,
+		TextStrokeTransparency = 0.2,
 		BackgroundTransparency = 1,
 		Font = Enum.Font.FredokaOne,
 		TextSize = 26,
@@ -96,12 +102,12 @@ function BuyUI.start()
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, hud)
 	local incomeLabel = new("TextLabel", {
-		Position = UDim2.fromOffset(14, 48),
-		Size = UDim2.new(1, -28, 0, 18),
+		Position = UDim2.fromOffset(86, 48),
+		Size = UDim2.new(1, -94, 0, 18),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.FredokaOne,
 		TextSize = 19,
-		TextColor3 = BaseUI.Colors.BRASS_LIGHT,
+		TextColor3 = Color3.fromRGB(120, 230, 130),
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, hud)
 
@@ -115,13 +121,23 @@ function BuyUI.start()
 		BackgroundTransparency = 0,
 		Visible = false,
 	}, gui)
-	rounded(card, 6)
+	rounded(card, 14)
 	new("UIScale", { Scale = 0.72 }, card)
 	local cardStroke = new(
 		"UIStroke",
-		{ Color = BaseUI.Colors.BRASS, Thickness = 2.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border },
+		{ Color = BaseUI.Colors.OUTLINE, Thickness = 3.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border },
 		card
 	)
+	BaseUI.icon(card, "coin", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.25, 0, 0, 66),
+		Size = UDim2.fromOffset(20, 20),
+	})
+	BaseUI.icon(card, "arrow_up", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.75, 0, 0, 66),
+		Size = UDim2.fromOffset(20, 20),
+	})
 	local function cardLabel(y: number, height: number, font: Enum.Font, size: number, xScale: number, wScale: number)
 		return new("TextLabel", {
 			Position = UDim2.new(xScale, if xScale == 0 then 12 else 0, 0, y),
@@ -156,8 +172,8 @@ function BuyUI.start()
 	incomeCaption.TextColor3 = COLOR_MUTED
 	local cardIncomeLabel = cardLabel(84, 30, Enum.Font.FredokaOne, 24, 0.5, 0.5)
 	cardIncomeLabel.TextColor3 = COLOR_INCOME
-	priceCaption.Text = string.upper(text("ui.priceLabel"))
-	incomeCaption.Text = string.upper(text("ui.incomeLabel"))
+	priceCaption.Text = "" -- les icônes (pièce, flèche) remplacent les mots « Prix » et « Revenu »
+	incomeCaption.Text = ""
 	for _, centered in { priceCaption, priceLabel, incomeCaption, cardIncomeLabel } do
 		centered.TextXAlignment = Enum.TextXAlignment.Center
 	end
@@ -193,9 +209,8 @@ function BuyUI.start()
 		TextYAlignment = Enum.TextYAlignment.Center,
 		Text = text("ui.buy"),
 	}, gui)
-	rounded(button, 8)
 	new("UIScale", { Scale = 0.62 }, button)
-	BaseUI.brass(button, 2, BaseUI.Colors.BRASS)
+	BaseUI.skinButton(button, "bois")
 	-- Message temporaire (erreurs d'achat, bienvenue hors ligne), en haut au centre.
 	local toast = new("TextLabel", {
 		Name = "Toast",
@@ -247,8 +262,7 @@ function BuyUI.start()
 
 	local function refreshButtonColor()
 		local affordable = target ~= nil and coins() >= targetPrice
-		button.BackgroundColor3 = if affordable then COLOR_BUY else COLOR_BUY_POOR
-		button.TextColor3 = if affordable then COLOR_TEXT_LIGHT else BaseUI.Colors.SEPIA
+		BaseUI.skinButton(button, if affordable then "vert" else "bois")
 		if target ~= nil and not affordable and targetPrice > 0 then
 			button.Text = text("ui.missing", Format.number(targetPrice - coins()))
 			button.TextSize = 26
@@ -282,7 +296,7 @@ function BuyUI.start()
 		nameLabel.Text = description.name
 		rarityLabel.Text = "·  " .. description.rarityName .. "  ·"
 		rarityLabel.TextColor3 = BaseUI.onParchment(description.color)
-		cardStroke.Color = BaseUI.Colors.BRASS
+		cardStroke.Color = BaseUI.Colors.OUTLINE
 		priceLabel.Text = Format.number(description.price)
 		cardIncomeLabel.Text = text("ui.perSecond", Format.number(description.income))
 		card.Visible = true
