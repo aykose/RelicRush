@@ -185,7 +185,8 @@ function BaseUI.window(
 	local function fit()
 		local gui = dim:FindFirstAncestorOfClass("ScreenGui")
 		local size = if gui ~= nil then gui.AbsoluteSize else Vector2.new(800, 400)
-		scale.Scale = math.clamp(math.min(size.X * 0.96 / options.width, size.Y * 0.88 / options.height), 0.4, 2)
+		-- marge pour la pastille d'icône qui déborde de 16 px en haut et à gauche
+		scale.Scale = math.clamp(math.min(size.X * 0.92 / options.width, size.Y * 0.84 / options.height), 0.4, 2)
 	end
 	fit()
 	local gui = dim:FindFirstAncestorOfClass("ScreenGui")

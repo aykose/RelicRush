@@ -88,7 +88,7 @@ function DefenseUI.start()
 	BaseUI.skinButton(netButton, "velours")
 	BaseUI.icon(netButton, "net", {
 		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 8, 0.5, 0),
+		Position = UDim2.new(0, -60, 0.5, 0), -- padding gauche 68 -> x réel = 8
 		Size = UDim2.fromOffset(60, 60),
 	})
 	new("UIPadding", { PaddingLeft = UDim.new(0, 68) }, netButton)
@@ -108,9 +108,10 @@ function DefenseUI.start()
 		Text = text("ui.alarm"),
 	}, gui)
 	alarmButton.Size = UDim2.fromOffset(140, 40)
+	-- UIPadding décale aussi les enfants : l'icône se place avec un offset négatif (padding gauche 42 -> x réel = 4).
 	BaseUI.icon(alarmButton, "bell", {
 		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 4, 0.5, 0),
+		Position = UDim2.new(0, -38, 0.5, 0),
 		Size = UDim2.fromOffset(30, 30),
 	})
 	new("UIPadding", { PaddingLeft = UDim.new(0, 42), PaddingRight = UDim.new(0, 6) }, alarmButton)
