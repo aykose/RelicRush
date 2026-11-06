@@ -211,7 +211,7 @@ function DailyUI.start()
 				new("TextLabel", {
 					AnchorPoint = Vector2.new(0.5, 0),
 					Position = UDim2.new(0.5, 0, 0, if tall then 148 else 76),
-					Size = UDim2.new(1, -8, 0, 18),
+					Size = UDim2.new(1, -8, 0, if tall then 26 else 18),
 					BackgroundTransparency = 1,
 					Font = Enum.Font.FredokaOne,
 					TextSize = if tall then 20 else 15,

@@ -285,8 +285,8 @@ function CrateUI.start()
 			BaseUI.skinButton(tab, if id == crate.id then "laiton" else "violet")
 		end
 		local fragments, stock = number("Fragments"), number("Crate_" .. crate.id)
-		fragmentsLabel.Text = text("ui.crates.fragments", fragments)
-		stockLabel.Text = text("ui.crates.stock", stock)
+		fragmentsLabel.Text = tostring(fragments) -- la gemme dit « Fragments »
+		stockLabel.Text = "x" .. tostring(stock) -- le coffre dit « caisses non ouvertes »
 		local waiting = number("ReserveCount")
 		waitingLabel.Text = if waiting > 0 then text("ui.crates.waiting", waiting) else ""
 		waitingLabel.Visible = waiting > 0
