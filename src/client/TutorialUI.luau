@@ -338,7 +338,7 @@ function TutorialUI.start()
 	local pointIcons = { "coin", "bell", "rebirth" }
 	local pointColors = { BaseUI.Colors.YELLOW, BaseUI.Colors.BORDEAUX, BaseUI.Colors.BORDEAUX_LIGHT }
 	for index = 1, 3 do
-		local y = 140 + (index - 1) * 46
+		local y = 152 + (index - 1) * 44
 		local disc = new("Frame", {
 			Position = UDim2.fromOffset(22, y),
 			Size = UDim2.fromOffset(40, 40),

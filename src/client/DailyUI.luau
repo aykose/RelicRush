@@ -252,7 +252,8 @@ function DailyUI.start()
 	end
 
 	local function refreshGift()
-		giftButton.Visible = available() and not dim.Visible
+		-- Pas pendant le tutoriel : un nouveau joueur n'a qu'une chose à faire à la fois.
+		giftButton.Visible = available() and not dim.Visible and number("TutorialStep", 1) > #Tutorial.Steps
 	end
 
 	local function refresh()
