@@ -15,6 +15,7 @@ local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local RebirthRules = require(ReplicatedStorage.Shared.RebirthRules)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local ModelView = require(script.Parent.ModelView)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local VaultRules = require(ReplicatedStorage.Shared.VaultRules)
 
@@ -157,6 +158,7 @@ local function clear(pedestal: Instance)
 				prompt.Enabled = false
 			end
 		end
+		ModelView.clear(model)
 		model.Parent = nil
 		table.insert(pool, model)
 	end
@@ -223,6 +225,7 @@ local function update(pedestal: Instance)
 	local prompt = model:FindFirstChild("SellPrompt") :: ProximityPrompt
 	model:SetAttribute("Slot", pedestal:GetAttribute("Slot"))
 	model:SetAttribute("ItemId", itemId)
+	ModelView.apply(model, itemId, description.color, if stolen then 0.75 else 0)
 	local sellPrice = RelicInfo.getSellPrice(itemId, if type(mutationId) == "string" then mutationId else nil)
 	if sellPrice ~= nil and pedestal:GetAttribute("OwnerUserId") == Players.LocalPlayer.UserId then
 		prompt.ObjectText = description.name
@@ -340,6 +343,8 @@ function MuseumView.showStatic(pedestal: BasePart, itemId: string)
 	label.TextColor3 = description.color
 	model.Parent = folder
 	model.CFrame = CFrame.new(pedestal.Position + Vector3.new(0, DISPLAY_HEIGHT, 0))
+	model:SetAttribute("ItemId", itemId)
+	ModelView.apply(model, itemId, description.color, 0)
 	models[pedestal] = model
 	phases[pedestal] = 0
 end
