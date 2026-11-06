@@ -2,7 +2,7 @@
 
 -- Pass de Saison (thème musée) : palier atteint, barre d'XP, piste de 60 paliers en deux rangées (gratuite en haut, premium en bas), réclamation d'un palier d'un toucher. Tout est AFFICHAGE :
 -- l'XP, la possession du premium et les paliers réclamés viennent d'attributs écrits par le serveur ; le client n'envoie que SeasonClaim (piste + palier) et ShopBuy (« season »), et le
--- serveur vérifie tout. La piste ne crée que les colonnes visibles (±1) : jamais 60 colonnes d'un coup. Conception 620 x 372, mise à l'échelle de l'écran (mobile d'abord).
+-- serveur vérifie tout. Les 60 colonnes sont construites ensemble, mais seulement quand le palier atteint, le premium ou les paliers réclamés changent. Conception 620 x 372, mise à l'échelle de l'écran (mobile d'abord).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -273,6 +273,7 @@ function SeasonUI.start()
 	-- Les 60 paliers sont TOUS construits (une fois par changement d'état), sans virtualisation : la version qui ne gardait que les colonnes visibles perdait des paliers pendant le défilement
 	-- tactile (ils disparaissaient un par un sans être recréés). Coût : ~850 éléments d'interface, créés seulement quand la fenêtre est ouverte et que l'état change.
 	local trackBuilt = false
+	local trackSignature = ""
 	local function renderTrack(force: boolean)
 		if trackBuilt and not force then
 			return
@@ -313,7 +314,16 @@ function SeasonUI.start()
 			premiumButton.Text = text("shop.soon")
 			BaseUI.skinButton(premiumButton, "bois")
 		end
-		renderTrack(true)
+		local signature = table.concat({
+			tostring(tier),
+			tostring(player:GetAttribute("SeasonPremium")),
+			tostring(player:GetAttribute("SeasonClaimedFree")),
+			tostring(player:GetAttribute("SeasonClaimedPremium")),
+		}, "|")
+		if signature ~= trackSignature then
+			trackSignature = signature
+			renderTrack(true)
+		end
 	end
 
 	for _, name in { "SeasonXP", "SeasonPremium", "SeasonClaimedFree", "SeasonClaimedPremium" } do

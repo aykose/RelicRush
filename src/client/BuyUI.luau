@@ -260,9 +260,14 @@ function BuyUI.start()
 	local targetLockedAt = 0
 	local targetPrice = 0
 
+	local buttonSkin = ""
 	local function refreshButtonColor()
 		local affordable = target ~= nil and coins() >= targetPrice
-		BaseUI.skinButton(button, if affordable then "vert" else "bois")
+		local skin = if affordable then "vert" else "bois"
+		if buttonSkin ~= skin then -- skinButton recrée le contour et le reflet : seulement au changement
+			buttonSkin = skin
+			BaseUI.skinButton(button, skin)
+		end
 		if target ~= nil and not affordable and targetPrice > 0 then
 			button.Text = text("ui.missing", Format.number(targetPrice - coins()))
 			button.TextSize = 26

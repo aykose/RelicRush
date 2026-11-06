@@ -132,12 +132,16 @@ function BaseUI.skinButton(button: GuiButton, kind: string)
 			child:Destroy()
 		end
 	end
+	-- Un UIPadding du bouton décale aussi ses enfants : le reflet compense pour couvrir toute la largeur.
+	local padding = button:FindFirstChildOfClass("UIPadding")
+	local padLeft = if padding ~= nil then padding.PaddingLeft.Offset else 0
+	local padRight = if padding ~= nil then padding.PaddingRight.Offset else 0
 	local shine = new("Frame", {
 		Name = "Shine",
-		Position = UDim2.fromOffset(5, 3),
-		Size = UDim2.new(1, -10, 0.36, 0),
+		Position = UDim2.fromOffset(5 - padLeft, 3),
+		Size = UDim2.new(1, -10 + padLeft + padRight, 0.34, 0),
 		BackgroundColor3 = C.WHITE,
-		BackgroundTransparency = 0.72,
+		BackgroundTransparency = 0.8,
 		Active = false,
 		ZIndex = 0,
 	}, button)
@@ -284,7 +288,7 @@ function BaseUI.pill(parent: Instance, props: { [string]: any }, color: Color3, 
 	props.BackgroundColor3 = color
 	props.BackgroundTransparency = 0
 	props.Font = Enum.Font.FredokaOne
-	props.TextColor3 = C.PARCH_LIGHT
+	props.TextColor3 = props.TextColor3 or C.PARCH_LIGHT
 	props.Text = text -- pas de string.upper : il ne met pas les accents en capitales (« LéGENDAIRE »)
 	local label = new("TextLabel", props, parent)
 	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, label)

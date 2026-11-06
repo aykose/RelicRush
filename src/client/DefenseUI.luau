@@ -85,13 +85,13 @@ function DefenseUI.start()
 		Text = text("ui.net"),
 		Visible = false,
 	}, gui)
+	new("UIPadding", { PaddingLeft = UDim.new(0, 68) }, netButton)
 	BaseUI.skinButton(netButton, "velours")
 	BaseUI.icon(netButton, "net", {
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0, -60, 0.5, 0), -- padding gauche 68 -> x réel = 8
 		Size = UDim2.fromOffset(60, 60),
 	})
-	new("UIPadding", { PaddingLeft = UDim.new(0, 68) }, netButton)
 	new("UITextSizeConstraint", { MaxTextSize = 34 }, netButton)
 
 	-- Alarme : colonne gauche, sous le bouton Maison.

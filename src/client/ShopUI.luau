@@ -97,7 +97,7 @@ function ShopUI.start()
 		}, parent)
 		BaseUI.skinButton(button, if available then "vert" else "bois")
 		button.Activated:Connect(function()
-			if available then
+			if available and player:GetAttribute("Pass_" .. id) ~= true then
 				Remotes.get(Remotes.Names.ShopBuy):FireServer(kind, id)
 			end
 		end)

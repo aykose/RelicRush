@@ -97,8 +97,8 @@ function DailyUI.start()
 		Text = "",
 		Visible = false,
 	}, gui)
+	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, giftButton) -- avant skinButton : il garde ce coin rond
 	BaseUI.skinButton(giftButton, "vert")
-	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, giftButton)
 	BaseUI.icon(giftButton, "gift", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
