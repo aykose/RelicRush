@@ -284,7 +284,7 @@ function BaseUI.pill(parent: Instance, props: { [string]: any }, color: Color3, 
 	props.BackgroundTransparency = 0
 	props.Font = Enum.Font.FredokaOne
 	props.TextColor3 = C.PARCH_LIGHT
-	props.Text = string.upper(text)
+	props.Text = text -- pas de string.upper : il ne met pas les accents en capitales (« LéGENDAIRE »)
 	local label = new("TextLabel", props, parent)
 	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, label)
 	return label

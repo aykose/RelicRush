@@ -188,6 +188,10 @@ def arrow_up(d):
     poly(d, [(0.5, 0.12), (0.9, 0.82), (0.1, 0.82)], GREEN)
 
 
+def arrow_white(d):
+    poly(d, [(0.5, 0.12), (0.9, 0.82), (0.1, 0.82)], WHITE)
+
+
 def check(d):
     ell(d, (0.08, 0.08, 0.92, 0.92), GREEN)
     line(d, [(0.28, 0.54), (0.44, 0.7), (0.74, 0.34)], WHITE, 80)
@@ -259,6 +263,7 @@ ICONS = {
     "flask": flask,
     "clover": clover,
     "arrow_up": arrow_up,
+    "arrow_white": arrow_white,
     "check": check,
     "lock": lock,
     "person": person,

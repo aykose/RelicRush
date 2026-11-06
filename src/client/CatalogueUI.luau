@@ -154,16 +154,12 @@ function CatalogueUI.start()
 		CellPadding = UDim2.fromOffset(8, 8),
 		SortOrder = Enum.SortOrder.LayoutOrder,
 	}, grid)
-	new(
-		"UIPadding",
-		{
-			PaddingLeft = UDim.new(0, 6),
-			PaddingRight = UDim.new(0, 8),
-			PaddingTop = UDim.new(0, 4),
-			PaddingBottom = UDim.new(0, 4),
-		},
-		grid
-	)
+	new("UIPadding", {
+		PaddingLeft = UDim.new(0, 6),
+		PaddingRight = UDim.new(0, 8),
+		PaddingTop = UDim.new(0, 4),
+		PaddingBottom = UDim.new(0, 4),
+	}, grid)
 	local soonLabel = label(content, {
 		Position = UDim2.fromOffset(24, 110),
 		Size = UDim2.fromOffset(572, 30),

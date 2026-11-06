@@ -60,36 +60,50 @@ function CrateRevealUI.show(crateId: string, reveal: Reveal)
 		IgnoreGuiInset = true,
 	}, player:WaitForChild("PlayerGui"))
 	current = gui
+	-- Fond « soleil levant » (rayons clairs qui tournent) de la couleur de la rareté, confettis, la relique en grand sur son ombre.
+	local background = accent:Lerp(C.WHITE, 0.08)
 	new("TextButton", {
 		Name = "Dim",
 		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Color3.fromRGB(24, 17, 12),
-		BackgroundTransparency = 0.04,
+		BackgroundColor3 = background,
 		AutoButtonColor = false,
 		Text = "",
 	}, gui)
-	-- Rideaux de velours de part et d'autre (vernissage) : bandes bordeaux alternées, galon d'or en haut.
-	for _, side in { 0, 1 } do
-		local curtain = new("Frame", {
-			AnchorPoint = Vector2.new(side, 0),
-			Position = UDim2.fromScale(side, 0),
-			Size = UDim2.fromScale(0.18, 1),
-			BackgroundTransparency = 1,
-			ClipsDescendants = true,
-		}, gui)
-		for stripe = 0, 7 do
-			new("Frame", {
-				Position = UDim2.fromScale(stripe / 8, 0),
-				Size = UDim2.fromScale(1 / 8, 1),
-				BackgroundColor3 = if stripe % 2 == 0 then C.BORDEAUX else Color3.fromRGB(58, 18, 28),
-				BorderSizePixel = 0,
-			}, curtain)
-		end
+	local rays = new("Frame", {
+		Name = "Rays",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.42),
+		Size = UDim2.fromOffset(2200, 2200),
+		BackgroundTransparency = 1,
+	}, gui)
+	for index = 1, 12 do
 		new("Frame", {
-			Size = UDim2.new(1, 0, 0, 4),
-			BackgroundColor3 = C.BRASS,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(150, 2200),
+			Rotation = index * 15,
+			BackgroundColor3 = accent:Lerp(C.WHITE, 0.45),
+			BackgroundTransparency = 0.55,
 			BorderSizePixel = 0,
-		}, curtain)
+		}, rays)
+	end
+	TweenService
+		:Create(rays, TweenInfo.new(80, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, -1), { Rotation = 360 })
+		:Play()
+	local confettiColors = { C.BORDEAUX, C.BLUE, C.FOREST, C.YELLOW, C.PURPLE }
+	for index = 1, 16 do
+		local angle = index * 2.4
+		new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(
+				0.5 + 0.42 * math.cos(angle) * (0.6 + (index % 3) * 0.2),
+				0.4 + 0.4 * math.sin(angle)
+			),
+			Size = UDim2.fromOffset(10 + index % 3 * 3, 10 + index % 3 * 3),
+			Rotation = index * 29,
+			BackgroundColor3 = confettiColors[index % #confettiColors + 1],
+			BorderSizePixel = 0,
+		}, gui)
 	end
 
 	local root = new("Frame", {
@@ -106,140 +120,115 @@ function CrateRevealUI.show(crateId: string, reveal: Reveal)
 	fit()
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 
-	-- Rayons : des faisceaux fins qui se croisent au centre de la relique et tournent très lentement (leur transparence dépend de la rareté).
-	local rays = new("Frame", {
-		Name = "Rays",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromOffset(190, 100),
-		Size = UDim2.fromOffset(1600, 1600),
-		BackgroundTransparency = 1,
-	}, root)
-	local strength = if reveal.order >= 4 then 0.8 else 0.9
-	for index = 1, 12 do
-		new("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromOffset(if index % 2 == 0 then 44 else 24, 1600),
-			Rotation = index * 15,
-			BackgroundColor3 = accent,
-			BackgroundTransparency = strength,
-			BorderSizePixel = 0,
-		}, rays)
-	end
-	TweenService
-		:Create(rays, TweenInfo.new(60, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, -1), { Rotation = 360 })
-		:Play()
-
-	new("TextLabel", {
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 6),
-		Size = UDim2.new(1, -20, 0, 18),
-		BackgroundTransparency = 1,
-		Font = Enum.Font.FredokaOne,
-		TextSize = 12,
-		TextColor3 = C.BRASS_LIGHT,
-		Text = string.upper(text("reveal.header", crateName)),
-	}, root)
-
-	-- La relique : un grand losange de la couleur de la rareté sur un halo.
-	for _, halo in { { 190, 0.86 }, { 130, 0.72 } } do
-		local disc = new("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromOffset(190, 100),
-			Size = UDim2.fromOffset(halo[1], halo[1]),
-			BackgroundColor3 = accent,
-			BackgroundTransparency = halo[2],
-			BorderSizePixel = 0,
-		}, root)
-		new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, disc)
-	end
-	local gem = BaseUI.gem(root, 120, UDim2.fromOffset(190, 100), Vector2.new(0.5, 0.5), accent)
-	local gemScale = new("UIScale", { Scale = 0.2 }, gem)
-	TweenService:Create(gemScale, TweenInfo.new(0.6, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
-		:Play()
-
-	local tag = new("TextLabel", {
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromOffset(190, 172),
-		Size = UDim2.fromOffset(190, 22),
-		BackgroundColor3 = accent,
-		Font = Enum.Font.FredokaOne,
-		TextSize = 11,
-		TextColor3 = C.INK,
-		Text = string.upper(text("reveal.new")),
-	}, root)
-	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, tag)
-
-	-- Cartel : nom, rareté, puis deux colonnes STATUT / REVENU.
-	local card = new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromOffset(190, 200),
-		Size = UDim2.fromOffset(340, 118),
-	}, root)
-	BaseUI.parchment(card)
-	local function label(props: { [string]: any }): TextLabel
+	local function stroked(props: { [string]: any }): TextLabel
 		props.BackgroundTransparency = 1
-		props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Center
-		return new("TextLabel", props, card)
+		props.Font = Enum.Font.FredokaOne
+		props.TextColor3 = props.TextColor3 or C.WHITE
+		props.TextStrokeColor3 = C.OUTLINE
+		props.TextStrokeTransparency = 0
+		return new("TextLabel", props, root)
 	end
-	label({
-		Position = UDim2.fromOffset(10, 6),
-		Size = UDim2.new(1, -20, 0, 32),
+
+	stroked({
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 4),
+		Size = UDim2.new(1, -20, 0, 22),
+		TextSize = 18,
+		Text = crateName,
+	})
+
+	-- La relique : grande image sur une ombre ovale, qui « pop » à l'apparition.
+	local shadow = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset(190, 196),
+		Size = UDim2.fromOffset(150, 20),
+		BackgroundColor3 = C.OUTLINE,
+		BackgroundTransparency = 0.7,
+		BorderSizePixel = 0,
+	}, root)
+	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, shadow)
+	local art = BaseUI.icon(root, "amphora", {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromOffset(190, 196),
+		Size = UDim2.fromOffset(170, 170),
+	})
+	local artScale = new("UIScale", { Scale = 0.2 }, art)
+	TweenService:Create(artScale, TweenInfo.new(0.6, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
+		:Play()
+
+	-- Pastille « Nouveau ! » rose, penchée.
+	local tag = new("TextLabel", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset(98, 62),
+		Size = UDim2.fromOffset(120, 28),
+		Rotation = -10,
+		BackgroundColor3 = C.BORDEAUX,
 		Font = Enum.Font.FredokaOne,
-		TextSize = 22,
-		TextColor3 = C.INK,
+		TextSize = 16,
+		TextColor3 = C.WHITE,
+		TextStrokeColor3 = C.OUTLINE,
+		TextStrokeTransparency = 0.2,
+		Text = text("reveal.new"),
+	}, root)
+	new("UICorner", { CornerRadius = UDim.new(0, 8) }, tag)
+	BaseUI.brass(tag, 1.5)
+
+	-- Nom en grand, rareté (pastille de sa couleur) et revenu (pastille verte avec la flèche).
+	stroked({
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromOffset(190, 204),
+		Size = UDim2.fromOffset(372, 40),
+		TextSize = 32,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		Text = reveal.name,
 	})
-	BaseUI.pill(card, {
+	local rarityPill = BaseUI.pill(root, {
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromOffset(170, 38),
-		Size = UDim2.fromOffset(150, 20),
-		TextSize = 12,
-		TextColor3 = if accent.R * 0.299 + accent.G * 0.587 + accent.B * 0.114 > 0.6 then C.INK else C.PARCH_LIGHT,
+		Position = UDim2.fromOffset(190, 250),
+		Size = UDim2.fromOffset(160, 24),
+		TextSize = 14,
+		TextColor3 = C.WHITE,
+		TextStrokeColor3 = C.OUTLINE,
+		TextStrokeTransparency = 0.25,
 	}, accent, reveal.rarityName)
-	new("Frame", {
-		Position = UDim2.fromOffset(14, 64),
-		Size = UDim2.new(1, -28, 0, 2),
-		BackgroundColor3 = C.BRASS,
-		BorderSizePixel = 0,
-	}, card)
-	new("Frame", {
+	BaseUI.brass(rarityPill, 1.5)
+	local incomePill = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 72),
-		Size = UDim2.fromOffset(2, 38),
-		BackgroundColor3 = C.BRASS,
-		BorderSizePixel = 0,
-	}, card)
-	for column = 0, 1 do
-		local caption = label({
-			Position = UDim2.new(column * 0.5, 0, 0, 70),
-			Size = UDim2.new(0.5, 0, 0, 16),
-			Font = Enum.Font.FredokaOne,
-			TextSize = 10,
-			TextColor3 = C.SEPIA,
-			Text = string.upper(text(if column == 0 then "reveal.status" else "ui.incomeLabel")),
-		})
-		caption.Name = "Caption" .. column
-		label({
-			Position = UDim2.new(column * 0.5, 0, 0, 86),
-			Size = UDim2.new(0.5, 0, 0, 28),
-			Font = Enum.Font.FredokaOne,
-			TextSize = if column == 0 then 20 else 24,
-			TextColor3 = if column == 0 then C.INK else C.FOREST,
-			Text = if column == 0
-				then text(if reveal.placed then "reveal.placed" else "reveal.waiting")
-				else "+" .. text("ui.perSecond", Format.number(reveal.income)),
-		})
-	end
+		Position = UDim2.fromOffset(190, 280),
+		Size = UDim2.fromOffset(150, 26),
+		BackgroundColor3 = C.FOREST,
+	}, root)
+	new("UICorner", { CornerRadius = UDim.new(0, 8) }, incomePill)
+	BaseUI.brass(incomePill, 1.5)
+	BaseUI.icon(incomePill, "arrow_white", { Position = UDim2.fromOffset(8, 4), Size = UDim2.fromOffset(18, 18) })
+	new("TextLabel", {
+		Position = UDim2.fromOffset(30, 0),
+		Size = UDim2.new(1, -36, 1, 0),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.FredokaOne,
+		TextSize = 16,
+		TextColor3 = C.WHITE,
+		TextStrokeColor3 = C.OUTLINE,
+		TextStrokeTransparency = 0.25,
+		Text = "+" .. text("ui.perSecond", Format.number(reveal.income)),
+	}, incomePill)
+	stroked({
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromOffset(190, 308),
+		Size = UDim2.fromOffset(372, 18),
+		TextSize = 13,
+		Text = text(if reveal.placed then "reveal.placed" else "reveal.waiting"),
+	})
+	-- `card` désigne la pastille de revenu pour l'animation d'apparition ci-dessous.
+	local card = incomePill
 
-	-- Boutons : OK (vert) et, s'il reste des caisses, « Ouvrir N » (laiton).
+	-- Boutons : OK (vert) et, s'il reste des caisses, « Ouvrir N » (rose).
 	local stock = player:GetAttribute("Crate_" .. crateId)
 	stock = if type(stock) == "number" then stock else 0
 	local bar = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromOffset(190, 328),
-		Size = UDim2.fromOffset(340, 48),
+		Position = UDim2.fromOffset(190, 332),
+		Size = UDim2.fromOffset(340, 46),
 		BackgroundTransparency = 1,
 	}, root)
 	new("UIListLayout", {
@@ -251,7 +240,7 @@ function CrateRevealUI.show(crateId: string, reveal: Reveal)
 		LayoutOrder = 1,
 		Size = UDim2.new(if stock >= 1 then 0.45 else 1, -4, 1, 0),
 		Font = Enum.Font.FredokaOne,
-		TextSize = 20,
+		TextSize = 22,
 		Text = text("ui.ok"),
 	}, bar)
 	BaseUI.skinButton(ok, "vert")
@@ -262,11 +251,11 @@ function CrateRevealUI.show(crateId: string, reveal: Reveal)
 			LayoutOrder = 2,
 			Size = UDim2.new(0.55, -4, 1, 0),
 			Font = Enum.Font.FredokaOne,
-			TextSize = 18,
+			TextSize = 20,
 			TextWrapped = true,
 			Text = text("ui.crates.open", count),
 		}, bar)
-		BaseUI.skinButton(again, "bronze")
+		BaseUI.skinButton(again, "bordeaux")
 		again.Activated:Connect(function()
 			CrateRevealUI.close()
 			Remotes.get(Remotes.Names.CrateOpen):FireServer(crateId, count)

@@ -22,6 +22,7 @@ Icons.Ids = {
 	flask = "rbxassetid://100916898012076",
 	clover = "rbxassetid://132821598446810",
 	arrow_up = "rbxassetid://137516325080884",
+	arrow_white = "rbxassetid://70582126899993",
 	check = "rbxassetid://133637757642184",
 	lock = "rbxassetid://131065414868195",
 	person = "rbxassetid://133794022276044",
