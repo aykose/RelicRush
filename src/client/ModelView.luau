@@ -105,4 +105,52 @@ function ModelView.apply(root: BasePart, itemId: string, color: Color3, transpar
 	end
 end
 
+-- Aperçu 3D d'une relique dans un ViewportFrame (écran de révélation) : la pièce tourne doucement. Rend nil si la relique n'a pas de modèle (l'appelant garde son icône) ; sinon le cadre
+-- est créé tout de suite et se remplit quand le maillage est chargé (ou reste vide si le chargement échoue).
+function ModelView.preview(parent: GuiObject, itemId: string, color: Color3, props: { [string]: any }): ViewportFrame?
+	local def = RelicModels.get(itemId)
+	if def == nil then
+		return nil
+	end
+	local viewport = Instance.new("ViewportFrame")
+	for key, value in props do
+		(viewport :: any)[key] = value
+	end
+	viewport.BackgroundTransparency = 1
+	local camera = Instance.new("Camera")
+	camera.FieldOfView = 40
+	camera.CFrame = CFrame.lookAt(Vector3.new(0.7, 0.55, 1.9), Vector3.new(0, 0.05, 0))
+	camera.Parent = viewport
+	viewport.CurrentCamera = camera
+	viewport.Parent = parent
+	local key = RelicModels.Aliases[itemId] or itemId
+	local function build(template: MeshPart?)
+		if template == nil or viewport.Parent == nil then
+			return
+		end
+		local mesh = template:Clone()
+		mesh.Size = def.size
+		mesh.Color = color
+		mesh.Material = Enum.Material.SmoothPlastic
+		mesh.Anchored = true
+		mesh.CFrame = CFrame.new()
+		mesh.Parent = viewport
+		local angle = 0
+		local connection: RBXScriptConnection
+		connection = game:GetService("RunService").RenderStepped:Connect(function(dt)
+			if viewport.Parent == nil then
+				connection:Disconnect()
+				return
+			end
+			angle += dt * 0.9
+			mesh.CFrame = CFrame.Angles(0, angle, 0)
+		end)
+	end
+	local ready = withTemplate(key, def.mesh, build)
+	if ready ~= nil then
+		build(ready)
+	end
+	return viewport
+end
+
 return ModelView

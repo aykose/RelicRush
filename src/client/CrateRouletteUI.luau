@@ -322,6 +322,7 @@ function CrateRouletteUI.play(crateId: string, list: any)
 				end
 				CrateRouletteUI.close()
 				CrateRevealUI.show(crateId, {
+					itemId = entry.itemId,
 					name = info.name,
 					color = info.shown,
 					rarityName = info.rarityName,

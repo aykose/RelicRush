@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local BaseUI = require(script.Parent.BaseUI)
+local ModelView = require(script.Parent.ModelView)
 local Crates = require(ReplicatedStorage.Shared.Config.Crates)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
@@ -20,6 +21,7 @@ local new = BaseUI.new
 local CrateRevealUI = {}
 
 export type Reveal = {
+	itemId: string?, -- pour l'aperçu 3D (sans identifiant ou sans modèle : icône générique)
 	name: string,
 	color: Color3, -- couleur lisible de la rareté
 	rarityName: string,
@@ -147,11 +149,13 @@ function CrateRevealUI.show(crateId: string, reveal: Reveal)
 		BorderSizePixel = 0,
 	}, root)
 	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, shadow)
-	local art = BaseUI.icon(root, "amphora", {
+	local artProps = {
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.fromOffset(190, 196),
-		Size = UDim2.fromOffset(170, 170),
-	})
+		Size = UDim2.fromOffset(190, 190),
+	}
+	local preview = if reveal.itemId ~= nil then ModelView.preview(root, reveal.itemId, accent, artProps) else nil
+	local art: GuiObject = preview or BaseUI.icon(root, "amphora", artProps)
 	local artScale = new("UIScale", { Scale = 0.2 }, art)
 	TweenService:Create(artScale, TweenInfo.new(0.6, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
 		:Play()
