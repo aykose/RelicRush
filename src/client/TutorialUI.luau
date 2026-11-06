@@ -334,14 +334,32 @@ function TutorialUI.start()
 		TextColor3 = COLOR_TEXT,
 		Text = text("tutorial.welcome.goal"),
 	})
+	-- Trois points clés : une pastille ronde avec l'IMAGE (pièce, cloche, Rebirth) puis la phrase.
+	local pointIcons = { "coin", "bell", "rebirth" }
+	local pointColors = { BaseUI.Colors.YELLOW, BaseUI.Colors.BORDEAUX, BaseUI.Colors.BORDEAUX_LIGHT }
 	for index = 1, 3 do
-		welcomeLabel(142 + (index - 1) * 34, 32, {
-			Font = Enum.Font.FredokaOne,
-			TextSize = 16,
-			TextColor3 = COLOR_MUTED,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			Text = "• " .. text("tutorial.welcome." .. index),
+		local y = 140 + (index - 1) * 46
+		local disc = new("Frame", {
+			Position = UDim2.fromOffset(22, y),
+			Size = UDim2.fromOffset(40, 40),
+			BackgroundColor3 = pointColors[index],
+		}, welcome)
+		new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, disc)
+		BaseUI.brass(disc, 1.5)
+		BaseUI.icon(disc, pointIcons[index], {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(0.72, 0.72),
 		})
+		local point = welcomeLabel(y, 40, {
+			Font = Enum.Font.FredokaOne,
+			TextSize = 14,
+			TextColor3 = COLOR_TEXT,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Text = text("tutorial.welcome." .. index),
+		})
+		point.Position = UDim2.fromOffset(72, y)
+		point.Size = UDim2.new(1, -90, 0, 40)
 	end
 	local startButton = new("TextButton", {
 		AnchorPoint = Vector2.new(0.5, 1),
