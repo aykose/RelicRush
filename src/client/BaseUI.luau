@@ -20,8 +20,8 @@ local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local BaseUI = {}
 
 BaseUI.Colors = {
-	WOOD = Color3.fromRGB(40, 29, 23), -- panneaux : noyer sombre
-	WOOD_LIGHT = Color3.fromRGB(68, 50, 39),
+	WOOD = Color3.fromRGB(62, 34, 84), -- cartes sombres (roulette des caisses...) : violet profond
+	WOOD_LIGHT = Color3.fromRGB(96, 58, 124),
 	BRASS = Color3.fromRGB(255, 196, 40), -- remplissages dorés (barres, pastilles) ; les contours utilisent OUTLINE
 	BRASS_LIGHT = Color3.fromRGB(255, 232, 130),
 	BRASS_DARK = Color3.fromRGB(222, 148, 20),
@@ -34,9 +34,9 @@ BaseUI.Colors = {
 	LOCKED = Color3.fromRGB(86, 72, 62), -- indisponible
 	MUTED = Color3.fromRGB(190, 176, 150),
 	-- Mêmes noms que EgyptUI.Colors (les écrans partagés écrivent `C.GOLD`, `C.SAND`… sans savoir quel thème est actif) :
-	NIGHT = Color3.fromRGB(40, 29, 23),
-	LAPIS = Color3.fromRGB(86, 72, 62),
-	LAPIS_LIGHT = Color3.fromRGB(112, 94, 80),
+	NIGHT = Color3.fromRGB(62, 34, 84),
+	LAPIS = Color3.fromRGB(96, 58, 124),
+	LAPIS_LIGHT = Color3.fromRGB(124, 82, 154),
 	GOLD = Color3.fromRGB(201, 162, 74),
 	GOLD_LIGHT = Color3.fromRGB(236, 206, 132),
 	GOLD_DARK = Color3.fromRGB(118, 86, 34),
