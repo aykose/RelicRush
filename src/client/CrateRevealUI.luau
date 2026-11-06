@@ -154,7 +154,10 @@ function CrateRevealUI.show(crateId: string, reveal: Reveal)
 		Position = UDim2.fromOffset(190, 196),
 		Size = UDim2.fromOffset(190, 190),
 	}
-	local preview = if reveal.itemId ~= nil then ModelView.preview(root, reveal.itemId, accent:Lerp(Color3.new(0, 0, 0), 0.25), artProps) -- plus foncé que le fond : sinon le modèle s'y fond else nil
+	-- Le modèle est plus foncé que le fond : sinon il s'y fond.
+	local preview = if reveal.itemId ~= nil
+		then ModelView.preview(root, reveal.itemId, accent:Lerp(Color3.new(0, 0, 0), 0.25), artProps)
+		else nil
 	local art: GuiObject = preview or BaseUI.icon(root, "amphora", artProps)
 	local artScale = new("UIScale", { Scale = 0.2 }, art)
 	TweenService:Create(artScale, TweenInfo.new(0.6, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
