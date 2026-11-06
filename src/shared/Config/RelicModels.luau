@@ -75,7 +75,7 @@ RelicModels.Aliases = {
 } :: { [string]: string }
 
 -- Hauteur d'affichage d'une relique en studs (la hauteur normalisée vaut 1 : on multiplie).
-RelicModels.displayStuds = 2.4
+RelicModels.displayStuds = 4
 
 -- Modèle d'une relique (nil = pas de modèle : on garde la gemme).
 function RelicModels.get(itemId: string): Model?

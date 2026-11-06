@@ -45,7 +45,7 @@ local function createModel(): BasePart
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Label"
 	gui.Size = UDim2.fromOffset(170, 38)
-	gui.StudsOffset = Vector3.new(0, 2.6, 0)
+	gui.StudsOffset = Vector3.new(0, 3.6, 0) -- au-dessus du modèle (4 studs de haut)
 	gui.AlwaysOnTop = false
 	gui.MaxDistance = 45
 
