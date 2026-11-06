@@ -1178,5 +1178,37 @@ for label, bad in { ["nil"] = nil, ["chaîne"] = "x", ["table vide"] = {}, ["mal
 end
 check("décision par défaut : restrictive", PolicyRules.mayOfferPaidRandom(PolicyRules.Restrictive), false)
 
+section("Récompense de connexion : règles pures (DailyRules)")
+local DailyRules = require(RS.Shared.DailyRules)
+local DailyCfg = require(RS.Shared.Config.DailyReward)
+local D = 86400
+local t0 = 20000 * D + 3600 -- 01:00 UTC d'un jour quelconque
+local ds = DailyRules.newState()
+check("état neuf : jour 1, jamais réclamé", ds.next == 1 and ds.last == 0, true)
+check("une config par jour du cycle", #DailyCfg.Days, DailyCfg.cycleLength)
+check("réclamable au premier passage", DailyRules.canClaim(ds, t0), true)
+DailyRules.markClaimed(ds, t0)
+check("après réclamation : jour 2 attendu", ds.next, 2)
+check("pas deux fois le même jour UTC", DailyRules.canClaim(ds, t0 + 3600), false)
+check("pas deux fois jusqu'à la dernière seconde", DailyRules.canClaim(ds, 20001 * D - 1), false)
+check("réclamable à minuit UTC", DailyRules.canClaim(ds, 20001 * D), true)
+check("secondes avant minuit", DailyRules.secondsToNextDay(20001 * D - 60), 60)
+-- Pause sans perte : 5 jours sans se connecter, on reprend au jour 2.
+check("jour raté : le jour du cycle ne recule pas", ds.next, 2)
+check("jour raté : réclamable 5 jours plus tard", DailyRules.canClaim(ds, t0 + 5 * D), true)
+for _ = 1, 6 do DailyRules.markClaimed(ds, t0 + 5 * D) end
+check("après le jour 7, le cycle recommence à 1", ds.next, 1 + ((2 - 1 + 6) % 7))
+local ds7 = { next = 7, last = 0 }
+DailyRules.markClaimed(ds7, t0)
+check("jour 7 réclamé : retour au jour 1", ds7.next, 1)
+check("horloge qui recule : refusé", DailyRules.canClaim({ next = 1, last = 20010 }, t0), false)
+check("récompense hors cycle : nil", DailyRules.rewardAt(8), nil)
+check("récompense du jour 7 : une caisse", (DailyRules.rewardAt(7) :: any).kind, "crate")
+local coinReward = { kind = "coins", minutes = 5 }
+check("pièces : minimum pour un revenu nul", DailyRules.coinsFor(coinReward, 0, 700000), DailyCfg.coinsFloor)
+check("pièces : revenu NaN traité comme 0", DailyRules.coinsFor(coinReward, 0 / 0, 700000), DailyCfg.coinsFloor)
+check("pièces : 5 min de 10/s = 3000", DailyRules.coinsFor(coinReward, 10, 700000), 3000)
+check("pièces : plafonné à la part du seuil", DailyRules.coinsFor(coinReward, 1e9, 700000), math.floor(700000 * DailyCfg.maxShareOfThreshold))
+
 table.insert(out, string.format("=> %d vérifications, %d échec(s)", total, fails))
 return table.concat(out, "\n")
