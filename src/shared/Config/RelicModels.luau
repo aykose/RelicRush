@@ -1,19 +1,26 @@
 --!strict
 
--- Modèles 3D des reliques : DONNÉES seulement. Générés depuis Blender (tools/blender/relics_batch1.py et relics_batch2.py, un seul FBX « relics_all » téléversé comme Model Roblox
--- 101721166603000). `mesh` = MeshId de chaque pièce, `size` = sa taille d'origine (la plus grande dimension vaut 1). Le client fabrique la pièce avec AssetService:CreateMeshPartAsync
--- (voir ModelView) puis la met à l'échelle : une relique sans modèle (ou si le chargement échoue) garde sa gemme, rien ne casse. Ajouter un modèle = ajouter une ligne ici.
--- `Aliases` : plusieurs reliques peuvent partager un modèle (les 18 tableaux de l'Aile Classique utilisent le tableau commun ; l'image se posera plus tard en texture).
+-- Modèles 3D des reliques, VERSION 2 (STYLE_GUIDE.md, modélisés dans Blender : tools/blender/relics_egy.py et relics_cla.py). DONNÉES seulement. Deux fichiers FBX combinés ont été téléversés comme
+-- Models Roblox : Égypte 111952237735045, Classique 71392421040074. `mesh` = MeshId de la pièce, `size` = taille d'origine (la plus grande dimension vaut 1), `texture` = atlas de palette du
+-- monde (les couleurs sont dans la texture : aucune teinte). Le client fabrique la pièce avec AssetService:CreateMeshPartAsync (voir ModelView) : sans modèle ou si le chargement échoue,
+-- la gemme reste. Ajouter un modèle = ajouter une ligne ici.
+-- `Aliases` : les 18 tableaux de l'Aile Classique partagent trois cadres ; `Canvases` : la toile plane de chaque cadre (la peinture 2D s'y posera en texture), décalée du centre du cadre.
 
 export type Model = {
 	mesh: string,
 	size: Vector3,
-	texture: string?, -- atlas de palette du monde (STYLE_GUIDE) : si présent, le modèle n'est PAS teinté (les couleurs du monde sont dans la texture)
+	texture: string?, -- atlas de palette du monde : si présent, le modèle n'est PAS teinté
+}
+
+export type Canvas = {
+	mesh: string,
+	size: Vector3,
+	offset: Vector3, -- décalage du centre de la toile par rapport au centre du cadre (unités du modèle, axes Roblox)
 }
 
 local RelicModels = {}
 
--- Atlas de palette de chaque monde (assets/<MONDE>/palette_<MONDE>.png), à poser en TextureID des modèles v2.
+-- Atlas de palette de chaque monde (assets/<MONDE>/palette_<MONDE>.png), à poser en TextureID des modèles.
 RelicModels.Textures = {
 	EGY = "rbxassetid://111786410239352",
 	CLA = "rbxassetid://109002814199274",
@@ -22,76 +29,268 @@ RelicModels.Textures = {
 RelicModels.auraImage = "rbxassetid://106228008021591"
 RelicModels.auraTransparency = 0.72
 RelicModels.auraScale = 1.5 -- taille de l'aura par rapport à la taille d'affichage du modèle
+RelicModels.canvasColor = Color3.fromRGB(242, 230, 208) -- toile sans peinture : ivoire (palette Classique)
 
 RelicModels.Meshes = {
-	art_amphora = { mesh = "rbxassetid://90727064662938", size = Vector3.new(0.8584, 1.0, 0.7878) },
-	art_charcoal = { mesh = "rbxassetid://129076871429442", size = Vector3.new(0.6395, 1.0, 0.6395) },
-	art_david = { mesh = "rbxassetid://139610045506116", size = Vector3.new(0.4541, 1.0, 0.4541) },
-	art_discobolus = { mesh = "rbxassetid://79832389011947", size = Vector3.new(0.7045, 1.0, 0.4007) },
-	art_easel = { mesh = "rbxassetid://78000274765276", size = Vector3.new(0.6376, 1.0, 0.4765) },
-	art_gold_brush = { mesh = "rbxassetid://88074904211545", size = Vector3.new(0.4202, 1.0, 0.4202) },
-	art_greek_mask = { mesh = "rbxassetid://134426441886763", size = Vector3.new(0.7143, 1.0, 0.6071) },
-	art_painting_generic = { mesh = "rbxassetid://126737149150006", size = Vector3.new(0.7902, 1.0, 0.3554) },
-	art_palette = { mesh = "rbxassetid://90747547940343", size = Vector3.new(0.8793, 1.0, 0.2679) },
-	art_pieta = { mesh = "rbxassetid://77669963295979", size = Vector3.new(0.9007, 1.0, 0.7342) },
-	art_plaster_bust = { mesh = "rbxassetid://117678059211989", size = Vector3.new(0.8169, 1.0, 0.8169) },
-	art_samothrace = { mesh = "rbxassetid://77154331704732", size = Vector3.new(1.0, 0.9298, 0.3316) },
-	art_sketchbook = { mesh = "rbxassetid://106855047850050", size = Vector3.new(1.0, 0.8434, 0.8997) },
-	art_thinker = { mesh = "rbxassetid://129063058106807", size = Vector3.new(0.6881, 1.0, 0.6078) },
-	art_venus_milo = { mesh = "rbxassetid://131352844331819", size = Vector3.new(0.5023, 1.0, 0.4855) },
-	egypt_ankh = { mesh = "rbxassetid://78799761212713", size = Vector3.new(0.5599, 1.0, 0.5743) },
-	egypt_anubis_statue = { mesh = "rbxassetid://101571678165898", size = Vector3.new(0.4841, 1.0, 0.5034) },
-	egypt_barque = { mesh = "rbxassetid://72029221393682", size = Vector3.new(1.0, 0.6395, 0.4602) },
-	egypt_book_dead = { mesh = "rbxassetid://92571952486210", size = Vector3.new(1.0, 0.758, 0.2357) },
-	egypt_book_thoth = { mesh = "rbxassetid://81933028993055", size = Vector3.new(1.0, 0.75, 0.3514) },
-	egypt_canopic = { mesh = "rbxassetid://101743637004345", size = Vector3.new(0.6, 1.0, 0.6) },
-	egypt_cartouche = { mesh = "rbxassetid://109736613663251", size = Vector3.new(0.4274, 1.0, 0.2564) },
-	egypt_crook_flail = { mesh = "rbxassetid://140572928553683", size = Vector3.new(0.6865, 1.0, 0.7042) },
-	egypt_djed = { mesh = "rbxassetid://103174672215791", size = Vector3.new(0.56, 1.0, 0.3) },
-	egypt_eye_ra = { mesh = "rbxassetid://79899357221606", size = Vector3.new(0.9524, 1.0, 0.7619) },
-	egypt_feather_maat = { mesh = "rbxassetid://113247682972215", size = Vector3.new(0.6349, 1.0, 0.5811) },
-	egypt_mask_tut = { mesh = "rbxassetid://76197251737036", size = Vector3.new(0.7919, 1.0, 0.6497) },
-	egypt_nefertiti = { mesh = "rbxassetid://92250417616503", size = Vector3.new(0.5505, 1.0, 0.5505) },
-	egypt_oudjat = { mesh = "rbxassetid://121185657387640", size = Vector3.new(0.9947, 1.0, 0.2492) },
-	egypt_pectoral = { mesh = "rbxassetid://81514771642766", size = Vector3.new(1.0, 0.7749, 0.1777) },
-	egypt_pschent = { mesh = "rbxassetid://127640893696769", size = Vector3.new(0.7577, 1.0, 0.7771) },
-	egypt_rosetta = { mesh = "rbxassetid://138635769837392", size = Vector3.new(0.6901, 1.0, 0.3339) },
-	egypt_sarcophagus = { mesh = "rbxassetid://127614279605790", size = Vector3.new(0.5025, 0.5829, 1.0) },
-	egypt_scarab = { mesh = "rbxassetid://127672258382518", size = Vector3.new(0.9749, 0.4, 1.0) },
-	egypt_sistrum = { mesh = "rbxassetid://113726582018258", size = Vector3.new(0.5166, 1.0, 0.4717) },
-	egypt_tyet = { mesh = "rbxassetid://121001816456863", size = Vector3.new(0.7009, 1.0, 0.6616) },
-	egypt_ushabti = { mesh = "rbxassetid://96616713643863", size = Vector3.new(0.4293, 1.0, 0.439) },
-	egypt_was = { mesh = "rbxassetid://97154546641459", size = Vector3.new(0.4974, 1.0, 0.5102) },
+	egypt_scarab = {
+		mesh = "rbxassetid://91728296593168",
+		size = Vector3.new(1.0000, 0.4491, 0.9857),
+		texture = RelicModels.Textures.EGY,
+	},
+	egypt_ankh = {
+		mesh = "rbxassetid://139291167862077",
+		size = Vector3.new(0.6393, 1.0000, 0.1872),
+		texture = RelicModels.Textures.EGY,
+	},
+	egypt_ushabti = {
+		mesh = "rbxassetid://118543111725406",
+		size = Vector3.new(0.4039, 1.0000, 0.5544),
+		texture = RelicModels.Textures.EGY,
+	},
+	egypt_djed = {
+		mesh = "rbxassetid://125410150587226",
+		size = Vector3.new(0.6606, 1.0000, 0.3578),
+		texture = RelicModels.Textures.EGY,
+	},
+	egypt_palette = {
+		mesh = "rbxassetid://86854097382242",
+		size = Vector3.new(1.0000, 0.2191, 0.4515),
+		texture = RelicModels.Textures.EGY,
+	},
+	egypt_oudjat = {
+		mesh = "rbxassetid://122352962983396",
+		size = Vector3.new(0.9447, 1.0000, 0.2335),
+		texture = RelicModels.Textures.EGY,
+	},
+	egypt_canopic = {
+		mesh = "rbxassetid://135846832058263",
+		size = Vector3.new(0.5629, 1.0000, 0.5947),
+		texture = RelicModels.Textures.EGY,
+	},
+	egypt_tyet = {
+		mesh = "rbxassetid://133500840174228",
+		size = Vector3.new(0.9741, 1.0000, 0.1865),
+		texture = RelicModels.Textures.EGY,
+	},
+	egypt_sistrum = {
+		mesh = "rbxassetid://112086784182580",
+		size = Vector3.new(0.5313, 1.0000, 0.2104),
+		texture = RelicModels.Textures.EGY,
+	},
+	egypt_book_dead = {
+		mesh = "rbxassetid://97011126736888",
+		size = Vector3.new(1.0000, 0.3711, 0.3772),
+		texture = RelicModels.Textures.EGY,
+	},
+	egypt_rosetta = {
+		mesh = "rbxassetid://103779349983787",
+		size = Vector3.new(0.6226, 1.0000, 0.3208),
+		texture = RelicModels.Textures.EGY,
+	},
+	egypt_anubis_statue = {
+		mesh = "rbxassetid://131914710147267",
+		size = Vector3.new(0.3914, 1.0000, 0.7468),
+		texture = RelicModels.Textures.EGY,
+	},
+	egypt_cartouche = {
+		mesh = "rbxassetid://98339691972810",
+		size = Vector3.new(0.7804, 1.0000, 0.2682),
+		texture = RelicModels.Textures.EGY,
+	},
+	egypt_was = {
+		mesh = "rbxassetid://132234183397975",
+		size = Vector3.new(0.3627, 1.0000, 0.2014),
+		texture = RelicModels.Textures.EGY,
+	},
+	egypt_crook_flail = {
+		mesh = "rbxassetid://83050826161712",
+		size = Vector3.new(0.5045, 1.0000, 0.1366),
+		texture = RelicModels.Textures.EGY,
+	},
+	egypt_pectoral = {
+		mesh = "rbxassetid://131552532800603",
+		size = Vector3.new(1.0000, 0.8340, 0.2365),
+		texture = RelicModels.Textures.EGY,
+	},
+	egypt_mask_tut = {
+		mesh = "rbxassetid://131892600889307",
+		size = Vector3.new(1.0000, 0.9050, 0.5759),
+		texture = RelicModels.Textures.EGY,
+	},
+	egypt_sarcophagus = {
+		mesh = "rbxassetid://103755038361611",
+		size = Vector3.new(0.7137, 0.6805, 1.0000),
+		texture = RelicModels.Textures.EGY,
+	},
+	egypt_nefertiti = {
+		mesh = "rbxassetid://112545567350069",
+		size = Vector3.new(0.5574, 1.0000, 0.5533),
+		texture = RelicModels.Textures.EGY,
+	},
+	egypt_pschent = {
+		mesh = "rbxassetid://72351771525638",
+		size = Vector3.new(0.5913, 1.0000, 0.6599),
+		texture = RelicModels.Textures.EGY,
+	},
+	egypt_barque = {
+		mesh = "rbxassetid://104206557367370",
+		size = Vector3.new(1.0000, 0.5915, 0.4972),
+		texture = RelicModels.Textures.EGY,
+	},
+	egypt_eye_ra = {
+		mesh = "rbxassetid://100996264973961",
+		size = Vector3.new(1.0000, 1.0000, 0.2083),
+		texture = RelicModels.Textures.EGY,
+	},
+	egypt_feather_maat = {
+		mesh = "rbxassetid://138355603255278",
+		size = Vector3.new(0.5161, 1.0000, 0.2655),
+		texture = RelicModels.Textures.EGY,
+	},
+	egypt_book_thoth = {
+		mesh = "rbxassetid://117085059362606",
+		size = Vector3.new(0.9130, 1.0000, 0.4565),
+		texture = RelicModels.Textures.EGY,
+	},
+	art_palette = {
+		mesh = "rbxassetid://132264272084687",
+		size = Vector3.new(1.0000, 0.6234, 0.5014),
+		texture = RelicModels.Textures.CLA,
+	},
+	art_easel = {
+		mesh = "rbxassetid://140632667863453",
+		size = Vector3.new(0.6396, 1.0000, 0.5375),
+		texture = RelicModels.Textures.CLA,
+	},
+	art_plaster_bust = {
+		mesh = "rbxassetid://84605593618367",
+		size = Vector3.new(0.6561, 1.0000, 0.5249),
+		texture = RelicModels.Textures.CLA,
+	},
+	art_greek_mask = {
+		mesh = "rbxassetid://112051111108227",
+		size = Vector3.new(0.7276, 1.0000, 0.4156),
+		texture = RelicModels.Textures.CLA,
+	},
+	art_gold_brush = {
+		mesh = "rbxassetid://132478656344503",
+		size = Vector3.new(0.7398, 1.0000, 0.2439),
+		texture = RelicModels.Textures.CLA,
+	},
+	art_charcoal = {
+		mesh = "rbxassetid://107966646056395",
+		size = Vector3.new(0.7219, 1.0000, 0.5385),
+		texture = RelicModels.Textures.CLA,
+	},
+	art_sketchbook = {
+		mesh = "rbxassetid://98673021280221",
+		size = Vector3.new(0.7889, 1.0000, 0.2389),
+		texture = RelicModels.Textures.CLA,
+	},
+	art_amphora = {
+		mesh = "rbxassetid://126969751361269",
+		size = Vector3.new(0.8483, 1.0000, 0.7458),
+		texture = RelicModels.Textures.CLA,
+	},
+	art_thinker = {
+		mesh = "rbxassetid://122805794003764",
+		size = Vector3.new(0.7312, 1.0000, 0.6551),
+		texture = RelicModels.Textures.CLA,
+	},
+	art_venus_milo = {
+		mesh = "rbxassetid://106569387042195",
+		size = Vector3.new(0.3837, 1.0000, 0.4101),
+		texture = RelicModels.Textures.CLA,
+	},
+	art_samothrace = {
+		mesh = "rbxassetid://121022706313350",
+		size = Vector3.new(0.9525, 1.0000, 0.3652),
+		texture = RelicModels.Textures.CLA,
+	},
+	art_discobolus = {
+		mesh = "rbxassetid://90587298695594",
+		size = Vector3.new(0.7297, 1.0000, 0.3817),
+		texture = RelicModels.Textures.CLA,
+	},
+	art_david = {
+		mesh = "rbxassetid://138748104709818",
+		size = Vector3.new(0.4091, 1.0000, 0.4493),
+		texture = RelicModels.Textures.CLA,
+	},
+	art_pieta = {
+		mesh = "rbxassetid://107550830825498",
+		size = Vector3.new(0.9022, 1.0000, 0.6973),
+		texture = RelicModels.Textures.CLA,
+	},
+	cadre_rect = {
+		mesh = "rbxassetid://90937482664016",
+		size = Vector3.new(0.7931, 1.0000, 0.3147),
+		texture = RelicModels.Textures.CLA,
+	},
+	cadre_ovale = {
+		mesh = "rbxassetid://76599795753559",
+		size = Vector3.new(0.7811, 1.0000, 0.2913),
+		texture = RelicModels.Textures.CLA,
+	},
+	cadre_orne = {
+		mesh = "rbxassetid://88819224192554",
+		size = Vector3.new(0.6765, 1.0000, 0.2774),
+		texture = RelicModels.Textures.CLA,
+	},
 } :: { [string]: Model }
 
+RelicModels.Canvases = {
+	cadre_rect = {
+		mesh = "rbxassetid://106186948154898",
+		size = Vector3.new(0.5172, 0.6897, 0.0010),
+		offset = Vector3.new(0.0, 0.0603, 0.0841),
+	},
+	cadre_ovale = {
+		mesh = "rbxassetid://124335554794186",
+		size = Vector3.new(0.5827, 0.7244, 0.0010),
+		offset = Vector3.new(0.0, -0.0118, 0.0748),
+	},
+	cadre_orne = {
+		mesh = "rbxassetid://102802022796148",
+		size = Vector3.new(0.3613, 0.4903, 0.0010),
+		offset = Vector3.new(0.0, -0.0419, 0.0677),
+	},
+} :: { [string]: Canvas }
+
 RelicModels.Aliases = {
-	art_milkmaid = "art_painting_generic",
-	art_sunflowers = "art_painting_generic",
-	art_scream = "art_painting_generic",
-	art_gleaners = "art_painting_generic",
-	art_olympia = "art_painting_generic",
-	art_great_wave = "art_painting_generic",
-	art_birth_venus = "art_painting_generic",
-	art_liberty = "art_painting_generic",
-	art_water_lilies = "art_painting_generic",
-	art_medusa_raft = "art_painting_generic",
-	art_pearl_girl = "art_painting_generic",
-	art_kiss = "art_painting_generic",
-	art_starry_night = "art_painting_generic",
-	art_impression = "art_painting_generic",
-	art_creation_adam = "art_painting_generic",
-	art_last_supper = "art_painting_generic",
-	art_vitruvian = "art_painting_generic",
-	art_mona_lisa = "art_painting_generic",
+	art_milkmaid = "cadre_rect",
+	art_sunflowers = "cadre_rect",
+	art_scream = "cadre_rect",
+	art_gleaners = "cadre_rect",
+	art_olympia = "cadre_rect",
+	art_great_wave = "cadre_rect",
+	art_birth_venus = "cadre_orne",
+	art_liberty = "cadre_rect",
+	art_water_lilies = "cadre_rect",
+	art_medusa_raft = "cadre_rect",
+	art_pearl_girl = "cadre_ovale",
+	art_kiss = "cadre_rect",
+	art_starry_night = "cadre_rect",
+	art_impression = "cadre_rect",
+	art_creation_adam = "cadre_orne",
+	art_last_supper = "cadre_orne",
+	art_vitruvian = "cadre_orne",
+	art_mona_lisa = "cadre_ovale",
 } :: { [string]: string }
 
--- Hauteur d'affichage d'une relique en studs (la hauteur normalisée vaut 1 : on multiplie).
+-- Hauteur d'affichage d'une relique en studs (la plus grande dimension normalisée vaut 1 : on multiplie).
 RelicModels.displayStuds = 4
 
 -- Modèle d'une relique (nil = pas de modèle : on garde la gemme).
 function RelicModels.get(itemId: string): Model?
 	local key = RelicModels.Aliases[itemId] or itemId
 	return RelicModels.Meshes[key]
+end
+
+-- Toile d'un tableau (nil si la relique n'est pas un tableau).
+function RelicModels.canvasOf(itemId: string): Canvas?
+	local frame = RelicModels.Aliases[itemId]
+	return if frame ~= nil then RelicModels.Canvases[frame] else nil
 end
 
 return RelicModels

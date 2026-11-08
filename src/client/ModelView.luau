@@ -120,6 +120,38 @@ function ModelView.apply(root: BasePart, itemId: string, color: Color3, transpar
 			math.clamp(RelicModels.auraTransparency + transparency * (1 - RelicModels.auraTransparency), 0, 1)
 		glow.Parent = aura
 		aura.Parent = skin
+		-- Tableau : la toile plane (sans peinture pour l'instant) est une pièce séparée soudée au cadre.
+		local canvasDef = RelicModels.canvasOf(itemId)
+		if canvasDef ~= nil then
+			local unit = RelicModels.displayStuds * (scale or 1)
+			local function attach(canvasTemplate: MeshPart?)
+				if canvasTemplate == nil or skin.Parent == nil or skin:FindFirstChild("Canvas") ~= nil then
+					return
+				end
+				local canvas = canvasTemplate:Clone()
+				canvas.Name = "Canvas"
+				canvas.Size = canvasDef.size * unit
+				canvas.Color = RelicModels.canvasColor
+				canvas.Material = Enum.Material.SmoothPlastic
+				canvas.Transparency = transparency
+				canvas.Anchored = false
+				canvas.CanCollide = false
+				canvas.CanQuery = false
+				canvas.CanTouch = false
+				canvas.CastShadow = false
+				canvas.Massless = true
+				canvas.CFrame = skin.CFrame * CFrame.new(canvasDef.offset * unit)
+				local canvasWeld = Instance.new("WeldConstraint")
+				canvasWeld.Part0 = skin
+				canvasWeld.Part1 = canvas
+				canvasWeld.Parent = canvas
+				canvas.Parent = skin
+			end
+			local canvasReady = withTemplate(key .. "_canvas", canvasDef.mesh, attach)
+			if canvasReady ~= nil then
+				attach(canvasReady)
+			end
+		end
 	end
 	local ready = withTemplate(key, def.mesh, function(template)
 		if template ~= nil then
@@ -156,11 +188,39 @@ function ModelView.preview(parent: GuiObject, itemId: string, color: Color3, pro
 		end
 		local mesh = template:Clone()
 		mesh.Size = def.size
-		mesh.Color = color
+		if def.texture ~= nil then
+			mesh.TextureID = def.texture
+			mesh.Color = Color3.new(1, 1, 1)
+		else
+			mesh.Color = color
+		end
 		mesh.Material = Enum.Material.SmoothPlastic
 		mesh.Anchored = true
 		mesh.CFrame = CFrame.new()
 		mesh.Parent = viewport
+		-- Tableau : la toile tourne avec le cadre.
+		local canvasDef = RelicModels.canvasOf(itemId)
+		local canvasMesh: MeshPart? = nil
+		if canvasDef ~= nil then
+			local canvasTemplate = withTemplate(key .. "_canvas", canvasDef.mesh, function(loaded)
+				if loaded ~= nil and viewport.Parent ~= nil and canvasMesh == nil then
+					local made = loaded:Clone()
+					made.Size = canvasDef.size
+					made.Color = RelicModels.canvasColor
+					made.Anchored = true
+					made.Parent = viewport
+					canvasMesh = made
+				end
+			end)
+			if canvasTemplate ~= nil then
+				local made = canvasTemplate:Clone()
+				made.Size = canvasDef.size
+				made.Color = RelicModels.canvasColor
+				made.Anchored = true
+				made.Parent = viewport
+				canvasMesh = made
+			end
+		end
 		local angle = 0
 		local connection: RBXScriptConnection
 		connection = game:GetService("RunService").RenderStepped:Connect(function(dt)
@@ -170,6 +230,9 @@ function ModelView.preview(parent: GuiObject, itemId: string, color: Color3, pro
 			end
 			angle += dt * 0.9
 			mesh.CFrame = CFrame.Angles(0, angle, 0)
+			if canvasMesh ~= nil and canvasDef ~= nil then
+				canvasMesh.CFrame = mesh.CFrame * CFrame.new(canvasDef.offset)
+			end
 		end)
 	end
 	local ready = withTemplate(key, def.mesh, build)
