@@ -2,19 +2,19 @@
 
 Idées de l'utilisateur, pas encore décidées. Rien ici n'est dans le jeu. Avant de réaliser une idée structurante, lancer le skill `/conseil` (règle de CLAUDE.md) puis consigner le choix dans `docs/DECISIONS.md`.
 
-## Une seule énorme galerie pour tous les musées (2026-11-08)
+## Enfermer toute la carte dans une grande galerie (2026-11-08, précisé par l'utilisateur)
 
-**L'idée (de l'utilisateur)** : au lieu de 11 musées séparés disposés en cercle autour de la plaza à ciel ouvert, tout est à l'intérieur d'**un seul grand bâtiment** (une énorme galerie), pour que l'immersion soit maximale.
+**L'idée (de l'utilisateur)** : la disposition NE CHANGE PAS (11 musées + le musée des Services en cercle, tapis en anneau et Faille au centre). On ajoute une **enveloppe** : un grand bâtiment couvert, avec des décors, qui remplace le ciel. Le joueur ne voit plus le ciel, tout se passe à l'intérieur d'une immense galerie, pour une immersion maximale.
 
-**Situation actuelle (pour mémoire)** : 11 musées de joueurs + le musée des Services en cercle (rayon 150), tapis en anneau (rayon 55) avec la Faille au centre, le tout dehors sur la plaza. Le décor vit dans la place Studio (Ctrl+S, pas dans git) ; scripts de construction dans `tools/studio/build_*.luau`.
+**Situation actuelle** : tout est en plein air sur la plaza (musées au rayon 150, tapis au rayon 55). Le décor vit dans la place Studio (Ctrl+S, pas dans git) ; scripts de construction dans `tools/studio/build_*.luau`.
 
-**Questions à trancher avec `/conseil`** :
-- Forme du bâtiment : grande rotonde (le cercle actuel devient une salle ronde sous une coupole), ou couloirs et galeries en étoile autour d'un hall central ?
-- Les musées gardent-ils leur porte vers le hall (le Grand Hall = plaza couverte) ou deviennent-ils des ailes ouvertes sur le hall ?
-- Plafond et lumière : intérieur éclairé (verrières, lustres) ; effet sur la perf mobile, les ombres et l'ambiance (le style « déco costaud » s'y prête bien).
-- Vol et défense : les distances et les lignes de vue changent (portées de vol, alarme, caméras) ; à revérifier avec `docs/TEST_VOL.md`.
-- Performance : un grand intérieur sans `StreamingEnabled` pèse sur mobile ; prévoir un plan de découpe en salles.
-- Les 3D des reliques (aura, plaques) et les plaques des menus restent valables ; le tapis et la Faille restent au centre.
-- Les Ailes futures (Abysses, Cosmos) : nouvelles ailes du même bâtiment ou autres bâtiments ?
+**Ce que ça demande (à confirmer)** :
+- Un mur d'enceinte continu au-delà du cercle des musées, un plafond ou une coupole au-dessus de tout, et un sol de hall (marbre, motif de la plaza).
+- Éclairage intérieur à la place du ciel : lustres, verrières ou ciel peint, ambiance « déco costaud » (nuit, or, turquoise).
+- Décors : colonnes, arches, frises, bannières, statues, plantes ; pièces modulaires modélisées dans Blender (mur, colonne, arche, élément de coupole), comme le guide le demande pour les bâtiments.
+- Vérifier : la caméra du joueur ne traverse pas le plafond, le saut ne dépasse pas les murs, les portées de vol et d'alarme sont inchangées (les distances ne bougent pas).
+- Performance mobile : surtout des pièces modulaires répétées ; surveiller le nombre de pièces et d'ombres.
 
-**Suite possible** : maquette 3D du bâtiment dans Blender (gabarit à l'échelle des musées actuels), puis test de perf dans Studio, avant de toucher à la carte réelle.
+**Pas besoin de `/conseil` pour le principe** (aucun système ne change), mais le style (rotonde ou grand hall rectangulaire, hauteur, coupole) mérite une maquette avant de construire.
+
+**Suite possible** : maquette 3D de l'enveloppe dans Blender à l'échelle de la carte, puis test dans Studio (perf et lumière), puis décors.
