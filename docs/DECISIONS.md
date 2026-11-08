@@ -871,3 +871,4 @@ Calculs faits à partir des données actuelles (`Config/Relics`, `Config/Crates`
 
 ### Rotonde : la carte enfermée dans une grande galerie (2026-11-08)
 - Idée de l'utilisateur, précisée : disposition inchangée, on remplace le ciel par une enveloppe (mur, colonnes, dôme, décors). Forme choisie : **rotonde** (proposée avec le dôme à caissons dorés et le lustre central). Construite par `tools/studio/build_rotunda.luau` (voir `docs/IDEES.md`). Aucun système ne change, donc pas de `/conseil`. Reste : Ctrl+S, perf mobile, décors.
+- **Refonte de la rotonde (2026-11-08, même jour)** : le premier jet bleu nuit et or a été rejeté (« très moche »). Demande : musée classique en bois, beau lustre, rappels de musée en mode déco. Refait (voir `docs/IDEES.md`) : boiseries, parquet, dôme à caissons, lustre de laiton à bougies et cristaux, tableaux, statues, cordons de velours, enseigne. Musées rhabillés en bois pour coller au décor.
