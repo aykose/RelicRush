@@ -156,7 +156,10 @@ for tier = 0, DOME_TIERS - 1 do
 		local slope = Vector3.new((rB - rA) * math.cos(a), yB - yA, (rB - rA) * math.sin(a))
 		local cf = CFrame.lookAt(pos, pos + slope)
 		if tier >= 3 and i % 2 == 0 then
-			part(shell, Vector3.new(width - 1.4, 1.2, length - 0.6), cf * CFrame.new(0, 0.9, 0), AMBER, Enum.Material.Neon).Transparency = 0.25
+			part(shell, Vector3.new(width - 1.4, 1.2, length - 0.6), cf * CFrame.new(0, 0.9, 0), AMBER, Enum.Material.Neon)
+			local glassPart = shell:GetChildren()[#shell:GetChildren()]
+			glassPart.Transparency = 0.25
+			glassPart.Color = Color3.fromRGB(255, 184, 84)
 		else
 			part(shell, Vector3.new(width, 2.4, length + 0.4), cf, (tier + i) % 2 == 0 and WALNUT or OAK, Enum.Material.WoodPlanks)
 		end
@@ -351,6 +354,23 @@ for k, entry in ipairs(lineup) do
 end
 if claModel ~= nil then claModel:Destroy() end
 if egyModel ~= nil then egyModel:Destroy() end
+
+-- bannières de velours entre les colonnes
+do
+	local banners = folder("Banners", decor)
+	for k = 0, COLUMN_COUNT - 1 do
+		local a = math.rad(15 + k * 30)
+		local cf = CFrame.lookAt(ringPos(COLUMN_R - 5.6, a, 78), Vector3.new(0, 78, 0))
+		part(banners, Vector3.new(10, 40, 0.5), cf, BURG, Enum.Material.Fabric)
+		part(banners, Vector3.new(10.8, 1.2, 0.9), cf * CFrame.new(0, 20.6, 0), BRASS, Enum.Material.Metal)
+		part(banners, Vector3.new(1.4, 1.4, 0.9), cf * CFrame.new(0, -20.6, 0), BRASS, Enum.Material.Metal)
+		for _, s in { -1, 1 } do part(banners, Vector3.new(0.8, 40, 0.7), cf * CFrame.new(s * 5.2, 0, 0), BRASS, Enum.Material.Metal) end
+		part(banners, Vector3.new(6, 6, 0.4), cf * CFrame.new(0, 6, -0.4) * CFrame.Angles(0, 0, math.pi / 4), BRASS, Enum.Material.Metal)
+		part(banners, Vector3.new(3, 3, 0.5), cf * CFrame.new(0, 6, -0.6) * CFrame.Angles(0, 0, math.pi / 4), GREEN)
+		part(banners, Vector3.new(6.4, 0.8, 0.5), cf * CFrame.new(0, -6, -0.4), BRASS, Enum.Material.Metal)
+		part(banners, Vector3.new(4, 0.8, 0.5), cf * CFrame.new(0, -9, -0.4), BRASS, Enum.Material.Metal)
+	end
+end
 
 local POSTS, RP = 20, 30
 local postPos = {}
