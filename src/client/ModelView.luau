@@ -78,7 +78,13 @@ function ModelView.apply(root: BasePart, itemId: string, color: Color3, transpar
 		local skin = template:Clone()
 		skin.Name = "Skin"
 		skin.Size = def.size * RelicModels.displayStuds * (scale or 1)
-		skin.Color = color
+		-- Modèle v2 : les couleurs du monde sont dans la texture (aucune teinte). Modèle v1 sans texture : teinté par la rareté.
+		if def.texture ~= nil then
+			skin.TextureID = def.texture
+			skin.Color = Color3.new(1, 1, 1)
+		else
+			skin.Color = color
+		end
 		skin.Material = Enum.Material.SmoothPlastic
 		skin.Transparency = transparency
 		skin.Anchored = false
@@ -94,6 +100,26 @@ function ModelView.apply(root: BasePart, itemId: string, color: Color3, transpar
 		weld.Parent = skin
 		skin.Parent = root
 		root.Transparency = 1 -- la gemme s'efface derrière le modèle
+		-- Aura très légère à la couleur de la rareté (un seul ImageLabel : pas de limite de nombre, contrairement à Highlight).
+		local aura = Instance.new("BillboardGui")
+		aura.Name = "Aura"
+		aura.Size = UDim2.fromScale(
+			RelicModels.displayStuds * (scale or 1) * RelicModels.auraScale,
+			RelicModels.displayStuds * (scale or 1) * RelicModels.auraScale
+		)
+		aura.AlwaysOnTop = false
+		aura.LightInfluence = 0
+		aura.MaxDistance = 70
+		aura.Adornee = skin
+		local glow = Instance.new("ImageLabel")
+		glow.Size = UDim2.fromScale(1, 1)
+		glow.BackgroundTransparency = 1
+		glow.Image = RelicModels.auraImage
+		glow.ImageColor3 = color
+		glow.ImageTransparency =
+			math.clamp(RelicModels.auraTransparency + transparency * (1 - RelicModels.auraTransparency), 0, 1)
+		glow.Parent = aura
+		aura.Parent = skin
 	end
 	local ready = withTemplate(key, def.mesh, function(template)
 		if template ~= nil then

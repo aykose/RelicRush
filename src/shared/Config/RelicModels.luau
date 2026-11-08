@@ -8,9 +8,20 @@
 export type Model = {
 	mesh: string,
 	size: Vector3,
+	texture: string?, -- atlas de palette du monde (STYLE_GUIDE) : si présent, le modèle n'est PAS teinté (les couleurs du monde sont dans la texture)
 }
 
 local RelicModels = {}
+
+-- Atlas de palette de chaque monde (assets/<MONDE>/palette_<MONDE>.png), à poser en TextureID des modèles v2.
+RelicModels.Textures = {
+	EGY = "rbxassetid://111786410239352",
+	CLA = "rbxassetid://109002814199274",
+}
+-- Halo doux (dégradé radial blanc) posé derrière chaque relique, teinté par la rareté : l'aura très légère qui remplace la teinte du modèle.
+RelicModels.auraImage = "rbxassetid://106228008021591"
+RelicModels.auraTransparency = 0.72
+RelicModels.auraScale = 1.5 -- taille de l'aura par rapport à la taille d'affichage du modèle
 
 RelicModels.Meshes = {
 	art_amphora = { mesh = "rbxassetid://90727064662938", size = Vector3.new(0.8584, 1.0, 0.7878) },
