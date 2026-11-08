@@ -93,7 +93,7 @@ function SeasonUI.start()
 	local function label(parent: Instance, props: { [string]: any }): TextLabel
 		props.BackgroundTransparency = props.BackgroundTransparency or 1
 		props.Font = props.Font or Enum.Font.GothamBold
-		props.TextColor3 = props.TextColor3 or C.INK
+		props.TextColor3 = props.TextColor3 or C.TEXT
 		props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
 		return new("TextLabel", props, parent)
 	end
@@ -117,7 +117,7 @@ function SeasonUI.start()
 		Position = UDim2.fromOffset(58, 6),
 		Size = UDim2.fromOffset(104, 40),
 		TextSize = 22,
-		TextColor3 = C.INK,
+		TextColor3 = C.TEXT,
 	})
 	local track = new("Frame", {
 		Position = UDim2.fromOffset(164, 14),

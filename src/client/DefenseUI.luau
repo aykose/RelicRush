@@ -20,7 +20,7 @@ local BaseUI = require(script.Parent.BaseUI)
 
 local COLOR_PANEL = BaseUI.Colors.BORDEAUX
 local COLOR_ALERT = BaseUI.Colors.BORDEAUX_LIGHT
-local COLOR_TEXT = BaseUI.Colors.PARCH
+local COLOR_TEXT = BaseUI.Colors.TEXT
 
 local DefenseUI = {}
 

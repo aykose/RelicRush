@@ -65,7 +65,7 @@ function ShopUI.start()
 	local function label(parent: Instance, props: { [string]: any }): TextLabel
 		props.BackgroundTransparency = 1
 		props.Font = props.Font or Enum.Font.GothamBold
-		props.TextColor3 = props.TextColor3 or C.INK
+		props.TextColor3 = props.TextColor3 or C.TEXT
 		props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
 		return new("TextLabel", props, parent)
 	end

@@ -19,7 +19,7 @@ local BaseUI = require(script.Parent.BaseUI)
 local MuseumView = require(script.Parent.MuseumView)
 
 local COLOR_PANEL = BaseUI.Colors.PARCH -- cartels du tutoriel : parchemin, texte encre
-local COLOR_TEXT = BaseUI.Colors.INK
+local COLOR_TEXT = BaseUI.Colors.TEXT
 local COLOR_GOLD = BaseUI.Colors.BRASS_LIGHT -- flèche et chevrons (sur le décor, pas sur un cartel)
 local COLOR_MUTED = BaseUI.Colors.INK_SOFT
 
@@ -319,7 +319,7 @@ function TutorialUI.start()
 	welcomeLabel(16, 52, {
 		Font = Enum.Font.GothamBold,
 		TextSize = 40,
-		TextColor3 = BaseUI.Colors.INK,
+		TextColor3 = BaseUI.Colors.TEXT,
 		Text = text("game.title"),
 	})
 	welcomeLabel(76, 26, {

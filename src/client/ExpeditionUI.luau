@@ -17,7 +17,7 @@ local Icons = require(ReplicatedStorage.Shared.Config.Icons)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
-local COLOR_TEXT = BaseUI.Colors.INK
+local COLOR_TEXT = BaseUI.Colors.TEXT
 local CLOSE_DISTANCE = 32 -- le panneau se ferme si on s'éloigne du portail
 local FALLBACK_AFTER = 8 -- secondes d'attente du portail avant d'afficher le bouton provisoire
 
@@ -147,7 +147,7 @@ function ExpeditionUI.start()
 			BackgroundTransparency = 0.2,
 			BackgroundColor3 = C.PARCH_LIGHT,
 			TextSize = 11,
-			TextColor3 = C.INK,
+			TextColor3 = C.TEXT,
 			TextXAlignment = Enum.TextXAlignment.Center,
 			Text = text(key),
 		})

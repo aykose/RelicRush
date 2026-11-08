@@ -24,7 +24,7 @@ local DailyUI = {}
 local player = Players.LocalPlayer
 
 local WIDTH = 620
-local HEIGHT = 372
+local HEIGHT = 338
 local GAP = 8
 local SMALL_W = 136
 local TALL_W = 156
@@ -144,18 +144,6 @@ function DailyUI.start()
 		new("UICorner", { CornerRadius = UDim.new(0, 10) }, tile)
 		tiles[day] = tile
 	end
-
-	new("TextLabel", {
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 10 + 2 * ROW_H + GAP + 8),
-		Size = UDim2.fromOffset(WIDTH - 32, 22),
-		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBold,
-		TextSize = 15,
-		TextColor3 = C.INK_SOFT,
-		TextWrapped = true,
-		Text = text("daily.note"),
-	}, content)
 
 	local function claim()
 		if available() then

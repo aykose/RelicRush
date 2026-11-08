@@ -21,7 +21,7 @@ local HOLD_SECONDS = 1.5 -- maintien du bouton de confirmation
 
 local BaseUI = require(script.Parent.BaseUI)
 
-local COLOR_TEXT = BaseUI.Colors.INK
+local COLOR_TEXT = BaseUI.Colors.TEXT
 local COLOR_GOOD_TEXT = BaseUI.Colors.FOREST
 local COLOR_LOCKED_FILL = BaseUI.Colors.DISABLED -- bouton de confirmation encore indisponible
 local COLOR_LOSS = BaseUI.Colors.BORDEAUX_LIGHT

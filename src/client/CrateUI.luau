@@ -15,7 +15,7 @@ local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local Relics = require(ReplicatedStorage.Shared.Config.Relics)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
-local COLOR_TEXT = BaseUI.Colors.INK
+local COLOR_TEXT = BaseUI.Colors.TEXT
 local COLOR_MUTED = BaseUI.Colors.INK_SOFT
 
 local CrateUI = {}
