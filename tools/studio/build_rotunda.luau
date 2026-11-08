@@ -158,8 +158,8 @@ for tier = 0, DOME_TIERS - 1 do
 		if tier >= 3 and i % 2 == 0 then
 			part(shell, Vector3.new(width - 1.4, 1.2, length - 0.6), cf * CFrame.new(0, 0.9, 0), AMBER, Enum.Material.Neon)
 			local glassPart = shell:GetChildren()[#shell:GetChildren()]
-			glassPart.Transparency = 0.25
-			glassPart.Color = Color3.fromRGB(255, 184, 84)
+			glassPart.Transparency = 0.3
+			glassPart.Color = Color3.fromRGB(255, 206, 140)
 		else
 			part(shell, Vector3.new(width, 2.4, length + 0.4), cf, (tier + i) % 2 == 0 and WALNUT or OAK, Enum.Material.WoodPlanks)
 		end
