@@ -1,5 +1,5 @@
 -- Les musées sont en marbre ivoire et vert, pour se distinguer de la galerie (bois et bordeaux). Sol, murs et enseigne recolorés à part (voir docs/IDEES.md).
--- FAÇADES des musées : murs relevés (bois en bas, bordeaux au-dessus, corniche de laiton), portail monumental (2 colonnes, architrave, fronton en gradins), enseigne agrandie sur l'architrave.
+-- FAÇADES des musées : murs relevés (bois en bas, bordeaux au-dessus, corniche de laiton), portail monumental (2 colonnes, architrave, toit plat), enseigne agrandie sur l'architrave.
 -- À exécuter en mode ÉDITION, idempotent. Repère local d'un musée : pivot au centre du sol, avant (porte vers le centre) = direction LookVector (z local négatif), largeur 46 (x), profondeur 38 (z).
 local WALNUT = Color3.fromRGB(24, 62, 48) -- vert profond (pierre verte)
 local OAK = Color3.fromRGB(232, 224, 204) -- marbre ivoire
@@ -72,18 +72,8 @@ for _, m in workspace.Museums:GetChildren() do
 	part(Vector3.new(55, 1, 6.2), L(0, 39.9, FRONT), BRASS, Enum.Material.Metal)
 	part(Vector3.new(55, 1, 6.2), L(0, 44.6, FRONT), BRASS, Enum.Material.Metal)
 
-	-- 4. fronton en gradins (déco) : larges marches de bois, liserés de laiton
-	local widths = { 50, 42, 34, 26, 18, 10 }
-	for i, w in ipairs(widths) do
-		local y = 46 + (i - 1) * 2.6
-		part(Vector3.new(w, 2.6, 5), L(0, y, FRONT), i % 2 == 1 and OAK or WALNUT, Enum.Material.Marble)
-		part(Vector3.new(w + 0.8, 0.5, 5.6), L(0, y + 1.3, FRONT), BRASS, Enum.Material.Metal)
-	end
-	-- soleil déco au centre du fronton
-	for r = 0, 6 do
-		local a = (r - 3) * 0.32
-		part(Vector3.new(0.9, 5, 0.5), L(math.sin(a) * 4, 48.5 + math.cos(a) * 2.2, FRONT - 2.8) * CFrame.Angles(0, 0, -a), BRASS, Enum.Material.Metal)
-	end
+	-- 4. toit plat : simple corniche de laiton sur l'architrave (le fronton en gradins a été retiré)
+	part(Vector3.new(56, 1, 6.6), L(0, 45.5, FRONT), BRASS, Enum.Material.Metal)
 
 	-- 5. enseigne : agrandie et posée au centre de l'architrave, face vers l'extérieur du musée
 	local sign = m:FindFirstChild("Sign")
