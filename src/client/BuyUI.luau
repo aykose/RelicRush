@@ -27,7 +27,7 @@ local BaseUI = require(script.Parent.BaseUI)
 local COLOR_PANEL = BaseUI.Colors.BORDEAUX -- plaque des pièces, message temporaire
 local COLOR_BUY_POOR = BaseUI.Colors.DISABLED
 local COLOR_TEXT = BaseUI.Colors.TEXT -- texte du cartel (fond nuit)
-local COLOR_TEXT_LIGHT = BaseUI.Colors.PARCH -- texte sur bordeaux ou forêt
+local COLOR_TEXT_LIGHT = BaseUI.Colors.TEXT -- texte sur fond nuit
 local COLOR_INCOME = BaseUI.Colors.FOREST
 local COLOR_MUTED = BaseUI.Colors.SEPIA
 

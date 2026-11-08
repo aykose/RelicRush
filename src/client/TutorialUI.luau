@@ -297,7 +297,7 @@ function TutorialUI.start()
 		Name = "Welcome",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(430, 410),
+		Size = UDim2.fromOffset(430, 348),
 		BackgroundColor3 = COLOR_PANEL,
 		Visible = false,
 	}, gui)
@@ -305,7 +305,7 @@ function TutorialUI.start()
 	local welcomeScale = new("UIScale", {}, welcome)
 	local function fitWelcome()
 		local size = gui.AbsoluteSize
-		welcomeScale.Scale = math.clamp(math.min(size.X * 0.9 / 430, size.Y * 0.86 / 410), 0.4, 2)
+		welcomeScale.Scale = math.clamp(math.min(size.X * 0.9 / 430, size.Y * 0.86 / 348), 0.4, 2)
 	end
 	fitWelcome()
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitWelcome)
@@ -328,17 +328,11 @@ function TutorialUI.start()
 		TextColor3 = BaseUI.Colors.BORDEAUX,
 		Text = text("tutorial.welcome.hello"),
 	})
-	welcomeLabel(112, 52, {
-		Font = Enum.Font.GothamBold,
-		TextSize = 18,
-		TextColor3 = COLOR_TEXT,
-		Text = text("tutorial.welcome.goal"),
-	})
 	-- Trois points clés : une pastille ronde avec l'IMAGE (pièce, cloche, Rebirth) puis la phrase.
 	local pointIcons = { "coin", "bell", "rebirth" }
 	local pointColors = { BaseUI.Colors.YELLOW, BaseUI.Colors.BORDEAUX, BaseUI.Colors.BORDEAUX_LIGHT }
 	for index = 1, 3 do
-		local y = 186 + (index - 1) * 56
+		local y = 124 + (index - 1) * 58
 		local disc = new("Frame", {
 			Position = UDim2.fromOffset(22, y),
 			Size = UDim2.fromOffset(44, 44),
@@ -353,7 +347,7 @@ function TutorialUI.start()
 		})
 		local point = welcomeLabel(y, 40, {
 			Font = Enum.Font.GothamBold,
-			TextSize = 14,
+			TextSize = 19,
 			TextColor3 = COLOR_TEXT,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			Text = text("tutorial.welcome." .. index),
