@@ -1,9 +1,10 @@
+-- Les musées sont en marbre ivoire et vert, pour se distinguer de la galerie (bois et bordeaux). Sol, murs et enseigne recolorés à part (voir docs/IDEES.md).
 -- FAÇADES des musées : murs relevés (bois en bas, bordeaux au-dessus, corniche de laiton), portail monumental (2 colonnes, architrave, fronton en gradins), enseigne agrandie sur l'architrave.
 -- À exécuter en mode ÉDITION, idempotent. Repère local d'un musée : pivot au centre du sol, avant (porte vers le centre) = direction LookVector (z local négatif), largeur 46 (x), profondeur 38 (z).
-local WALNUT = Color3.fromRGB(78, 48, 30)
-local OAK = Color3.fromRGB(140, 92, 56)
+local WALNUT = Color3.fromRGB(24, 62, 48) -- vert profond (pierre verte)
+local OAK = Color3.fromRGB(232, 224, 204) -- marbre ivoire
 local BRASS = Color3.fromRGB(214, 168, 78)
-local BURG = Color3.fromRGB(110, 26, 38)
+local BURG = Color3.fromRGB(34, 84, 64) -- vert forêt (la galerie est bordeaux et bois)
 local GREEN = Color3.fromRGB(34, 62, 46)
 
 local WALL_TOP = 32 -- hauteur finale des murs (avant : 15)
@@ -47,7 +48,7 @@ for _, m in workspace.Museums:GetChildren() do
 		local ext = part(Vector3.new(w.Size.X, h, w.Size.Z), w.CFrame * CFrame.new(0, w.Size.Y / 2 + h / 2, 0), BURG, Enum.Material.Fabric)
 		ext.Name = "WallUpper"
 		part(Vector3.new(w.Size.X + 0.6, 1.2, w.Size.Z + 0.6), w.CFrame * CFrame.new(0, w.Size.Y / 2 + 0.6, 0), BRASS, Enum.Material.Metal)
-		part(Vector3.new(w.Size.X + 1, 1.6, w.Size.Z + 1), w.CFrame * CFrame.new(0, w.Size.Y / 2 + h + 0.8, 0), WALNUT, Enum.Material.WoodPlanks)
+		part(Vector3.new(w.Size.X + 1, 1.6, w.Size.Z + 1), w.CFrame * CFrame.new(0, w.Size.Y / 2 + h + 0.8, 0), WALNUT, Enum.Material.Marble)
 		part(Vector3.new(w.Size.X + 1.6, 0.8, w.Size.Z + 1.6), w.CFrame * CFrame.new(0, w.Size.Y / 2 + h + 2, 0), BRASS, Enum.Material.Metal)
 	end
 
@@ -56,18 +57,18 @@ for _, m in workspace.Museums:GetChildren() do
 	for _, s in { -1, 1 } do
 		local x = s * 21.5
 		part(Vector3.new(7.6, 2, 7.6), L(x, 1, FRONT), BRASS, Enum.Material.Metal)
-		part(Vector3.new(6.4, 2.4, 6.4), L(x, 3.2, FRONT), WALNUT, Enum.Material.WoodPlanks)
-		part(Vector3.new(colH, 5, 5), L(x, 4.4 + colH / 2, FRONT) * CFrame.Angles(0, 0, math.pi / 2), OAK, Enum.Material.WoodPlanks, Enum.PartType.Cylinder)
+		part(Vector3.new(6.4, 2.4, 6.4), L(x, 3.2, FRONT), WALNUT, Enum.Material.Marble)
+		part(Vector3.new(colH, 5, 5), L(x, 4.4 + colH / 2, FRONT) * CFrame.Angles(0, 0, math.pi / 2), OAK, Enum.Material.Marble, Enum.PartType.Cylinder)
 		for _, y in { 12, 22 } do
 			part(Vector3.new(1.4, 5.8, 5.8), L(x, y, FRONT) * CFrame.Angles(0, 0, math.pi / 2), BRASS, Enum.Material.Metal, Enum.PartType.Cylinder)
 		end
 		part(Vector3.new(6.8, 1.8, 6.8), L(x, 35.2, FRONT), BRASS, Enum.Material.Metal)
-		part(Vector3.new(8.4, 1.8, 8.4), L(x, 37, FRONT), OAK, Enum.Material.WoodPlanks)
+		part(Vector3.new(8.4, 1.8, 8.4), L(x, 37, FRONT), OAK, Enum.Material.Marble)
 		part(Vector3.new(9.6, 1.6, 9.6), L(x, 38.7, FRONT), BRASS, Enum.Material.Metal)
 	end
 
 	-- 3. architrave : poutre de noyer, frise verte et laiton, enseigne
-	part(Vector3.new(54, 5, 5.6), L(0, 42, FRONT), WALNUT, Enum.Material.WoodPlanks)
+	part(Vector3.new(54, 5, 5.6), L(0, 42, FRONT), WALNUT, Enum.Material.Marble)
 	part(Vector3.new(55, 1, 6.2), L(0, 39.9, FRONT), BRASS, Enum.Material.Metal)
 	part(Vector3.new(55, 1, 6.2), L(0, 44.6, FRONT), BRASS, Enum.Material.Metal)
 
@@ -75,7 +76,7 @@ for _, m in workspace.Museums:GetChildren() do
 	local widths = { 50, 42, 34, 26, 18, 10 }
 	for i, w in ipairs(widths) do
 		local y = 46 + (i - 1) * 2.6
-		part(Vector3.new(w, 2.6, 5), L(0, y, FRONT), i % 2 == 1 and OAK or WALNUT, Enum.Material.WoodPlanks)
+		part(Vector3.new(w, 2.6, 5), L(0, y, FRONT), i % 2 == 1 and OAK or WALNUT, Enum.Material.Marble)
 		part(Vector3.new(w + 0.8, 0.5, 5.6), L(0, y + 1.3, FRONT), BRASS, Enum.Material.Metal)
 	end
 	-- soleil déco au centre du fronton
@@ -102,6 +103,17 @@ for _, m in workspace.Museums:GetChildren() do
 		end
 	end
 
+	-- intérieur : lambris et sol en pierre, enseigne verte
+	for _, name in { "WallLeft", "WallRight", "BackWall", "BackWallRight" } do
+		local w = m:FindFirstChild(name)
+		if w ~= nil then w.Color = Color3.fromRGB(214, 204, 182); w.Material = Enum.Material.Marble end
+	end
+	if vault ~= nil then for _, w in vault:GetChildren() do w.Color = Color3.fromRGB(214, 204, 182); w.Material = Enum.Material.Marble end end
+	local floor = m:FindFirstChild("Floor")
+	if floor ~= nil then floor.Color = Color3.fromRGB(44, 92, 72); floor.Material = Enum.Material.Marble end
+	local vf = vault ~= nil and vault:FindFirstChild("VaultFloor")
+	if vf then vf.Color = Color3.fromRGB(32, 70, 56) end
+	if sign ~= nil then sign.Color = Color3.fromRGB(20, 46, 36); sign.Material = Enum.Material.SmoothPlastic end
 	f.Parent = m
 end
 return "façades : " .. count .. " pièces"
