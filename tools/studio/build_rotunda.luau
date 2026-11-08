@@ -270,20 +270,30 @@ local PAINT = {
 	{ sky = Color3.fromRGB(30, 50, 100), ground = Color3.fromRGB(20, 30, 60), accent = Color3.fromRGB(240, 220, 130) },
 	{ sky = Color3.fromRGB(190, 200, 170), ground = Color3.fromRGB(100, 120, 80), accent = Color3.fromRGB(230, 130, 140) },
 }
-local pi = 0
+-- toiles peintes par tools/art/gen_paintings.py (téléversées)
+local LANDSCAPES = { "rbxassetid://93009331749103", "rbxassetid://137871899691381", "rbxassetid://101924722332872", "rbxassetid://77083116150973" }
+local PORTRAITS = { "rbxassetid://84568534768475", "rbxassetid://101751176868170", "rbxassetid://138741265622544" }
+local pi, li, pj = 0, 0, 0
 for k = 0, 11 do
 	for _, off in { -9.2, 9.2 } do
 		pi += 1
-		local base = tangent(R - WALL_T / 2 - 0.8, math.rad(k * 30 + off), 32)
-		local pal = PAINT[(pi % #PAINT) + 1]
+		local base = tangent(R - WALL_T / 2 - 0.8, math.rad(k * 30 + off), 42)
 		local portrait = pi % 3 == 0
-		local w, h = portrait and 10 or 16, portrait and 15 or 11
-		part(paintings, Vector3.new(w + 2.4, h + 2.4, 1.0), base, BRASS, Enum.Material.Metal)
-		part(paintings, Vector3.new(w, h, 1.0), base * CFrame.new(0, 0, 0.5), pal.sky)
-		part(paintings, Vector3.new(w, h * 0.38, 1.0), base * CFrame.new(0, -h * 0.31, 0.62), pal.ground)
-		part(paintings, Vector3.new(portrait and 4 or 7, portrait and 4 or 3.2, 1.0), base * CFrame.new(portrait and 0 or -w * 0.18, portrait and h * 0.12 or -h * 0.1, 0.74), pal.accent)
-		part(paintings, Vector3.new(5, 1.4, 0.6), base * CFrame.new(0, -h / 2 - 2.6, 0.4), BRASS, Enum.Material.Metal)
-		part(paintings, Vector3.new(w * 0.6, 0.6, 0.8), base * CFrame.new(0, h / 2 + 2.4, 1.6), AMBER, Enum.Material.Neon)
+		local w, h = (portrait and 10 or 16) * 1.9, (portrait and 15 or 11) * 1.9
+		part(paintings, Vector3.new(w + 4.5, h + 4.5, 1.0), base, BRASS, Enum.Material.Metal)
+		local canvas = part(paintings, Vector3.new(w, h, 0.4), base * CFrame.new(0, 0, -0.7), Color3.new(1, 1, 1))
+		local decal = Instance.new("Decal")
+		decal.Face = Enum.NormalId.Front
+		if portrait then
+			pj += 1
+			decal.Texture = PORTRAITS[(pj - 1) % #PORTRAITS + 1]
+		else
+			li += 1
+			decal.Texture = LANDSCAPES[(li - 1) % #LANDSCAPES + 1]
+		end
+		decal.Parent = canvas
+		part(paintings, Vector3.new(9.5, 2.6, 0.6), base * CFrame.new(0, -h / 2 - 5, -0.3), BRASS, Enum.Material.Metal)
+		part(paintings, Vector3.new(w * 0.6, 1.1, 1.5), base * CFrame.new(0, h / 2 + 4.5, -1.2), AMBER, Enum.Material.Neon)
 	end
 end
 for k = 0, 11 do
