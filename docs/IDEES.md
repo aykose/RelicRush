@@ -28,3 +28,5 @@ Idées de l'utilisateur, pas encore décidées. Rien ici n'est dans le jeu. Avan
 - **Musées** rhabillés (briques lilas → boiseries de chêne, sols en parquet, socles de marbre ivoire, laiton) ; faisceaux du tapis réduits (1,4 x 44, transparence 0,72) ; lumière chaude (ClockTime 15,5, ambiance brune, ColorCorrection, Bloom léger).
 - **Chiffres** : ≈ 2 900 pièces dans la rotonde (toutes ancrées ; collision seulement pour les murs et colonnes), plus 48 pièces de cadres de plaques.
 - **À faire** : Ctrl+S (le décor et l'éclairage vivent dans la place) ; mesurer la performance sur un vrai téléphone (si besoin : regrouper en unions, retirer les cannelures ou réduire le dôme) ; les toiles des tableaux sont des aplats simples (peintures plus riches plus tard) ; ciel étoilé dans l'oculus.
+
+**v3 (2026-11-08)** : plafond relevé (mur 120, sommet du dôme ~189) pour laisser la place d'empiler des musées en étages ; 2 100 pièces au lieu de 2 900 ; couches du parquet espacées (anti z-fighting) ; ciel du skybox retiré (plus de bleu entre les dalles). Ctrl+S requis.
