@@ -123,6 +123,7 @@ function CatalogueUI.start()
 	}, content)
 	new("UIListLayout", {
 		FillDirection = Enum.FillDirection.Horizontal,
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
 		Padding = UDim.new(0, 6),
 		SortOrder = Enum.SortOrder.LayoutOrder,
 	}, tabsRow)
@@ -195,18 +196,19 @@ function CatalogueUI.start()
 		TextXAlignment = Enum.TextXAlignment.Center,
 	})
 	local wingLabel = label(content, {
+		Visible = false, -- le compteur de l'en-tête dit déjà la progression de l'Aile
 		Position = UDim2.fromOffset(20, 290),
 		Size = UDim2.fromOffset(240, 20),
 		TextSize = 14,
 		TextColor3 = C.SEPIA,
 	})
 	local bonusLabel = label(content, {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromOffset(600, 290),
-		Size = UDim2.fromOffset(340, 20),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 290),
+		Size = UDim2.fromOffset(560, 20),
 		TextSize = 15,
 		TextColor3 = C.FOREST,
-		TextXAlignment = Enum.TextXAlignment.Right,
+		TextXAlignment = Enum.TextXAlignment.Center,
 	})
 
 	local function refresh()

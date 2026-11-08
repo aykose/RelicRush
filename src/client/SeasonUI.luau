@@ -102,8 +102,8 @@ function SeasonUI.start()
 	local timeLabel = label(panel, {
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -56, 0, 0),
-		Size = UDim2.fromOffset(230, 50),
-		TextSize = 14,
+		Size = UDim2.fromOffset(80, 50),
+		TextSize = 17,
 		TextColor3 = C.WHITE,
 		TextStrokeColor3 = C.OUTLINE,
 		TextStrokeTransparency = 0.3,
@@ -300,7 +300,7 @@ function SeasonUI.start()
 		local now = workspace:GetServerTimeNow()
 		local phase = SeasonRules.phase(now)
 		timeLabel.Text = if phase == "active"
-			then text("season.endsIn", duration(SeasonRules.endsAt() - now))
+			then duration(SeasonRules.endsAt() - now)
 			elseif phase == "grace" then text("season.grace", duration(SeasonRules.graceEndsAt() - now))
 			elseif phase == "upcoming" then text("season.upcoming")
 			else text("season.over")

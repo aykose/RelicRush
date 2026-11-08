@@ -207,7 +207,7 @@ function CrateUI.start()
 		BaseUI.skinButton(tab, "violet")
 		tabButtons[crate.id] = tab
 	end
-	descLabel.Visible = #Crates.List <= 1
+	descLabel.Visible = false -- moins de texte : le titre de la fenêtre et les chances suffisent
 	local oddsTitle = label(panel, {
 		Position = UDim2.fromOffset(224, 36),
 		Size = UDim2.fromOffset(376, 18),
