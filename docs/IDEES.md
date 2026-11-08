@@ -2,7 +2,7 @@
 
 Idées de l'utilisateur, pas encore décidées. Rien ici n'est dans le jeu. Avant de réaliser une idée structurante, lancer le skill `/conseil` (règle de CLAUDE.md) puis consigner le choix dans `docs/DECISIONS.md`.
 
-## Enfermer toute la carte dans une grande galerie (2026-11-08, précisé par l'utilisateur)
+## Enfermer toute la carte dans une grande galerie (2026-11-08, précisé par l'utilisateur) : FAIT, forme choisie = rotonde
 
 **L'idée (de l'utilisateur)** : la disposition NE CHANGE PAS (11 musées + le musée des Services en cercle, tapis en anneau et Faille au centre). On ajoute une **enveloppe** : un grand bâtiment couvert, avec des décors, qui remplace le ciel. Le joueur ne voit plus le ciel, tout se passe à l'intérieur d'une immense galerie, pour une immersion maximale.
 
@@ -18,3 +18,5 @@ Idées de l'utilisateur, pas encore décidées. Rien ici n'est dans le jeu. Avan
 **Pas besoin de `/conseil` pour le principe** (aucun système ne change), mais le style (rotonde ou grand hall rectangulaire, hauteur, coupole) mérite une maquette avant de construire.
 
 **Suite possible** : maquette 3D de l'enveloppe dans Blender à l'échelle de la carte, puis test dans Studio (perf et lumière), puis décors.
+
+**Réalisé (2026-11-08, « vas-y rotonde »)** : `tools/studio/build_rotunda.luau` (à exécuter en mode Édition, idempotent) construit `Workspace.Rotunda` : mur d'enceinte de rayon 215 et de 58 de haut (soubassement d'or, frise turquoise, corniche d'or), 12 colonnes de marbre entre les musées (à 15°, 45°...), 12 fenêtres lumineuses turquoise derrière chaque musée, 24 bannières de cornaline, dôme à caissons bleu nuit avec nervures d'or et oculus (sommet à 119), lustre central et une PointLight. Éclairage intérieur réglé (ambiance bleu nuit, atmosphère coupée). 1 585 pièces, toutes ancrées ; seuls le mur et les colonnes ont une collision. Vérifié en Play (vue joueur) et en Édition (vue intérieure). **À faire** : Ctrl+S (le décor et l'éclairage vivent dans la place) ; surveiller la perf mobile (1 585 pièces, à regrouper en unions ou à réduire si besoin) ; décors supplémentaires (statues, plantes, sol de hall en marbre, ciel étoilé dans l'oculus).
