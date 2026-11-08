@@ -173,6 +173,24 @@ for tier = 0, DOME_TIERS - 1 do
 	end
 end
 local topR, topY = domePoint(DOME_TIERS)
+-- sous-couche sombre 2,2 studs au-dessus : bouche les interstices (sinon on voit le ciel bleu entre les dalles)
+do
+	local backing = folder("DomeBacking")
+	for tier = 0, DOME_TIERS - 1 do
+		local rA, yA = domePoint(tier)
+		local rB, yB = domePoint(tier + 1)
+		local len = math.sqrt((rA - rB) ^ 2 + (yB - yA) ^ 2)
+		local rm, ym = (rA + rB) / 2, (yA + yB) / 2
+		local w = 2 * rm * math.tan(math.pi / DOME_N) * 1.25 + 1
+		for i = 0, DOME_N - 1 do
+			local a = (i + 0.5) * 2 * math.pi / DOME_N
+			local pos = ringPos(rm, a, ym)
+			local slope = Vector3.new((rB - rA) * math.cos(a), yB - yA, (rB - rA) * math.sin(a))
+			part(backing, Vector3.new(w, 0.6, len + 2), CFrame.lookAt(pos, pos + slope) * CFrame.new(0, 2.2, 0), Color3.fromRGB(60, 38, 24))
+		end
+	end
+	cyl(backing, 1, 120, Vector3.new(0, topY + 1.5, 0), Color3.fromRGB(60, 38, 24))
+end
 cyl(shell, 12, topR * 2 + 2, Vector3.new(0, topY + 6, 0), WALNUT, Enum.Material.WoodPlanks)
 for k = 0, 7 do
 	local a = k * math.pi / 4
