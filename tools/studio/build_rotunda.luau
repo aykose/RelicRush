@@ -386,18 +386,18 @@ for i = 1, POSTS do
 	part(ropes, Vector3.new(0.5, 0.5, (b - a).Magnitude), CFrame.lookAt((a + b) / 2, b), BURG, Enum.Material.Fabric)
 end
 
-local signCF = tangent(R - WALL_T / 2 - 1.2, math.rad(270), 52)
-part(signs, Vector3.new(70, 12, 1.6), signCF, WALNUT, Enum.Material.WoodPlanks)
-for _, dy in { 5.8, -5.8 } do part(signs, Vector3.new(72, 1.2, 2.4), signCF * CFrame.new(0, dy, -0.4), BRASS, Enum.Material.Metal) end
-for _, dx in { -35.6, 35.6 } do part(signs, Vector3.new(1.2, 13.2, 2.4), signCF * CFrame.new(dx, 0, -0.4), BRASS, Enum.Material.Metal) end
-local board = part(signs, Vector3.new(66, 9, 0.4), signCF * CFrame.new(0, 0, -1.0), Color3.fromRGB(26, 20, 16), Enum.Material.SmoothPlastic)
+local signCF = tangent(R - WALL_T / 2 - 1.2, math.rad(270), 66)
+part(signs, Vector3.new(119, 20.4, 1.6), signCF, WALNUT, Enum.Material.WoodPlanks)
+for _, dy in { 9.9, -9.9 } do part(signs, Vector3.new(122.4, 2, 2.4), signCF * CFrame.new(0, dy, -0.4), BRASS, Enum.Material.Metal) end
+for _, dx in { -60.5, 60.5 } do part(signs, Vector3.new(2, 22.4, 2.4), signCF * CFrame.new(dx, 0, -0.4), BRASS, Enum.Material.Metal) end
+local board = part(signs, Vector3.new(112, 15.3, 0.4), signCF * CFrame.new(0, 0, -1.0), Color3.fromRGB(26, 20, 16), Enum.Material.SmoothPlastic)
 local gui = Instance.new("SurfaceGui")
 gui.Face = Enum.NormalId.Front; gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud; gui.PixelsPerStud = 40; gui.Parent = board
 local label = Instance.new("TextLabel")
 label.Size = UDim2.fromScale(1, 1); label.BackgroundTransparency = 1; label.TextScaled = true
 label.Font = Enum.Font.Bodoni; label.TextColor3 = Color3.fromRGB(240, 200, 110); label.Text = "RELIC RUSH  ·  MUSÉE DES RELIQUES"; label.Parent = gui
-for _, dx in { -28, 28 } do
-	local gem = part(signs, Vector3.new(2.6, 2.6, 0.6), signCF * CFrame.new(dx, 0, -1.5), Color3.fromRGB(192, 64, 42), Enum.Material.Neon)
+for _, dx in { -47.6, 47.6 } do
+	local gem = part(signs, Vector3.new(4.4, 4.4, 0.6), signCF * CFrame.new(dx, 0, -1.5), Color3.fromRGB(192, 64, 42), Enum.Material.Neon)
 	gem.CFrame = gem.CFrame * CFrame.Angles(0, 0, math.pi / 4)
 end
 
