@@ -124,7 +124,7 @@ function RebirthUI.start()
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -12, 0, 8),
 		Size = UDim2.fromOffset(126, 38),
-		Font = Enum.Font.FredokaOne,
+		Font = Enum.Font.GothamBold,
 		TextSize = 19,
 		Text = text("ui.rebirth"),
 	}, gui)
@@ -152,7 +152,7 @@ function RebirthUI.start()
 
 	local function label(props: { [string]: any }): TextLabel
 		props.BackgroundTransparency = 1
-		props.Font = props.Font or Enum.Font.FredokaOne
+		props.Font = props.Font or Enum.Font.GothamBold
 		props.TextColor3 = props.TextColor3 or COLOR_TEXT
 		props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Center
 		return new("TextLabel", props, panel)
@@ -191,7 +191,7 @@ function RebirthUI.start()
 				Position = UDim2.fromOffset(44, 0),
 				Size = UDim2.new(1, -52, 1, 0),
 				BackgroundTransparency = 1,
-				Font = Enum.Font.FredokaOne,
+				Font = Enum.Font.GothamBold,
 				TextSize = 24,
 				TextColor3 = C.WHITE,
 				TextStrokeColor3 = C.OUTLINE,
@@ -239,7 +239,7 @@ function RebirthUI.start()
 	local goalValue = new("TextLabel", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.FredokaOne,
+		Font = Enum.Font.GothamBold,
 		TextSize = 15,
 		TextColor3 = C.WHITE,
 		TextStrokeColor3 = C.OUTLINE,
@@ -276,7 +276,7 @@ function RebirthUI.start()
 			Position = UDim2.fromOffset(4, 0),
 			Size = UDim2.new(1, -8, 1, 0),
 			BackgroundTransparency = 1,
-			Font = Enum.Font.FredokaOne,
+			Font = Enum.Font.GothamBold,
 			TextSize = 11,
 			TextColor3 = COLOR_TEXT,
 			TextTruncate = Enum.TextTruncate.AtEnd,
@@ -367,7 +367,7 @@ function RebirthUI.start()
 		Size = confirmFace.Size,
 		BackgroundTransparency = 1,
 		AutoButtonColor = false,
-		Font = Enum.Font.FredokaOne,
+		Font = Enum.Font.GothamBold,
 		TextSize = 17,
 		TextColor3 = C.WHITE,
 		TextStrokeColor3 = C.OUTLINE,

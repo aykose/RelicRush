@@ -124,7 +124,7 @@ function CrateRevealUI.show(crateId: string, reveal: Reveal)
 
 	local function stroked(props: { [string]: any }): TextLabel
 		props.BackgroundTransparency = 1
-		props.Font = Enum.Font.FredokaOne
+		props.Font = Enum.Font.GothamBold
 		props.TextColor3 = props.TextColor3 or C.WHITE
 		props.TextStrokeColor3 = C.OUTLINE
 		props.TextStrokeTransparency = 0
@@ -170,7 +170,7 @@ function CrateRevealUI.show(crateId: string, reveal: Reveal)
 		Size = UDim2.fromOffset(120, 28),
 		Rotation = -10,
 		BackgroundColor3 = C.BORDEAUX,
-		Font = Enum.Font.FredokaOne,
+		Font = Enum.Font.GothamBold,
 		TextSize = 16,
 		TextColor3 = C.WHITE,
 		TextStrokeColor3 = C.OUTLINE,
@@ -212,7 +212,7 @@ function CrateRevealUI.show(crateId: string, reveal: Reveal)
 		Position = UDim2.fromOffset(30, 0),
 		Size = UDim2.new(1, -36, 1, 0),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.FredokaOne,
+		Font = Enum.Font.GothamBold,
 		TextSize = 16,
 		TextColor3 = C.WHITE,
 		TextStrokeColor3 = C.OUTLINE,
@@ -246,7 +246,7 @@ function CrateRevealUI.show(crateId: string, reveal: Reveal)
 	local ok = new("TextButton", {
 		LayoutOrder = 1,
 		Size = UDim2.new(if stock >= 1 then 0.45 else 1, -4, 1, 0),
-		Font = Enum.Font.FredokaOne,
+		Font = Enum.Font.GothamBold,
 		TextSize = 22,
 		Text = text("ui.ok"),
 	}, bar)
@@ -257,7 +257,7 @@ function CrateRevealUI.show(crateId: string, reveal: Reveal)
 		local again = new("TextButton", {
 			LayoutOrder = 2,
 			Size = UDim2.new(0.55, -4, 1, 0),
-			Font = Enum.Font.FredokaOne,
+			Font = Enum.Font.GothamBold,
 			TextSize = 20,
 			TextWrapped = true,
 			Text = text("ui.crates.open", count),

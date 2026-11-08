@@ -69,7 +69,7 @@ function CrateUI.start()
 	local badge = new("TextButton", {
 		Position = UDim2.fromOffset(16, 160),
 		Size = UDim2.fromOffset(150, 44),
-		Font = Enum.Font.FredokaOne,
+		Font = Enum.Font.GothamBold,
 		TextSize = 18,
 		Visible = false,
 	}, gui)
@@ -98,7 +98,7 @@ function CrateUI.start()
 	local function label(parent: Instance, props: { [string]: any }): TextLabel
 		props.BackgroundTransparency = 1
 		props.TextColor3 = props.TextColor3 or COLOR_TEXT
-		props.Font = props.Font or Enum.Font.FredokaOne
+		props.Font = props.Font or Enum.Font.GothamBold
 		props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
 		return new("TextLabel", props, parent)
 	end
@@ -152,7 +152,7 @@ function CrateUI.start()
 		local b = new("TextButton", {
 			LayoutOrder = order,
 			Size = UDim2.new(1, 0, 0, 38),
-			Font = Enum.Font.FredokaOne,
+			Font = Enum.Font.GothamBold,
 			TextSize = 15,
 			TextWrapped = true,
 		}, buttons)
@@ -200,7 +200,7 @@ function CrateUI.start()
 		local tab = new("TextButton", {
 			LayoutOrder = index,
 			Size = UDim2.new(1 / #Crates.List, -6, 1, 0),
-			Font = Enum.Font.FredokaOne,
+			Font = Enum.Font.GothamBold,
 			TextSize = 14,
 			Text = text(crate.nameKey),
 		}, tabsRow)

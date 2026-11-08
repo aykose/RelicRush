@@ -78,7 +78,7 @@ function ExpeditionUI.start()
 	local function label(parent: Instance, props: { [string]: any }): TextLabel
 		props.BackgroundTransparency = props.BackgroundTransparency or 1
 		props.TextColor3 = props.TextColor3 or COLOR_TEXT
-		props.Font = props.Font or Enum.Font.FredokaOne
+		props.Font = props.Font or Enum.Font.GothamBold
 		props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
 		return new("TextLabel", props, parent)
 	end
@@ -179,7 +179,7 @@ function ExpeditionUI.start()
 		local b = new("TextButton", {
 			LayoutOrder = order,
 			Size = UDim2.new(1, 0, 0, height),
-			Font = Enum.Font.FredokaOne,
+			Font = Enum.Font.GothamBold,
 			TextSize = 22,
 			TextWrapped = true,
 			Text = textValue,
@@ -206,7 +206,7 @@ function ExpeditionUI.start()
 			LayoutOrder = index,
 			Size = UDim2.new(0.25, -6, 1, 0),
 			BackgroundTransparency = 0,
-			Font = Enum.Font.FredokaOne,
+			Font = Enum.Font.GothamBold,
 			TextSize = 12,
 			TextXAlignment = Enum.TextXAlignment.Center,
 			TextYAlignment = Enum.TextYAlignment.Bottom,
@@ -261,7 +261,7 @@ function ExpeditionUI.start()
 			local fallback = new("TextButton", {
 				Position = UDim2.fromOffset(16, 104),
 				Size = UDim2.fromOffset(130, 48),
-				Font = Enum.Font.FredokaOne,
+				Font = Enum.Font.GothamBold,
 				TextSize = 20,
 				Text = text("expedition.title"),
 			}, gui)

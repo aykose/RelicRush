@@ -38,7 +38,7 @@ function ShopUI.start()
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -12, 0, 158),
 		Size = UDim2.fromOffset(126, 38),
-		Font = Enum.Font.FredokaOne,
+		Font = Enum.Font.GothamBold,
 		TextSize = 20,
 		Text = text("ui.shop"),
 	}, gui)
@@ -64,7 +64,7 @@ function ShopUI.start()
 
 	local function label(parent: Instance, props: { [string]: any }): TextLabel
 		props.BackgroundTransparency = 1
-		props.Font = props.Font or Enum.Font.FredokaOne
+		props.Font = props.Font or Enum.Font.GothamBold
 		props.TextColor3 = props.TextColor3 or C.INK
 		props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
 		return new("TextLabel", props, parent)
@@ -139,8 +139,8 @@ function ShopUI.start()
 		BaseUI.brass(card, 1.5)
 		BaseUI.icon(card, style.icon, {
 			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, 8),
-			Size = UDim2.fromOffset(52, 52),
+			Position = UDim2.new(0.5, 0, 0, 14),
+			Size = UDim2.fromOffset(78, 78),
 		})
 		BaseUI.pill(card, {
 			AnchorPoint = Vector2.new(1, 0),
@@ -149,31 +149,15 @@ function ShopUI.start()
 			TextSize = 13,
 		}, C.OUTLINE, pass.badge)
 		label(card, {
-			Position = UDim2.fromOffset(4, 62),
-			Size = UDim2.new(1, -8, 0, 22),
-			TextSize = 16,
+			Position = UDim2.fromOffset(4, 100),
+			Size = UDim2.new(1, -8, 0, 24),
+			TextSize = 17,
 			TextColor3 = C.WHITE,
 			TextStrokeColor3 = C.OUTLINE,
 			TextStrokeTransparency = 0.2,
 			TextXAlignment = Enum.TextXAlignment.Center,
 			TextTruncate = Enum.TextTruncate.AtEnd,
 			Text = text(pass.nameKey),
-		})
-		local desc = new("Frame", {
-			Position = UDim2.fromOffset(8, 84),
-			Size = UDim2.new(1, -16, 0, 50),
-			BackgroundColor3 = C.PARCH_LIGHT,
-		}, card)
-		new("UICorner", { CornerRadius = UDim.new(0, 6) }, desc)
-		BaseUI.brass(desc, 1)
-		label(desc, {
-			Position = UDim2.fromOffset(4, 0),
-			Size = UDim2.new(1, -8, 1, 0),
-			TextSize = 12,
-			TextColor3 = C.INK_SOFT,
-			TextWrapped = true,
-			TextXAlignment = Enum.TextXAlignment.Center,
-			Text = text(pass.descKey),
 		})
 		passButtons[pass.id] = buyButton(card, "pass", pass.id, pass.priceRobux, pass.gamePassId > 0)
 	end
@@ -219,7 +203,7 @@ function ShopUI.start()
 			kind = "pack",
 			id = pack.id,
 			nameKey = pack.nameKey,
-			descKey = "shop.pack.desc",
+			descKey = "daily.short.minutes",
 			descArg = pack.minutes,
 			productId = pack.productId,
 			priceRobux = pack.priceRobux,
@@ -230,7 +214,7 @@ function ShopUI.start()
 			kind = "potion",
 			id = potion.id,
 			nameKey = potion.nameKey,
-			descKey = "shop.potion.desc",
+			descKey = "shop.potion.short",
 			descArg = potion.minutes,
 			productId = potion.productId,
 			priceRobux = potion.priceRobux,

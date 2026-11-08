@@ -86,7 +86,7 @@ function BuyUI.start()
 		Position = UDim2.fromOffset(14, 4),
 		Size = UDim2.new(1, -28, 0, 16),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.FredokaOne,
+		Font = Enum.Font.GothamBold,
 		TextSize = 13,
 		TextColor3 = BaseUI.Colors.BRASS_LIGHT,
 		TextXAlignment = Enum.TextXAlignment.Left,
@@ -97,7 +97,7 @@ function BuyUI.start()
 		TextStrokeColor3 = BaseUI.Colors.OUTLINE,
 		TextStrokeTransparency = 0.2,
 		BackgroundTransparency = 1,
-		Font = Enum.Font.FredokaOne,
+		Font = Enum.Font.GothamBold,
 		TextSize = 26,
 		TextColor3 = COLOR_TEXT_LIGHT,
 		TextXAlignment = Enum.TextXAlignment.Left,
@@ -106,7 +106,7 @@ function BuyUI.start()
 		Position = UDim2.fromOffset(86, 48),
 		Size = UDim2.new(1, -94, 0, 18),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.FredokaOne,
+		Font = Enum.Font.GothamBold,
 		TextSize = 19,
 		TextColor3 = Color3.fromRGB(120, 230, 130),
 		TextXAlignment = Enum.TextXAlignment.Left,
@@ -150,8 +150,8 @@ function BuyUI.start()
 			TextTruncate = Enum.TextTruncate.AtEnd,
 		}, card)
 	end
-	local nameLabel = cardLabel(6, 30, Enum.Font.FredokaOne, 22, 0, 1)
-	local rarityLabel = cardLabel(36, 20, Enum.Font.FredokaOne, 14, 0, 1)
+	local nameLabel = cardLabel(6, 30, Enum.Font.GothamBold, 22, 0, 1)
+	local rarityLabel = cardLabel(36, 20, Enum.Font.GothamBold, 14, 0, 1)
 	new("Frame", {
 		Position = UDim2.fromOffset(14, 62),
 		Size = UDim2.new(1, -28, 0, 2),
@@ -165,13 +165,13 @@ function BuyUI.start()
 		BackgroundColor3 = BaseUI.Colors.BRASS,
 		BorderSizePixel = 0,
 	}, card)
-	local priceCaption = cardLabel(68, 16, Enum.Font.FredokaOne, 10, 0, 0.5)
+	local priceCaption = cardLabel(68, 16, Enum.Font.GothamBold, 10, 0, 0.5)
 	priceCaption.TextColor3 = COLOR_MUTED
-	local priceLabel = cardLabel(84, 30, Enum.Font.FredokaOne, 24, 0, 0.5)
+	local priceLabel = cardLabel(84, 30, Enum.Font.GothamBold, 24, 0, 0.5)
 	priceLabel.TextColor3 = COLOR_TEXT
-	local incomeCaption = cardLabel(68, 16, Enum.Font.FredokaOne, 10, 0.5, 0.5)
+	local incomeCaption = cardLabel(68, 16, Enum.Font.GothamBold, 10, 0.5, 0.5)
 	incomeCaption.TextColor3 = COLOR_MUTED
-	local cardIncomeLabel = cardLabel(84, 30, Enum.Font.FredokaOne, 24, 0.5, 0.5)
+	local cardIncomeLabel = cardLabel(84, 30, Enum.Font.GothamBold, 24, 0.5, 0.5)
 	cardIncomeLabel.TextColor3 = COLOR_INCOME
 	priceCaption.Text = "" -- les icônes (pièce, flèche) remplacent les mots « Prix » et « Revenu »
 	incomeCaption.Text = ""
@@ -203,7 +203,7 @@ function BuyUI.start()
 		Size = UDim2.fromOffset(220, 56),
 		BackgroundColor3 = COLOR_BUY_POOR,
 		AutoButtonColor = true,
-		Font = Enum.Font.FredokaOne,
+		Font = Enum.Font.GothamBold,
 		TextSize = 24,
 		TextColor3 = COLOR_TEXT_LIGHT,
 		TextXAlignment = Enum.TextXAlignment.Center,
@@ -221,7 +221,7 @@ function BuyUI.start()
 		BackgroundColor3 = COLOR_PANEL,
 		BackgroundTransparency = 1,
 		TextTransparency = 1,
-		Font = Enum.Font.FredokaOne,
+		Font = Enum.Font.GothamBold,
 		TextSize = 17,
 		TextColor3 = COLOR_TEXT_LIGHT,
 		TextWrapped = true,

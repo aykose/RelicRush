@@ -20,23 +20,23 @@ local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local BaseUI = {}
 
 BaseUI.Colors = {
-	WOOD = Color3.fromRGB(62, 34, 84), -- cartes sombres (roulette des caisses...) : violet profond
-	WOOD_LIGHT = Color3.fromRGB(96, 58, 124),
-	BRASS = Color3.fromRGB(255, 196, 40), -- remplissages dorés (barres, pastilles) ; les contours utilisent OUTLINE
-	BRASS_LIGHT = Color3.fromRGB(255, 232, 130),
-	BRASS_DARK = Color3.fromRGB(222, 148, 20),
+	WOOD = Color3.fromRGB(14, 32, 56), -- cartes sombres (roulette des caisses...) : bleu nuit
+	WOOD_LIGHT = Color3.fromRGB(24, 56, 94),
+	BRASS = Color3.fromRGB(217, 162, 74), -- or : filets, remplissages (barres, pastilles) ; les contours épais utilisent OUTLINE
+	BRASS_LIGHT = Color3.fromRGB(246, 207, 124),
+	BRASS_DARK = Color3.fromRGB(168, 119, 20),
 	BRONZE = Color3.fromRGB(150, 108, 44), -- boutons secondaires
 	CREAM = Color3.fromRGB(243, 234, 214), -- cartels et texte
 	CREAM_DARK = Color3.fromRGB(214, 200, 168),
-	INK = Color3.fromRGB(58, 31, 51), -- texte sur crème et sur jaune
+	INK = Color3.fromRGB(5, 16, 28), -- texte SUR les boutons et cartes colorés (or, turquoise) ; sur le fond nuit des fenêtres, le texte est TEXT
 	VELVET = Color3.fromRGB(128, 38, 52), -- alertes
 	GREEN = Color3.fromRGB(36, 104, 78), -- actions positives
 	LOCKED = Color3.fromRGB(86, 72, 62), -- indisponible
 	MUTED = Color3.fromRGB(190, 176, 150),
 	-- Mêmes noms que EgyptUI.Colors (les écrans partagés écrivent `C.GOLD`, `C.SAND`… sans savoir quel thème est actif) :
-	NIGHT = Color3.fromRGB(62, 34, 84),
-	LAPIS = Color3.fromRGB(96, 58, 124),
-	LAPIS_LIGHT = Color3.fromRGB(124, 82, 154),
+	NIGHT = Color3.fromRGB(14, 32, 56),
+	LAPIS = Color3.fromRGB(24, 56, 94),
+	LAPIS_LIGHT = Color3.fromRGB(40, 84, 130),
 	GOLD = Color3.fromRGB(201, 162, 74),
 	GOLD_LIGHT = Color3.fromRGB(236, 206, 132),
 	GOLD_DARK = Color3.fromRGB(118, 86, 34),
@@ -49,22 +49,25 @@ BaseUI.Colors = {
 	TEXT = Color3.fromRGB(243, 234, 214),
 	-- PALETTE « MUSÉE CARTOON » (refonte 2026-11-06, d'après le PDF « UI Musée Roblox » de l'utilisateur) : panneaux crème-jaune, contours violet très foncé, boutons « bonbon » brillants.
 	-- Les NOMS de la refonte précédente (PARCH, BORDEAUX, FOREST...) sont conservés : seuls les tons changent, pour que tous les écrans suivent d'un coup.
-	PARCH = Color3.fromRGB(255, 238, 186), -- fond des fenêtres
-	PARCH_DARK = Color3.fromRGB(246, 214, 140), -- tuiles, rails de barre
-	PARCH_LIGHT = Color3.fromRGB(255, 249, 224), -- cartes posées sur le fond
-	BORDEAUX = Color3.fromRGB(232, 60, 148), -- bandeaux, bouton principal : rose bonbon
-	BORDEAUX_LIGHT = Color3.fromRGB(240, 76, 86), -- alerte, action forte : rouge
-	FOREST = Color3.fromRGB(66, 196, 92), -- action positive : vert
-	SEPIA = Color3.fromRGB(140, 98, 56), -- petites légendes (lisible sur crème)
-	INK_SOFT = Color3.fromRGB(96, 64, 80), -- texte courant sur crème
-	DISABLED = Color3.fromRGB(176, 172, 196), -- indisponible : gris-lilas
-	BACKDROP = Color3.fromRGB(24, 14, 30), -- fond assombri derrière les fenêtres
-	OUTLINE = Color3.fromRGB(58, 31, 51), -- contour de TOUT (panneaux, boutons, pastilles)
-	YELLOW = Color3.fromRGB(255, 196, 40),
-	BLUE = Color3.fromRGB(64, 172, 255),
-	PURPLE = Color3.fromRGB(130, 84, 232),
-	ORANGE = Color3.fromRGB(255, 140, 40),
+	-- MAQUETTE D « DÉCO COSTAUD » (2026-11-08, choisie par l'utilisateur) : fond de fenêtre bleu nuit, filets d'or, boutons épais or / turquoise / cornaline. Les noms de couleur gardent leur
+	-- RÔLE (PARCH = fond des fenêtres, PARCH_LIGHT = cartes posées dessus, BORDEAUX = couleur forte, FOREST = positif) : seuls les tons changent.
+	PARCH = Color3.fromRGB(11, 26, 46), -- fond des fenêtres (bleu nuit)
+	PARCH_DARK = Color3.fromRGB(6, 15, 28), -- rails de barres, creux
+	PARCH_LIGHT = Color3.fromRGB(16, 42, 71), -- cartes posées sur le fond
+	BORDEAUX = Color3.fromRGB(192, 64, 42), -- cornaline : accent fort, carte VIP
+	BORDEAUX_LIGHT = Color3.fromRGB(226, 80, 60), -- alerte, fermeture
+	FOREST = Color3.fromRGB(31, 160, 144), -- turquoise : action positive
+	SEPIA = Color3.fromRGB(214, 176, 108), -- légendes (or doux, lisible sur nuit)
+	INK_SOFT = Color3.fromRGB(184, 200, 222), -- texte secondaire sur le fond nuit
+	DISABLED = Color3.fromRGB(78, 98, 124), -- indisponible : acier
+	BACKDROP = Color3.fromRGB(2, 8, 16), -- fond assombri derrière les fenêtres
+	OUTLINE = Color3.fromRGB(5, 16, 28), -- contour de TOUT (panneaux, boutons, pastilles)
+	YELLOW = Color3.fromRGB(217, 162, 74), -- or
+	BLUE = Color3.fromRGB(70, 140, 220),
+	PURPLE = Color3.fromRGB(110, 92, 200),
+	ORANGE = Color3.fromRGB(240, 134, 56),
 	WHITE = Color3.fromRGB(255, 255, 255),
+	HEADER = Color3.fromRGB(16, 42, 71), -- bandeau de titre des fenêtres
 }
 local C = BaseUI.Colors
 local new = EgyptUI.new
@@ -101,7 +104,7 @@ function BaseUI.placard(label: TextLabel)
 	label.TextColor3 = C.WHITE
 	label.TextStrokeColor3 = C.OUTLINE
 	label.TextStrokeTransparency = 0.2
-	label.Font = Enum.Font.FredokaOne
+	label.Font = Enum.Font.GothamBold
 	label.TextXAlignment = Enum.TextXAlignment.Center
 	if label:FindFirstChildOfClass("UICorner") == nil then
 		new("UICorner", { CornerRadius = UDim.new(0, 10) }, label)
@@ -112,16 +115,16 @@ end
 -- Boutons « bonbon » : aplat vif, reflet clair en haut (dégradé), contour foncé épais. Couleurs : « bordeaux »/« bronze » (rose, principal), « vert » (positif), « velours » (rouge, alerte),
 -- « laiton » (jaune), « bleu », « violet », « orange », « creme » (secondaire clair), « bois » (indisponible). Les textes clairs sont cernés de foncé ; les textes sur jaune/crème sont foncés.
 local CANDY = {
-	bordeaux = { fill = Color3.fromRGB(232, 60, 148), light = false },
-	bronze = { fill = Color3.fromRGB(232, 60, 148), light = false },
-	vert = { fill = Color3.fromRGB(66, 196, 92), light = false },
-	velours = { fill = Color3.fromRGB(240, 76, 86), light = false },
-	bleu = { fill = Color3.fromRGB(64, 172, 255), light = false },
-	violet = { fill = Color3.fromRGB(130, 84, 232), light = false },
-	orange = { fill = Color3.fromRGB(255, 140, 40), light = false },
-	laiton = { fill = Color3.fromRGB(255, 196, 40), light = true },
-	creme = { fill = Color3.fromRGB(255, 249, 224), light = true },
-	bois = { fill = Color3.fromRGB(176, 172, 196), light = true },
+	bordeaux = { fill = Color3.fromRGB(232, 184, 96), light = true },
+	bronze = { fill = Color3.fromRGB(232, 184, 96), light = true },
+	laiton = { fill = Color3.fromRGB(232, 184, 96), light = true },
+	vert = { fill = Color3.fromRGB(46, 192, 172), light = true },
+	velours = { fill = Color3.fromRGB(226, 80, 60), light = false },
+	bleu = { fill = Color3.fromRGB(70, 140, 220), light = false },
+	violet = { fill = Color3.fromRGB(110, 92, 200), light = false },
+	orange = { fill = Color3.fromRGB(240, 134, 56), light = true },
+	creme = { fill = Color3.fromRGB(34, 70, 112), light = false },
+	bois = { fill = Color3.fromRGB(78, 98, 124), light = false },
 }
 function BaseUI.skinButton(button: GuiButton, kind: string)
 	local def = CANDY[kind] or CANDY.bordeaux
@@ -147,9 +150,9 @@ function BaseUI.skinButton(button: GuiButton, kind: string)
 	}, button)
 	new("UICorner", { CornerRadius = UDim.new(0, 6) }, shine)
 	if button:IsA("TextButton") then
-		button.Font = Enum.Font.FredokaOne
+		button.Font = Enum.Font.GothamBold
 		if def.light then
-			button.TextColor3 = if kind == "bois" then C.INK_SOFT else C.INK
+			button.TextColor3 = C.INK
 			button.TextStrokeTransparency = 1
 		else
 			button.TextColor3 = C.WHITE
@@ -200,7 +203,7 @@ function BaseUI.window(
 	local header = new("Frame", { Name = "Header", Size = UDim2.new(1, 0, 0, 50), BackgroundColor3 = C.WHITE }, panel)
 	new("UICorner", { CornerRadius = UDim.new(0, 12) }, header)
 	new("UIGradient", {
-		Color = ColorSequence.new(options.color:Lerp(Color3.new(1, 1, 1), 0.3), options.color),
+		Color = ColorSequence.new(C.HEADER:Lerp(Color3.new(1, 1, 1), 0.12), C.HEADER),
 		Rotation = 90,
 	}, header)
 	local filler = new("Frame", {
@@ -210,37 +213,43 @@ function BaseUI.window(
 		BorderSizePixel = 0,
 	}, panel)
 	new("UIGradient", {
-		Color = ColorSequence.new(options.color:Lerp(Color3.new(1, 1, 1), 0.3), options.color),
+		Color = ColorSequence.new(C.HEADER:Lerp(Color3.new(1, 1, 1), 0.12), C.HEADER),
 		Rotation = 90,
 		Offset = Vector2.new(0, -0.5),
 	}, filler)
 	new("Frame", {
 		Position = UDim2.fromOffset(0, 50),
 		Size = UDim2.new(1, 0, 0, 3),
-		BackgroundColor3 = C.OUTLINE,
+		BackgroundColor3 = C.BRASS,
 		BorderSizePixel = 0,
 	}, panel)
 	new("TextLabel", {
 		Name = "Title",
-		Position = UDim2.fromOffset(62, 0),
-		Size = UDim2.new(1, -120, 0, 50),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0),
+		Size = UDim2.new(1, -140, 0, 50),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.FredokaOne,
-		TextSize = 26,
-		TextColor3 = C.WHITE,
+		Font = Enum.Font.Bodoni,
+		TextSize = 28,
+		TextColor3 = C.BRASS_LIGHT,
 		TextStrokeColor3 = C.OUTLINE,
-		TextStrokeTransparency = 0.2,
-		TextXAlignment = Enum.TextXAlignment.Left,
+		TextStrokeTransparency = 0,
+		TextXAlignment = Enum.TextXAlignment.Center,
 		Text = options.title,
 	}, panel)
 	local badge = new("Frame", {
 		Name = "Badge",
 		Position = UDim2.fromOffset(-16, -16),
 		Size = UDim2.fromOffset(62, 62),
-		BackgroundColor3 = C.PARCH,
+		BackgroundColor3 = C.HEADER,
 	}, panel)
 	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, badge)
 	BaseUI.brass(badge, 2)
+	new(
+		"UIStroke",
+		{ Color = C.BRASS, Thickness = 2.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual, Name = "Ring" },
+		badge
+	)
 	BaseUI.icon(badge, options.icon, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
@@ -268,15 +277,25 @@ end
 function BaseUI.parchment(panel: GuiObject)
 	panel.BackgroundColor3 = C.PARCH
 	if panel:FindFirstChildOfClass("UICorner") == nil then
-		new("UICorner", { CornerRadius = UDim.new(0, 14) }, panel)
+		new("UICorner", { CornerRadius = UDim.new(0, 16) }, panel)
 	end
 	BaseUI.brass(panel, 2.5)
+	-- Filet d'or franc à l'intérieur du contour : le « double filet » déco de la maquette D.
+	local filet = new("Frame", {
+		Name = "Filet",
+		Position = UDim2.fromOffset(5, 5),
+		Size = UDim2.new(1, -10, 1, -10),
+		BackgroundTransparency = 1,
+		Active = false,
+	}, panel)
+	new("UICorner", { CornerRadius = UDim.new(0, 12) }, filet)
+	new("UIStroke", { Color = C.BRASS, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, filet)
 end
 
 -- Petite capitale espacée (« CATALOGUE RAISONNÉ », « PRIX »…). Lisible sur parchemin par défaut.
 function BaseUI.kicker(parent: Instance, props: { [string]: any }): TextLabel
 	props.BackgroundTransparency = 1
-	props.Font = Enum.Font.FredokaOne
+	props.Font = Enum.Font.GothamBold
 	props.TextColor3 = props.TextColor3 or C.SEPIA
 	props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
 	props.Text = string.upper(props.Text or "")
@@ -287,7 +306,7 @@ end
 function BaseUI.pill(parent: Instance, props: { [string]: any }, color: Color3, text: string): TextLabel
 	props.BackgroundColor3 = color
 	props.BackgroundTransparency = 0
-	props.Font = Enum.Font.FredokaOne
+	props.Font = Enum.Font.GothamBold
 	props.TextColor3 = props.TextColor3 or C.PARCH_LIGHT
 	props.Text = text -- pas de string.upper : il ne met pas les accents en capitales (« LéGENDAIRE »)
 	local label = new("TextLabel", props, parent)

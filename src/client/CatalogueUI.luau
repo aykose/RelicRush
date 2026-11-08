@@ -71,7 +71,7 @@ function CatalogueUI.start()
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -12, 0, 108),
 		Size = UDim2.fromOffset(126, 38),
-		Font = Enum.Font.FredokaOne,
+		Font = Enum.Font.GothamBold,
 		TextSize = 20,
 		Text = text("ui.catalogue"),
 	}, gui)
@@ -96,7 +96,7 @@ function CatalogueUI.start()
 
 	local function label(parent: Instance, props: { [string]: any }): TextLabel
 		props.BackgroundTransparency = props.BackgroundTransparency or 1
-		props.Font = props.Font or Enum.Font.FredokaOne
+		props.Font = props.Font or Enum.Font.GothamBold
 		props.TextColor3 = props.TextColor3 or C.INK
 		props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
 		return new("TextLabel", props, parent)

@@ -84,7 +84,7 @@ function CarryView.start()
 	countdown.Size = UDim2.fromOffset(360, 48)
 	countdown.BackgroundColor3 = Color3.fromRGB(58, 31, 51)
 	countdown.BackgroundTransparency = 0.15
-	countdown.Font = Enum.Font.FredokaOne
+	countdown.Font = Enum.Font.GothamBold
 	countdown.TextSize = 26
 	countdown.TextColor3 = Color3.fromRGB(255, 255, 255)
 	countdown.TextStrokeColor3 = Color3.fromRGB(58, 31, 51)
