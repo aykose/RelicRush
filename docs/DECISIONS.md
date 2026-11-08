@@ -13,7 +13,7 @@
 > | Boutique | Pack L 150 min, packs plafonnés à 25 % du seuil, VIP x1,5, potions de chance de serveur | Pack L 120 min, VIP x1,25 |
 > | Matchmaking | Palier calculé côté serveur, aucune donnée client crue | palier lu dans le TeleportData |
 > | Tests | `tools/studio/run_tests.luau` en session Play (≈650 vérifications) | ≈105 |
-> | Interface du musée | Style CARTOON (PDF « UI Musée Roblox », 2026-11-06) : panneaux crème, contours violet foncé, boutons « bonbon », icônes images, `BaseUI.window` | refonte « parchemin / bordeaux » du 2026-11-05 |
+> | Interface du musée | Direction D « Déco costaud » (2026-11-08) : fond bleu nuit, double filet d'or, boutons épais or / turquoise / cornaline, titres Bodoni centrés, texte GothamBold, icônes images, très peu de texte ; `BaseUI.window` | style cartoon crème du 2026-11-06 (lui-même remplaçant le parchemin) |
 > | Récompense de connexion | 7 jours, pause sans perte, jour UTC serveur, potion gratuite plafonnée à 10 min | – |
 
 Décisions structurantes prises pendant le développement. Chaque entrée : le choix, pourquoi, et ce qui
@@ -863,3 +863,8 @@ Calculs faits à partir des données actuelles (`Config/Relics`, `Config/Crates`
 - Demande de l'utilisateur : suivre `STYLE_GUIDE.md` (Downloads) en sautant Meshy, tout dans Blender. Fait : 24 reliques d'Égypte (or et lapis) et 14 reliques Classiques (bordeaux, vert, ivoire, or en accent) + 3 cadres et 3 toiles, atlas de palette par monde, ombrage automatique clair/moyen/sombre, budget 840 à 3 420 triangles. Détails : `docs/STYLE_GUIDE.md` section 6.
 - **Rareté lisible autrement** (la couleur du modèle vient maintenant du monde) : choix de l'utilisateur entre aura, plaque ou contour ; retenu : **aura très légère** (sprite de halo, un seul ImageLabel par relique) + plaque de nom colorée. Écarté : `Highlight` (limite d'environ 31 affichés en même temps).
 - Branché dans le jeu (musée, tapis, relique portée, aperçu de révélation). Reste : peintures 2D des 18 tableaux ; orientation des cadres à vérifier en jeu ; enrichir quelques modèles simples (530 à 1 000 triangles).
+
+### Direction d'interface « D : Déco costaud » (2026-11-08)
+- L'utilisateur n'aimait pas le style cartoon crème (« sans détail, sans âme ») et a demandé des propositions. Quatre maquettes ont été présentées (A velours et laiton, B bonbon en relief, C art déco de nuit, D mélange). Choix : **D** = identité de C (nuit, or, turquoise, angles biseautés, titres Bodoni) + ergonomie de B (boutons épais avec reflet, contours francs, cartes de couleur, grosses icônes). Consigne en plus : **tout centré** et **peu de texte** (par exemple la Boutique sans description sous « Revenus x2 »).
+- Appliqué : palette de `BaseUI` (les NOMS de couleur gardent leur rôle : PARCH = fond de fenêtre, désormais bleu nuit ; INK = texte SUR les boutons et cartes colorés ; TEXT = texte sur le fond nuit), `BaseUI.window` (bandeau nuit, filet d'or, titre Bodoni centré), boutons or / turquoise / cornaline, police GothamBold, Boutique et récompense du jour sans phrases explicatives, carte de bienvenue à trois lignes courtes, onglets du Catalogue centrés, caisse sans description. Audit en Play (format téléphone) : 6 fenêtres centrées, 0 dépassement, 0 texte coupé.
+- Reste : icônes plus riches (dessinées par script, limites reconnues), vérifier la plaque des menus, la Faille (texte d'état à raccourcir) et la roulette sous cette palette, test sur un vrai téléphone.
