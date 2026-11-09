@@ -132,6 +132,7 @@ Settings.Features = {
 Settings.Dev = {
 	freshStudioProfile = true, -- Studio SEULEMENT : chaque Play repart d'un profil vierge (avancée remise à zéro pour tester) ; mettre false pour garder la progression entre deux Play. Sans effet en production.
 	studioFragments = 0, -- Fragments garantis au chargement du profil de test (Studio seulement ; mettre par exemple 2000 pour tester les caisses et la pitié sans jouer des expéditions)
+	studioRebirths = 10, -- niveau de Rebirth garanti au chargement du profil de test (Studio seulement) : 10 débloque l'Aile Égypte pour la voir en jeu ; remettre 0 pour tester le vrai début de partie
 	studioTickets = 9999, -- tickets de fouille garantis au chargement du profil de test (9999 = le plafond de DataService)
 }
 

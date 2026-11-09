@@ -373,6 +373,9 @@ function ExpeditionLobbyService.init()
 			if data ~= nil and data.digs.tickets < Settings.Dev.studioTickets then
 				data.digs.tickets = Settings.Dev.studioTickets
 			end
+			if data ~= nil and data.rebirths < Settings.Dev.studioRebirths then
+				data.rebirths = Settings.Dev.studioRebirths -- Studio seulement : débloque les Ailes pour les voir
+			end
 			if data ~= nil and data.loot.fragments < Settings.Dev.studioFragments then
 				FragmentService.add(player, Settings.Dev.studioFragments - data.loot.fragments) -- seul FragmentService écrit les Fragments
 			end
