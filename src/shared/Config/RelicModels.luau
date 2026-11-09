@@ -282,7 +282,7 @@ RelicModels.Aliases = {
 } :: { [string]: string }
 
 -- Hauteur d'affichage d'une relique en studs (la plus grande dimension normalisée vaut 1 : on multiplie).
-RelicModels.displayStuds = 4
+RelicModels.displayStuds = 6 -- 2026-11-10 : reliques grossies de 50 % (4 -> 6) à la demande de l utilisateur ; MuseumView.DISPLAY_HEIGHT relevé en conséquence
 
 -- Modèle d'une relique (nil = pas de modèle : on garde la gemme).
 function RelicModels.get(itemId: string): Model?

@@ -19,7 +19,7 @@ local ModelView = require(script.Parent.ModelView)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local VaultRules = require(ReplicatedStorage.Shared.VaultRules)
 
-local DISPLAY_HEIGHT = 3.4 -- hauteur du centre de la relique au-dessus du centre du socle
+local DISPLAY_HEIGHT = 4.4 -- hauteur du centre de la relique au-dessus du centre du socle (relevé de 3,4 à 4,4 : reliques grossies à 6 studs, le bas reste au même niveau)
 local MODEL_SIZE = Vector3.new(2.2, 2.2, 2.2)
 local ANIMATE_RANGE = 70 -- studs : au-delà, la relique n'est plus animée (elle reste posée)
 
