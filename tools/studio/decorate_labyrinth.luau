@@ -67,13 +67,24 @@ for _, d in root:GetDescendants() do
 	end
 end
 for _, d in root:GetDescendants() do
-	if (d:IsA("Folder") and string.sub(d.Name, 1, 6) == "Decor_") or (d:IsA("Fire") and d:GetAttribute("DecorFire") == true) then
+	if
+		(d:IsA("Folder") and string.sub(d.Name, 1, 6) == "Decor_")
+		or (d:IsA("Fire") and d:GetAttribute("DecorFire") == true)
+	then
 		d:Destroy()
 	end
 end
 
 -- Poses --------------------------------------------------------------------------------------------------------------------------------------------------------------------
-local function onFloor(parent: Instance, pieceName: string, center: Vector3, floorY: number, dx: number, dz: number, hidden: boolean?)
+local function onFloor(
+	parent: Instance,
+	pieceName: string,
+	center: Vector3,
+	floorY: number,
+	dx: number,
+	dz: number,
+	hidden: boolean?
+)
 	local piece = Decor.Pieces[pieceName]
 	local position = Vector3.new(center.X + dx, floorY + piece.size.Y / 2, center.Z + dz)
 	local target = Vector3.new(center.X, position.Y, center.Z)
@@ -89,7 +100,15 @@ local WALLS = {
 	E = { out = Vector3.new(1, 0, 0), along = Vector3.new(0, 0, 1) },
 	W = { out = Vector3.new(-1, 0, 0), along = Vector3.new(0, 0, 1) },
 }
-local function onWall(parent: Instance, pieceName: string, center: Vector3, floorY: number, side: string, along: number, height: number)
+local function onWall(
+	parent: Instance,
+	pieceName: string,
+	center: Vector3,
+	floorY: number,
+	side: string,
+	along: number,
+	height: number
+)
 	local piece = Decor.Pieces[pieceName]
 	local wall = WALLS[side]
 	local position = center + wall.out * (INNER - piece.size.Z / 2) + wall.along * along
@@ -101,7 +120,13 @@ end
 local KIND_DECOR = {
 	start = { { "obelisk", -18, 18 }, { "obelisk", 18, 18 }, { "brazier", -7, 21 }, { "brazier", 7, 21 } },
 	hall = { { "sarcophagus", -21, -12 }, { "sarcophagus", 21, 12 }, { "urn", -21, 12 }, { "urn", 21, -12 } },
-	combat = { { "sarcophagus", -21, 12 }, { "sarcophagus", 21, -12 }, { "brazier", 21, 15 }, { "brazier", -21, -15 }, { "rubble", 14, 18 } },
+	combat = {
+		{ "sarcophagus", -21, 12 },
+		{ "sarcophagus", 21, -12 },
+		{ "brazier", 21, 15 },
+		{ "brazier", -21, -15 },
+		{ "rubble", 14, 18 },
+	},
 	boss = {
 		{ "dais", 0, -13 },
 		{ "anubis_statue", -19, -15 },
@@ -155,8 +180,18 @@ for _, lab in root:GetChildren() do
 						restyle(p, WALL, Enum.Material.Sandstone)
 					elseif p.Name == "Pillar" then
 						restyle(p, PILLAR, Enum.Material.Sandstone)
-						put(p, "pillar_cap", CFrame.new(p.Position.X, p.Position.Y + p.Size.Y / 2 - Decor.Pieces.pillar_cap.size.Y / 2 + 0.3, p.Position.Z))
-						put(p, "pillar_base", CFrame.new(p.Position.X, floorY + Decor.Pieces.pillar_base.size.Y / 2, p.Position.Z))
+						-- chapiteau agrandi de 15 % et remonté : il recouvre le fût carré (ses coins dépasseraient du chapiteau d'origine)
+						local cap = put(
+							p,
+							"pillar_cap",
+							CFrame.new(p.Position.X, p.Position.Y + p.Size.Y / 2 - 0.37, p.Position.Z)
+						)
+						cap.Size = Decor.Pieces.pillar_cap.size * 1.15
+						put(
+							p,
+							"pillar_base",
+							CFrame.new(p.Position.X, floorY + Decor.Pieces.pillar_base.size.Y / 2, p.Position.Z)
+						)
 					elseif p.Name == "Torch" then
 						local fire = Instance.new("Fire")
 						fire.Size = 3.2
@@ -220,8 +255,16 @@ for _, lab in root:GetChildren() do
 				local gate = Decor.Pieces.gate_frame
 				local gatePosition = Vector3.new(door.Position.X, floorY + gate.size.Y / 2, door.Position.Z)
 				local look = if horizontal then Vector3.new(0, 0, 1) else Vector3.new(0, 0, 1)
-				put(child, "gate_frame", CFrame.lookAt(gatePosition, gatePosition + look) * (if horizontal then CFrame.Angles(0, math.rad(90), 0) else CFrame.new()))
+				put(
+					child,
+					"gate_frame",
+					CFrame.lookAt(gatePosition, gatePosition + look)
+						* (if horizontal then CFrame.Angles(0, math.rad(90), 0) else CFrame.new())
+				)
 			end
+		end
+		if (rooms + corridors) % 6 == 0 then
+			task.wait() -- rend la main à Studio régulièrement (des milliers de pièces à poser)
 		end
 	end
 end
