@@ -89,6 +89,7 @@ Expéditions de 4 joueurs, 8 min : creuser (mini-jeu), courtes vagues, boss Gard
 Crée l'arborescence du projet (ServerScriptService, ReplicatedStorage/Config, StarterGui), les modules de config (Relics, Mutations, Wings, Products), et le prototype de l'étape 1 : tapis, achat serveur-autoritaire, vitrines, revenu par seconde et sauvegarde. Explique-moi chaque module avant d'écrire le suivant.
 
 ## Règles de travail
+- Lis ROBLOX_STYLE_GUIDE.md avant toute UI, map ou modèle. Il a priorité sur les skills en cas de conflit.
 - Les scripts se modifient uniquement dans les fichiers de src/ (Rojo est la source de vérité). Ne jamais éditer un script via le MCP Studio.
 - Le MCP Studio sert à lire l'état, lire la console, placer des objets et construire dans Workspace.
 - Blender (MCP) sert aux modèles ; exporter en FBX ou GLB, puis importer dans Studio.

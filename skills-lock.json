@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "skills": {
+    "building-maps": {
+      "source": "ohzw/roblox-dev-skills",
+      "sourceType": "github",
+      "skillPath": ".claude/skills/building-maps/SKILL.md",
+      "computedHash": "f953bceb7ea06fcd30b7b3c22f75f4b1f5603b77e8ac1a17f9c2d58fdfdc5da0"
+    },
+    "roblox-animation": {
+      "source": "nonlooped/roblox-suite",
+      "sourceType": "github",
+      "skillPath": "roblox-animation/SKILL.md",
+      "computedHash": "8b8a74858ed80415a1af221c255d96803379be8a7253837a29ec34e36115b2b6"
+    },
+    "roblox-design-consultant": {
+      "source": "ohzw/roblox-dev-skills",
+      "sourceType": "github",
+      "skillPath": ".claude/skills/roblox-design-consultant/SKILL.md",
+      "computedHash": "9d7e2424d314298c0c33701edd45beab7d52d149033d072407951a19687a254e"
+    },
+    "roblox-gui": {
+      "source": "sentinelcore/roblox-skills",
+      "sourceType": "github",
+      "skillPath": "roblox-gui/SKILL.md",
+      "computedHash": "e50a649d3f6b1d60b393031118e2739ab697756e44d4a5442a26e53e996584c9"
+    },
+    "roblox-user-interfaces": {
+      "source": "nonlooped/roblox-suite",
+      "sourceType": "github",
+      "skillPath": "roblox-user-interfaces/SKILL.md",
+      "computedHash": "647eafb6db7c51f6c40e00dfcc8df3065854807694247098bdf695cb448a3855"
+    },
+    "roblox-vfx": {
+      "source": "nonlooped/roblox-suite",
+      "sourceType": "github",
+      "skillPath": "roblox-vfx/SKILL.md",
+      "computedHash": "4fd6e625d6e2b93aeff228b2abd38c8f8e0c3ecbe86616b022adb12bf33b66c6"
+    }
+  }
+}
