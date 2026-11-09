@@ -366,15 +366,28 @@ function BaseUI.parchment(panel: GuiObject)
 	new("UIStroke", { Color = C.BRASS, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, filet)
 end
 
--- Texte qui RÉTRÉCIT pour tenir dans son cadre au lieu d'être coupé par « … » (noms longs en français, petits écrans). La taille actuelle du texte devient la taille maximale.
+-- Texte qui RÉTRÉCIT pour tenir dans son cadre au lieu d'être coupé par « … » (noms longs en français, petits écrans). La taille actuelle du texte devient la taille maximale ; on ne
+-- réduit QUE si le texte dépasse (TextScaled réduisait trop, même quand tout tenait).
 function BaseUI.fit<T>(target: T, minSize: number?): T
 	local label = target :: any
-	local maxSize = label.TextSize
+	local maxSize: number = label.TextSize
+	local floor = minSize or 8
 	label.TextTruncate = Enum.TextTruncate.None
-	label.TextScaled = true
-	local constraint = label:FindFirstChildOfClass("UITextSizeConstraint") or new("UITextSizeConstraint", {}, label)
-	constraint.MaxTextSize = maxSize
-	constraint.MinTextSize = minSize or 8
+	local function update()
+		local width = label.AbsoluteSize.X
+		if width <= 0 then
+			return
+		end
+		local size = maxSize
+		label.TextSize = size
+		while size > floor and label.TextBounds.X > width do
+			size -= 1
+			label.TextSize = size
+		end
+	end
+	label:GetPropertyChangedSignal("Text"):Connect(update)
+	label:GetPropertyChangedSignal("AbsoluteSize"):Connect(update)
+	update()
 	return target
 end
 

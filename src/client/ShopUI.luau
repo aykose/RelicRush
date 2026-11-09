@@ -152,7 +152,7 @@ function ShopUI.start()
 		local passName = label(card, {
 			Position = UDim2.fromOffset(4, 100),
 			Size = UDim2.new(1, -8, 0, 24),
-			TextScaled = true,
+			TextSize = 17,
 			TextColor3 = C.WHITE,
 			TextStrokeColor3 = C.OUTLINE,
 			TextStrokeTransparency = 0.2,
@@ -160,7 +160,7 @@ function ShopUI.start()
 			Text = text(pass.nameKey),
 		})
 		-- Le nom rétrécit pour tenir sur une ligne (« Conservateur Plus » était coupé) sans dépasser 17.
-		new("UITextSizeConstraint", { MaxTextSize = 17, MinTextSize = 10 }, passName)
+		BaseUI.fit(passName, 10)
 		passButtons[pass.id] = buyButton(card, "pass", pass.id, pass.priceRobux, pass.gamePassId > 0)
 	end
 
@@ -239,13 +239,13 @@ function ShopUI.start()
 		local packName = label(row, {
 			Position = UDim2.fromOffset(64, 10),
 			Size = UDim2.fromOffset(112, 24),
-			TextScaled = true,
+			TextSize = 17,
 			TextColor3 = C.WHITE,
 			TextStrokeColor3 = C.OUTLINE,
 			TextStrokeTransparency = 0.2,
 			Text = text(pack.nameKey),
 		})
-		new("UITextSizeConstraint", { MaxTextSize = 17, MinTextSize = 10 }, packName)
+		BaseUI.fit(packName, 10)
 		label(row, {
 			Position = UDim2.fromOffset(64, 36),
 			Size = UDim2.fromOffset(112, 28),
