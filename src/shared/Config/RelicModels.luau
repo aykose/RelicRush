@@ -22,8 +22,8 @@ local RelicModels = {}
 
 -- Atlas de palette de chaque monde (assets/<MONDE>/palette_<MONDE>.png), à poser en TextureID des modèles.
 RelicModels.Textures = {
-	CLA3 = "rbxassetid://120918888945663", -- palette v3 (2026-11-09) des 14 objets classiques « chunky » (tools/blender/relics3_cla.py) ; CLA (ci-dessous) reste l'atlas des cadres de tableaux
-	EGY = "rbxassetid://114835642001781",
+	CLA3 = "rbxassetid://80038982576721", -- palette v3 (2026-11-09) des 14 objets classiques « chunky » (tools/blender/relics3_cla.py) ; CLA (ci-dessous) reste l'atlas des cadres de tableaux
+	EGY = "rbxassetid://106416754780507",
 	CLA = "rbxassetid://109002814199274",
 }
 -- Halo doux (dégradé radial blanc) posé derrière chaque relique, teinté par la rareté : l'aura très légère qui remplace la teinte du modèle.
