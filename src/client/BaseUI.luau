@@ -126,7 +126,51 @@ local CANDY = {
 	creme = { fill = Color3.fromRGB(34, 70, 112), light = false },
 	bois = { fill = Color3.fromRGB(78, 98, 124), light = false },
 }
+-- « Juice » des boutons (guide de style §3) : survol à la souris x1,05, appui x0,92 puis retour en 0,12 s. Passe par un UIScale (celui du bouton s'il en a déjà un : on part de son
+-- échelle de base) ; posé UNE seule fois par bouton même si skinButton est rappelé. Les zones tactiles ne changent pas : seul l'affichage bouge.
+local JUICE_TWEEN = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local function addJuice(button: GuiButton)
+	if button:GetAttribute("Juiced") == true then
+		return
+	end
+	button:SetAttribute("Juiced", true)
+	local scale = button:FindFirstChildOfClass("UIScale") or new("UIScale", { Name = "Juice" }, button)
+	local base = scale.Scale
+	local hovering = false
+	local pressed = false
+	local function apply()
+		local factor = if pressed then 0.92 elseif hovering then 1.05 else 1
+		TweenService:Create(scale, JUICE_TWEEN, { Scale = base * factor }):Play()
+	end
+	button.MouseEnter:Connect(function()
+		hovering = true
+		apply()
+	end)
+	button.MouseLeave:Connect(function()
+		hovering = false
+		pressed = false
+		apply()
+	end)
+	button.InputBegan:Connect(function(input: InputObject)
+		if
+			input.UserInputType == Enum.UserInputType.MouseButton1
+			or input.UserInputType == Enum.UserInputType.Touch
+			or input.KeyCode == Enum.KeyCode.ButtonA
+		then
+			pressed = true
+			apply()
+		end
+	end)
+	button.InputEnded:Connect(function()
+		if pressed then
+			pressed = false
+			apply()
+		end
+	end)
+end
+
 function BaseUI.skinButton(button: GuiButton, kind: string)
+	addJuice(button)
 	local def = CANDY[kind] or CANDY.bordeaux
 	-- Un UIGradient teinterait AUSSI le texte du bouton : le reflet clair est un petit cadre translucide en haut (il ne reçoit pas les clics).
 	button.BackgroundColor3 = def.fill
@@ -200,6 +244,16 @@ function BaseUI.window(
 	if gui ~= nil then
 		gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	end
+	-- Ouverture « pop » (guide §3) : la fenêtre grandit de x0,85 à x1 en 0,22 s (Back) à chaque affichage du fond. Pas d'animation à la fermeture (immédiate, donc plus rapide que 0,15 s).
+	dim:GetPropertyChangedSignal("Visible"):Connect(function()
+		if dim.Visible then
+			local target = scale.Scale
+			scale.Scale = target * 0.85
+			TweenService
+				:Create(scale, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = target })
+				:Play()
+		end
+	end)
 	local header = new("Frame", { Name = "Header", Size = UDim2.new(1, 0, 0, 50), BackgroundColor3 = C.WHITE }, panel)
 	new("UICorner", { CornerRadius = UDim.new(0, 12) }, header)
 	new("UIGradient", {
