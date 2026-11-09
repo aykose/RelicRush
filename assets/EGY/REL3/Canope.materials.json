@@ -1,0 +1,100 @@
+{
+  "asset": "Canope",
+  "material": "M_Canope.003",
+  "shader": "Universal Render Pipeline/Lit",
+  "palette_size": [
+    112,
+    16
+  ],
+  "textures": {
+    "BaseColor": "Canope_BaseColor.png",
+    "MaskMap": "Canope_MaskMap.png"
+  },
+  "maskmap_layout": "R=metallic G=occlusion B=unused A=smoothness",
+  "cells": [
+    {
+      "cell": 0,
+      "name": "cream",
+      "baseColor": "#e8dcc4",
+      "metallic": 0.0,
+      "smoothness": 0.2,
+      "roughness": 0.8,
+      "emission": 0.0,
+      "uv_center": [
+        0.0714,
+        0.5
+      ],
+      "faces": 80
+    },
+    {
+      "cell": 1,
+      "name": "gold",
+      "baseColor": "#e0b040",
+      "metallic": 1.0,
+      "smoothness": 0.65,
+      "roughness": 0.35,
+      "emission": 0.0,
+      "uv_center": [
+        0.2143,
+        0.5
+      ],
+      "faces": 124
+    },
+    {
+      "cell": 2,
+      "name": "lapis",
+      "baseColor": "#1f4aa8",
+      "metallic": 0.0,
+      "smoothness": 0.5,
+      "roughness": 0.5,
+      "emission": 0.0,
+      "uv_center": [
+        0.3571,
+        0.5
+      ],
+      "faces": 70
+    },
+    {
+      "cell": 3,
+      "name": "turq",
+      "baseColor": "#2fb5a5",
+      "metallic": 0.0,
+      "smoothness": 0.5,
+      "roughness": 0.5,
+      "emission": 0.0,
+      "uv_center": [
+        0.5,
+        0.5
+      ],
+      "faces": 12
+    },
+    {
+      "cell": 4,
+      "name": "black",
+      "baseColor": "#1e1c1a",
+      "metallic": 0.0,
+      "smoothness": 0.4,
+      "roughness": 0.6,
+      "emission": 0.0,
+      "uv_center": [
+        0.6429,
+        0.5
+      ],
+      "faces": 12
+    },
+    {
+      "cell": 5,
+      "name": "red",
+      "baseColor": "#b3302e",
+      "metallic": 0.0,
+      "smoothness": 0.3,
+      "roughness": 0.7,
+      "emission": 0.0,
+      "uv_center": [
+        0.7857,
+        0.5
+      ],
+      "faces": 6
+    }
+  ]
+}
