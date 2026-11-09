@@ -32,7 +32,7 @@ Icons.Ids = {
 	amphora = "rbxassetid://119723336563869",
 	home = "rbxassetid://113557408634141",
 	net = "rbxassetid://113377391200616",
-	stud_tile = "rbxassetid://109008184628187", -- motif de studs 56 x 56 (assets/ui/tiles/stud.png), filigrane des boutons et bandeaux Stud
+	stud_tile = "rbxassetid://119250364881458", -- motif de studs 56 x 56 (assets/ui/tiles/stud.png), filigrane des boutons et bandeaux Stud
 } :: { [string]: string }
 
 -- Image d'une icône ("" si le nom est inconnu : l'écran affiche alors un cadre vide plutôt que de planter).
