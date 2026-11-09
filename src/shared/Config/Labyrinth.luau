@@ -49,11 +49,13 @@ Labyrinth.Trap = {
 	grid = 5, -- 5 x 5 dalles, la case centrale est le coffre
 	tileSize = 6, -- côté d'une dalle (studs)
 	tileSpacing = 9, -- distance entre deux centres de dalles
-	intervalSeconds = 2.2,
-	warnSeconds = 1.3,
-	activeSeconds = 0.5,
-	tilesPerWave = 5,
-	damage = 15,
+	-- DURCIE le 2026-11-10 (demande de l'utilisateur : « rends la salle des pièges plus dure ») : vagues plus rapprochées (1,6 s au lieu de 2,2), 9 dalles par vague au lieu de 5 (sur 24),
+	-- coups plus forts (22 au lieu de 15), annonce raccourcie à 1 s (elle reste supérieure à un temps de réaction sur mobile). Récompense du coffre inchangée (Labyrinth.Chests.trap).
+	intervalSeconds = 1.6,
+	warnSeconds = 1.0,
+	activeSeconds = 0.6,
+	tilesPerWave = 9,
+	damage = 22,
 }
 
 -- Géométrie : toutes les cellules sont des carrés de même taille ; un couloir court de longueur `gap` relie deux cellules voisines ouvertes.

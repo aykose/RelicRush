@@ -1,5 +1,5 @@
 -- À coller dans la barre de commande de Studio (mode ÉDITION, après build_labyrinth.luau et decorate_labyrinth.luau) : couvre chaque salle et chaque couloir des labyrinthes des Fouilles d'un TOIT
--- (dalle de grès, poutres de bois, lampe suspendue avec une lumière chaude par salle : l'intérieur reste lisible sous le toit). Idempotent (pièces marquées « RoofPiece »).
+-- (dalle de grès et poutres de bois ; la lumière vient des TORCHES MURALES de tools/studio/torches_labyrinth.luau, plus de lampe centrale). Idempotent (pièces marquées « RoofPiece »).
 -- Aucune pièce ne collisionne : le toit n'est qu'un décor (les murs font 16 de haut, le dessus est à 16,5). Ctrl+S après exécution : le décor vit dans la place.
 
 local RS = game:GetService("ReplicatedStorage")
@@ -73,28 +73,6 @@ for _, lab in root:GetChildren() do
 					Enum.Material.Wood
 				)
 			end
-			local lamp = piece(
-				child,
-				"Lamp",
-				Vector3.new(1.6, 1.6, 1.6),
-				Vector3.new(c.X, 13.2, c.Z),
-				Color3.fromRGB(255, 190, 110),
-				Enum.Material.Neon
-			)
-			local light = Instance.new("PointLight")
-			light.Range = 48
-			light.Brightness = 1.4
-			light.Color = Color3.fromRGB(255, 190, 120)
-			light.Shadows = false
-			light.Parent = lamp
-			piece(
-				child,
-				"LampChain",
-				Vector3.new(0.25, 3.6, 0.25),
-				Vector3.new(c.X, 15.2, c.Z),
-				Color3.fromRGB(150, 110, 40),
-				Enum.Material.Metal
-			)
 		elseif string.sub(child.Name, 1, 9) == "Corridor_" then
 			corridors += 1
 			local floor = child.Floor
