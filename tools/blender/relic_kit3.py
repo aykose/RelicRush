@@ -1,0 +1,107 @@
+"""Kit v3 des reliques « chunky et assumé » (style v6 du canope). Outils communs : palette par Aile, scène séparée, grille de présentation, export groupé.
+Skills : blender-lowpoly-style (silhouette d'abord, gros volumes), blender-lpm-skill (primitives, palette unique, ombrage plat), blender-export-pipelines (préréglage roblox).
+JAMAIS lpm.reset() : il efface la session Blender de l'utilisateur. Tout se passe dans la scène « RelicTest ». Avant = -Y, Z haut, base au sol, 1 unité = 1 m."""
+import bpy, math, os, sys, importlib
+
+sys.path.insert(0, r"D:/dev/RelicRush/.claude/skills/blender-lpm-skill/scripts")
+sys.path.insert(0, r"D:/dev/RelicRush/.claude/skills/blender-export-pipelines/scripts")
+import lpm, lpm_kit
+importlib.reload(lpm); importlib.reload(lpm_kit)
+
+ROOT = r"D:/dev/RelicRush/assets"
+
+PALETTES = {
+    "EGY": [("cream", "#f0e2bf"), ("gold", "#e9b53f"), ("gold_dark", "#a8741f"), ("lapis", "#2748b8"), ("turq", "#27b3a2"), ("carn", "#c23a2c"), ("black", "#1d1612"),
+            ("white", "#fbf7ee"), ("sand", "#cdb27a"), ("green", "#3a9a4a"), ("red", "#d4332a"), ("stone", "#8d8576"), ("lapis_dark", "#16286e"), ("jackal", "#2a2420")],
+    "CLA": [("cream", "#f0e2bf"), ("gold", "#e9b53f"), ("marble", "#e8e4da"), ("marble_dark", "#b5afa0"), ("wood", "#8a5a2b"), ("wood_dark", "#5a3a1c"), ("black", "#1d1612"),
+            ("red", "#c23a2c"), ("blue", "#2b5fb8"), ("terracotta", "#c8683a"), ("white", "#fbf7ee"), ("bronze", "#9a6a2c"), ("green", "#3a8a4a"), ("canvas", "#efe3c7")],
+}
+P = None
+parts_stack = []
+
+
+def use_world(world):
+    """Prépare la scène séparée et la palette de l'Aile (EGY ou CLA)."""
+    global P, WORLD
+    WORLD = world
+    sc = bpy.data.scenes.get("RelicTest") or bpy.data.scenes.new("RelicTest")
+    bpy.context.window.scene = sc
+    P = lpm.Palette([(n, h, 0.0, 0.6) for n, h in PALETTES[world]])
+    return P
+
+
+def clear(prefix="REL_"):
+    for o in [o for o in bpy.data.objects if o.name.startswith(prefix)]:
+        bpy.data.objects.remove(o, do_unlink=True)
+
+
+def torus(name, R, rho, at=(0, 0, 0), color=0, seg=12, rseg=4, axis="z"):
+    """Anneau (tore) ; axis='x' ou 'y' le couche. R = rayon moyen, rho = rayon du tube."""
+    verts, faces = [], []
+    for i in range(seg):
+        a = 2 * math.pi * i / seg
+        for k in range(rseg):
+            b = 2 * math.pi * k / rseg
+            r = R + rho * math.cos(b)
+            verts.append((r * math.cos(a), r * math.sin(a), rho * math.sin(b)))
+    for i in range(seg):
+        for k in range(rseg):
+            faces.append((i * rseg + k, ((i + 1) % seg) * rseg + k, ((i + 1) % seg) * rseg + (k + 1) % rseg, i * rseg + (k + 1) % rseg))
+    ob = lpm._object(name, lpm._bm_from(verts, faces), color)
+    if axis == "x":
+        lpm.rotate(ob, 90, "Y")
+    elif axis == "y":
+        lpm.rotate(ob, 90, "X")
+    lpm.move(ob, *at)
+    return ob
+
+
+def stripes_z(ob, z0, step, colors):
+    """Peint des rayures horizontales de hauteur `step` à partir de z0 (les couleurs alternent)."""
+    for k, col in enumerate(colors):
+        lpm.paint(ob, col, where=lambda c, n, i, k=k: int(max(c.z - z0, 0) / step) % len(colors) == k)
+
+
+def tilt(ob, deg, axis, about):
+    lpm.rotate(ob, deg, axis, about=about)
+    return ob
+
+
+def done(name, parts, budget=1500):
+    """Assemble les pièces en un objet REL_<MONDE>_<nom> (ombrage plat, palette de l'Aile)."""
+    ob = lpm.finish(f"REL_{WORLD}_{name}", parts, P, budget=budget)
+    return ob
+
+
+def lay_out(names, spacing=0.9, per_row=8):
+    """Pose les objets REL_* en grille pour la planche de contact (ne change pas leurs maillages)."""
+    objs = [bpy.data.objects[n] for n in names if n in bpy.data.objects]
+    for i, o in enumerate(objs):
+        o.location = ((i % per_row) * spacing, -(i // per_row) * spacing, 0)
+    return objs
+
+
+def export_all(world, names, tag="v3"):
+    """Exporte UN FBX groupé (préréglage roblox) + la palette de l'Aile en PNG. Les objets restent à leur place de grille."""
+    import export_asset
+    importlib.reload(export_asset)
+    out_dir = os.path.join(ROOT, world, "REL3")
+    os.makedirs(out_dir, exist_ok=True)
+    fbx = os.path.join(out_dir, f"_all_{world}_{tag}.fbx")
+    res = export_asset.run(preset="roblox", objects=names, out=fbx)
+    # palette PNG (une case par couleur, grille 8 colonnes)
+    base, _mask = P.images(f"pal_{world}")
+    png = os.path.join(out_dir, f"palette_{world}_{tag}.png")
+    base.filepath_raw = png
+    base.file_format = "PNG"
+    base.save()
+    return {"fbx": fbx, "png": png, "ok": res["ok"], "kb": res["files"][0]["kb"], "cols": P.cols, "rows": P.rows}
+
+
+def report(names):
+    rows = []
+    for n in names:
+        o = bpy.data.objects.get(n)
+        if o:
+            rows.append((n, lpm.tri_count(o), tuple(round(v, 3) for v in o.dimensions)))
+    return rows

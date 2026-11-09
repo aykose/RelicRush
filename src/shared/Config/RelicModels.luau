@@ -22,7 +22,7 @@ local RelicModels = {}
 
 -- Atlas de palette de chaque monde (assets/<MONDE>/palette_<MONDE>.png), à poser en TextureID des modèles.
 RelicModels.Textures = {
-	EGY = "rbxassetid://111786410239352",
+	EGY = "rbxassetid://114835642001781",
 	CLA = "rbxassetid://109002814199274",
 }
 -- Halo doux (dégradé radial blanc) posé derrière chaque relique, teinté par la rareté : l'aura très légère qui remplace la teinte du modèle.
@@ -33,125 +33,125 @@ RelicModels.canvasColor = Color3.fromRGB(242, 230, 208) -- toile sans peinture :
 
 RelicModels.Meshes = {
 	egypt_scarab = {
-		mesh = "rbxassetid://91728296593168",
-		size = Vector3.new(1.0000, 0.4491, 0.9857),
+		mesh = "rbxassetid://117581704592011",
+		size = Vector3.new(0.8168, 0.3555, 1.0000),
 		texture = RelicModels.Textures.EGY,
 	},
 	egypt_ankh = {
-		mesh = "rbxassetid://139291167862077",
-		size = Vector3.new(0.6393, 1.0000, 0.1872),
+		mesh = "rbxassetid://105649804556838",
+		size = Vector3.new(0.6549, 1.0000, 0.1949),
 		texture = RelicModels.Textures.EGY,
 	},
 	egypt_ushabti = {
-		mesh = "rbxassetid://118543111725406",
-		size = Vector3.new(0.4039, 1.0000, 0.5544),
+		mesh = "rbxassetid://92006525296405",
+		size = Vector3.new(0.4401, 1.0000, 0.4348),
 		texture = RelicModels.Textures.EGY,
 	},
 	egypt_djed = {
-		mesh = "rbxassetid://125410150587226",
-		size = Vector3.new(0.6606, 1.0000, 0.3578),
+		mesh = "rbxassetid://103397320951065",
+		size = Vector3.new(0.5231, 1.0000, 0.3692),
 		texture = RelicModels.Textures.EGY,
 	},
 	egypt_palette = {
-		mesh = "rbxassetid://86854097382242",
-		size = Vector3.new(1.0000, 0.2191, 0.4515),
+		mesh = "rbxassetid://97232985320372",
+		size = Vector3.new(1.0000, 0.1491, 0.3947),
 		texture = RelicModels.Textures.EGY,
 	},
 	egypt_oudjat = {
-		mesh = "rbxassetid://122352962983396",
-		size = Vector3.new(0.9447, 1.0000, 0.2335),
+		mesh = "rbxassetid://87180758188554",
+		size = Vector3.new(0.8621, 1.0000, 0.2638),
 		texture = RelicModels.Textures.EGY,
 	},
-	-- v6 (2026-11-09) : CHUNKY ET ASSUMÉ (874 triangles, ombrage plat, 7 couleurs franches), tools/blender/relic_canope_v6.py. Les versions détaillées (v4 6 k, v5 18 k triangles) rendaient
-	-- « moche » avec l'éclairage de la rotonde (Brightness 2 + deux Bloom) et des aplats sans nuance : la lisibilité de la silhouette prime. Model 105315799549589.
+	-- Aile ÉGYPTE v3 (2026-11-09) : les 24 reliques refaites « CHUNKY ET ASSUMÉ » (tools/blender/relics3_egy.py + relic_kit3.py : ombrage plat, 14 couleurs franches, 112 à 874 triangles). Les versions
+	-- détaillées (canope v4 6 k, v5 18 k triangles) rendaient « moche » avec l'éclairage de la rotonde (Brightness 2 + deux Bloom) : la lisibilité de la silhouette prime. Model 77720001322864.
 	egypt_canopic = {
-		mesh = "rbxassetid://123979314666014",
+		mesh = "rbxassetid://73154133789321",
 		size = Vector3.new(0.5289, 1.0000, 0.5289),
-		texture = "rbxassetid://130484893112331",
+		texture = RelicModels.Textures.EGY,
 	},
 	egypt_tyet = {
-		mesh = "rbxassetid://133500840174228",
-		size = Vector3.new(0.9741, 1.0000, 0.1865),
+		mesh = "rbxassetid://102875775308038",
+		size = Vector3.new(0.7081, 1.0000, 0.1894),
 		texture = RelicModels.Textures.EGY,
 	},
 	egypt_sistrum = {
-		mesh = "rbxassetid://112086784182580",
-		size = Vector3.new(0.5313, 1.0000, 0.2104),
+		mesh = "rbxassetid://106734550389556",
+		size = Vector3.new(0.5107, 1.0000, 0.1577),
 		texture = RelicModels.Textures.EGY,
 	},
 	egypt_book_dead = {
-		mesh = "rbxassetid://97011126736888",
-		size = Vector3.new(1.0000, 0.3711, 0.3772),
+		mesh = "rbxassetid://132948667880397",
+		size = Vector3.new(1.0000, 0.8491, 0.3396),
 		texture = RelicModels.Textures.EGY,
 	},
 	egypt_rosetta = {
-		mesh = "rbxassetid://103779349983787",
-		size = Vector3.new(0.6226, 1.0000, 0.3208),
+		mesh = "rbxassetid://97369287386304",
+		size = Vector3.new(0.7143, 1.0000, 0.3571),
 		texture = RelicModels.Textures.EGY,
 	},
 	egypt_anubis_statue = {
-		mesh = "rbxassetid://131914710147267",
-		size = Vector3.new(0.3914, 1.0000, 0.7468),
+		mesh = "rbxassetid://128451699102276",
+		size = Vector3.new(0.4722, 0.8472, 1.0000),
 		texture = RelicModels.Textures.EGY,
 	},
 	egypt_cartouche = {
-		mesh = "rbxassetid://98339691972810",
-		size = Vector3.new(0.7804, 1.0000, 0.2682),
+		mesh = "rbxassetid://111584892821334",
+		size = Vector3.new(0.6792, 1.0000, 0.2264),
 		texture = RelicModels.Textures.EGY,
 	},
 	egypt_was = {
-		mesh = "rbxassetid://132234183397975",
-		size = Vector3.new(0.3627, 1.0000, 0.2014),
+		mesh = "rbxassetid://73945540440912",
+		size = Vector3.new(0.1660, 1.0000, 0.3852),
 		texture = RelicModels.Textures.EGY,
 	},
 	egypt_crook_flail = {
-		mesh = "rbxassetid://83050826161712",
-		size = Vector3.new(0.5045, 1.0000, 0.1366),
+		mesh = "rbxassetid://108216977290348",
+		size = Vector3.new(0.6024, 1.0000, 0.1930),
 		texture = RelicModels.Textures.EGY,
 	},
 	egypt_pectoral = {
-		mesh = "rbxassetid://131552532800603",
-		size = Vector3.new(1.0000, 0.8340, 0.2365),
+		mesh = "rbxassetid://74504539693739",
+		size = Vector3.new(1.0000, 0.7667, 0.2672),
 		texture = RelicModels.Textures.EGY,
 	},
 	egypt_mask_tut = {
-		mesh = "rbxassetid://131892600889307",
-		size = Vector3.new(1.0000, 0.9050, 0.5759),
+		mesh = "rbxassetid://90445494147138",
+		size = Vector3.new(0.9683, 1.0000, 0.9683),
 		texture = RelicModels.Textures.EGY,
 	},
 	egypt_sarcophagus = {
-		mesh = "rbxassetid://103755038361611",
-		size = Vector3.new(0.7137, 0.6805, 1.0000),
+		mesh = "rbxassetid://125598784509304",
+		size = Vector3.new(0.4561, 1.0000, 0.3854),
 		texture = RelicModels.Textures.EGY,
 	},
 	egypt_nefertiti = {
-		mesh = "rbxassetid://112545567350069",
-		size = Vector3.new(0.5574, 1.0000, 0.5533),
+		mesh = "rbxassetid://140564598742225",
+		size = Vector3.new(0.6111, 1.0000, 0.6111),
 		texture = RelicModels.Textures.EGY,
 	},
 	egypt_pschent = {
-		mesh = "rbxassetid://72351771525638",
-		size = Vector3.new(0.5913, 1.0000, 0.6599),
+		mesh = "rbxassetid://93368774698668",
+		size = Vector3.new(0.6296, 1.0000, 0.6296),
 		texture = RelicModels.Textures.EGY,
 	},
 	egypt_barque = {
-		mesh = "rbxassetid://104206557367370",
-		size = Vector3.new(1.0000, 0.5915, 0.4972),
+		mesh = "rbxassetid://139216083123185",
+		size = Vector3.new(1.0000, 0.5549, 0.5055),
 		texture = RelicModels.Textures.EGY,
 	},
 	egypt_eye_ra = {
-		mesh = "rbxassetid://100996264973961",
-		size = Vector3.new(1.0000, 1.0000, 0.2083),
+		mesh = "rbxassetid://136634057847061",
+		size = Vector3.new(0.7436, 1.0000, 0.2154),
 		texture = RelicModels.Textures.EGY,
 	},
 	egypt_feather_maat = {
-		mesh = "rbxassetid://138355603255278",
-		size = Vector3.new(0.5161, 1.0000, 0.2655),
+		mesh = "rbxassetid://114865431966438",
+		size = Vector3.new(0.3846, 1.0000, 0.3846),
 		texture = RelicModels.Textures.EGY,
 	},
 	egypt_book_thoth = {
-		mesh = "rbxassetid://117085059362606",
-		size = Vector3.new(0.9130, 1.0000, 0.4565),
+		mesh = "rbxassetid://91092664110308",
+		size = Vector3.new(0.7328, 1.0000, 0.4483),
 		texture = RelicModels.Textures.EGY,
 	},
 	art_palette = {
