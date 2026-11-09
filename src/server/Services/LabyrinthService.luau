@@ -5,9 +5,11 @@
 -- quand une salle est vaincue et remet tout à zéro à la libération. Rien n'est créé ni détruit pendant une expédition. Aucune règle de jeu ici :
 -- ExpeditionService décide quand ouvrir quoi. Seul le serveur touche aux portes (le client voit les changements de collision et d'attributs).
 
+local AssetService = game:GetService("AssetService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Combat = require(ReplicatedStorage.Shared.Config.Combat)
+local ExpeditionDecor = require(ReplicatedStorage.Shared.Config.ExpeditionDecor)
 local Labyrinth = require(ReplicatedStorage.Shared.Config.Labyrinth)
 local LabyrinthRules = require(ReplicatedStorage.Shared.LabyrinthRules)
 
@@ -37,10 +39,29 @@ local function folder(): Instance?
 	return workspace:FindFirstChild("Labyrinths")
 end
 
+-- Habillage visuel (décor 3D de tools/studio/decorate_labyrinth.luau) : les pièces posées DANS une porte ou un pilier, et les dossiers « Decor_<type> » d'une salle, suivent la
+-- transparence de leur support. Purement visuel : ni collision ni règle de jeu.
+local function setSkin(root: Instance, transparency: number)
+	for _, descendant in root:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			descendant.Transparency = transparency
+		end
+	end
+end
+
+local function hideKindDecor(room: Instance)
+	for _, child in room:GetChildren() do
+		if child:IsA("Folder") and string.sub(child.Name, 1, 6) == "Decor_" then
+			setSkin(child, 1)
+		end
+	end
+end
+
 local function setDoorState(door: BasePart, open: boolean)
 	door.CanCollide = not open
 	door.Transparency = if open then OPEN_TRANSPARENCY else 0
 	door:SetAttribute("Closed", not open)
+	setSkin(door, door.Transparency) -- la plaque décorée de la porte s'estompe avec elle
 end
 
 -- Réserve un labyrinthe libre. Rend (modèle, index), ou (nil, 0) s'il n'y en a plus ou si le décor est absent.
@@ -72,9 +93,11 @@ function LabyrinthService.release(model: Model, index: number)
 			descendant:SetAttribute("Sealed", nil)
 		elseif descendant:IsA("Model") and string.sub(descendant.Name, 1, 5) == "Room_" then
 			descendant:SetAttribute("Kind", nil)
+			hideKindDecor(descendant)
 		elseif descendant.Name == "Pillar" and descendant:IsA("BasePart") then
 			descendant.CanCollide = true
 			descendant.Transparency = 0
+			setSkin(descendant, 0)
 		end
 	end
 end
@@ -119,6 +142,9 @@ function LabyrinthService.prepare(model: Model, layout: LabyrinthRules.Layout): 
 			if child.Name == "Pillar" and child:IsA("BasePart") then
 				child.CanCollide = pillars
 				child.Transparency = if pillars then 0 else 1
+				setSkin(child, child.Transparency) -- chapiteau et base suivent le pilier
+			elseif child:IsA("Folder") and string.sub(child.Name, 1, 6) == "Decor_" then
+				setSkin(child, if child.Name == "Decor_" .. room.kind then 0 else 1) -- décor propre à ce type de salle
 			end
 		end
 	end
@@ -131,6 +157,28 @@ function LabyrinthService.setTileLook(tile: Tile, state: string)
 	tile.part.Color = look[1]
 	tile.part.Transparency = look[2]
 	tile.part.Material = if state == "idle" then Enum.Material.Slate else Enum.Material.Neon
+end
+
+-- Habille un coffre d'expédition de son modèle 3D (le Part reste le support : position, invite à maintenir) ; en cas d'échec de chargement, le Part simple reste visible.
+local function dressChest(part: BasePart)
+	local piece = ExpeditionDecor.Pieces.chest
+	local ok, mesh = pcall(function()
+		return AssetService:CreateMeshPartAsync(Content.fromUri(piece.mesh))
+	end)
+	if not ok or mesh == nil then
+		return
+	end
+	local skin = mesh :: MeshPart
+	skin.Name = "ChestSkin"
+	skin.Anchored = true
+	skin.CanCollide = false
+	skin.CanQuery = false
+	skin.CanTouch = false
+	skin.TextureID = ExpeditionDecor.texture
+	skin.Size = piece.size
+	skin.CFrame = CFrame.new(part.Position - Vector3.new(0, part.Size.Y / 2, 0) + Vector3.new(0, piece.size.Y / 2, 0))
+	skin.Parent = part
+	part.Transparency = 1
 end
 
 -- Pose les accessoires de l'expédition dans les salles cachées : un coffre (avec son invite à maintenir) dans chaque salle cachée qui en a un, et les dalles
@@ -154,6 +202,7 @@ function LabyrinthService.populate(model: Model, layout: LabyrinthRules.Layout, 
 			part.Color = if room.kind == "treasure" then Color3.fromRGB(255, 205, 60) else Color3.fromRGB(235, 140, 50)
 			part.Material = Enum.Material.Metal
 			part.Parent = container
+			dressChest(part)
 			local prompt = Instance.new("ProximityPrompt")
 			prompt.HoldDuration = config.holdSeconds
 			prompt.MaxActivationDistance = 12
