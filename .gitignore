@@ -7,3 +7,5 @@
 
 sourcemap.json
 roblox.yml
+__pycache__/
+*.pyc
