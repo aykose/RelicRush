@@ -1,35 +1,36 @@
 --!strict
 
--- Icônes de l'interface « musée » (style cartoon) : identifiants des images téléversées dans Roblox. Source : tools/icons/make_icons.py (PNG dans assets/ui/icons/).
+-- Icônes de l'interface. 2026-11-09 : la plupart viennent de la bibliothèque Stud-UI (1022 icônes cartoon « 1st Outline », MIT, hébergées sur Roblox ; catalogue dans
+-- .claude/skills/stud-ui-clean-roblox/references/icon-catalog.md). Restent nos propres images (tools/icons/make_icons.py) pour ce que Stud-UI n'a pas : bell, frame, amphora, net, arrow_white.
 -- Pour changer une icône : régénérer le PNG, le téléverser (outil upload_image), remplacer l'identifiant ici. Aucun identifiant en dur dans les écrans : toujours `Icons.get(nom)`.
 
 local Icons = {}
 
 Icons.Ids = {
-	coin = "rbxassetid://95755481385886",
-	gem = "rbxassetid://92592965968765",
+	coin = "rbxassetid://81781760189273",
+	gem = "rbxassetid://78816608245900",
 	bell = "rbxassetid://101632779219090",
-	bag = "rbxassetid://131253515658857",
-	chest = "rbxassetid://100901660314486",
-	book = "rbxassetid://106501711627042",
-	gift = "rbxassetid://108230939023959",
-	rebirth = "rbxassetid://110212660300269",
-	bolt = "rbxassetid://128991866132730",
-	crown = "rbxassetid://90981400622136",
-	ticket = "rbxassetid://98839536838237",
-	star = "rbxassetid://112354566185970",
+	bag = "rbxassetid://81391800986893",
+	chest = "rbxassetid://96112047202196",
+	book = "rbxassetid://116366045684496",
+	gift = "rbxassetid://112283631133933",
+	rebirth = "rbxassetid://79642633995767",
+	bolt = "rbxassetid://127328968787687",
+	crown = "rbxassetid://99075977473111",
+	ticket = "rbxassetid://121825811165728",
+	star = "rbxassetid://105103627769338",
 	frame = "rbxassetid://134702684508078",
-	flask = "rbxassetid://100916898012076",
-	clover = "rbxassetid://132821598446810",
-	arrow_up = "rbxassetid://137516325080884",
+	flask = "rbxassetid://118252360438374",
+	clover = "rbxassetid://83040598127035",
+	arrow_up = "rbxassetid://120868141819368",
 	arrow_white = "rbxassetid://70582126899993",
-	check = "rbxassetid://133637757642184",
-	lock = "rbxassetid://131065414868195",
-	person = "rbxassetid://133794022276044",
-	friends = "rbxassetid://102321074283877",
-	question = "rbxassetid://86083816374664",
+	check = "rbxassetid://75340450258025",
+	lock = "rbxassetid://99673707827333",
+	person = "rbxassetid://84565274576236",
+	friends = "rbxassetid://104726247016522",
+	question = "rbxassetid://108603309206651",
 	amphora = "rbxassetid://119723336563869",
-	home = "rbxassetid://120353573559484",
+	home = "rbxassetid://113557408634141",
 	net = "rbxassetid://113377391200616",
 } :: { [string]: string }
 
