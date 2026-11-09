@@ -355,7 +355,11 @@ local function syncLabels(button: TextButton, texte: TextLabel, ombre: TextLabel
 		ombre.Text = button.Text
 		texte.TextWrapped = button.TextWrapped
 		ombre.TextWrapped = button.TextWrapped
-		local maxSize = math.max(button.TextSize, 8)
+		-- Bouton à texte automatique (TextScaled) : sa TextSize ne veut rien dire, on part du plafond de son UITextSizeConstraint (ou 20).
+		local constraint = button:FindFirstChildOfClass("UITextSizeConstraint")
+		local maxSize = if button.TextScaled
+			then (if constraint ~= nil then constraint.MaxTextSize else 20)
+			else math.max(button.TextSize, 8)
 		local width = texte.AbsoluteSize.X
 		local size = maxSize
 		texte.TextSize = size
@@ -479,10 +483,10 @@ function BaseUI.skinButton(button: GuiButton, kind: string)
 					Name = name,
 					BackgroundTransparency = 1,
 					AnchorPoint = Vector2.new(0.5, 0.5),
-					Position = UDim2.new(0.5, (padLeft - padRight) / 2, 0.5, y - 3),
-					Size = UDim2.new(1, -10 - padLeft - padRight, 1, -10),
+					Position = UDim2.new(0.5, 0, 0.5, y - 3), -- un UIPadding réduit DÉJÀ la zone des enfants : pas de compensation ici (seules les couches du fond la compensent)
+					Size = UDim2.new(1, -4, 1, -10),
 					FontFace = FONT_HEAVY,
-					TextSize = button.TextSize,
+					TextSize = 14,
 					TextColor3 = Color3.new(1, 1, 1),
 					TextWrapped = button.TextWrapped,
 					Text = button.Text,
