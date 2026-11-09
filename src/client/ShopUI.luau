@@ -147,18 +147,20 @@ function ShopUI.start()
 			Position = UDim2.new(1, -6, 0, 6),
 			Size = UDim2.fromOffset(40, 20),
 			TextSize = 13,
-		}, C.OUTLINE, pass.badge)
-		label(card, {
+		}, C.BRASS_LIGHT, pass.badge).TextColor3 =
+			C.INK -- pastille or à texte encre (l'ancienne, sombre sur sombre, se lisait mal)
+		local passName = label(card, {
 			Position = UDim2.fromOffset(4, 100),
 			Size = UDim2.new(1, -8, 0, 24),
-			TextSize = 17,
+			TextScaled = true,
 			TextColor3 = C.WHITE,
 			TextStrokeColor3 = C.OUTLINE,
 			TextStrokeTransparency = 0.2,
 			TextXAlignment = Enum.TextXAlignment.Center,
-			TextTruncate = Enum.TextTruncate.AtEnd,
 			Text = text(pass.nameKey),
 		})
+		-- Le nom rétrécit pour tenir sur une ligne (« Conservateur Plus » était coupé) sans dépasser 17.
+		new("UITextSizeConstraint", { MaxTextSize = 17, MinTextSize = 10 }, passName)
 		passButtons[pass.id] = buyButton(card, "pass", pass.id, pass.priceRobux, pass.gamePassId > 0)
 	end
 
@@ -234,16 +236,16 @@ function ShopUI.start()
 			Position = UDim2.new(0, 8, 0.5, 0),
 			Size = UDim2.fromOffset(48, 48),
 		})
-		label(row, {
+		local packName = label(row, {
 			Position = UDim2.fromOffset(64, 10),
 			Size = UDim2.fromOffset(112, 24),
-			TextSize = 17,
+			TextScaled = true,
 			TextColor3 = C.WHITE,
 			TextStrokeColor3 = C.OUTLINE,
 			TextStrokeTransparency = 0.2,
-			TextTruncate = Enum.TextTruncate.AtEnd,
 			Text = text(pack.nameKey),
 		})
+		new("UITextSizeConstraint", { MaxTextSize = 17, MinTextSize = 10 }, packName)
 		label(row, {
 			Position = UDim2.fromOffset(64, 36),
 			Size = UDim2.fromOffset(112, 28),
