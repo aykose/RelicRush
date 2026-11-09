@@ -13,8 +13,10 @@ local TweenService = game:GetService("TweenService")
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SoundService = game:GetService("SoundService")
 
 local EgyptUI = require(script.Parent.EgyptUI)
+local Sounds = require(ReplicatedStorage.Shared.Config.Sounds)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 
 local BaseUI = {}
@@ -128,6 +130,20 @@ local CANDY = {
 }
 -- « Juice » des boutons (guide de style §3) : survol à la souris x1,05, appui x0,92 puis retour en 0,12 s. Passe par un UIScale (celui du bouton s'il en a déjà un : on part de son
 -- échelle de base) ; posé UNE seule fois par bouton même si skinButton est rappelé. Les zones tactiles ne changent pas : seul l'affichage bouge.
+local clickSound: Sound? = nil
+function BaseUI.playClick()
+	if clickSound == nil then
+		clickSound = new("Sound", {
+			Name = "UIClick",
+			SoundId = Sounds.Ids.click,
+			Volume = Sounds.Volume.click,
+		}, SoundService)
+	end
+	local sound = clickSound :: Sound
+	sound.TimePosition = 0
+	sound:Play()
+end
+
 local JUICE_TWEEN = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local function addJuice(button: GuiButton)
 	if button:GetAttribute("Juiced") == true then
@@ -166,6 +182,10 @@ local function addJuice(button: GuiButton)
 			pressed = false
 			apply()
 		end
+	end)
+	-- Son court à chaque clic (un seul Sound partagé, rejoué : pas d'instance créée par clic).
+	button.Activated:Connect(function()
+		BaseUI.playClick()
 	end)
 end
 
