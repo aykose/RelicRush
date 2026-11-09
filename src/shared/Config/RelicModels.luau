@@ -62,11 +62,12 @@ RelicModels.Meshes = {
 		size = Vector3.new(0.9447, 1.0000, 0.2335),
 		texture = RelicModels.Textures.EGY,
 	},
-	-- v4 (2026-11-09) : refait en détail avec les skills Blender (tools/blender/relic_canope_v4.py : ombrage lisse, 5 958 triangles, palette de 10 couleurs). Model 80955686967449.
+	-- v5 (2026-11-09) : version « sans limite » (18 386 triangles, plafond Roblox ~20 000) faite avec les skills Blender : tools/blender/relic_canope_v5.py (visage sculpté, nemes rayé, pans courbes,
+	-- hiéroglyphes en relief, collier de perles, barbe tressée, ombrage lisse). Model 77111286780703.
 	egypt_canopic = {
-		mesh = "rbxassetid://84889721618782",
-		size = Vector3.new(0.4974, 1.0000, 0.4835),
-		texture = "rbxassetid://139467360542463",
+		mesh = "rbxassetid://114921275186386",
+		size = Vector3.new(0.4643, 1.0000, 0.4652),
+		texture = "rbxassetid://83681922112329",
 	},
 	egypt_tyet = {
 		mesh = "rbxassetid://133500840174228",
