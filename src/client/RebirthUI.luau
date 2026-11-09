@@ -272,15 +272,14 @@ function RebirthUI.start()
 		}, panel)
 		rounded(chip, 8)
 		new("UIStroke", { Color = C.OUTLINE, Thickness = 2 }, chip)
-		local chipLabel = new("TextLabel", {
+		local chipLabel = BaseUI.fit(new("TextLabel", {
 			Position = UDim2.fromOffset(4, 0),
 			Size = UDim2.new(1, -8, 1, 0),
 			BackgroundTransparency = 1,
 			Font = Enum.Font.GothamBold,
 			TextSize = 11,
 			TextColor3 = COLOR_TEXT,
-			TextTruncate = Enum.TextTruncate.AtEnd,
-		}, chip)
+		}, chip))
 		chips[index] = { frame = chip, label = chipLabel }
 	end
 	local function setChip(index: number, caption: string?, done: boolean, color: Color3?)
@@ -321,13 +320,12 @@ function RebirthUI.start()
 				TextXAlignment = Enum.TextXAlignment.Left,
 				Text = mark,
 			})
-			rows[index] = label({
+			rows[index] = BaseUI.fit(label({
 				Position = UDim2.fromOffset(x + 20, y),
 				Size = UDim2.fromOffset(222, 22),
 				TextSize = 14,
 				TextXAlignment = Enum.TextXAlignment.Left,
-				TextTruncate = Enum.TextTruncate.AtEnd,
-			})
+			}))
 			new("Frame", {
 				Position = UDim2.fromOffset(x, y + 22),
 				Size = UDim2.fromOffset(240, 2),

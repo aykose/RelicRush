@@ -140,15 +140,14 @@ function BuyUI.start()
 		Size = UDim2.fromOffset(20, 20),
 	})
 	local function cardLabel(y: number, height: number, font: Enum.Font, size: number, xScale: number, wScale: number)
-		return new("TextLabel", {
+		return BaseUI.fit(new("TextLabel", {
 			Position = UDim2.new(xScale, if xScale == 0 then 12 else 0, 0, y),
 			Size = UDim2.new(wScale, if xScale == 0 and wScale == 1 then -24 else 0, 0, height),
 			BackgroundTransparency = 1,
 			Font = font,
 			TextSize = size,
 			TextColor3 = COLOR_TEXT,
-			TextTruncate = Enum.TextTruncate.AtEnd,
-		}, card)
+		}, card))
 	end
 	local nameLabel = cardLabel(6, 30, Enum.Font.GothamBold, 22, 0, 1)
 	local rarityLabel = cardLabel(36, 20, Enum.Font.GothamBold, 14, 0, 1)

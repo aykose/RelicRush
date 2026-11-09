@@ -181,14 +181,13 @@ function CrateRevealUI.show(crateId: string, reveal: Reveal)
 	BaseUI.brass(tag, 1.5)
 
 	-- Nom en grand, rareté (pastille de sa couleur) et revenu (pastille verte avec la flèche).
-	stroked({
+	BaseUI.fit(stroked({
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.fromOffset(190, 204),
 		Size = UDim2.fromOffset(372, 40),
 		TextSize = 32,
-		TextTruncate = Enum.TextTruncate.AtEnd,
 		Text = reveal.name,
-	})
+	}))
 	local rarityPill = BaseUI.pill(root, {
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.fromOffset(190, 250),

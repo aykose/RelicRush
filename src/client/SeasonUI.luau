@@ -214,15 +214,14 @@ function SeasonUI.start()
 			Size = UDim2.fromOffset(40, 40),
 			ImageTransparency = if isClaimed then 0.35 else 0,
 		})
-		label(frame, {
+		BaseUI.fit(label(frame, {
 			Position = UDim2.fromOffset(2, 48),
 			Size = UDim2.new(1, -4, 0, 20),
 			TextSize = 14,
 			TextXAlignment = Enum.TextXAlignment.Center,
 			TextColor3 = C.INK,
-			TextTruncate = Enum.TextTruncate.AtEnd,
 			Text = rewardText(reward),
-		})
+		}))
 		local status = new("TextButton", {
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.new(0.5, 0, 1, -5),
