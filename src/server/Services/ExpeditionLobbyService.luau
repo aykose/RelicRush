@@ -375,6 +375,7 @@ function ExpeditionLobbyService.init()
 			end
 			if data ~= nil and data.rebirths < Settings.Dev.studioRebirths then
 				data.rebirths = Settings.Dev.studioRebirths -- Studio seulement : débloque les Ailes pour les voir
+				player:SetAttribute("Rebirths", data.rebirths) -- l'interface lit cet attribut (RebirthService l'a déjà posé à l'ancienne valeur)
 			end
 			if data ~= nil and data.loot.fragments < Settings.Dev.studioFragments then
 				FragmentService.add(player, Settings.Dev.studioFragments - data.loot.fragments) -- seul FragmentService écrit les Fragments
