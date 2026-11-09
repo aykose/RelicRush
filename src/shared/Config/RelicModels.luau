@@ -62,12 +62,12 @@ RelicModels.Meshes = {
 		size = Vector3.new(0.9447, 1.0000, 0.2335),
 		texture = RelicModels.Textures.EGY,
 	},
-	-- v5 (2026-11-09) : version « sans limite » (18 386 triangles, plafond Roblox ~20 000) faite avec les skills Blender : tools/blender/relic_canope_v5.py (visage sculpté, nemes rayé, pans courbes,
-	-- hiéroglyphes en relief, collier de perles, barbe tressée, ombrage lisse). Model 77111286780703.
+	-- v6 (2026-11-09) : CHUNKY ET ASSUMÉ (874 triangles, ombrage plat, 7 couleurs franches), tools/blender/relic_canope_v6.py. Les versions détaillées (v4 6 k, v5 18 k triangles) rendaient
+	-- « moche » avec l'éclairage de la rotonde (Brightness 2 + deux Bloom) et des aplats sans nuance : la lisibilité de la silhouette prime. Model 105315799549589.
 	egypt_canopic = {
-		mesh = "rbxassetid://114921275186386",
-		size = Vector3.new(0.4643, 1.0000, 0.4652),
-		texture = "rbxassetid://83681922112329",
+		mesh = "rbxassetid://123979314666014",
+		size = Vector3.new(0.5289, 1.0000, 0.5289),
+		texture = "rbxassetid://130484893112331",
 	},
 	egypt_tyet = {
 		mesh = "rbxassetid://133500840174228",
