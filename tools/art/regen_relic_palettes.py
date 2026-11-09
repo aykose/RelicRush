@@ -16,25 +16,33 @@ def to_lin(c):
     return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
 
 
-for world, entries in ns["PALETTES"].items():
-    cols, rows, cell = min(8, len(entries)), -(-len(entries) // 8), 16
+def scaled(rgb, k):
+    return tuple(max(0, min(255, round(v * k))) for v in rgb)
+
+
+for world, base in ns["PALETTES"].items():
+    cells = []
+    for factor in (1.0, 0.8, 1.14):                       # base, sombre, claire (même ordre que relic_kit3.use_world)
+        for name, hx in base:
+            if name in DIRECT:
+                rgb = scaled(DIRECT[name], 0.85 if factor < 1 else (1.07 if factor > 1 else 1.0))
+            else:
+                src = tuple(int(hx.lstrip("#")[k:k + 2], 16) for k in (0, 2, 4))
+                rgb = tuple(round(to_lin(max(0, min(255, round(v * factor)))) * 255) for v in src)
+            cells.append(rgb)
+    cols, rows, cell = 8, -(-len(cells) // 8), 16
     img = Image.new("RGB", (cols * cell, rows * cell))
-    for i, (name, hx) in enumerate(entries):
-        r, c = divmod(i, cols)
-        if name in DIRECT:
-            rgb = DIRECT[name]
-        else:
-            src = tuple(int(hx.lstrip("#")[k:k + 2], 16) for k in (0, 2, 4))
-            rgb = tuple(round(to_lin(v) * 255) for v in src)          # même codage que Palette.images()
-        img.paste(rgb, (c * cell, r * cell, (c + 1) * cell, (r + 1) * cell))
-    out = rf"D:/dev/RelicRush/assets/{world}/REL3/palette_{world}_v3b.png"
+    for i, rgb in enumerate(cells):
+        r_, c_ = divmod(i, cols)
+        img.paste(rgb, (c_ * cell, r_ * cell, (c_ + 1) * cell, (r_ + 1) * cell))
+    out = rf"D:/dev/RelicRush/assets/{world}/REL3/palette_{world}_v3c.png"
     img.save(out)
-    print(world, img.size)
+    print(world, img.size, len(cells), "cases")
 
 # contrôle : une case non modifiée doit être identique à l'ancien PNG
 for w in ("EGY", "CLA"):
     old = Image.open(rf"D:/dev/RelicRush/assets/{w}/REL3/palette_{w}_v3.png").convert("RGB")
-    new = Image.open(rf"D:/dev/RelicRush/assets/{w}/REL3/palette_{w}_v3b.png").convert("RGB")
+    new = Image.open(rf"D:/dev/RelicRush/assets/{w}/REL3/palette_{w}_v3c.png").convert("RGB")
     for cell in (1, 3):
         r, c = divmod(cell, 8)
         print(w, "case", cell, "ancien", old.getpixel((c * 16 + 8, r * 16 + 8)), "nouveau", new.getpixel((c * 16 + 8, r * 16 + 8)))

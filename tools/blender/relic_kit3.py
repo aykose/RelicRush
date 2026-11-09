@@ -26,7 +26,13 @@ def use_world(world):
     WORLD = world
     sc = bpy.data.scenes.get("RelicTest") or bpy.data.scenes.new("RelicTest")
     bpy.context.window.scene = sc
-    P = lpm.Palette([(n, h, 0.0, 0.6) for n, h in PALETTES[world]])
+    base = PALETTES[world]
+    def scaled(hx, k):
+        v = [max(0, min(255, round(int(hx.lstrip("#")[i:i + 2], 16) * k))) for i in (0, 2, 4)]
+        return "#%02x%02x%02x" % tuple(v)
+    # indices : [0, n) base (P[nom] reste l'indice de base), [n, 2n) variante sombre, [2n, 3n) variante claire
+    entries = list(base) + [(n_ + "_d", scaled(h, 0.8)) for n_, h in base] + [(n_ + "_l", scaled(h, 1.14)) for n_, h in base]
+    P = lpm.Palette([(n_, h, 0.0, 0.6) for n_, h in entries])
     return P
 
 
@@ -70,6 +76,7 @@ def tilt(ob, deg, axis, about):
 def done(name, parts, budget=1500):
     """Assemble les pièces en un objet REL_<MONDE>_<nom> (ombrage plat, palette de l'Aile)."""
     ob = lpm.finish(f"REL_{WORLD}_{name}", parts, P, budget=budget)
+    shade(ob)
     return ob
 
 
@@ -105,3 +112,28 @@ def report(names):
         if o:
             rows.append((n, lpm.tri_count(o), tuple(round(v, 3) for v in o.dimensions)))
     return rows
+
+
+def shade(ob, dark_share=0.22, light_share=0.22, ground_band=0.10):
+    """« Grain voxel » (références de boss : surfaces en petits carrés, volumes ancrés) : chaque face prend l'une des trois teintes de sa couleur (sombre / normale / claire) selon un tirage stable ;
+    le bas de l'objet (bande de contact avec le socle) est surtout sombre. Passe par les UV de la palette : Roblox ignore les couleurs de sommets, pas les UV."""
+    me = ob.data
+    n = len(PALETTES[WORLD])
+    attr = me.attributes.get("lpm_color")
+    uv = me.uv_layers["UVMap"]
+    zs = [v.co.z for v in me.vertices]
+    z0, z1 = min(zs), max(zs)
+    span = max(z1 - z0, 1e-6)
+    for poly in me.polygons:
+        base = attr.data[poly.index].value if attr else 0
+        h = ((poly.index * 2654435761 + 40503) & 0xFFFFFFFF) / 0xFFFFFFFF
+        t = (poly.center.z - z0) / span
+        if t < ground_band:
+            variant = 1 if h < 0.7 else 0
+        else:
+            variant = 1 if h < dark_share else (2 if h > 1.0 - light_share else 0)
+        u, v = P.uv(base + variant * n)
+        for li in poly.loop_indices:
+            uv.data[li].uv = (u, v)
+    me.update()
+    return ob
