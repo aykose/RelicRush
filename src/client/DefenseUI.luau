@@ -45,6 +45,7 @@ end
 
 function DefenseUI.start()
 	local gui = new("ScreenGui", {
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		Name = "DefenseHud",
 		ResetOnSpawn = false,
 		DisplayOrder = 11, -- le filet passe au-dessus des boutons de menu quand il apparaît

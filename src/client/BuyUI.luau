@@ -56,6 +56,7 @@ function BuyUI.start()
 	local playerGui = player:WaitForChild("PlayerGui")
 
 	local gui = new("ScreenGui", {
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		Name = "RelicRushHUD",
 		ResetOnSpawn = false,
 		DisplayOrder = 5,

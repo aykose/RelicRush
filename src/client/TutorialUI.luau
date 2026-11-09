@@ -245,6 +245,7 @@ end
 
 function TutorialUI.start()
 	local gui = new("ScreenGui", {
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		Name = "TutorialGui",
 		ResetOnSpawn = false,
 		DisplayOrder = 8,
@@ -650,6 +651,7 @@ function TutorialUI.start()
 
 	-- Astuces contextuelles : après les étapes forcées, une à la fois, une seule fois par compte (le serveur retient les vues).
 	local hintGui = new("ScreenGui", {
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		Name = "TutorialHints",
 		ResetOnSpawn = false,
 		DisplayOrder = 8,

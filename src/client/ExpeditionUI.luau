@@ -50,6 +50,7 @@ end
 
 function ExpeditionUI.start()
 	local gui = new("ScreenGui", {
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		Name = "ExpeditionGui",
 		ResetOnSpawn = false,
 		DisplayOrder = 12, -- au-dessus du HUD (boutons) : le panneau du portail ne doit jamais être recouvert
