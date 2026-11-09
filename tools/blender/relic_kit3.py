@@ -73,10 +73,13 @@ def tilt(ob, deg, axis, about):
     return ob
 
 
-def done(name, parts, budget=1500):
+def done(name, parts, budget=1500, rig=False, z_range=None):
     """Assemble les pièces en un objet REL_<MONDE>_<nom> (ombrage plat, palette de l'Aile)."""
-    ob = lpm.finish(f"REL_{WORLD}_{name}", parts, P, budget=budget)
-    shade(ob)
+    prefix = "MON" if rig else "REL"
+    ob = lpm.finish(f"{prefix}_{WORLD}_{name}", parts, P, budget=budget, ground=not rig, center=not rig)
+    if rig:
+        ob.data.polygons  # noqa : le repère du monstre est conservé tel quel
+    shade(ob, z0=z_range[0] if z_range else None, z1=z_range[1] if z_range else None)
     return ob
 
 
@@ -114,7 +117,7 @@ def report(names):
     return rows
 
 
-def shade(ob, dark_share=0.22, light_share=0.22, ground_band=0.10):
+def shade(ob, dark_share=0.22, light_share=0.22, ground_band=0.10, z0=None, z1=None):
     """« Grain voxel » (références de boss : surfaces en petits carrés, volumes ancrés) : chaque face prend l'une des trois teintes de sa couleur (sombre / normale / claire) selon un tirage stable ;
     le bas de l'objet (bande de contact avec le socle) est surtout sombre. Passe par les UV de la palette : Roblox ignore les couleurs de sommets, pas les UV."""
     me = ob.data
@@ -122,7 +125,8 @@ def shade(ob, dark_share=0.22, light_share=0.22, ground_band=0.10):
     attr = me.attributes.get("lpm_color")
     uv = me.uv_layers["UVMap"]
     zs = [v.co.z for v in me.vertices]
-    z0, z1 = min(zs), max(zs)
+    z0 = min(zs) if z0 is None else z0
+    z1 = max(zs) if z1 is None else z1
     span = max(z1 - z0, 1e-6)
     for poly in me.polygons:
         base = attr.data[poly.index].value if attr else 0

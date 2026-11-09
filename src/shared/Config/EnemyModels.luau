@@ -1,0 +1,109 @@
+--!strict
+
+-- Modèles 3D des ennemis des Fouilles d'Égypte (2026-11-10, style « chunky et assumé »). DONNÉES seulement. Source : tools/blender/monsters_egy.py, un seul FBX (Model Roblox 86853286808647) lu avec LoadAsset.
+-- Un monstre = un corps + (humanoïdes) deux bras SÉPARÉS que le client fait pivoter. Toutes les tailles et décalages ci-dessous sont en unités du modèle (le corps mesure environ 1 de haut) ;
+-- `scale` les convertit en studs (hauteur voulue = EnemyType.size.Y). Axes Roblox : l'avant du monstre est -Z, comme le CFrame.Angles(0, yaw, 0) que le serveur envoie.
+--   rel   : centre de la pièce par rapport au centre du corps (modèle importé, ne pas retoucher à la main).
+--   pivot : point de rotation du bras, par rapport au centre du bras (l'épaule).
+-- Le serveur ne sait rien de ces modèles : les dégâts, la portée et la détection restent portés par la forme simple de Combat.Enemies (invisible quand le modèle est prêt).
+
+local RelicModels = require(script.Parent.RelicModels)
+
+export type ArmDef = {
+	mesh: string,
+	size: Vector3,
+	rel: Vector3,
+	pivot: Vector3,
+	side: number, -- -1 / +1 : sens de l'opposition de phase à la marche (un bras avance quand l'autre recule)
+}
+
+export type EnemyModel = {
+	scale: number, -- studs par unité de modèle
+	body: { mesh: string, size: Vector3 },
+	arms: { ArmDef },
+	texture: string,
+	raise: number, -- angle (radians) des bras pendant l'annonce d'un coup
+	stride: number, -- amplitude (radians) du balancement des bras à la marche
+}
+
+local EnemyModels: { [string]: EnemyModel } = {
+	scarab = {
+		scale = 1.8,
+		body = { mesh = "rbxassetid://77085459164583", size = Vector3.new(1.070, 0.490, 1.155) },
+		arms = {},
+		texture = RelicModels.Textures.EGY,
+		raise = 0,
+		stride = 0,
+	},
+	mummy = {
+		scale = 5.7,
+		body = { mesh = "rbxassetid://133746708753659", size = Vector3.new(0.342, 0.960, 0.326) },
+		arms = {
+			{
+				mesh = "rbxassetid://86044909401598",
+				size = Vector3.new(0.110, 0.190, 0.550),
+				rel = Vector3.new(0.220, 0.175, -0.288),
+				pivot = Vector3.new(0, 0, 0.27),
+				side = 1,
+			},
+			{
+				mesh = "rbxassetid://84909964172893",
+				size = Vector3.new(0.110, 0.190, 0.550),
+				rel = Vector3.new(-0.220, 0.175, -0.288),
+				pivot = Vector3.new(0, 0, 0.27),
+				side = -1,
+			},
+		},
+		texture = RelicModels.Textures.EGY,
+		raise = 1.25,
+		stride = 0.35,
+	},
+	heavyMummy = {
+		scale = 7.3,
+		body = { mesh = "rbxassetid://89917874008579", size = Vector3.new(0.740, 0.960, 0.435) },
+		arms = {
+			{
+				mesh = "rbxassetid://72287624993870",
+				size = Vector3.new(0.130, 0.190, 0.630),
+				rel = Vector3.new(0.300, 0.175, -0.267),
+				pivot = Vector3.new(0, 0, 0.31),
+				side = 1,
+			},
+			{
+				mesh = "rbxassetid://91791875018944",
+				size = Vector3.new(0.130, 0.190, 0.630),
+				rel = Vector3.new(-0.300, 0.175, -0.267),
+				pivot = Vector3.new(0, 0, 0.31),
+				side = -1,
+			},
+		},
+		texture = RelicModels.Textures.EGY,
+		raise = 1.1,
+		stride = 0.25,
+	},
+	anubis = {
+		scale = 9.1,
+		body = { mesh = "rbxassetid://93349568650405", size = Vector3.new(0.780, 1.320, 0.850) },
+		arms = {
+			{
+				mesh = "rbxassetid://118463574971880",
+				size = Vector3.new(0.140, 0.660, 0.185),
+				rel = Vector3.new(0.320, -0.130, -0.008),
+				pivot = Vector3.new(0, 0.31, 0),
+				side = 1,
+			},
+			{
+				mesh = "rbxassetid://111359427389341",
+				size = Vector3.new(0.150, 1.430, 0.390),
+				rel = Vector3.new(-0.325, 0.075, -0.110),
+				pivot = Vector3.new(0, 0.07, 0),
+				side = -1,
+			},
+		},
+		texture = RelicModels.Textures.EGY,
+		raise = 2.6,
+		stride = 0.22,
+	},
+}
+
+return EnemyModels
