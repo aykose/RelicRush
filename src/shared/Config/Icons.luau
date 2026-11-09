@@ -1,7 +1,7 @@
 --!strict
 
 -- Icônes de l'interface. 2026-11-09 : la plupart viennent de la bibliothèque Stud-UI (1022 icônes cartoon « 1st Outline », MIT, hébergées sur Roblox ; catalogue dans
--- .claude/skills/stud-ui-clean-roblox/references/icon-catalog.md). Restent nos propres images (tools/icons/make_icons.py) pour ce que Stud-UI n'a pas : bell, frame, amphora, net, arrow_white.
+-- .claude/skills/stud-ui-clean-roblox/references/icon-catalog.md). Restent nos propres images (tools/icons/make_icons.py) pour ce que Stud-UI n'a pas : amphora, net, arrow_white. frame = trophée (vitrines), bell = bouclier (alarme).
 -- Pour changer une icône : régénérer le PNG, le téléverser (outil upload_image), remplacer l'identifiant ici. Aucun identifiant en dur dans les écrans : toujours `Icons.get(nom)`.
 
 local Icons = {}
@@ -9,7 +9,7 @@ local Icons = {}
 Icons.Ids = {
 	coin = "rbxassetid://81781760189273",
 	gem = "rbxassetid://78816608245900",
-	bell = "rbxassetid://101632779219090",
+	bell = "rbxassetid://116965577082727",
 	bag = "rbxassetid://81391800986893",
 	chest = "rbxassetid://96112047202196",
 	book = "rbxassetid://116366045684496",
@@ -19,7 +19,7 @@ Icons.Ids = {
 	crown = "rbxassetid://99075977473111",
 	ticket = "rbxassetid://121825811165728",
 	star = "rbxassetid://105103627769338",
-	frame = "rbxassetid://134702684508078",
+	frame = "rbxassetid://85191169051998",
 	flask = "rbxassetid://118252360438374",
 	clover = "rbxassetid://83040598127035",
 	arrow_up = "rbxassetid://120868141819368",
