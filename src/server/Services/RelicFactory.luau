@@ -16,7 +16,7 @@ export type Options = {
 	rarityLuck: number?, -- multiplicateur total de chance de rareté (>= 1)
 	mutationLuck: number?, -- multiplicateur total de chance de mutation (>= 1)
 	activeEvents: { [string]: boolean }?, -- événements en cours, pour les mutations d'événement
-	unlockedWings: { string }?, -- rollFixedRarity, caisse universelle : Ailes débloquées du joueur (nil = toutes les Ailes)
+	unlockedWings: { string }?, -- rollFixedRarity, caisse universelle : Ailes débloquées du joueur (obligatoire pour la caisse universelle, sinon aucun tirage)
 }
 
 export type Roll = {
@@ -127,8 +127,11 @@ end
 function RelicFactory.rollFixedRarity(wing: string, rarityId: string, options: Options?): Roll?
 	local opts: Options = options or {}
 	local candidates = (itemsByWingAndRarity[wing] or {})[rarityId]
-	if wing == Crates.AnyWing and opts.unlockedWings ~= nil then
-		-- Caisse universelle : seulement les Ailes que le joueur a débloquées (sinon une caisse contournerait le verrou de Rebirth d'une Aile).
+	if wing == Crates.AnyWing then
+		-- Caisse universelle : seulement les Ailes que le joueur a débloquées (sinon une caisse contournerait le verrou de Rebirth d'une Aile). Sans liste : refus (jamais « toutes les Ailes » par oubli).
+		if opts.unlockedWings == nil then
+			return nil
+		end
 		candidates = {}
 		for _, unlockedWing in opts.unlockedWings do
 			for _, item in (itemsByWingAndRarity[unlockedWing] or {})[rarityId] or {} do

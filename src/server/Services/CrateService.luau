@@ -257,7 +257,12 @@ local function handleOpen(player: Player, crateId: any, count: any)
 					local need = if order >= Crates.RequiredPity.highOrder
 						then Crates.RequiredPity.highAfterCrates
 						else Crates.RequiredPity.afterCrates
-					if info ~= nil and info.obtainable ~= false and reqCounter >= need then
+					if
+						info ~= nil
+						and info.obtainable ~= false
+						and WingRules.isUnlocked(info.wing, data.rebirths)
+						and reqCounter >= need
+					then
 						table.insert(pool, candidate)
 					end
 				end
