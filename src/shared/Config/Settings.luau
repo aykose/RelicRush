@@ -26,6 +26,7 @@ Settings.Conveyor = {
 -- Interface : « plates » = les menus (Boutique, Catalogue, Pass de Saison, Rebirth) s'ouvrent en marchant sur une plaque au sol dans le musée ; « buttons » = anciens boutons du HUD.
 Settings.UI = {
 	menuMode = "plates",
+	welcomeBackMinCoins = 1000, -- gain hors ligne à partir duquel l'écran « Bon retour » remplace le simple message
 }
 
 Settings.Museum = {

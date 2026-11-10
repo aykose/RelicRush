@@ -395,7 +395,7 @@ function BuyUI.start()
 	player:GetAttributeChangedSignal("IncomePerSecond"):Connect(refreshHud)
 	player:GetAttributeChangedSignal("OfflineEarned"):Connect(function()
 		local earned = player:GetAttribute("OfflineEarned")
-		if type(earned) == "number" and earned > 0 then
+		if type(earned) == "number" and earned > 0 and earned < Settings.UI.welcomeBackMinCoins then -- au-dessus du seuil : écran « Bon retour » (WelcomeBackUI)
 			showToast(text("ui.offlineEarned", Format.number(earned)))
 		end
 	end)
