@@ -106,7 +106,7 @@ Relics.Rarities = {
 	},
 } :: { Rarity }
 
--- Aile 1 : l'ÉGYPTE, 24 reliques en pyramide (5 / 4 / 4 / 3 / 3 / 2 / 2 / 1). La rareté fixe le revenu et le prix ; les chances de rareté
+-- Deux Ailes : la CLASSIQUE (Aile de base, 32 reliques) et l'ÉGYPTE (24 reliques en pyramide 5 / 4 / 4 / 3 / 3 / 2 / 2 / 1). La rareté fixe le revenu et le prix ; les chances de rareté
 -- sont réparties à parts égales entre les reliques d'une même rareté. Ajouter une relique ou une Aile = ajouter des lignes.
 Relics.Items = {
 	-- Aile de base : « Classique » (art classique), 32 reliques en pyramide (7 / 6 / 5 / 4 / 4 / 3 / 2 / 1). Œuvres libres de droits (auteurs morts depuis plus de 70 ans).

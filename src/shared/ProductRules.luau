@@ -78,7 +78,7 @@ function ProductRules.owns(passes: Passes?, id: string): boolean
 	return passes ~= nil and passes[id] == true and passById[id] ~= nil
 end
 
--- Multiplicateur de revenu des passes possédés (ils se multiplient : x2 puis VIP x1,25 = x2,5).
+-- Multiplicateur de revenu des passes possédés (ils se multiplient : x2 puis VIP x1,5 = x3).
 function ProductRules.incomeMultiplier(passes: Passes?): number
 	local multiplier = 1
 	for _, pass in Products.Passes do

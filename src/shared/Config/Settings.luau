@@ -51,8 +51,8 @@ Settings.Vault = {
 	moveHold = 1.5, -- secondes de maintien (confirmation côté client)
 }
 
--- Rebirth (étape 3). Seuil 1 000 000 pièces puis x2,5 ; chaque Rebirth : +25 % de revenu permanent, +2 vitrines, un cosmétique.
--- Reset des pièces et des reliques d'ordre < keepFromOrder (jusqu'à Épique), en vitrine comme en coffre. Valeurs à régler après un
+-- Rebirth (étape 3). Les seuils de pièces et les reliques exigées vivent dans Config/Rebirth ; chaque Rebirth : +8 % de revenu permanent, +2 vitrines, un cosmétique.
+-- Reset des pièces et des reliques d'ordre < keepFromOrder (jusqu'à Épique), en vitrine comme en coffre, sauf les reliques exigées. Valeurs à régler après un
 -- test chronométré (cible : Rebirth 1 en 30 à 40 min).
 Settings.Rebirth = {
 	incomeBonus = 0.08, -- par Rebirth, additif : revenu x (1 + 0,08 x niveau) = x3,4 au niveau 30 (option C du conseil, 2026-11-04)
@@ -132,8 +132,8 @@ Settings.Features = {
 Settings.Dev = {
 	freshStudioProfile = true, -- Studio SEULEMENT : chaque Play repart d'un profil vierge (avancée remise à zéro pour tester) ; mettre false pour garder la progression entre deux Play. Sans effet en production.
 	studioFragments = 0, -- Fragments garantis au chargement du profil de test (Studio seulement ; mettre par exemple 2000 pour tester les caisses et la pitié sans jouer des expéditions)
-	studioRebirths = 10, -- niveau de Rebirth garanti au chargement du profil de test (Studio seulement) : 10 débloque l'Aile Égypte pour la voir en jeu ; remettre 0 pour tester le vrai début de partie
-	studioTickets = 9999, -- tickets de fouille garantis au chargement du profil de test (9999 = le plafond de DataService)
+	studioRebirths = 0, -- niveau de Rebirth garanti au chargement du profil de test (Studio seulement) : 0 = vrai début de partie ; mettre 10 pour débloquer l'Aile Égypte et la voir en jeu
+	studioTickets = 0, -- tickets de fouille garantis au chargement du profil de test (0 = vrai début de partie ; 9999 = le plafond de DataService, pour enchaîner les Fouilles)
 }
 
 -- Matchmaking par niveau de Rebirth (MatchmakingService) : un serveur = un palier (nombre d'Ailes débloquées).
