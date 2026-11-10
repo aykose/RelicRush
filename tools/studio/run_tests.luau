@@ -535,6 +535,16 @@ for _ = 1, 4000 do
 	if r.itemId == "special_curator" then specialSeen += 1 end
 end
 check("la relique spéciale ne tombe jamais sur le tapis", specialSeen, 0)
+local onlyClassic = true
+local sawEgypt = false
+for _ = 1, 3000 do
+	local c = RelicFactoryR.rollFixedRarity("*", "Common", { unlockedWings = { "Classic" } })
+	if c == nil or RelicInfo.getItem(c.itemId).wing ~= "Classic" then onlyClassic = false end
+	local e = RelicFactoryR.rollFixedRarity("*", "Common", { unlockedWings = { "Classic", "Egypt" } })
+	if e ~= nil and RelicInfo.getItem(e.itemId).wing == "Egypt" then sawEgypt = true end
+end
+check("caisse universelle : seulement les Ailes débloquées (Classique seule au Rebirth 0)", onlyClassic, true)
+check("caisse universelle : l'Égypte retombe une fois débloquée", sawEgypt, true)
 local mutHits = 0
 for _ = 1, 4000 do
 	if RelicFactoryR.rollMutationOnly("Egypt", 8) ~= nil then mutHits += 1 end

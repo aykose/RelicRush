@@ -16,6 +16,8 @@ local RebirthRules = require(ReplicatedStorage.Shared.RebirthRules)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local Relics = require(ReplicatedStorage.Shared.Config.Relics)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Wings = require(ReplicatedStorage.Shared.Config.Wings)
+local WingRules = require(ReplicatedStorage.Shared.WingRules)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
 local FragmentService = require(script.Parent.FragmentService)
@@ -27,6 +29,17 @@ local ACTION_THROTTLE = 1 -- secondes entre deux achats / ouvertures d'un même 
 local FLUSH_INTERVAL = 5
 
 local CrateService = {}
+
+-- Ailes que ce niveau de Rebirth a débloquées : la caisse universelle ne tire que dedans.
+local function unlockedWings(rebirths: number): { string }
+	local list: { string } = {}
+	for _, wing in Wings.List do
+		if WingRules.isUnlocked(wing.id, rebirths) then
+			table.insert(list, wing.id)
+		end
+	end
+	return list
+end
 
 local rng = Random.new()
 local lastAction: { [Player]: number } = {}
@@ -202,6 +215,7 @@ local function handleOpen(player: Player, crateId: any, count: any)
 	local ok, err = pcall(function()
 		-- Étape 1 : tirer TOUT sans rien écrire. Une erreur ici (config incohérente) ne coûte rien et ne donne rien : le joueur peut réessayer sans gain.
 		local pity = table.clone(data.loot.pity[crateId] or CrateRules.newPity(crate))
+		local openableWings = unlockedWings(data.rebirths)
 		-- Pitié ciblée : relique exigée manquante garantie après `afterCrates` caisses sans en voir une (compteur dans loot.pity["req"]).
 		local owned: { [string]: boolean } = {}
 		for _, record in data.relics do
@@ -226,7 +240,7 @@ local function handleOpen(player: Player, crateId: any, count: any)
 				return rng:NextNumber()
 			end)
 			pity = newPity
-			local roll = RelicFactory.rollFixedRarity(crate.wing, rarityId)
+			local roll = RelicFactory.rollFixedRarity(crate.wing, rarityId, { unlockedWings = openableWings })
 			if roll == nil then
 				error(`caisse {crateId} : aucune relique {rarityId} dans l'Aile {crate.wing}`)
 			end
