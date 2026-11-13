@@ -1220,5 +1220,66 @@ check("pièces : revenu NaN traité comme 0", DailyRules.coinsFor(coinReward, 0 
 check("pièces : 5 min de 10/s = 3000", DailyRules.coinsFor(coinReward, 10, 700000), 3000)
 check("pièces : plafonné à la part du seuil", DailyRules.coinsFor(coinReward, 1e9, 700000), math.floor(700000 * DailyCfg.maxShareOfThreshold))
 
+section("Quêtes quotidiennes : règles pures (QuestRules)")
+local QuestRules = require(RS.Shared.QuestRules)
+local QuestCfg = require(Config.Quests)
+local qs = QuestRules.newState()
+local q0 = 20000 * D + 3600
+check("état neuf : tirage nécessaire", QuestRules.needsRoll(qs, q0), true)
+QuestRules.roll(qs, 0, q0, Random.new(1))
+check("tirage : perDay quêtes", #qs.entries, QuestCfg.perDay)
+local seenIds, allKnown, noExpedition = {}, true, true
+for _, e in qs.entries do
+	check("tirage : pas de doublon " .. e.id, seenIds[e.id], nil)
+	seenIds[e.id] = true
+	allKnown = allKnown and QuestRules.getQuest(e.id) ~= nil and e.target >= 1 and e.progress == 0 and not e.claimed
+	noExpedition = noExpedition and e.id ~= "expedition"
+end
+check("tirage : quêtes connues, objectifs >= 1, progression 0", allKnown, true)
+check("tirage : pas de Fouille au Rebirth 0", noExpedition, true)
+check("pas de nouveau tirage le même jour", QuestRules.needsRoll(qs, q0 + 3600), false)
+check("nouveau tirage à minuit UTC", QuestRules.needsRoll(qs, 20001 * D), true)
+check("horloge qui recule : pas de nouveau tirage", QuestRules.needsRoll({ day = 20010, entries = qs.entries, bonusClaimed = false }, q0), false)
+check("tirage incomplet : retiré", QuestRules.needsRoll({ day = 20000, entries = {}, bonusClaimed = false }, q0), true)
+-- Objectifs : la quête de pièces vaut 1/35 du seuil (20 000 au Rebirth 0), arrondie à 2 chiffres ; les compteurs suivent le palier.
+local coinsQuest = QuestRules.getQuest("earnCoins") :: any
+check("objectif pièces Rebirth 0 = 20 000", QuestRules.targetFor(coinsQuest, 0), 20000)
+check("objectif pièces monte avec le Rebirth", QuestRules.targetFor(coinsQuest, 5) > QuestRules.targetFor(coinsQuest, 0), true)
+local buyQuest = QuestRules.getQuest("buyRelics") :: any
+check("objectif compteur : base au Rebirth 0", QuestRules.targetFor(buyQuest, 0), buyQuest.base)
+check("objectif compteur : x2 au Rebirth 10", QuestRules.targetFor(buyQuest, 10), buyQuest.base * 2)
+-- Progression : plafonnée, par événement, jamais après réclamation.
+local ps = { day = 20000, bonusClaimed = false, entries = { { id = "buyRelics", progress = 0, target = 3, claimed = false }, { id = "playTime", progress = 0, target = 20, claimed = false }, { id = "relicSold", progress = 0, target = 2, claimed = false } } }
+check("progression : événement connu", QuestRules.addProgress(ps, "relicBought", 1), true)
+check("progression : événement sans quête", QuestRules.addProgress(ps, "rareBought", 1), false)
+check("progression : montant NaN refusé", QuestRules.addProgress(ps, "relicBought", 0 / 0), false)
+check("progression : montant négatif refusé", QuestRules.addProgress(ps, "relicBought", -5), false)
+QuestRules.addProgress(ps, "relicBought", 99)
+check("progression : plafonnée à l'objectif", ps.entries[1].progress, 3)
+check("terminée : réclamable", QuestRules.canClaim(ps, 1), true)
+check("non terminée : pas réclamable", QuestRules.canClaim(ps, 2), false)
+check("indice hors limites : pas réclamable", QuestRules.canClaim(ps, 4), false)
+QuestRules.markClaimed(ps, 1)
+check("déjà réclamée : pas deux fois", QuestRules.canClaim(ps, 1), false)
+check("réclamée : la progression n'avance plus", QuestRules.addProgress(ps, "relicBought", 1), false)
+check("bonus : pas avant les 3 réclamées", QuestRules.canClaimBonus(ps), false)
+ps.entries[2].progress, ps.entries[3].progress = 20, 2
+QuestRules.markClaimed(ps, 2)
+QuestRules.markClaimed(ps, 3)
+check("bonus : réclamable quand tout est réclamé", QuestRules.canClaimBonus(ps), true)
+QuestRules.markBonusClaimed(ps)
+check("bonus : une seule fois", QuestRules.canClaimBonus(ps), false)
+-- Un nouveau tirage le même jour garde le bonus réclamé ; un nouveau jour le remet à zéro.
+QuestRules.roll(ps, 0, q0, Random.new(2))
+check("re-tirage le même jour : bonus gardé", ps.bonusClaimed, true)
+QuestRules.roll(ps, 0, 20001 * D, Random.new(3))
+check("nouveau jour : bonus remis à zéro", ps.bonusClaimed, false)
+-- Récompenses : plancher, plafond, valeurs invalides, croissance avec le Rebirth.
+check("récompense : plancher pour un revenu nul", QuestRules.coinsFor(0, 0), QuestCfg.coinsFloor)
+check("récompense : revenu NaN traité comme 0", QuestRules.coinsFor(0, 0 / 0), QuestCfg.coinsFloor)
+check("récompense : plafonnée à la part du seuil", QuestRules.coinsFor(0, 1e9), math.floor(700000 * QuestCfg.maxShareOfThreshold))
+check("fragments : 0 au Rebirth 0", QuestRules.fragmentsFor(0), 0)
+check("fragments : montent avec le Rebirth", QuestRules.fragmentsFor(10) > QuestRules.fragmentsFor(3), true)
+
 table.insert(out, string.format("=> %d vérifications, %d échec(s)", total, fails))
 return table.concat(out, "\n")
