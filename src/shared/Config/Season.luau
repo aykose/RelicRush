@@ -32,7 +32,7 @@ Season.Current = {
 	startUnix = 1793577600, -- 2026-11-02 00:00 UTC (provisoire : à régler au lancement réel de la saison 1)
 	durationDays = 56,
 	claimGraceDays = 7,
-	premiumGamePassId = 0,
+	premiumGamePassId = 2089874508,
 	premiumPriceRobux = 399,
 } :: SeasonDef
 

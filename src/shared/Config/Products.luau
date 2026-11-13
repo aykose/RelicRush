@@ -39,7 +39,7 @@ Products.Passes = {
 	{
 		id = "income2",
 		order = 1,
-		gamePassId = 0,
+		gamePassId = 2089772469,
 		priceRobux = 499,
 		nameKey = "shop.pass.income2",
 		descKey = "shop.pass.income2.desc",
@@ -49,7 +49,7 @@ Products.Passes = {
 	{
 		id = "slots6",
 		order = 2,
-		gamePassId = 0,
+		gamePassId = 2089964499,
 		priceRobux = 299,
 		nameKey = "shop.pass.slots6",
 		descKey = "shop.pass.slots6.desc",
@@ -59,7 +59,7 @@ Products.Passes = {
 	{
 		id = "offline8",
 		order = 3,
-		gamePassId = 0,
+		gamePassId = 2088320511,
 		priceRobux = 349,
 		nameKey = "shop.pass.offline8",
 		descKey = "shop.pass.offline8.desc",
@@ -69,7 +69,7 @@ Products.Passes = {
 	{
 		id = "vip",
 		order = 4,
-		gamePassId = 0,
+		gamePassId = 2089634474,
 		priceRobux = 799,
 		nameKey = "shop.pass.vip",
 		descKey = "shop.pass.vip.desc",
@@ -79,7 +79,7 @@ Products.Passes = {
 	{
 		id = "speed20",
 		order = 5,
-		gamePassId = 0,
+		gamePassId = 2089862478,
 		priceRobux = 149,
 		nameKey = "shop.pass.speed20",
 		descKey = "shop.pass.speed20.desc",
@@ -89,7 +89,7 @@ Products.Passes = {
 	{
 		id = "vaults3",
 		order = 6,
-		gamePassId = 0,
+		gamePassId = 2089064471,
 		priceRobux = 249,
 		nameKey = "shop.pass.vaults3",
 		descKey = "shop.pass.vaults3.desc",
