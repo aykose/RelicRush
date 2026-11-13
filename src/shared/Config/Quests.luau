@@ -26,6 +26,8 @@ local Quests = {}
 Quests.perDay = 3
 Quests.allDoneTickets = 1 -- bonus quand les 3 sont réclamées (le seul ticket du jour)
 
+Quests.rareMinOrder = 3 -- « Rare ou mieux » pour la quête buyRare : `order` de la rareté dans Config/Relics (3 = Rare)
+
 Quests.coinsFloor = 500 -- pièces minimum d'une quête (débutants)
 Quests.maxShareOfThreshold = 0.03 -- une quête ne rapporte jamais plus de cette part du seuil du Rebirth en cours
 

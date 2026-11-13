@@ -18,6 +18,7 @@ local DataService = require(script.Parent.DataService)
 local ExpeditionLobbyService = require(script.Parent.ExpeditionLobbyService)
 local EnemyService = require(script.Parent.EnemyService)
 local FragmentService = require(script.Parent.FragmentService)
+local QuestService = require(script.Parent.QuestService)
 local SeasonService = require(script.Parent.SeasonService)
 
 local RewardService = {}
@@ -54,6 +55,7 @@ function RewardService.grant(player: Player, runId: string, outcome: string, bon
 		return true
 	end
 	SeasonService.onExpedition(player, outcome)
+	QuestService.onExpedition(player)
 	local today = ExpeditionRules.dayNumber(os.time())
 	if loot.day ~= today then
 		loot.day, loot.dayCount = today, 0

@@ -106,6 +106,13 @@ function EconomyService.refreshIncome(player: Player)
 	player:SetAttribute("IncomePerSecond", EconomyService.getEffectiveIncome(player))
 end
 
+-- Écouteurs du revenu versé par le tick (player, pièces gagnées). Évite une dépendance circulaire avec QuestService, qui lui-même crédite via EconomyService.
+local incomeListeners: { (Player, number) -> () } = {}
+
+function EconomyService.onIncome(listener: (Player, number) -> ())
+	table.insert(incomeListeners, listener)
+end
+
 -- Une seule fois par session : le crédit hors ligne ne doit jamais être versé deux fois.
 local credited: { [Player]: boolean } = {}
 -- Fractions de pièce non versées au tick précédent (multiplicateurs fractionnaires : Rebirth, VIP...).
@@ -160,6 +167,10 @@ local function payIncome(player: Player)
 	remainders[player] = total - whole
 	if whole > 0 then
 		setCoins(player, data, data.coins + whole)
+		-- Seul le revenu des vitrines est annoncé aux écouteurs (quêtes) : jamais les ventes, cadeaux, packs ni récompenses.
+		for _, listener in incomeListeners do
+			listener(player, whole)
+		end
 	end
 end
 

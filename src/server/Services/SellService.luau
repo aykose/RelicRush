@@ -14,6 +14,7 @@ local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
 local MuseumService = require(script.Parent.MuseumService)
+local QuestService = require(script.Parent.QuestService)
 
 local SellService = {}
 
@@ -86,6 +87,7 @@ local function handleSell(player: Player, slot: any, itemId: any)
 		return
 	end
 	EconomyService.refreshIncome(player)
+	QuestService.onRelicSold(player)
 	notify(player, "ok.sold")
 end
 
