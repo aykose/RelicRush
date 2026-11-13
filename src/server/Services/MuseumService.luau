@@ -230,6 +230,8 @@ function MuseumService.ensurePedestals(player: Player)
 	if data == nil or folder == nil or floor == nil or template == nil or not floor:IsA("BasePart") then
 		return
 	end
+	-- MuseumLayout est dans le repère du sol d'origine ; un musée allongé a son sol plus profond et le centre du sol a reculé de la moitié du gain : on le compense (le bord avant ne bouge pas).
+	local centerShift = (floor.Size.Z - Settings.Museum.baseFloorDepth * Settings.Museum.scale) / 2
 	for slot = Settings.Museum.startingSlots + 1, math.min(unlockedSlots(data), MuseumLayout.capacity) do
 		local position = MuseumLayout.position(slot)
 		if position ~= nil and folder:FindFirstChild("Slot_" .. slot) == nil then
@@ -241,7 +243,8 @@ function MuseumService.ensurePedestals(player: Player)
 			pedestal:SetAttribute("MutationId", nil)
 			pedestal:SetAttribute("Stolen", nil)
 			pedestal:SetAttribute("Locked", nil);
-			(pedestal :: BasePart).CFrame = floor.CFrame * CFrame.new(position.X, 2 * Settings.Museum.scale, position.Y)
+			(pedestal :: BasePart).CFrame = floor.CFrame
+				* CFrame.new(position.X, 2 * Settings.Museum.scale, position.Y - centerShift)
 			pedestal.Parent = folder
 		end
 	end

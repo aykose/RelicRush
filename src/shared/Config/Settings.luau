@@ -42,6 +42,7 @@ Settings.Museum = {
 	-- tools/studio/scale_player_museums.luau ; les reliques gardent leur grande taille (RelicModels.beltScale) dans les vitrines. Les distances liées aux socles suivent (Steal.range, Vault.moveRange)
 	-- et MuseumLayout multiplie ses positions. 1 = taille d'origine.
 	scale = 1.35,
+	baseFloorDepth = 38, -- profondeur du sol d'ORIGINE (échelle 1) : MuseumLayout est exprimé dans ce repère ; un sol allongé (tools/studio/extend_player_museums.luau) déplace son centre, le serveur compense
 }
 
 -- Salle de coffres (tranche 2c). Les coffres sont des socles numérotés vaultBase + 1, + 2... (la vitrine 1..30 n'est jamais confondue

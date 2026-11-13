@@ -890,3 +890,10 @@ Calculs faits à partir des données actuelles (`Config/Relics`, `Config/Crates`
 
 
 - **Récompense de connexion, jour 5 : 20 -> 30 Fragments** (2026-11-13, demande de l'utilisateur : « c'est nul, mets en 30 »). Les autres jours sont inchangés.
+
+### Musées allongés : 30 vitrines enfin possibles (2026-11-13)
+- **Problème (audit de la boucle)** : `MuseumLayout.capacity` valait 20 alors que les Rebirths donnent jusqu'à 30 vitrines (`Settings.Museum.maxSlots`) : dès le Rebirth 7, chaque Rebirth ne donnait plus que +8 %. Les musées avaient été agrandis x1,35 avec les reliques (même échelle), donc sans place en plus.
+- **Solution** : chaque musée de joueur est **allongé de 16 studs (x1,35) vers le fond** par `tools/studio/extend_player_museums.luau` (murs latéraux et corniches étirés, murs du fond, salle de coffres et socles de coffre décalés, porte et apparition inchangées). `MuseumLayout` passe à **30 positions** : deux rangées ajoutées (z = 21 : 6 places ; z = 29 : 4 places, le centre reste libre jusqu'à la salle de coffres). Les 20 positions d'origine ne bougent pas.
+- **Compensation** : l'allongement recule le centre du sol ; `MuseumService.ensurePedestals` retranche `(profondeur du sol - Settings.Museum.baseFloorDepth x scale) / 2` aux positions, et `TutorialDummyService` place le mannequin à 12 studs devant le bord avant du sol (calculé sur la taille réelle). Le premier essai avait décalé les socles 7 à 30 de 10,8 studs (chevauchement avec les 6 socles posés à la main) : trouvé par le test, corrigé.
+- Testé en Play : 30 vitrines construites et garnies, aucun chevauchement, toutes dans le sol, au moins 4 studs libres entre deux socles.
+- **À surveiller** : 30 reliques de 8 studs x 11 joueurs = jusqu'à 330 modèles et étiquettes (voir audit performance D1) : à mesurer sur téléphone de bas de gamme.

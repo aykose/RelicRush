@@ -28,8 +28,8 @@ type State = {
 	character: Model?,
 }
 
--- Repère du sol du musée : devant la porte (côté -Z), dans la plaza. À l'échelle 1 le bord avant du sol est à -19 et le mannequin à -31 (12 studs devant) ; on garde ces 12 studs devant le bord agrandi.
-local DUMMY_OFFSET = Vector3.new(0, 3, -(19 * Settings.Museum.scale + 12))
+-- Repère du sol du musée : devant la porte (côté -Z), dans la plaza. Le mannequin est à 12 studs devant le bord AVANT du sol, quelle que soit sa profondeur (musée agrandi ou allongé).
+local DUMMY_DISTANCE_FROM_DOOR = 12
 local THROTTLE = 0.3 -- secondes entre deux demandes d'un même joueur
 
 local states: { [Player]: State } = {}
@@ -55,7 +55,9 @@ end
 -- Position du mannequin de CE joueur (nil si son musée n'est pas prêt).
 local function dummyPosition(player: Player): Vector3?
 	local floor = MuseumService.getFloor(player)
-	return if floor ~= nil then floor.CFrame:PointToWorldSpace(DUMMY_OFFSET) else nil
+	return if floor ~= nil
+		then floor.CFrame:PointToWorldSpace(Vector3.new(0, 3, -(floor.Size.Z / 2 + DUMMY_DISTANCE_FROM_DOOR)))
+		else nil
 end
 
 local function onStealStep(player: Player): boolean
