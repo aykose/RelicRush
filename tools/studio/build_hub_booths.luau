@@ -42,6 +42,9 @@ for _, name in { "Facade", "Sign" } do
 	end
 end
 
+-- Le sol vert s'élargit pour porter toute la ligne (il reste centré : seule sa largeur change).
+floor.Size = Vector3.new(math.max(floor.Size.X, 6 * 9.2 + 4), floor.Size.Y, floor.Size.Z)
+
 local old = workspace:FindFirstChild("MenuHub")
 if old then
 	old:Destroy()
@@ -52,15 +55,15 @@ hub.Name = "MenuHub"
 -- Menus, de la GAUCHE à la DROITE vue depuis l'entrée. x = position le long de la ligne dans le repère du sol (le joueur qui entre a son +X à sa gauche).
 -- Couleurs = celles des plaques (PlatesView.PLATES).
 local BOOTHS = {
-	{ menu = "shop", x = 19, color = Color3.fromRGB(232, 60, 148), skin = Color3.fromRGB(255, 214, 176) },
-	{ menu = "catalogue", x = 11.4, color = Color3.fromRGB(66, 196, 92), skin = Color3.fromRGB(224, 172, 128) },
-	{ menu = "daily", x = 3.8, color = Color3.fromRGB(64, 172, 255), skin = Color3.fromRGB(255, 224, 190) },
-	{ menu = "quests", x = -3.8, color = Color3.fromRGB(255, 154, 31), skin = Color3.fromRGB(196, 138, 98) },
-	{ menu = "season", x = -11.4, color = Color3.fromRGB(130, 84, 232), skin = Color3.fromRGB(255, 208, 170) },
-	{ menu = "rebirth", x = -19, color = Color3.fromRGB(240, 76, 86), skin = Color3.fromRGB(236, 184, 140) },
+	{ menu = "shop", x = 23, color = Color3.fromRGB(232, 60, 148), skin = Color3.fromRGB(255, 214, 176) },
+	{ menu = "catalogue", x = 13.8, color = Color3.fromRGB(66, 196, 92), skin = Color3.fromRGB(224, 172, 128) },
+	{ menu = "daily", x = 4.6, color = Color3.fromRGB(64, 172, 255), skin = Color3.fromRGB(255, 224, 190) },
+	{ menu = "quests", x = -4.6, color = Color3.fromRGB(255, 154, 31), skin = Color3.fromRGB(196, 138, 98) },
+	{ menu = "season", x = -13.8, color = Color3.fromRGB(130, 84, 232), skin = Color3.fromRGB(255, 208, 170) },
+	{ menu = "rebirth", x = -23, color = Color3.fromRGB(240, 76, 86), skin = Color3.fromRGB(236, 184, 140) },
 }
 local LINE_Z = 14 -- position de l'écran de fond sur le sol (Z du sol : +Z = vers le fond du musée) ; les guichets regardent vers -Z (l'entrée)
-local PITCH = 7.6 -- largeur d'un guichet (centre à centre) : 6 x 7,6 = 45,6, tient sur le sol de 46
+local PITCH = 9.2 -- largeur d'un guichet (centre à centre) : 6 x 9,2 = 55,2 ; le sol (Floor) est élargi en conséquence ci-dessous
 local DEPTH = 13 -- profondeur d'un guichet, de l'écran de fond vers l'entrée
 local RISER_HEIGHT = 0.9
 local NAVY = Color3.fromRGB(40, 52, 96)
@@ -182,7 +185,7 @@ local function buildBooth(spec)
 	part(model, "Backdrop", Vector3.new(0.5, 12, PITCH), base * CFrame.new(0.25, 6, 0), MARBLE, Enum.Material.Marble)
 	part(model, "BackdropCap", Vector3.new(0.9, 0.4, PITCH + 0.1), base * CFrame.new(0.3, 12.2, 0), GOLD, Enum.Material.Metal)
 	-- Tapis de la couleur du menu (sépare visuellement les guichets).
-	part(model, "Rug", Vector3.new(DEPTH - 0.6, 0.12, width - 0.4), base * CFrame.new(DEPTH / 2 + 0.2, 0.06, 0), spec.color:Lerp(Color3.new(0, 0, 0), 0.35), Enum.Material.Fabric)
+	part(model, "Rug", Vector3.new(DEPTH - 0.6, 0.12, width - 0.8), base * CFrame.new(DEPTH / 2 + 0.2, 0.06, 0), spec.color:Lerp(Color3.new(0, 0, 0), 0.35), Enum.Material.Fabric)
 	-- Estrade du guide, derrière le comptoir, contre l'écran de fond.
 	part(model, "Riser", Vector3.new(1.8, RISER_HEIGHT, 3.6), base * CFrame.new(1.4, RISER_HEIGHT / 2, 0), WOOD, Enum.Material.Wood)
 	-- Comptoir : corps de bois, façade colorée, plateau doré.
@@ -197,6 +200,44 @@ local function buildBooth(spec)
 	plate.CanCollide = false
 	plate.CanQuery = false
 	plate.CanTouch = false
+	-- AURA (attire l'oeil, à la couleur du menu) : halo néon autour de la dalle, lumière colorée et étincelles qui montent. Rien n'est animé par script. (Un faisceau translucide a été essayé : il
+	-- ressemblait à un cube de verre et masquait les guides et les panneaux voisins.)
+	local halo = part(model, "AuraHalo", Vector3.new(0.12, 8.6, 8.6), base * CFrame.new(8.8, 0.2, 0) * CFrame.Angles(0, 0, math.pi / 2), spec.color, Enum.Material.Neon) -- cylindre couché en disque
+	halo.Shape = Enum.PartType.Cylinder
+	halo.Transparency = 0.12
+	halo.CanCollide = false
+	halo.CanQuery = false
+	halo.CanTouch = false
+	halo.CastShadow = false
+	local holder = part(model, "AuraLight", Vector3.new(0.4, 0.4, 0.4), base * CFrame.new(8.8, 3.4, 0), spec.color)
+	holder.Transparency = 1
+	holder.CanCollide = false
+	holder.CanQuery = false
+	holder.CanTouch = false
+	holder.CastShadow = false
+	local light = Instance.new("PointLight")
+	light.Color = spec.color
+	light.Range = 15
+	light.Brightness = 1.3
+	light.Parent = holder
+	local source = part(model, "AuraSparks", Vector3.new(4.2, 0.2, 4.2), base * CFrame.new(8.8, 0.6, 0), spec.color)
+	source.Transparency = 1
+	source.CanCollide = false
+	source.CanQuery = false
+	source.CanTouch = false
+	source.CastShadow = false
+	local sparks = Instance.new("ParticleEmitter")
+	sparks.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	sparks.Color = ColorSequence.new(spec.color:Lerp(Color3.new(1, 1, 1), 0.35))
+	sparks.LightEmission = 1
+	sparks.Rate = 7
+	sparks.Lifetime = NumberRange.new(1.6, 2.6)
+	sparks.Speed = NumberRange.new(3, 5)
+	sparks.SpreadAngle = Vector2.new(8, 8)
+	sparks.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 0) })
+	sparks.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 1) })
+	sparks.EmissionDirection = Enum.NormalId.Top
+	sparks.Parent = source
 	model.Parent = hub
 	makeGuide(spec, base, model)
 end
