@@ -18,6 +18,8 @@ local Season = require(ReplicatedStorage.Shared.Config.Season)
 local SeasonRules = require(ReplicatedStorage.Shared.SeasonRules)
 local DailyRules = require(ReplicatedStorage.Shared.DailyRules)
 local DailyReward = require(ReplicatedStorage.Shared.Config.DailyReward)
+local QuestRules = require(ReplicatedStorage.Shared.QuestRules)
+local Quests = require(ReplicatedStorage.Shared.Config.Quests)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 
@@ -68,6 +70,7 @@ export type PlayerData = {
 	cosmetics: { [string]: boolean }, -- cosmétiques possédés (id -> true), jamais perdus au Rebirth
 	season: SeasonRules.State, -- progression du Pass de Saison (XP, paliers réclamés, plafonds du jour) ; remise à zéro quand une nouvelle saison commence
 	daily: DailyRules.State, -- récompense de connexion : jour du cycle à réclamer et dernier jour UTC réclamé (DailyService est le seul à l'écrire)
+	quests: QuestRules.State, -- quêtes quotidiennes : jour du tirage, 3 quêtes (progression, objectif figé, réclamée) et bonus du jour (QuestService est le seul à l'écrire)
 	passes: { [string]: boolean }, -- passes Robux possédés (id interne -> true), recopiés depuis Roblox par MonetizationService ; jamais retirés par le jeu
 	receipts: { string }, -- derniers reçus de produits Robux déjà versés (idempotence : jamais deux fois le même achat)
 	codex: { [string]: boolean }, -- Catalogue : items de relique déjà possédés une fois (id -> true), jamais retirés (ni vente, ni vol, ni Rebirth)
@@ -96,6 +99,7 @@ local TEMPLATE: PlayerData = {
 	receipts = {},
 	season = SeasonRules.newState(Season.Current.id),
 	daily = DailyRules.newState(),
+	quests = QuestRules.newState(),
 	tutorial = { step = 1, giftGiven = false, rewardGiven = false, seen = {} },
 	digs = { freeDay = 0, cooldownUntil = 0, tickets = 0, reserved = false },
 	loot = { fragments = 0, crates = {}, pity = {}, reserve = {}, log = {}, history = {}, day = 0, dayCount = 0 },
@@ -378,6 +382,38 @@ local function sanitize(data: PlayerData)
 	data.daily = {
 		next = math.max(1, cleanNumber(rawDaily.next, 1, DailyReward.cycleLength)),
 		last = math.min(cleanNumber(rawDaily.last, 0, maxInt), DailyRules.dayNumber(os.time())),
+	}
+	-- Quêtes quotidiennes : on ne garde que des quêtes connues, au plus perDay, sans doublon ; objectif >= 1, progression jamais au-dessus de l'objectif ; un jour de tirage dans le futur est ramené
+	-- à aujourd'hui (jamais bloqué jusque-là). Un profil neuf (ou sans entrée valide) sera tiré au chargement par QuestService.
+	local rawQuests: any = if type(data.quests) == "table" then data.quests else {}
+	local questEntries: { QuestRules.Entry } = {}
+	local seenQuests: { [string]: boolean } = {}
+	if type(rawQuests.entries) == "table" then
+		for _, raw in rawQuests.entries do
+			if
+				type(raw) == "table"
+				and type(raw.id) == "string"
+				and QuestRules.getQuest(raw.id) ~= nil
+				and not seenQuests[raw.id]
+				and #questEntries < Quests.perDay
+			then
+				seenQuests[raw.id] = true
+				local target = math.max(1, cleanNumber(raw.target, 1, maxInt))
+				table.insert(questEntries, {
+					id = raw.id,
+					progress = math.min(target, cleanNumber(raw.progress, 0, maxInt)),
+					target = target,
+					claimed = raw.claimed == true,
+				})
+			end
+		end
+	end
+	data.quests = {
+		day = if #questEntries > 0
+			then math.min(cleanNumber(rawQuests.day, 0, maxInt), DailyRules.dayNumber(os.time()))
+			else 0,
+		entries = questEntries,
+		bonusClaimed = rawQuests.bonusClaimed == true,
 	}
 	data.extraVaults = cleanNumber(data.extraVaults, 0, Settings.Vault.maxVaults)
 	data.playTime = cleanNumber(data.playTime, 0, maxInt)
