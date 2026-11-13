@@ -102,7 +102,7 @@ Products.CoinPacks = {
 	{
 		id = "coinsS",
 		order = 1,
-		productId = 0,
+		productId = 3730907207,
 		priceRobux = 99,
 		nameKey = "shop.pack.coinsS",
 		minutes = 15,
@@ -111,7 +111,7 @@ Products.CoinPacks = {
 	{
 		id = "coinsM",
 		order = 2,
-		productId = 0,
+		productId = 3730907299,
 		priceRobux = 249,
 		nameKey = "shop.pack.coinsM",
 		minutes = 45,
@@ -120,7 +120,7 @@ Products.CoinPacks = {
 	{
 		id = "coinsL",
 		order = 3,
-		productId = 0,
+		productId = 3730907374,
 		priceRobux = 699,
 		nameKey = "shop.pack.coinsL",
 		minutes = 150, -- audit 2026-11-05 : le pack L à 120 min coûtait plus cher par minute que le M ; 150 min pour 699 R$ = 4,7 R$/min (S 6,6, M 5,5)
@@ -144,7 +144,7 @@ Products.Potions = {
 	{
 		id = "luck15",
 		order = 1,
-		productId = 0,
+		productId = 3730907488,
 		priceRobux = 99,
 		nameKey = "shop.potion.luck15",
 		minutes = 15,
@@ -153,7 +153,7 @@ Products.Potions = {
 	{
 		id = "luck60",
 		order = 2,
-		productId = 0,
+		productId = 3730907564,
 		priceRobux = 249,
 		nameKey = "shop.potion.luck60",
 		minutes = 60,
