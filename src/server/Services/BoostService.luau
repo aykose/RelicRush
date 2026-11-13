@@ -12,13 +12,27 @@ local BoostService = {}
 
 local activeUntil = 0
 local multiplier = 1
+-- Chance d'ÉVÉNEMENT de serveur (pluie de météorites) : additive avec la potion (Config/Boosts : x2 + x2 = x3), jamais multiplicative.
+local eventLuck = 1
+local eventUntil = 0
 
 -- Multiplicateur de chance de rareté actuellement actif (1 si aucune potion).
 function BoostService.rarityLuck(): number
-	if os.time() < activeUntil then
-		return math.clamp(multiplier, 1, Boosts.Rules.maxMultiplier)
+	local now = os.time()
+	local total = 1
+	if now < activeUntil then
+		total += math.max(multiplier, 1) - 1
 	end
-	return 1
+	if now < eventUntil then
+		total += math.max(eventLuck, 1) - 1
+	end
+	return math.clamp(total, 1, Boosts.Rules.maxMultiplier)
+end
+
+-- Chance d'un événement de serveur jusqu'à `untilTime` (os.time()) ; factor 1 ou untilTime 0 l'arrête. Appelé par EventService seulement.
+function BoostService.setEventLuck(factor: number, untilTime: number)
+	eventLuck = factor
+	eventUntil = untilTime
 end
 
 -- Active ou prolonge l'effet. Rend la nouvelle fin d'effet (os.time()).

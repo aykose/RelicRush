@@ -129,6 +129,12 @@ Settings.Economy = {
 	offlineHoursPerRebirth = 0.15, -- + cette part par niveau de Rebirth, jusqu'à offlineCapHours (atteint au Rebirth 10)
 }
 
+-- Bonus d'amis (brief) : +10 % de revenu par ami présent dans le même serveur, plafonné à +50 % (5 amis). Appliqué par FriendService, affiché dans le HUD.
+Settings.Social = {
+	friendBonusPerFriend = 0.1,
+	friendBonusMax = 0.5,
+}
+
 -- Interrupteurs : désactiver une fonctionnalité sans toucher au reste du jeu (ex. si les Fouilles posent problème après un lancement).
 Settings.Features = {
 	expeditions = true, -- Fouilles de combat

@@ -1322,5 +1322,32 @@ check("récompense : plafonnée à la part du seuil", QuestRules.coinsFor(0, 1e9
 check("fragments : 0 au Rebirth 0", QuestRules.fragmentsFor(0), 0)
 check("fragments : montent avec le Rebirth", QuestRules.fragmentsFor(10) > QuestRules.fragmentsFor(3), true)
 
+section("Bonus d'amis (SocialRules) et événements de serveur (Config/Events)")
+local SocialRules = require(RS.Shared.SocialRules)
+check("amis : 0 ami = 0", SocialRules.friendBonus(0), 0)
+check("amis : 1 ami = +10 %", SocialRules.friendBonus(1), 0.1)
+near("amis : 3 amis = +30 %", SocialRules.friendBonus(3), 0.3, 1e-9)
+near("amis : 5 amis = +50 % (plafond)", SocialRules.friendBonus(5), 0.5, 1e-9)
+near("amis : 9 amis = toujours +50 %", SocialRules.friendBonus(9), 0.5, 1e-9)
+check("amis : négatif = 0", SocialRules.friendBonus(-2), 0)
+check("amis : NaN = 0", SocialRules.friendBonus(0 / 0), 0)
+local EventsCfg = require(Config.Events)
+local eventIds, eventsOk, enabledCount = {}, true, 0
+for _, e in EventsCfg.List do
+	check("événement " .. e.id .. " : id unique", eventIds[e.id], nil)
+	eventIds[e.id] = true
+	eventsOk = eventsOk and e.durationSeconds > 0 and (e.incomeMultiplier or 1) >= 1 and (e.luckMultiplier or 1) >= 1 and e.weight >= 0
+	if e.enabled then
+		enabledCount += 1
+		eventsOk = eventsOk and e.weight > 0 and (e.incomeMultiplier ~= nil or e.luckMultiplier ~= nil)
+	end
+end
+check("événements : durées, multiplicateurs >= 1 et poids valides", eventsOk, true)
+check("événements : au moins un activé", enabledCount >= 1, true)
+local heistDef
+for _, e in EventsCfg.List do if e.id == "heist" then heistDef = e end end
+check("Cambriolage général : NON activé (décision en attente)", heistDef ~= nil and heistDef.enabled == false, true)
+check("événements : intervalle de 30 min", EventsCfg.intervalSeconds, 1800)
+
 table.insert(out, string.format("=> %d vérifications, %d échec(s)", total, fails))
 return table.concat(out, "\n")

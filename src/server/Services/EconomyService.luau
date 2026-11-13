@@ -11,6 +11,8 @@ local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local ProductRules = require(ReplicatedStorage.Shared.ProductRules)
 local RebirthRules = require(ReplicatedStorage.Shared.RebirthRules)
 local DataService = require(script.Parent.DataService)
+local EventService = require(script.Parent.EventService)
+local FriendService = require(script.Parent.FriendService)
 local MuseumService = require(script.Parent.MuseumService)
 
 local MAX_COINS = 2 ^ 53 - 1 -- au-delà, les entiers ne sont plus exacts en Luau
@@ -27,9 +29,16 @@ function EconomyService.isValidAmount(amount: any): boolean
 end
 
 -- Multiplicateur de revenu du joueur : Rebirth (+8 % par niveau) x passes de la boutique (Revenu x2, VIP x1,25). Le bonus de set du Catalogue est appliqué par relique (MuseumService.getIncomeData), seulement aux reliques de son Aile. Amis et événements viendront ici.
+-- Multiplicateur PERMANENT du revenu (Rebirth, passes) et bonus d'amis (+10 % par ami présent, max +50 %). L'événement Heure Dorée (x2) n'y est PAS : il ne s'applique qu'au tick de revenu
+-- (payIncome), pour ne pas fausser la valeur des packs, des récompenses en minutes de revenu ni le prix de l'alarme.
 local function getMultiplier(player: Player): number
 	local data = DataService.get(player)
-	return if data then RebirthRules.incomeMultiplier(data.rebirths) * ProductRules.incomeMultiplier(data.passes) else 1
+	if data == nil then
+		return 1
+	end
+	return RebirthRules.incomeMultiplier(data.rebirths)
+		* ProductRules.incomeMultiplier(data.passes)
+		* (1 + FriendService.bonus(player))
 end
 
 -- Revenu gagné hors ligne : plafonné à offlineCapHours, 0 si l'horodatage est absent ou dans le futur.
@@ -161,7 +170,10 @@ local function payIncome(player: Player)
 	if data == nil then
 		return
 	end
-	local income = MuseumService.getIncomeData(data) * getMultiplier(player) * Settings.Economy.tickInterval
+	local income = MuseumService.getIncomeData(data)
+		* getMultiplier(player)
+		* EventService.incomeMultiplier()
+		* Settings.Economy.tickInterval
 	local total = (remainders[player] or 0) + income
 	local whole = math.floor(total)
 	remainders[player] = total - whole
