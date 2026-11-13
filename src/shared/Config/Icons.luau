@@ -32,13 +32,6 @@ Icons.Ids = {
 	amphora = "rbxassetid://119723336563869",
 	home = "rbxassetid://113557408634141",
 	net = "rbxassetid://113377391200616",
-	-- Guides du musée affichés derrière les plaques du hub (tools/icons/make_guides.py -> assets/ui/guides/), uniforme de la couleur de la plaque. Clé : guide_<menu>.
-	guide_shop = "rbxassetid://92941228097847",
-	guide_catalogue = "rbxassetid://70778702912281",
-	guide_daily = "rbxassetid://91733915438379",
-	guide_quests = "rbxassetid://86917106457659",
-	guide_season = "rbxassetid://129658876202818",
-	guide_rebirth = "rbxassetid://138165145106509",
 	stud_tile = "rbxassetid://119250364881458", -- motif de studs 56 x 56 (assets/ui/tiles/stud.png), filigrane des boutons et bandeaux Stud
 } :: { [string]: string }
 

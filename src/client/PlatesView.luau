@@ -27,15 +27,15 @@ local HUB_CENTER = Vector3.new(-80, 0, 34) -- hors de l'anneau du tapis (rayon 4
 local PLATFORM_HEIGHT = 1
 local PLATE_SIZE = Vector3.new(6.5, 0.4, 6.5)
 -- `z` : position de repli sur le hub provisoire (une seule rangée). `slotX`/`slotZ` : position sur le sol du musée des Services (repère du sol : X = largeur, Z = profondeur, la porte est du côté -Z) ;
--- trois plaques le long de chaque mur latéral (allée centrale libre), chacune avec son guide contre le mur.
+-- repli seulement (sans modèle MenuHub) : les mêmes places que les guichets, 3 de chaque côté ; en temps normal les dalles viennent du modèle MenuHub de la place.
 local PLATES = {
 	{
 		panel = "shop",
 		textKey = "ui.shop",
 		icon = "bag",
 		z = -16.4,
-		slotX = -13.5,
-		slotZ = -10,
+		slotX = -14.8,
+		slotZ = -11.5,
 		color = Color3.fromRGB(232, 60, 148),
 	},
 	{
@@ -43,8 +43,8 @@ local PLATES = {
 		textKey = "ui.catalogue",
 		icon = "book",
 		z = -9.85,
-		slotX = -13.5,
-		slotZ = 1,
+		slotX = -14.8,
+		slotZ = 0,
 		color = Color3.fromRGB(66, 196, 92),
 	},
 	{
@@ -52,8 +52,8 @@ local PLATES = {
 		textKey = "ui.daily",
 		icon = "gift",
 		z = -3.3,
-		slotX = -13.5,
-		slotZ = 12,
+		slotX = -14.8,
+		slotZ = 11.5,
 		color = Color3.fromRGB(64, 172, 255),
 	},
 	{
@@ -61,8 +61,8 @@ local PLATES = {
 		textKey = "ui.quests",
 		icon = "star",
 		z = 3.3,
-		slotX = 13.5,
-		slotZ = -10,
+		slotX = 14.8,
+		slotZ = -11.5,
 		color = Color3.fromRGB(255, 154, 31),
 	},
 	{
@@ -70,8 +70,8 @@ local PLATES = {
 		textKey = "ui.season",
 		icon = "crown",
 		z = 9.85,
-		slotX = 13.5,
-		slotZ = 1,
+		slotX = 14.8,
+		slotZ = 0,
 		color = Color3.fromRGB(130, 84, 232),
 	},
 	{
@@ -79,16 +79,11 @@ local PLATES = {
 		textKey = "ui.rebirth",
 		icon = "rebirth",
 		z = 16.4,
-		slotX = 13.5,
-		slotZ = 12,
+		slotX = 14.8,
+		slotZ = 11.5,
 		color = Color3.fromRGB(240, 76, 86),
 	},
 }
--- Guide du musée (image PNG, Config/Icons guide_<menu>) debout contre le mur latéral, à hauteur de sa plaque, tourné à 45° vers la porte et l'allée. Rapport 2:3 comme l'image (512 x 768).
-local GUIDE_X = 19.9 -- distance du guide au centre du sol (contre le mur latéral, à 23,5)
-local GUIDE_W = 5.6
-local GUIDE_H = 8.4
-local GUIDE_LABEL_HEIGHT = 9.4 -- hauteur du centre de l'icône et du nom au-dessus de la plaque : le bas de l'étiquette reste juste au-dessus de la casquette du guide
 local TRIGGER_MARGIN = 0.3 -- tolérance autour de la plaque (studs)
 local COOLDOWN = 1.2 -- secondes avant qu'une même plaque se redéclenche
 
@@ -150,35 +145,39 @@ local function buildPlaceholder(folder: Folder)
 	label.Parent = gui
 end
 
--- Guide : une fine plaque invisible portant l'image dans un SurfaceGui (face avant), posée au sol du musée des Services contre le mur du côté de sa plaque.
-local function buildGuide(folder: Instance, def: typeof(PLATES[1]), floor: BasePart)
-	local y = floor.Size.Y / 2 + GUIDE_H / 2
-	local side = if def.slotX < 0 then -1 else 1
-	local at = Vector3.new(side * GUIDE_X, y, def.slotZ)
-	local guide = Instance.new("Part")
-	guide.Name = "Guide_" .. def.panel
-	guide.Anchored = true
-	guide.CanCollide = false -- on peut traverser : ni obstacle ni blocage sur mobile
-	guide.CanQuery = false
-	guide.CanTouch = false
-	guide.CastShadow = false
-	guide.Transparency = 1
-	guide.Size = Vector3.new(GUIDE_W, GUIDE_H, 0.2)
-	-- Tourné à 45° entre l'allée et la porte (côté -Z) : visible de face-trois-quarts pour un joueur qui entre comme pour celui qui est devant la plaque (plein travers, il serait de profil depuis la porte).
-	guide.CFrame = floor.CFrame * CFrame.lookAt(at, at + Vector3.new(-side, 0, -1))
-	guide.Parent = folder
+-- Panneau d'un guichet (partie `Sign_<menu>` du modèle MenuHub) : l'icône du menu à gauche et son nom, dessinés sur la face avant (celle qui regarde l'allée). Les guichets (comptoir, cloisons,
+-- guide en 3D, dalle) sont construits dans la place par tools/studio/build_hub_booths.luau.
+local function buildSign(sign: BasePart, def: typeof(PLATES[1]))
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Front
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 90
+	gui.PixelsPerStud = 60
 	gui.LightInfluence = 0
-	gui.Parent = guide
+	gui.Parent = sign
 	local image = Instance.new("ImageLabel")
-	image.Size = UDim2.fromScale(1, 1)
+	image.AnchorPoint = Vector2.new(0, 0.5)
+	image.Position = UDim2.new(0, 16, 0.5, 0)
+	image.Size = UDim2.fromOffset(136, 136)
 	image.BackgroundTransparency = 1
-	image.Image = Icons.get("guide_" .. def.panel)
+	image.Image = Icons.get(def.icon)
 	image.ScaleType = Enum.ScaleType.Fit
 	image.Parent = gui
+	local label = Instance.new("TextLabel")
+	label.Position = UDim2.fromOffset(168, 0)
+	label.Size = UDim2.new(1, -184, 1, 0)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.GothamBold
+	label.TextScaled = true
+	label.TextColor3 = Color3.new(1, 1, 1)
+	label.Text = text(def.textKey)
+	label.Parent = gui
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MaxTextSize = 84
+	limit.Parent = label
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = BaseUI.Colors.OUTLINE
+	stroke.Thickness = 4
+	stroke.Parent = label
 end
 
 function PlatesView.start()
@@ -241,49 +240,41 @@ function PlatesView.start()
 			border.SurfaceTransparency = 1
 			border.Parent = plate
 
-			-- Icône au-dessus de la plaque, nom dessous, en studs : la taille suit la distance, les étiquettes ne se chevauchent jamais.
-			local billboard = Instance.new("BillboardGui")
-			billboard.Size = UDim2.fromScale(6, 4.4)
-			local hasGuide = custom == nil and servicesFloor ~= nil and servicesFloor:IsA("BasePart")
-			if hasGuide and servicesFloor ~= nil then
-				-- L'icône et le nom flottent au-dessus du GUIDE (contre le mur), pas au-dessus de la plaque : décalage en repère du monde, tourné avec le sol du musée.
-				local side = if def.slotX < 0 then -1 else 1
-				billboard.StudsOffsetWorldSpace = servicesFloor.CFrame:VectorToWorldSpace(
-					Vector3.new(side * GUIDE_X - def.slotX, GUIDE_LABEL_HEIGHT, 0)
-				)
+			-- Guichet construit dans la place : l'icône et le nom sont sur son panneau. Sinon (décor provisoire) : icône au-dessus de la plaque, nom dessous, en studs.
+			local sign = folder:FindFirstChild("Sign_" .. def.panel, true)
+			if sign ~= nil and sign:IsA("BasePart") then
+				buildSign(sign, def)
 			else
+				local billboard = Instance.new("BillboardGui")
+				billboard.Size = UDim2.fromScale(6, 4.4)
 				billboard.StudsOffset = Vector3.new(0, 3.6, 0)
-			end
-			billboard.AlwaysOnTop = false
-			billboard.MaxDistance = 110
-			billboard.Adornee = plate
-			billboard.Parent = plate
-			local image = Instance.new("ImageLabel")
-			image.AnchorPoint = Vector2.new(0.5, 0)
-			image.Position = UDim2.fromScale(0.5, 0)
-			image.Size = UDim2.fromScale(0.7, 0.74) -- largeur FIXE : avec 0 (et le ratio seul) l'icône restait invisible
-			image.BackgroundTransparency = 1
-			image.Image = Icons.get(def.icon)
-			image.Parent = billboard
-			local aspect = Instance.new("UIAspectRatioConstraint")
-			aspect.AspectRatio = 1
-			aspect.DominantAxis = Enum.DominantAxis.Height
-			aspect.Parent = image
-			local label = Instance.new("TextLabel")
-			label.AnchorPoint = Vector2.new(0.5, 1)
-			label.Position = UDim2.fromScale(0.5, 1)
-			label.Size = UDim2.fromScale(1, 0.26)
-			label.BackgroundTransparency = 1
-			label.Font = Enum.Font.GothamBold
-			label.TextScaled = true
-			label.TextColor3 = Color3.new(1, 1, 1)
-			label.TextStrokeColor3 = BaseUI.Colors.OUTLINE
-			label.TextStrokeTransparency = 0
-			label.Text = text(def.textKey)
-			label.Parent = billboard
-
-			if hasGuide and servicesFloor ~= nil then
-				buildGuide(folder, def, servicesFloor :: BasePart)
+				billboard.AlwaysOnTop = false
+				billboard.MaxDistance = 110
+				billboard.Adornee = plate
+				billboard.Parent = plate
+				local image = Instance.new("ImageLabel")
+				image.AnchorPoint = Vector2.new(0.5, 0)
+				image.Position = UDim2.fromScale(0.5, 0)
+				image.Size = UDim2.fromScale(0.7, 0.74) -- largeur FIXE : avec 0 (et le ratio seul) l'icône restait invisible
+				image.BackgroundTransparency = 1
+				image.Image = Icons.get(def.icon)
+				image.Parent = billboard
+				local aspect = Instance.new("UIAspectRatioConstraint")
+				aspect.AspectRatio = 1
+				aspect.DominantAxis = Enum.DominantAxis.Height
+				aspect.Parent = image
+				local label = Instance.new("TextLabel")
+				label.AnchorPoint = Vector2.new(0.5, 1)
+				label.Position = UDim2.fromScale(0.5, 1)
+				label.Size = UDim2.fromScale(1, 0.26)
+				label.BackgroundTransparency = 1
+				label.Font = Enum.Font.GothamBold
+				label.TextScaled = true
+				label.TextColor3 = Color3.new(1, 1, 1)
+				label.TextStrokeColor3 = BaseUI.Colors.OUTLINE
+				label.TextStrokeTransparency = 0
+				label.Text = text(def.textKey)
+				label.Parent = billboard
 			end
 
 			table.insert(plates, { part = plate, def = def, inside = false, lastAt = -math.huge, base = plate.Color })
