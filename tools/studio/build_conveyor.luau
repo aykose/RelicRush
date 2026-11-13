@@ -6,10 +6,11 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ring = require(ReplicatedStorage.Shared.Config.Settings:Clone()).Conveyor.ring
 
+local BELT_WIDTH = 16 -- largeur du tapis en studs (11 au début ; 16 le 2026-11-13, « grossis le tapis ») ; le tapis est reconstruit si cette largeur change
 local old = workspace:FindFirstChild("Conveyor")
 if old ~= nil then
-	if old:GetAttribute("Ring") == true then
-		return "Workspace.Conveyor (anneau) existe déjà, rien modifié"
+	if old:GetAttribute("Ring") == true and old:GetAttribute("BeltWidth") == BELT_WIDTH then
+		return "Workspace.Conveyor (anneau, largeur " .. BELT_WIDTH .. ") existe déjà, rien modifié"
 	end
 	old:Destroy()
 end
@@ -17,6 +18,7 @@ end
 local model = Instance.new("Model")
 model.Name = "Conveyor"
 model:SetAttribute("Ring", true)
+model:SetAttribute("BeltWidth", BELT_WIDTH)
 
 local function part(name, size, cframe, props)
 	local p = Instance.new("Part")
@@ -37,7 +39,6 @@ local function pointAt(angleDeg, radius)
 	return center + Vector3.new(radius * math.cos(a), 0, radius * math.sin(a))
 end
 
-local BELT_WIDTH = 11
 local STEP = 5 -- degrés par segment
 local segments = math.ceil(ring.arcDegrees / STEP)
 local beltProps = { Color = Color3.fromRGB(45, 45, 52), Material = Enum.Material.Metal }

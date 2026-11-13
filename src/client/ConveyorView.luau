@@ -13,6 +13,7 @@ local ConveyorPath = require(ReplicatedStorage.Shared.ConveyorPath)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
+local RelicModels = require(ReplicatedStorage.Shared.Config.RelicModels)
 
 export type ViewRelic = {
 	id: string,
@@ -61,7 +62,8 @@ local function createModel(): BasePart
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Label"
 	gui.Size = UDim2.fromOffset(150, 34)
-	gui.StudsOffset = Vector3.new(0, 3.6, 0)
+	-- Au-dessus de la relique agrandie : 3,6 pour displayStuds, plus la moitié de la hauteur gagnée par beltScale.
+	gui.StudsOffset = Vector3.new(0, 3.6 + RelicModels.displayStuds * (RelicModels.beltScale - 1) / 2, 0)
 	gui.AlwaysOnTop = true
 	gui.MaxDistance = 30 -- seuls les noms proches s'affichent : de loin, ils se chevauchaient (la couleur de la relique suffit)
 
@@ -149,7 +151,7 @@ local function add(payload: any)
 	label.TextColor3 = description.color
 	model.Parent = folder
 	model:SetAttribute("ItemId", relic.itemId)
-	ModelView.apply(model, relic.itemId, description.color, 0)
+	ModelView.apply(model, relic.itemId, description.color, 0, RelicModels.beltScale)
 
 	relics[relic.id] = relic
 	models[relic.id] = model

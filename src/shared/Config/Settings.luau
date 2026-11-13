@@ -19,7 +19,7 @@ Settings.Conveyor = {
 		radius = 55,
 		startAngleDeg = -90, -- départ au point (0, -rayon) ; l'angle croît dans le sens trigonométrique (x = cos, z = sin)
 		arcDegrees = 340, -- on laisse un trou de 20 degrés entre l'arrivée et le départ
-		height = 3.5, -- hauteur de la relique au-dessus du sol
+		height = 4.55, -- hauteur du CENTRE de la relique au-dessus du sol (3,5 + 1,05 : reliques du tapis x1,35, RelicModels.beltScale ; le bas reste au même niveau)
 	},
 }
 

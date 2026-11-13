@@ -284,6 +284,10 @@ RelicModels.Aliases = {
 -- Hauteur d'affichage d'une relique en studs (la plus grande dimension normalisée vaut 1 : on multiplie).
 RelicModels.displayStuds = 6 -- 2026-11-10 : reliques grossies de 50 % (4 -> 6) à la demande de l utilisateur ; MuseumView.DISPLAY_HEIGHT relevé en conséquence
 
+-- Les reliques du TAPIS sont plus grandes que celles des vitrines (2026-11-13, « grossis le tapis et les reliques ») : multiplicateur de displayStuds appliqué par ConveyorView seulement. Les vitrines gardent
+-- leur taille (socles espacés de 8 studs : plus gros, les cadres se toucheraient). Settings.Conveyor.ring.height (hauteur du centre) et l'étiquette de nom suivent ce facteur.
+RelicModels.beltScale = 1.35
+
 -- Modèle d'une relique (nil = pas de modèle : on garde la gemme).
 function RelicModels.get(itemId: string): Model?
 	local key = RelicModels.Aliases[itemId] or itemId
