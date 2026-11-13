@@ -3,7 +3,7 @@
 -- PLAQUES AU SOL : au lieu de boutons dans le HUD (trop d'icônes sur un petit écran), les menus (Boutique, Catalogue, Pass de Saison, Rebirth) s'ouvrent en MARCHANT sur une plaque.
 -- Les plaques sont dans un lieu COMMUN de la plaza, le « Hub des menus », au sud-ouest du tapis, comme la Faille des Fouilles est au nord-ouest : tout le monde au même endroit.
 -- Décor provisoire (estrade, mur du fond, enseigne) construit en local ; il sera REMPLACÉ par le vrai modèle 3D : si Workspace contient un modèle « MenuHub » avec des parts
--- nommées Plate_shop, Plate_catalogue, Plate_season, Plate_rebirth, on les utilise telles quelles (rien n'est construit).
+-- nommées Plate_shop, Plate_catalogue, Plate_quests, Plate_season, Plate_rebirth, on les utilise telles quelles (rien n'est construit).
 -- Tout est local (rien n'est répliqué) : une plaque ne fait qu'ouvrir une fenêtre d'affichage ; le serveur valide toujours chaque action.
 -- Emplacement : le musée marqué `Services = true` (le 12e des musées ; 11 musées de joueurs) ; à défaut, une estrade provisoire sur la plaza.
 -- Actif seulement si Settings.UI.menuMode == "plates" (sinon les anciens boutons du HUD reviennent).
@@ -27,11 +27,12 @@ local HUB_CENTER = Vector3.new(-80, 0, 34) -- hors de l'anneau du tapis (rayon 4
 local PLATFORM_HEIGHT = 1
 local PLATE_SIZE = Vector3.new(6.5, 0.4, 6.5)
 local PLATES = {
-	{ panel = "shop", textKey = "ui.shop", icon = "bag", z = -13.1, color = Color3.fromRGB(232, 60, 148) },
-	{ panel = "catalogue", textKey = "ui.catalogue", icon = "book", z = -6.6, color = Color3.fromRGB(66, 196, 92) },
-	{ panel = "daily", textKey = "ui.daily", icon = "gift", z = 0, color = Color3.fromRGB(64, 172, 255) },
-	{ panel = "season", textKey = "ui.season", icon = "crown", z = 6.6, color = Color3.fromRGB(130, 84, 232) },
-	{ panel = "rebirth", textKey = "ui.rebirth", icon = "rebirth", z = 13.1, color = Color3.fromRGB(240, 76, 86) },
+	{ panel = "shop", textKey = "ui.shop", icon = "bag", z = -16.4, color = Color3.fromRGB(232, 60, 148) },
+	{ panel = "catalogue", textKey = "ui.catalogue", icon = "book", z = -9.85, color = Color3.fromRGB(66, 196, 92) },
+	{ panel = "daily", textKey = "ui.daily", icon = "gift", z = -3.3, color = Color3.fromRGB(64, 172, 255) },
+	{ panel = "quests", textKey = "ui.quests", icon = "star", z = 3.3, color = Color3.fromRGB(255, 154, 31) },
+	{ panel = "season", textKey = "ui.season", icon = "crown", z = 9.85, color = Color3.fromRGB(130, 84, 232) },
+	{ panel = "rebirth", textKey = "ui.rebirth", icon = "rebirth", z = 16.4, color = Color3.fromRGB(240, 76, 86) },
 }
 local TRIGGER_MARGIN = 0.3 -- tolérance autour de la plaque (studs)
 local COOLDOWN = 1.2 -- secondes avant qu'une même plaque se redéclenche
@@ -72,13 +73,13 @@ local function buildPlaceholder(folder: Folder)
 	local wood = Color3.fromRGB(58, 43, 33)
 	block(
 		"Platform",
-		Vector3.new(13, PLATFORM_HEIGHT, 36),
+		Vector3.new(13, PLATFORM_HEIGHT, 43),
 		Vector3.new(0, PLATFORM_HEIGHT / 2, 0),
 		Color3.fromRGB(88, 72, 58)
 	)
-	block("BackWall", Vector3.new(1.3, 12, 36), Vector3.new(-7.2, 6 + PLATFORM_HEIGHT, 0), wood)
+	block("BackWall", Vector3.new(1.3, 12, 43), Vector3.new(-7.2, 6 + PLATFORM_HEIGHT, 0), wood)
 	local sign =
-		block("Sign", Vector3.new(1.6, 4, 36), Vector3.new(-7.2, 14 + PLATFORM_HEIGHT, 0), Color3.fromRGB(196, 150, 60))
+		block("Sign", Vector3.new(1.6, 4, 43), Vector3.new(-7.2, 14 + PLATFORM_HEIGHT, 0), Color3.fromRGB(196, 150, 60))
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Right -- côté est : vers le tapis
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
