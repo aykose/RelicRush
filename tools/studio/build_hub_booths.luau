@@ -1,9 +1,11 @@
--- Construit le hub des menus dans le musée des Services : 6 GUICHETS séparés par des cloisons (3 le long de chaque mur latéral). Chaque guichet = un tapis de la couleur du menu, un comptoir,
--- un panneau au mur (Sign_<menu>, l'écran y dessine l'icône et le nom), une lampe, une DALLE (Plate_<menu>, ce que PlatesView utilise pour ouvrir le menu) et un GUIDE en 3D (rig R15 de
--- Roblox, uniforme et casquette de la couleur du menu) debout derrière le comptoir. Le tout est dans le modèle Workspace.MenuHub (PlatesView le détecte et n'ajoute que les écrans).
--- À exécuter en mode EDIT (outil execute_luau). Rejouable : le modèle existant est remplacé. Penser à enregistrer la place (Ctrl+S) : le décor vit dans la place, pas dans git.
+-- Construit le hub des menus dans le musée des Services : 6 GUICHETS EN LIGNE, séparés par des cloisons, sans murs autour. Chaque guichet = un écran de fond (marbre, avec le panneau Sign_<menu> où
+-- l'écran dessine l'icône et le nom), un tapis de la couleur du menu, un comptoir, une DALLE (Plate_<menu>, ce que PlatesView utilise pour ouvrir le menu) et un GUIDE en 3D (rig R15 de Roblox,
+-- uniforme et casquette de la couleur du menu) debout derrière le comptoir sur une petite estrade. Le tout est dans le modèle Workspace.MenuHub (PlatesView le détecte et n'ajoute que les écrans).
+-- Les murs du musée des Services (WallLeft, WallRight, BackWall, BackWallRight et les WallUpper de la façade) sont DÉPLACÉS dans ServerStorage.RemovedHubWalls (réversible : les remettre dans le
+-- musée / la façade). À exécuter en mode EDIT (outil execute_luau). Rejouable : le modèle existant est remplacé. Penser à enregistrer la place (Ctrl+S) : le décor vit dans la place, pas dans git.
 
 local Players = game:GetService("Players")
+local ServerStorage = game:GetService("ServerStorage")
 
 local museum
 for _, m in workspace.Museums:GetChildren() do
@@ -15,43 +17,61 @@ assert(museum, "musée des Services introuvable")
 local floor = museum.Floor
 local floorTop = floor.CFrame * CFrame.new(0, floor.Size.Y / 2, 0)
 
+-- Murs : déplacés (jamais détruits) dans ServerStorage.RemovedHubWalls ; l'attribut OriginalParent garde l'endroit d'où ils viennent.
+local removed = ServerStorage:FindFirstChild("RemovedHubWalls")
+if removed == nil then
+	removed = Instance.new("Folder")
+	removed.Name = "RemovedHubWalls"
+	removed.Parent = ServerStorage
+end
+local function stash(wall: Instance)
+	wall:SetAttribute("OriginalParent", wall.Parent and wall.Parent:GetFullName() or "")
+	wall.Parent = removed
+end
+for _, name in { "WallLeft", "WallRight", "BackWall", "BackWallRight" } do
+	local wall = museum:FindFirstChild(name)
+	if wall then
+		stash(wall)
+	end
+end
+local facade = museum:FindFirstChild("Facade")
+if facade then
+	for _, d in facade:GetChildren() do
+		if d.Name == "WallUpper" then
+			stash(d)
+		end
+	end
+end
+
 local old = workspace:FindFirstChild("MenuHub")
 if old then
 	old:Destroy()
 end
-for _, name in { "TestRig" } do
-	local extra = workspace:FindFirstChild(name)
-	if extra then
-		extra:Destroy()
-	end
-end
 local hub = Instance.new("Model")
 hub.Name = "MenuHub"
 
--- Menus : ordre = de la porte vers le fond, d'abord le mur gauche (side -1) puis le droit (side +1). Couleurs = celles des plaques (PlatesView.PLATES).
+-- Menus, de la GAUCHE à la DROITE vue depuis l'entrée. x = position le long de la ligne dans le repère du sol (le joueur qui entre a son +X à sa gauche).
+-- Couleurs = celles des plaques (PlatesView.PLATES).
 local BOOTHS = {
-	{ menu = "shop", side = -1, z = -11.5, color = Color3.fromRGB(232, 60, 148), skin = Color3.fromRGB(255, 214, 176) },
-	{ menu = "catalogue", side = -1, z = 0, color = Color3.fromRGB(66, 196, 92), skin = Color3.fromRGB(224, 172, 128) },
-	{ menu = "daily", side = -1, z = 11.5, color = Color3.fromRGB(64, 172, 255), skin = Color3.fromRGB(255, 224, 190) },
-	{ menu = "quests", side = 1, z = -11.5, color = Color3.fromRGB(255, 154, 31), skin = Color3.fromRGB(196, 138, 98) },
-	{ menu = "season", side = 1, z = 0, color = Color3.fromRGB(130, 84, 232), skin = Color3.fromRGB(255, 208, 170) },
-	{ menu = "rebirth", side = 1, z = 11.5, color = Color3.fromRGB(240, 76, 86), skin = Color3.fromRGB(236, 184, 140) },
+	{ menu = "shop", x = 19, color = Color3.fromRGB(232, 60, 148), skin = Color3.fromRGB(255, 214, 176) },
+	{ menu = "catalogue", x = 11.4, color = Color3.fromRGB(66, 196, 92), skin = Color3.fromRGB(224, 172, 128) },
+	{ menu = "daily", x = 3.8, color = Color3.fromRGB(64, 172, 255), skin = Color3.fromRGB(255, 224, 190) },
+	{ menu = "quests", x = -3.8, color = Color3.fromRGB(255, 154, 31), skin = Color3.fromRGB(196, 138, 98) },
+	{ menu = "season", x = -11.4, color = Color3.fromRGB(130, 84, 232), skin = Color3.fromRGB(255, 208, 170) },
+	{ menu = "rebirth", x = -19, color = Color3.fromRGB(240, 76, 86), skin = Color3.fromRGB(236, 184, 140) },
 }
-local WALL_X = 23 -- face intérieure des murs latéraux (le sol fait 46 de large)
-local DEPTH = 13 -- profondeur d'un guichet, du mur vers l'allée
+local LINE_Z = 14 -- position de l'écran de fond sur le sol (Z du sol : +Z = vers le fond du musée) ; les guichets regardent vers -Z (l'entrée)
+local PITCH = 7.6 -- largeur d'un guichet (centre à centre) : 6 x 7,6 = 45,6, tient sur le sol de 46
+local DEPTH = 13 -- profondeur d'un guichet, de l'écran de fond vers l'entrée
+local RISER_HEIGHT = 0.9
 local NAVY = Color3.fromRGB(40, 52, 96)
 local WOOD = Color3.fromRGB(88, 60, 44)
 local MARBLE = Color3.fromRGB(236, 226, 204)
 local GOLD = Color3.fromRGB(217, 162, 74)
-local RISER_HEIGHT = 0.9
 
--- Repère d'un guichet : X vers l'allée (0 = le mur), Z le long du mur, Y vers le haut depuis le sol. Côté droit : tourné de 180°.
-local function baseFor(side: number, z: number): CFrame
-	local cf = floorTop * CFrame.new(side * WALL_X, 0, z)
-	if side > 0 then
-		cf = cf * CFrame.Angles(0, math.pi, 0)
-	end
-	return cf
+-- Repère d'un guichet : X vers l'entrée (0 = l'écran de fond), Z le long de la ligne, Y vers le haut depuis le sol.
+local function baseFor(x: number): CFrame
+	return floorTop * CFrame.new(x, 0, LINE_Z) * CFrame.Angles(0, math.pi / 2, 0)
 end
 
 local function part(parent: Instance, name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?): Part
@@ -81,10 +101,6 @@ local function makeGuide(spec, base: CFrame, parent: Instance)
 			child:Destroy()
 		end
 	end
-	local jacket = { "UpperTorso", "LeftUpperArm", "RightUpperArm", "LeftLowerArm", "RightLowerArm" }
-	local skinned = { "Head", "LeftHand", "RightHand" }
-	local trousers = { "LowerTorso", "LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg" }
-	local shoes = { "LeftFoot", "RightFoot" }
 	local function paint(names, color)
 		for _, n in names do
 			local p = rig:FindFirstChild(n)
@@ -93,21 +109,18 @@ local function makeGuide(spec, base: CFrame, parent: Instance)
 			end
 		end
 	end
-	paint(jacket, spec.color)
-	paint(skinned, spec.skin)
-	paint(trousers, NAVY)
-	paint(shoes, Color3.fromRGB(70, 44, 40))
+	paint({ "UpperTorso", "LeftUpperArm", "RightUpperArm", "LeftLowerArm", "RightLowerArm" }, spec.color)
+	paint({ "Head", "LeftHand", "RightHand" }, spec.skin)
+	paint({ "LowerTorso", "LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg" }, NAVY)
+	paint({ "LeftFoot", "RightFoot" }, Color3.fromRGB(70, 44, 40))
 	local humanoid = rig:FindFirstChildOfClass("Humanoid")
 	if humanoid then
 		humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	end
-	-- Pose : derrière le comptoir (x = 0,95 du mur), regard vers l'allée (+X du guichet), pieds au sol.
-	rig:PivotTo(base * CFrame.new(0.95, 4, 0) * CFrame.Angles(0, -math.pi / 2, 0))
+	-- Pose : sur l'estrade derrière le comptoir, regard vers l'entrée (+X du guichet), pieds sur l'estrade.
+	rig:PivotTo(base * CFrame.new(1.4, 4, 0) * CFrame.Angles(0, -math.pi / 2, 0))
 	local bbCf, bbSize = rig:GetBoundingBox()
-	local floorY = base.Position.Y
-	rig:PivotTo(rig:GetPivot() + Vector3.new(0, floorY - (bbCf.Position.Y - bbSize.Y / 2), 0))
-	-- Le guide se tient sur une petite estrade (RISER_HEIGHT) : on voit plus que sa tête au-dessus du comptoir.
-	rig:PivotTo(rig:GetPivot() + Vector3.new(0, RISER_HEIGHT, 0))
+	rig:PivotTo(rig:GetPivot() + Vector3.new(0, base.Position.Y + RISER_HEIGHT - (bbCf.Position.Y - bbSize.Y / 2), 0))
 	-- Casquette de guide : dôme cylindrique, visière, écusson doré.
 	local head = rig.Head
 	local hs = head.Size
@@ -132,8 +145,6 @@ local function makeGuide(spec, base: CFrame, parent: Instance)
 	badge.Color = GOLD
 	badge.Material = Enum.Material.Metal
 	for _, p in { crown, brim, badge } do
-		p.Anchored = true
-		p.CanCollide = false
 		p.TopSurface = Enum.SurfaceType.Smooth
 		p.BottomSurface = Enum.SurfaceType.Smooth
 		p.Parent = rig
@@ -149,14 +160,16 @@ local function makeGuide(spec, base: CFrame, parent: Instance)
 	rig.Parent = parent
 end
 
-local function buildDividers(side: number)
+-- Cloisons : une entre chaque guichet et une à chaque bout (7), de l'écran de fond jusqu'au bord avant.
+local function buildDividers()
 	local model = Instance.new("Model")
-	model.Name = "Dividers_" .. (side < 0 and "left" or "right")
-	local base = baseFor(side, 0)
-	for _, z in { -17.25, -5.75, 5.75, 17.25 } do
-		part(model, "Divider", Vector3.new(DEPTH, 7, 0.6), base * CFrame.new(DEPTH / 2, 3.5, z), MARBLE, Enum.Material.Marble)
-		part(model, "DividerCap", Vector3.new(DEPTH + 0.3, 0.35, 0.9), base * CFrame.new(DEPTH / 2, 7.1, z), GOLD, Enum.Material.Metal)
-		part(model, "DividerPost", Vector3.new(0.9, 7.35, 0.9), base * CFrame.new(DEPTH, 3.675, z), GOLD, Enum.Material.Metal)
+	model.Name = "Dividers"
+	for i = 0, #BOOTHS do
+		local x = BOOTHS[1].x + PITCH / 2 - i * PITCH
+		local base = baseFor(x)
+		part(model, "Divider", Vector3.new(DEPTH, 7, 0.5), base * CFrame.new(DEPTH / 2, 3.5, 0), MARBLE, Enum.Material.Marble)
+		part(model, "DividerCap", Vector3.new(DEPTH + 0.3, 0.35, 0.8), base * CFrame.new(DEPTH / 2, 7.1, 0), GOLD, Enum.Material.Metal)
+		part(model, "DividerPost", Vector3.new(0.8, 7.35, 0.8), base * CFrame.new(DEPTH, 3.675, 0), GOLD, Enum.Material.Metal)
 	end
 	model.Parent = hub
 end
@@ -164,31 +177,24 @@ end
 local function buildBooth(spec)
 	local model = Instance.new("Model")
 	model.Name = "Booth_" .. spec.menu
-	local base = baseFor(spec.side, spec.z)
+	local base = baseFor(spec.x)
+	local width = PITCH - 0.5
+	-- Écran de fond (remplace le mur) : marbre, liseré doré en haut ; le panneau y est fixé.
+	part(model, "Backdrop", Vector3.new(0.5, 12, PITCH), base * CFrame.new(0.25, 6, 0), MARBLE, Enum.Material.Marble)
+	part(model, "BackdropCap", Vector3.new(0.9, 0.4, PITCH + 0.1), base * CFrame.new(0.3, 12.2, 0), GOLD, Enum.Material.Metal)
 	-- Tapis de la couleur du menu (sépare visuellement les guichets).
-	part(model, "Rug", Vector3.new(DEPTH - 0.4, 0.12, 10.4), base * CFrame.new(DEPTH / 2, 0.06, 0), spec.color:Lerp(Color3.new(0, 0, 0), 0.35), Enum.Material.Fabric)
+	part(model, "Rug", Vector3.new(DEPTH - 0.6, 0.12, width - 0.4), base * CFrame.new(DEPTH / 2 + 0.2, 0.06, 0), spec.color:Lerp(Color3.new(0, 0, 0), 0.35), Enum.Material.Fabric)
+	-- Estrade du guide, derrière le comptoir, contre l'écran de fond.
+	part(model, "Riser", Vector3.new(1.8, RISER_HEIGHT, 3.6), base * CFrame.new(1.4, RISER_HEIGHT / 2, 0), WOOD, Enum.Material.Wood)
 	-- Comptoir : corps de bois, façade colorée, plateau doré.
-	part(model, "Counter", Vector3.new(2.4, 3, 8), base * CFrame.new(3.2, 1.5, 0), WOOD, Enum.Material.Wood)
-	part(model, "CounterFront", Vector3.new(0.2, 2.1, 7.2), base * CFrame.new(4.45, 1.5, 0), spec.color)
-	part(model, "CounterTop", Vector3.new(3, 0.3, 8.6), base * CFrame.new(3.35, 3.15, 0), GOLD, Enum.Material.Metal)
-	-- Estrade du guide, derrière le comptoir, contre le mur.
-	part(model, "Riser", Vector3.new(2.2, RISER_HEIGHT, 3.6), base * CFrame.new(1.1, RISER_HEIGHT / 2, 0), WOOD, Enum.Material.Wood)
-	-- Panneau au mur : cadre doré puis planche de la couleur du menu (l'écran y dessine icône + nom).
-	part(model, "SignFrame", Vector3.new(9.4, 3.2, 0.3), base * CFrame.new(0.2, 10.2, 0) * CFrame.Angles(0, -math.pi / 2, 0), GOLD, Enum.Material.Metal)
-	local sign = part(model, "Sign_" .. spec.menu, Vector3.new(9, 2.8, 0.3), base * CFrame.new(0.4, 10.2, 0) * CFrame.Angles(0, -math.pi / 2, 0), spec.color)
-	sign.Name = "Sign_" .. spec.menu
-	-- Lampe : projecteur discret au-dessus de la dalle, légèrement teinté.
-	local lamp = part(model, "Lamp", Vector3.new(1, 0.4, 1), base * CFrame.new(8.2, 11.6, 0), GOLD, Enum.Material.Metal)
-	lamp.CanCollide = false
-	local light = Instance.new("SpotLight")
-	light.Face = Enum.NormalId.Bottom
-	light.Angle = 70
-	light.Range = 16
-	light.Brightness = 1.6
-	light.Color = Color3.new(1, 1, 1):Lerp(spec.color, 0.35)
-	light.Parent = lamp
+	part(model, "Counter", Vector3.new(2.4, 3, 6), base * CFrame.new(3.6, 1.5, 0), WOOD, Enum.Material.Wood)
+	part(model, "CounterFront", Vector3.new(0.2, 2.1, 5.4), base * CFrame.new(4.85, 1.5, 0), spec.color)
+	part(model, "CounterTop", Vector3.new(3, 0.3, 6.6), base * CFrame.new(3.75, 3.15, 0), GOLD, Enum.Material.Metal)
+	-- Panneau fixé sur l'écran de fond : cadre doré puis planche de la couleur du menu (l'écran y dessine icône + nom). Face avant vers l'entrée (+X du guichet).
+	part(model, "SignFrame", Vector3.new(7.3, 3.2, 0.3), base * CFrame.new(0.6, 9.6, 0) * CFrame.Angles(0, -math.pi / 2, 0), GOLD, Enum.Material.Metal)
+	part(model, "Sign_" .. spec.menu, Vector3.new(6.9, 2.8, 0.3), base * CFrame.new(0.8, 9.6, 0) * CFrame.Angles(0, -math.pi / 2, 0), spec.color)
 	-- Dalle : c'est elle que PlatesView surveille (même taille que PlatesView.PLATE_SIZE).
-	local plate = part(model, "Plate_" .. spec.menu, Vector3.new(6.5, 0.4, 6.5), base * CFrame.new(8.2, 0.32, 0), spec.color)
+	local plate = part(model, "Plate_" .. spec.menu, Vector3.new(6.5, 0.4, 6.5), base * CFrame.new(8.8, 0.32, 0), spec.color)
 	plate.CanCollide = false
 	plate.CanQuery = false
 	plate.CanTouch = false
@@ -199,7 +205,6 @@ end
 for _, spec in BOOTHS do
 	buildBooth(spec)
 end
-buildDividers(-1)
-buildDividers(1)
+buildDividers()
 hub.Parent = workspace
-return "MenuHub construit : " .. #hub:GetChildren() .. " éléments"
+return "MenuHub construit : " .. #hub:GetChildren() .. " éléments ; murs déplacés : " .. #removed:GetChildren()
