@@ -16,6 +16,7 @@ local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local Quests = require(ReplicatedStorage.Shared.Config.Quests)
 local QuestRules = require(ReplicatedStorage.Shared.QuestRules)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Tutorial = require(ReplicatedStorage.Shared.Config.Tutorial)
 
 local C = BaseUI.Colors
 local new = BaseUI.new
@@ -83,6 +84,32 @@ function QuestUI.start()
 		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
 	}, player:WaitForChild("PlayerGui"))
 	BaseUI.hideInExpedition(gui)
+
+	-- Pastille « quête prête » : petit bouton rond (livre) sous le cadeau de la récompense de connexion, visible seulement quand une quête terminée attend et que la fenêtre est fermée.
+	-- Pas pendant le tutoriel. Ce n'est pas un bouton de menu du HUD (il ne se cache pas en mode plaques).
+	local badgeButton = new("TextButton", {
+		Name = "QuestButton",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -12, 0, 280),
+		Size = UDim2.fromOffset(64, 64),
+		Text = "",
+		Visible = false,
+	}, gui)
+	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, badgeButton) -- avant skinButton : il garde ce coin rond
+	BaseUI.skinButton(badgeButton, "vert")
+	BaseUI.icon(badgeButton, "book", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.7, 0.7),
+	})
+	local dot = new("Frame", {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 2, 0, -2),
+		Size = UDim2.fromOffset(20, 20),
+		BackgroundColor3 = C.BORDEAUX_LIGHT,
+	}, badgeButton)
+	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, dot)
+	BaseUI.brass(dot, 1)
 
 	local dim = new("TextButton", {
 		Name = "Dim",
@@ -326,10 +353,17 @@ function QuestUI.start()
 	closeButton.Activated:Connect(function()
 		dim.Visible = false
 	end)
+	local function refreshBadge()
+		-- Pas pendant le tutoriel : un nouveau joueur n'a qu'une chose à faire à la fois.
+		badgeButton.Visible = QuestUI.hasClaimable() and not dim.Visible and number("TutorialStep", 1) > #Tutorial.Steps
+	end
 	local function open()
 		dim.Visible = true
 		refresh()
+		refreshBadge()
 	end
+	badgeButton.Activated:Connect(open)
+	dim:GetPropertyChangedSignal("Visible"):Connect(refreshBadge)
 	-- Enregistrement auprès de BaseUI (ouverture par plaque, les autres boutons du HUD se cachent pendant que la fenêtre est ouverte). Bouton fantôme : aucun bouton de HUD pour les quêtes.
 	local hudProxy = new("TextButton", { Name = "QuestHudProxy", Visible = false, Size = UDim2.fromOffset(0, 0) }, gui)
 	BaseUI.bindPanel("quests", dim, hudProxy, open)
@@ -357,7 +391,10 @@ function QuestUI.start()
 	end
 	for _, name in names do
 		player:GetAttributeChangedSignal(name):Connect(scheduleRefresh)
+		player:GetAttributeChangedSignal(name):Connect(refreshBadge)
 	end
+	player:GetAttributeChangedSignal("TutorialStep"):Connect(refreshBadge) -- la pastille peut apparaître dès la fin du tutoriel
+	refreshBadge()
 
 	-- Compte à rebours : une fois par seconde, seulement pendant que la fenêtre est ouverte.
 	task.spawn(function()

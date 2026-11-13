@@ -81,19 +81,39 @@ function QuestRules.roll(state: State, rebirths: number, now: number, rng: Rando
 		end
 	end
 	local entries: { Entry } = {}
-	while #entries < Quests.perDay and #candidates > 0 do
+	-- Tirage pondéré d'un indice parmi `candidates`, restreint aux quêtes acceptées par `allowed` (nil = toutes). Rend nil s'il n'y en a aucune.
+	local function pickIndex(allowed: { [string]: boolean }?): number?
 		local total = 0
 		for _, quest in candidates do
-			total += quest.weight
+			if allowed == nil or allowed[quest.id] then
+				total += quest.weight
+			end
+		end
+		if total <= 0 then
+			return nil
 		end
 		local pick = rng:NextNumber() * total
-		local index = #candidates
+		local last: number? = nil
 		for i, quest in candidates do
-			pick -= quest.weight
-			if pick < 0 then
-				index = i
-				break
+			if allowed == nil or allowed[quest.id] then
+				last = i
+				pick -= quest.weight
+				if pick < 0 then
+					return i
+				end
 			end
+		end
+		return last
+	end
+	local guaranteed: { [string]: boolean } = {}
+	for _, id in Quests.guaranteedAnyOf do
+		guaranteed[id] = true
+	end
+	while #entries < Quests.perDay and #candidates > 0 do
+		-- La première quête est TOUJOURS une quête garantie (revenu ou temps), s'il y en a d'éligibles ; les suivantes sont tirées dans tout le pool restant.
+		local index = pickIndex(if #entries == 0 then guaranteed else nil) or pickIndex(nil)
+		if index == nil then
+			break
 		end
 		local chosen = table.remove(candidates, index) :: Quests.Quest
 		table.insert(entries, {

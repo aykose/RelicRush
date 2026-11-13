@@ -1241,6 +1241,20 @@ check("pas de nouveau tirage le même jour", QuestRules.needsRoll(qs, q0 + 3600)
 check("nouveau tirage à minuit UTC", QuestRules.needsRoll(qs, 20001 * D), true)
 check("horloge qui recule : pas de nouveau tirage", QuestRules.needsRoll({ day = 20010, entries = qs.entries, bonusClaimed = false }, q0), false)
 check("tirage incomplet : retiré", QuestRules.needsRoll({ day = 20000, entries = {}, bonusClaimed = false }, q0), true)
+-- Chaque tirage contient une quête garantie (revenu ou temps), à tous les niveaux de Rebirth testés.
+local alwaysGuaranteed = true
+for _, rebirths in { 0, 3, 10, 15 } do
+	for seed = 1, 200 do
+		local gs = QuestRules.newState()
+		QuestRules.roll(gs, rebirths, q0, Random.new(seed))
+		local has = false
+		for _, e in gs.entries do
+			has = has or e.id == "earnCoins" or e.id == "playTime"
+		end
+		alwaysGuaranteed = alwaysGuaranteed and has and #gs.entries == QuestCfg.perDay
+	end
+end
+check("tirage : toujours une quête de revenu ou de temps", alwaysGuaranteed, true)
 -- Objectifs : la quête de pièces vaut 1/35 du seuil (20 000 au Rebirth 0), arrondie à 2 chiffres ; les compteurs suivent le palier.
 local coinsQuest = QuestRules.getQuest("earnCoins") :: any
 check("objectif pièces Rebirth 0 = 20 000", QuestRules.targetFor(coinsQuest, 0), 20000)

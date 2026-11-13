@@ -26,6 +26,9 @@ local Quests = {}
 Quests.perDay = 3
 Quests.allDoneTickets = 1 -- bonus quand les 3 sont réclamées (le seul ticket du jour)
 
+-- Chaque tirage contient AU MOINS une de ces quêtes (longues et passives : revenu ou temps de jeu), pour qu'il y ait toujours un objectif qui tient le joueur en jeu (rétention).
+Quests.guaranteedAnyOf = { "earnCoins", "playTime" } :: { string }
+
 Quests.rareMinOrder = 3 -- « Rare ou mieux » pour la quête buyRare : `order` de la rareté dans Config/Relics (3 = Rare)
 
 Quests.coinsFloor = 500 -- pièces minimum d'une quête (débutants)
