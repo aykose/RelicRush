@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Crates = require(ReplicatedStorage.Shared.Config.Crates)
 local Relics = require(ReplicatedStorage.Shared.Config.Relics)
+local Wings = require(ReplicatedStorage.Shared.Config.Wings)
 
 local CrateRules = {}
 
@@ -37,18 +38,26 @@ function CrateRules.weightsValid(crate: Crates.Crate): boolean
 end
 
 -- Chaque rareté qui a une chance de tomber possède au moins une relique dans l'Aile de la caisse, ou dans n'importe quelle Aile pour la caisse universelle (sinon l'ouverture
--- échouerait au tirage).
+-- échouerait au tirage). Pour la caisse « Aile au choix » (Crates.ChooseWing) la vérification est faite POUR CHAQUE Aile activée : le joueur peut choisir n'importe laquelle.
+local function wingCovers(wing: string?, rarityId: string): boolean
+	for _, item in Relics.Items do
+		if (wing == nil or item.wing == wing) and item.rarity == rarityId then
+			return true
+		end
+	end
+	return false
+end
+
 function CrateRules.coverageValid(crate: Crates.Crate): boolean
 	for rarityId, weight in crate.weights do
 		if weight > 0 then
-			local found = false
-			for _, item in Relics.Items do
-				if (crate.wing == Crates.AnyWing or item.wing == crate.wing) and item.rarity == rarityId then
-					found = true
-					break
+			if crate.wing == Crates.ChooseWing then
+				for _, wing in Wings.List do
+					if wing.enabled and not wingCovers(wing.id, rarityId) then
+						return false
+					end
 				end
-			end
-			if not found then
+			elseif not wingCovers(if crate.wing == Crates.AnyWing then nil else crate.wing, rarityId) then
 				return false
 			end
 		end

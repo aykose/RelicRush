@@ -4,11 +4,12 @@
 -- n'a eu lieu aujourd'hui, verse la récompense du jour du cycle puis la note comme réclamée dans la même section SANS yield (jamais l'une sans l'autre, jamais deux fois). Si la
 -- récompense ne peut pas être versée (stock de caisses plein, plafond de tickets ou de pièces), RIEN n'est noté : le joueur réessaiera. Un jour raté ne fait rien perdre (pause sans perte).
 -- Les Fragments, pièces, caisses et tickets passent par leurs services propriétaires (FragmentService, EconomyService, CrateService) ; la potion de chance par BoostService. Un jour peut contenir
--- plusieurs éléments (jour 2 : caisse + ticket ; jour 7 : caisse + relique garantie) : la réclamation reste tout ou rien (voir giveReward).
+-- plusieurs éléments (jour 2 : caisse + ticket ; jour 7 : caisse basique + caisse « Aile au choix ») : la réclamation reste tout ou rien (voir giveReward).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local CrateRules = require(ReplicatedStorage.Shared.CrateRules)
 local DailyRules = require(ReplicatedStorage.Shared.DailyRules)
 local DailyReward = require(ReplicatedStorage.Shared.Config.DailyReward)
 local RebirthRules = require(ReplicatedStorage.Shared.RebirthRules)
@@ -37,34 +38,22 @@ local function publish(player: Player, data: DataService.PlayerData)
 	player:SetAttribute("DailyLastDay", data.daily.last)
 end
 
--- Verse une récompense (un ou plusieurs éléments) de façon ATOMIQUE : tout est vérifié AVANT de verser quoi que ce soit (place pour les caisses, plafond de tickets, vitrine ou réserve pour la
--- relique garantie, durée de la potion) ; ensuite l'élément qui peut être refusé (pièces ou Fragments, au plus un par jour : Config/DailyReward) est versé EN PREMIER, puis le reste, qui ne peut plus
--- échouer. Rend true si tout a été versé ; sinon RIEN n'a changé. Aucun yield : l'appelant note « réclamé » dans la même section.
+-- Verse une récompense (un ou plusieurs éléments) de façon ATOMIQUE : tout est vérifié AVANT de verser quoi que ce soit (caisses connues et place dans le stock, plafond de tickets, durée de la
+-- potion) ; ensuite l'élément qui peut être refusé (pièces ou Fragments, au plus un par jour : Config/DailyReward) est versé EN PREMIER, puis le reste, qui ne peut plus échouer. Rend true si
+-- tout a été versé ; sinon RIEN n'a changé. Aucun yield : l'appelant note « réclamé » dans la même section.
 local function giveReward(player: Player, data: DataService.PlayerData, reward: DailyReward.Reward): boolean
 	-- 1. Vérifications, sans rien écrire.
 	local crates, tickets = 0, 0
-	local relicItem: string? = nil
-	local relicMutation: string? = nil
 	for _, part in reward.parts do
 		if part.kind == "crate" then
+			if CrateRules.getCrate(part.crateId or "basic") == nil then
+				return false -- caisse inconnue : refus plutôt que de verser à moitié
+			end
 			crates += part.count or 1
 		elseif part.kind == "tickets" then
 			tickets += part.count or 0
 		elseif part.kind == "luck" then
 			if (part.minutes or 0) <= 0 then
-				return false
-			end
-		elseif part.kind == "guaranteedRelic" then
-			if relicItem ~= nil or not CrateService.canGrantRelic(data) then
-				return false
-			end
-			local order = DailyRules.guaranteedOrder(
-				CrateService.bestRarityOrder(data),
-				DailyReward.guaranteedRelicOffset,
-				DailyReward.guaranteedRelicMaxOrder
-			)
-			relicItem, relicMutation = CrateService.rollRelicOfOrder(data, order)
-			if relicItem == nil then
 				return false
 			end
 		elseif part.kind ~= "coins" and part.kind ~= "fragments" then
@@ -97,7 +86,7 @@ local function giveReward(player: Player, data: DataService.PlayerData, reward: 
 	-- 3. Le reste, déjà vérifié (aucun yield entre les vérifications et ces écritures).
 	for _, part in reward.parts do
 		if part.kind == "crate" then
-			if not CrateService.addCrates(player, "basic", part.count or 1) then
+			if not CrateService.addCrates(player, part.crateId or "basic", part.count or 1) then
 				warn(`[DailyService] caisse refusée après vérification pour {player.Name}`) -- ne devrait pas arriver
 			end
 		elseif part.kind == "tickets" then
@@ -108,10 +97,6 @@ local function giveReward(player: Player, data: DataService.PlayerData, reward: 
 			for _, other in Players:GetPlayers() do
 				notify(other, "ok.luckPotion") -- tout le serveur en profite : tout le serveur le sait
 			end
-		elseif part.kind == "guaranteedRelic" and relicItem ~= nil then
-			CrateService.grantRelic(player, data, relicItem, relicMutation)
-			EconomyService.refreshIncome(player)
-			CrateService.publish(player)
 		end
 	end
 	return true

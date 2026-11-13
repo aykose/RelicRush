@@ -1223,17 +1223,24 @@ local function partKinds(day)
 	return table.concat(kinds, "+")
 end
 check("J2 = caisse + ticket", partKinds(2), "crate+tickets")
-check("J7 = caisse + relique garantie", partKinds(7), "crate+guaranteedRelic")
+check("J7 = deux caisses", partKinds(7), "crate+crate")
+local d7 = (DailyRules.rewardAt(7) :: any).parts
+check("J7 : la caisse basique puis la caisse au choix", d7[1].crateId .. "+" .. d7[2].crateId, "basic+choice")
 for day = 1, 7 do
 	if day ~= 2 and day ~= 7 then
 		check("jour " .. day .. " : un seul élément, pas de caisse", #(DailyRules.rewardAt(day) :: any).parts == 1 and partKinds(day) ~= "crate", true)
 	end
 end
-check("relique garantie : meilleure Légendaire (5) -> Épique (4)", DailyRules.guaranteedOrder(5, 1, 99), 4)
-check("relique garantie : jamais sous le minimum (meilleure = 1)", DailyRules.guaranteedOrder(1, 1, 99), 1)
-check("relique garantie : aucune relique -> la plus basse", DailyRules.guaranteedOrder(nil, 1, 99), 1)
-check("relique garantie : ordre NaN -> la plus basse", DailyRules.guaranteedOrder(0 / 0, 1, 99), 1)
-check("relique garantie : plafond de config respecté", DailyRules.guaranteedOrder(8, 1, 6), 6)
+-- Caisse « Aile au choix » : mêmes chances que la basique, jamais en vente, couverture valide pour CHAQUE Aile activée.
+local CratesCfg = require(Config.Crates)
+local CrateRulesT = require(RS.Shared.CrateRules)
+local choiceCrate = CrateRulesT.getCrate("choice") :: any
+check("caisse au choix : existe", choiceCrate ~= nil, true)
+check("caisse au choix : chances valides (100 %)", CrateRulesT.weightsValid(choiceCrate), true)
+check("caisse au choix : couverture valide pour chaque Aile activée", CrateRulesT.coverageValid(choiceCrate), true)
+check("caisse au choix : Aile donnée par le joueur", choiceCrate.wing, CratesCfg.ChooseWing)
+check("caisse au choix : jamais en vente", choiceCrate.buyable, false)
+check("caisse basique : toujours en vente", (CrateRulesT.getCrate("basic") :: any).buyable ~= false, true)
 local coinReward = { kind = "coins", minutes = 5 }
 check("pièces : minimum pour un revenu nul", DailyRules.coinsFor(coinReward, 0, 700000), DailyCfg.coinsFloor)
 check("pièces : revenu NaN traité comme 0", DailyRules.coinsFor(coinReward, 0 / 0, 700000), DailyCfg.coinsFloor)

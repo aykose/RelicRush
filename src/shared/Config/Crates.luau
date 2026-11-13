@@ -11,10 +11,11 @@ export type PityRule = {
 
 export type Crate = {
 	id: string,
-	wing: string, -- une Aile, ou Crates.AnyWing pour toutes les ailes
+	wing: string, -- une Aile, Crates.AnyWing pour toutes les ailes débloquées, ou Crates.ChooseWing : le JOUEUR choisit l'Aile à l'ouverture (parmi celles qu'il a débloquées)
 	theme: string, -- "egypt" (thème égyptien) ou "base" (thème du musée) : sert à la roulette d'ouverture
 	nameKey: string,
 	priceFragments: number,
+	buyable: boolean?, -- false = jamais en vente contre des Fragments (récompense seulement) ; absent = en vente
 	weights: { [string]: number }, -- rareté -> chance en % (somme 100)
 	pity: { PityRule },
 }
@@ -22,6 +23,7 @@ export type Crate = {
 local Crates = {}
 
 Crates.AnyWing = "*"
+Crates.ChooseWing = "?" -- caisse « Aile au choix » : l'Aile est donnée par le joueur à l'ouverture (CrateOpen), validée par le serveur (Aile activée ET débloquée)
 
 Crates.List = {
 	-- La caisse BASIQUE (décision de l'utilisateur, 2026-11-02 : une seule caisse pour l'instant, la caisse d'Égypte est retirée) : des reliques de TOUTES les ailes, achetée en
@@ -47,6 +49,30 @@ Crates.List = {
 		pity = {
 			{ everyN = 10, minRarityOrder = 3 }, -- une Rare ou mieux au plus tard toutes les 10 caisses
 			{ everyN = 150, minRarityOrder = 7 }, -- une Divine ou mieux au plus tard toutes les 150 caisses (audit 2026-11-05 : 500 laissait des joueurs bloqués ; à re-mesurer)
+		},
+	},
+	-- La caisse « AILE AU CHOIX » (2026-11-13, demande de l'utilisateur : le jour 7 de la récompense de connexion donne la caisse de base ET celle-ci) : mêmes chances et même pitié que la
+	-- basique, mais le joueur CHOISIT l'Aile ciblée à l'ouverture. Jamais en vente (récompense seulement) ; `priceFragments` ne sert qu'à l'affichage de la valeur.
+	{
+		id = "choice",
+		wing = Crates.ChooseWing,
+		theme = "base",
+		nameKey = "crate.choice",
+		priceFragments = 240,
+		buyable = false,
+		weights = {
+			Common = 53.16,
+			Uncommon = 25,
+			Rare = 12.3,
+			Epic = 5.7,
+			Legendary = 2.7,
+			Mythic = 0.9,
+			Divine = 0.2,
+			Secret = 0.04,
+		},
+		pity = {
+			{ everyN = 10, minRarityOrder = 3 },
+			{ everyN = 150, minRarityOrder = 7 },
 		},
 	},
 } :: { Crate }

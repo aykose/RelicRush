@@ -4,12 +4,14 @@
 -- (on reprend au même jour, jamais de retour au jour 1), jour UTC calculé par le serveur, aucun rattrapage payant, aucune immunité au vol. Le cycle recommence après le jour 7.
 -- Refonte du 2026-11-13 (conseil, choix de l'utilisateur) : le JOUR 2 et le JOUR 7 portent les deux plus grosses récompenses du cycle, et un jour peut contenir PLUSIEURS éléments (`parts`).
 --   * J2 = 1 caisse basique + 1 ticket de fouille (« les gens aiment gamble » : la caisse tire au sort, chances et pitié de CrateRules, comme les caisses du Pass de Saison) ;
---   * J7 = 1 caisse basique + 1 relique GARANTIE : sa rareté est celle de la meilleure relique du joueur moins `guaranteedRelicOffset` crans (au minimum la plus basse).
+--   * J7 = 2 caisses : la caisse BASIQUE (toutes les reliques des Ailes débloquées) + la caisse « AILE AU CHOIX » (le joueur choisit l'Aile à cibler à l'ouverture). Une relique précise offerte
+--     à date fixe avait été étudiée puis REJETÉE par l'utilisateur (« un système qui atteint facilement sa limite ») : seules des caisses sont données.
 -- Les autres jours restent modestes (une seule récompense, jamais de caisse). Les pièces valent des minutes de revenu actuel, avec un minimum pour les débutants et un plafond (part du seuil
 -- du Rebirth en cours, comme les packs) : la récompense ne saute jamais un niveau de Rebirth. La réclamation est ATOMIQUE : tout est vérifié avant de verser quoi que ce soit.
 
 export type Part = {
-	kind: string, -- "coins" (minutes de revenu), "tickets", "luck" (potion de chance de serveur), "fragments", "crate" (caisse basique), "guaranteedRelic" (relique garantie)
+	kind: string, -- "coins" (minutes de revenu), "tickets", "luck" (potion de chance de serveur), "fragments", "crate" (caisse : `crateId`, "basic" par défaut)
+	crateId: string?, -- crate : identifiant dans Config/Crates ("basic" ou "choice")
 	minutes: number?, -- coins : valeur en minutes du revenu actuel ; luck : durée de l'effet
 	count: number?, -- tickets, fragments, crate : quantité
 	multiplier: number?, -- luck : multiplicateur de la chance de rareté (plafonné par Config/Boosts)
@@ -28,9 +30,6 @@ DailyReward.maxShareOfThreshold = 0.05 -- une récompense en pièces ne dépasse
 
 DailyReward.maxLuckStackMinutes = 10 -- la potion gratuite n'allonge jamais l'effet au-delà de ce temps restant (11 joueurs qui réclament ne donnent pas une heure de chance gratuite)
 
-DailyReward.guaranteedRelicOffset = 1 -- relique garantie : rareté de la meilleure relique possédée (vitrines, coffres, réserve) moins ce nombre de crans (minimum : la rareté la plus basse)
-DailyReward.guaranteedRelicMaxOrder = 99 -- plafond optionnel d'ordre de rareté pour la relique garantie (99 = aucun) ; ex. 6 pour ne jamais offrir au-delà de Mythique
-
 DailyReward.Days = {
 	{ parts = { { kind = "coins", minutes = 5 } } },
 	{ parts = { { kind = "crate", count = 1 }, { kind = "tickets", count = 1 } } },
@@ -38,7 +37,7 @@ DailyReward.Days = {
 	{ parts = { { kind = "luck", minutes = 5, multiplier = 2 } } },
 	{ parts = { { kind = "fragments", count = 20 } } },
 	{ parts = { { kind = "coins", minutes = 15 } } },
-	{ parts = { { kind = "crate", count = 1 }, { kind = "guaranteedRelic" } } },
+	{ parts = { { kind = "crate", crateId = "basic", count = 1 }, { kind = "crate", crateId = "choice", count = 1 } } },
 } :: { Reward }
 
 assert(

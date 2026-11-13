@@ -49,10 +49,8 @@ local notifyRemote: RemoteEvent
 local started = false
 
 local rarityOrder: { [string]: number } = {}
-local rarityIdByOrder: { [number]: string } = {}
 for _, rarity in Relics.Rarities do
 	rarityOrder[rarity.id] = rarity.order
-	rarityIdByOrder[rarity.order] = rarity.id
 end
 
 local function notify(player: Player, key: string)
@@ -135,45 +133,6 @@ function CrateService.canAddCrates(player: Player, count: number): boolean
 		and totalUnopened(data) + count <= Crates.Rewards.maxUnopenedCrates
 end
 
--- Une relique offerte peut être reçue : vitrine libre, sinon place dans la réserve (plafonnée). Rien n'est écrit.
-function CrateService.canGrantRelic(data: DataService.PlayerData): boolean
-	return MuseumService.findFreeSlot(data) ~= nil or #data.loot.reserve < MAX_RESERVE
-end
-
--- Ordre de rareté de la MEILLEURE relique du joueur (vitrines, coffres et réserve) ; nil s'il n'en a aucune. Lit les raretés de la config, jamais une valeur du client.
-function CrateService.bestRarityOrder(data: DataService.PlayerData): number?
-	local best: number? = nil
-	local function consider(itemId: string)
-		local rarity = RelicInfo.getItemRarity(itemId)
-		if rarity ~= nil and (best == nil or rarity.order > best) then
-			best = rarity.order
-		end
-	end
-	for _, record in data.relics do
-		consider(record.item)
-	end
-	for _, entry in data.loot.reserve do
-		consider(entry.item)
-	end
-	return best
-end
-
--- Tire une relique de la rareté d'ordre `order` parmi les Ailes DÉBLOQUÉES du joueur (mutation tirée comme pour une caisse). Si aucune relique de cet ordre n'existe dans ces Ailes, on
--- descend d'un cran jusqu'à en trouver une. Rien n'est écrit. nil seulement si la config n'a aucune relique (ne devrait pas arriver).
-function CrateService.rollRelicOfOrder(data: DataService.PlayerData, order: number): (string?, string?)
-	local wings = unlockedWings(data.rebirths)
-	for wanted = math.max(1, math.floor(order)), 1, -1 do
-		local rarityId = rarityIdByOrder[wanted]
-		if rarityId ~= nil then
-			local roll = RelicFactory.rollFixedRarity(Crates.AnyWing, rarityId, { unlockedWings = wings })
-			if roll ~= nil then
-				return roll.itemId, roll.mutationId
-			end
-		end
-	end
-	return nil, nil
-end
-
 function CrateService.flushReserve(player: Player)
 	local data = DataService.get(player)
 	if data == nil or #data.loot.reserve == 0 or not MuseumService.hasMuseum(player) then
@@ -226,6 +185,9 @@ local function handleBuy(player: Player, crateId: any, count: any)
 	if crate == nil or data == nil then
 		return
 	end
+	if crate.buyable == false then
+		return -- récompense seulement : jamais contre des Fragments
+	end
 	if totalUnopened(data) + count > Crates.Rewards.maxUnopenedCrates then
 		notify(player, "err.crate.stockFull")
 		return
@@ -243,7 +205,7 @@ local function handleBuy(player: Player, crateId: any, count: any)
 end
 
 -- Ouverture : tout le lot est tiré et posé en UNE section sans yield.
-local function handleOpen(player: Player, crateId: any, count: any)
+local function handleOpen(player: Player, crateId: any, count: any, wingId: any)
 	if type(crateId) ~= "string" or not validCount(count) or throttled(player) or busy[player] then
 		return
 	end
@@ -251,6 +213,16 @@ local function handleOpen(player: Player, crateId: any, count: any)
 	local data = DataService.get(player)
 	if crate == nil or data == nil then
 		return
+	end
+	-- Caisse « Aile au choix » : le client donne l'Aile voulue, le SERVEUR la vérifie (une Aile existante, activée ET débloquée par le niveau de Rebirth du joueur) ; sinon rien n'est ouvert.
+	-- Les autres caisses ignorent cet argument.
+	local wingChoice: string? = nil
+	if crate.wing == Crates.ChooseWing then
+		if type(wingId) ~= "string" or not WingRules.isUnlocked(wingId, data.rebirths) then
+			notify(player, "err.crate.wing")
+			return
+		end
+		wingChoice = wingId
 	end
 	if (data.loot.crates[crateId] or 0) < count then
 		notify(player, "err.crate.noneLeft")
@@ -290,9 +262,10 @@ local function handleOpen(player: Player, crateId: any, count: any)
 				return rng:NextNumber()
 			end)
 			pity = newPity
-			local roll = RelicFactory.rollFixedRarity(crate.wing, rarityId, { unlockedWings = openableWings })
+			local rollWing = if wingChoice ~= nil then wingChoice else crate.wing
+			local roll = RelicFactory.rollFixedRarity(rollWing, rarityId, { unlockedWings = openableWings })
 			if roll == nil then
-				error(`caisse {crateId} : aucune relique {rarityId} dans l'Aile {crate.wing}`)
+				error(`caisse {crateId} : aucune relique {rarityId} dans l'Aile {rollWing}`)
 			end
 			local itemId, mutationId, finalRarity = roll.itemId, roll.mutationId, rarityId
 			if owned[itemId] ~= true and table.find(missing, itemId) ~= nil then
@@ -311,6 +284,7 @@ local function handleOpen(player: Player, crateId: any, count: any)
 						info ~= nil
 						and info.obtainable ~= false
 						and WingRules.isUnlocked(info.wing, data.rebirths)
+						and (wingChoice == nil or info.wing == wingChoice) -- caisse ciblée : la pitié ne sort pas de l'Aile choisie
 						and reqCounter >= need
 					then
 						table.insert(pool, candidate)

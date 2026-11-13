@@ -37,8 +37,17 @@ local KIND_STYLE: { [string]: { color: Color3, icon: string } } = {
 	luck = { color = C.PURPLE, icon = "flask" },
 	fragments = { color = C.BLUE, icon = "gem" },
 	crate = { color = C.BORDEAUX, icon = "chest" },
-	guaranteedRelic = { color = C.PURPLE, icon = "amphora" },
 }
+
+-- Caisse « Aile au choix » : icône et couleur à part (le joueur doit la distinguer de la caisse basique sur la même tuile).
+local CHOICE_CRATE_STYLE = { color = C.PURPLE, icon = "question" }
+
+local function styleFor(part: DailyReward.Part): { color: Color3, icon: string }?
+	if part.kind == "crate" and part.crateId == "choice" then
+		return CHOICE_CRATE_STYLE
+	end
+	return KIND_STYLE[part.kind]
+end
 
 local function text(key: string, ...: any): string
 	return Locale.get(player.LocaleId, key, ...)
@@ -55,8 +64,8 @@ local function amountText(part: DailyReward.Part): string
 		return text("daily.short.minutes", part.minutes or 0)
 	elseif part.kind == "fragments" then
 		return "+" .. tostring(part.count or 0)
-	elseif part.kind == "guaranteedRelic" then
-		return text("daily.short.relic")
+	elseif part.kind == "crate" and part.crateId == "choice" then
+		return text("daily.short.choice")
 	end
 	return "x" .. tostring(part.count or 1)
 end
@@ -171,7 +180,7 @@ function DailyUI.start()
 			end
 			local reward = DailyRules.rewardAt(day)
 			local first = if reward ~= nil then reward.parts[1] else nil
-			local style = if first ~= nil then KIND_STYLE[first.kind] else nil
+			local style = if first ~= nil then styleFor(first) else nil
 			local color = if style ~= nil then style.color else C.YELLOW
 			local done = day <= doneCount
 			local isToday = canClaim and day == nextDay
@@ -196,7 +205,7 @@ function DailyUI.start()
 			if reward ~= nil then
 				local count = #reward.parts
 				for index, part in reward.parts do
-					local partStyle = KIND_STYLE[part.kind]
+					local partStyle = styleFor(part)
 					if partStyle ~= nil then
 						local iconSize, centerX, iconY, textY, textW
 						if count == 1 then

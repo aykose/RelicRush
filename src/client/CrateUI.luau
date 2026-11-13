@@ -14,6 +14,8 @@ local Crates = require(ReplicatedStorage.Shared.Config.Crates)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local Relics = require(ReplicatedStorage.Shared.Config.Relics)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local WingRules = require(ReplicatedStorage.Shared.WingRules)
+local Wings = require(ReplicatedStorage.Shared.Config.Wings)
 
 local COLOR_TEXT = BaseUI.Colors.TEXT
 local COLOR_MUTED = BaseUI.Colors.INK_SOFT
@@ -159,6 +161,18 @@ function CrateUI.start()
 		new("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6) }, b)
 		BaseUI.skinButton(b, kind)
 		return b
+	end
+	-- Choix de l'Aile (caisse « Aile au choix » seulement) : un bouton qui fait défiler les Ailes que le joueur a débloquées. Le serveur revérifie l'Aile à l'ouverture.
+	local wingButton = button("violet")
+	local chosenWing: string = Wings.List[1].id
+	local function unlockedWingIds(): { string }
+		local list = {}
+		for _, wing in Wings.List do
+			if WingRules.isUnlocked(wing.id, number("Rebirths")) then
+				table.insert(list, wing.id)
+			end
+		end
+		return list
 	end
 	local buyOne = button("laiton")
 	local buyTen = button("laiton")
@@ -340,6 +354,18 @@ function CrateUI.start()
 			end
 		end
 
+		-- Caisse « Aile au choix » : bouton de choix d'Aile ; jamais d'achat (récompense seulement).
+		local choosing = crate.wing == Crates.ChooseWing
+		local wingIds = unlockedWingIds()
+		if table.find(wingIds, chosenWing) == nil and #wingIds > 0 then
+			chosenWing = wingIds[1]
+		end
+		local chosenInfo = WingRules.get(chosenWing)
+		wingButton.Visible = choosing
+		wingButton.Text = text("ui.crates.wing", if chosenInfo ~= nil then text(chosenInfo.nameKey) else "")
+		local buyable = crate.buyable ~= false
+		buyOne.Visible = buyable
+		buyTen.Visible = buyable
 		buyOne.Text = text("ui.crates.buy", 1, crate.priceFragments)
 		buyTen.Text =
 			text("ui.crates.buy", Crates.Rewards.maxBatchOpen, crate.priceFragments * Crates.Rewards.maxBatchOpen)
@@ -365,8 +391,18 @@ function CrateUI.start()
 	end
 
 	local function send(remoteName: string, count: number)
-		Remotes.get(remoteName):FireServer(selected.id, count)
+		-- Le choix d'Aile n'est envoyé que pour la caisse « Aile au choix » ; le serveur le valide.
+		Remotes.get(remoteName)
+			:FireServer(selected.id, count, if selected.wing == Crates.ChooseWing then chosenWing else nil)
 	end
+	wingButton.Activated:Connect(function()
+		local wingIds = unlockedWingIds()
+		local index = table.find(wingIds, chosenWing) or 0
+		if #wingIds > 0 then
+			chosenWing = wingIds[index % #wingIds + 1]
+		end
+		refresh()
+	end)
 	buyOne.Activated:Connect(function()
 		send(Remotes.Names.CrateBuy, 1)
 	end)
@@ -408,7 +444,7 @@ function CrateUI.start()
 		open(nil)
 	end)
 
-	local watched = { "Fragments", "ReserveCount" }
+	local watched = { "Fragments", "ReserveCount", "Rebirths" }
 	for _, crate in Crates.List do
 		table.insert(watched, "Crate_" .. crate.id)
 		table.insert(watched, "Pity_" .. crate.id)

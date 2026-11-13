@@ -56,15 +56,4 @@ function DailyRules.coinsFor(part: DailyReward.Part, incomePerSecond: number, re
 	return amount
 end
 
--- Ordre de rareté de la relique GARANTIE du jour 7 : celui de la meilleure relique possédée (nil = aucune) moins `offset` crans, borné entre 1 (la plus basse) et `maxOrder`.
--- Sans relique, on offre la rareté la plus basse. Un ordre NaN ou invalide est traité comme « aucune relique ».
-function DailyRules.guaranteedOrder(bestOrder: number?, offset: number, maxOrder: number): number
-	local best = if type(bestOrder) == "number"
-			and bestOrder == bestOrder
-			and bestOrder >= 1
-		then math.floor(bestOrder)
-		else 1
-	return math.clamp(best - offset, 1, math.max(1, maxOrder))
-end
-
 return DailyRules
