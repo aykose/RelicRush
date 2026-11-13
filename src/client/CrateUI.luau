@@ -360,6 +360,7 @@ function CrateUI.start()
 		if table.find(wingIds, chosenWing) == nil and #wingIds > 0 then
 			chosenWing = wingIds[1]
 		end
+		player:SetAttribute("CrateWingChoice", chosenWing) -- local : lu par les écrans de résultat pour « rouvrir » avec la même Aile
 		local chosenInfo = WingRules.get(chosenWing)
 		wingButton.Visible = choosing
 		wingButton.Text = text("ui.crates.wing", if chosenInfo ~= nil then text(chosenInfo.nameKey) else "")

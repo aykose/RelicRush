@@ -31,6 +31,17 @@ export type Reveal = {
 }
 
 local player = Players.LocalPlayer
+
+-- Caisse « Aile au choix » : l'Aile choisie dans la fenêtre des caisses (attribut LOCAL écrit par CrateUI, jamais lu par le serveur) est renvoyée au « rouvrir » ; le serveur la revérifie.
+local function crateWingChoice(crateId: string): string?
+	for _, crate in Crates.List do
+		if crate.id == crateId and crate.wing == Crates.ChooseWing then
+			local choice = player:GetAttribute("CrateWingChoice")
+			return if type(choice) == "string" then choice else nil
+		end
+	end
+	return nil
+end
 local current: ScreenGui? = nil
 
 local function text(key: string, ...: any): string
@@ -264,7 +275,7 @@ function CrateRevealUI.show(crateId: string, reveal: Reveal)
 		BaseUI.skinButton(again, "bordeaux")
 		again.Activated:Connect(function()
 			CrateRevealUI.close()
-			Remotes.get(Remotes.Names.CrateOpen):FireServer(crateId, count)
+			Remotes.get(Remotes.Names.CrateOpen):FireServer(crateId, count, crateWingChoice(crateId))
 		end)
 	end
 

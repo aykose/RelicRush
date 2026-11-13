@@ -42,6 +42,17 @@ local GOOD_ORDER = 4 -- Épique et au-dessus : éclats et flash
 local CrateRouletteUI = {}
 
 local player = Players.LocalPlayer
+
+-- Caisse « Aile au choix » : l'Aile choisie dans la fenêtre des caisses (attribut LOCAL écrit par CrateUI, jamais lu par le serveur) est renvoyée au « rouvrir » ; le serveur la revérifie.
+local function crateWingChoice(crateId: string): string?
+	for _, crate in Crates.List do
+		if crate.id == crateId and crate.wing == Crates.ChooseWing then
+			local choice = player:GetAttribute("CrateWingChoice")
+			return if type(choice) == "string" then choice else nil
+		end
+	end
+	return nil
+end
 local current: ScreenGui? = nil
 
 type Entry = {
@@ -259,7 +270,7 @@ function CrateRouletteUI.play(crateId: string, list: any)
 		local count = math.min(Crates.Rewards.maxBatchOpen, stock)
 		ui.button(buttons, text("ui.crates.open", count), true, 1, 0.5).Activated:Connect(function()
 			CrateRouletteUI.close()
-			Remotes.get(Remotes.Names.CrateOpen):FireServer(crateId, count)
+			Remotes.get(Remotes.Names.CrateOpen):FireServer(crateId, count, crateWingChoice(crateId))
 		end)
 	end
 	ui.button(buttons, text("ui.ok"), stock < 1, 2, if stock >= 1 then 0.5 else 1).Activated
