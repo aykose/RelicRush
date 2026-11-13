@@ -38,6 +38,10 @@ Settings.Museum = {
 	homeCooldown = 3, -- secondes entre deux téléportations « Maison » d'un même joueur
 	startingSlots = 6,
 	maxSlots = 30,
+	-- Échelle des musées de joueurs (2026-11-13, « adapte la taille du musée et des piliers ») : sol, murs, piliers de façade, socles, coffres et apparition sont agrandis dans la place par
+	-- tools/studio/scale_player_museums.luau ; les reliques gardent leur grande taille (RelicModels.beltScale) dans les vitrines. Les distances liées aux socles suivent (Steal.range, Vault.moveRange)
+	-- et MuseumLayout multiplie ses positions. 1 = taille d'origine.
+	scale = 1.35,
 }
 
 -- Salle de coffres (tranche 2c). Les coffres sont des socles numérotés vaultBase + 1, + 2... (la vitrine 1..30 n'est jamais confondue
@@ -48,7 +52,7 @@ Settings.Vault = {
 	maxVaults = 5, -- nombre de socles construits dans la salle (2 + 3 du pass)
 	incomeRate = 0.5, -- part du revenu d'une relique en coffre
 	moveCooldown = 20, -- secondes entre deux déplacements vitrine <-> coffre d'un même joueur (anti-esquive d'un vol)
-	moveRange = 8, -- distance max joueur - socle, vérifiée par le serveur
+	moveRange = 8 * Settings.Museum.scale, -- distance max joueur - socle, vérifiée par le serveur (8 studs à l'échelle 1 ; suit l'échelle des musées)
 	moveHold = 1.5, -- secondes de maintien (confirmation côté client)
 }
 
@@ -68,7 +72,7 @@ Settings.Rebirth = {
 Settings.Steal = {
 	holdSeconds = 3, -- maintien devant la vitrine
 	holdTolerance = 0.4, -- marge de latence côté serveur sur la durée du maintien
-	range = 8, -- distance max voleur - socle (studs), vérifiée par le serveur
+	range = 8 * Settings.Museum.scale, -- distance max voleur - socle (studs), vérifiée par le serveur (8 à l'échelle 1 ; suit l'échelle des musées : socles plus larges)
 	attemptMaxAge = 10, -- un maintien commencé il y a plus longtemps est invalide
 	carrySeconds = 90, -- temps pour ramener la relique à son musée
 	carrySpeedFactor = 0.8, -- vitesse du voleur pendant le port (-20 %)

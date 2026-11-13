@@ -17,9 +17,10 @@ local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local ModelView = require(script.Parent.ModelView)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
+local RelicModels = require(ReplicatedStorage.Shared.Config.RelicModels)
 local VaultRules = require(ReplicatedStorage.Shared.VaultRules)
 
-local DISPLAY_HEIGHT = 4.4 -- hauteur du centre de la relique au-dessus du centre du socle (relevé de 3,4 à 4,4 : reliques grossies à 6 studs, le bas reste au même niveau)
+local DISPLAY_HEIGHT = 4.4 * Settings.Museum.scale -- hauteur du centre de la relique au-dessus du centre du socle : 4,4 à l'échelle 1 (reliques de 6 studs sur un socle de 3) ; suit l'échelle des musées (socle plus haut, relique à sa grande taille RelicModels.beltScale)
 local MODEL_SIZE = Vector3.new(2.2, 2.2, 2.2)
 local ANIMATE_RANGE = 70 -- studs : au-delà, la relique n'est plus animée (elle reste posée)
 
@@ -45,7 +46,7 @@ local function createModel(): BasePart
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Label"
 	gui.Size = UDim2.fromOffset(170, 38)
-	gui.StudsOffset = Vector3.new(0, 3.6, 0) -- au-dessus du modèle (4 studs de haut)
+	gui.StudsOffset = Vector3.new(0, 3.6 + RelicModels.displayStuds * (RelicModels.beltScale - 1) / 2, 0) -- au-dessus du modèle agrandi (6 x beltScale studs de haut)
 	gui.AlwaysOnTop = false
 	gui.MaxDistance = 45
 
@@ -225,7 +226,7 @@ local function update(pedestal: Instance)
 	local prompt = model:FindFirstChild("SellPrompt") :: ProximityPrompt
 	model:SetAttribute("Slot", pedestal:GetAttribute("Slot"))
 	model:SetAttribute("ItemId", itemId)
-	ModelView.apply(model, itemId, description.color, if stolen then 0.75 else 0)
+	ModelView.apply(model, itemId, description.color, if stolen then 0.75 else 0, RelicModels.beltScale)
 	local sellPrice = RelicInfo.getSellPrice(itemId, if type(mutationId) == "string" then mutationId else nil)
 	if sellPrice ~= nil and pedestal:GetAttribute("OwnerUserId") == Players.LocalPlayer.UserId then
 		prompt.ObjectText = description.name
@@ -344,7 +345,7 @@ function MuseumView.showStatic(pedestal: BasePart, itemId: string)
 	model.Parent = folder
 	model.CFrame = CFrame.new(pedestal.Position + Vector3.new(0, DISPLAY_HEIGHT, 0))
 	model:SetAttribute("ItemId", itemId)
-	ModelView.apply(model, itemId, description.color, 0)
+	ModelView.apply(model, itemId, description.color, 0, RelicModels.beltScale)
 	models[pedestal] = model
 	phases[pedestal] = 0
 end

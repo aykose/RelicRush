@@ -241,7 +241,7 @@ function MuseumService.ensurePedestals(player: Player)
 			pedestal:SetAttribute("MutationId", nil)
 			pedestal:SetAttribute("Stolen", nil)
 			pedestal:SetAttribute("Locked", nil);
-			(pedestal :: BasePart).CFrame = floor.CFrame * CFrame.new(position.X, 2, position.Y)
+			(pedestal :: BasePart).CFrame = floor.CFrame * CFrame.new(position.X, 2 * Settings.Museum.scale, position.Y)
 			pedestal.Parent = folder
 		end
 	end

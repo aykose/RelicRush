@@ -28,7 +28,8 @@ type State = {
 	character: Model?,
 }
 
-local DUMMY_OFFSET = Vector3.new(0, 3, -31) -- repère du sol du musée : devant la porte (côté -Z), dans la plaza
+-- Repère du sol du musée : devant la porte (côté -Z), dans la plaza. À l'échelle 1 le bord avant du sol est à -19 et le mannequin à -31 (12 studs devant) ; on garde ces 12 studs devant le bord agrandi.
+local DUMMY_OFFSET = Vector3.new(0, 3, -(19 * Settings.Museum.scale + 12))
 local THROTTLE = 0.3 -- secondes entre deux demandes d'un même joueur
 
 local states: { [Player]: State } = {}
