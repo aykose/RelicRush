@@ -26,14 +26,69 @@ local player = Players.LocalPlayer
 local HUB_CENTER = Vector3.new(-80, 0, 34) -- hors de l'anneau du tapis (rayon 48), à côté de la Faille (-80, 0, -34)
 local PLATFORM_HEIGHT = 1
 local PLATE_SIZE = Vector3.new(6.5, 0.4, 6.5)
+-- `z` : position de repli sur le hub provisoire (une seule rangée). `slotX`/`slotZ` : position sur le sol du musée des Services (repère du sol : X = largeur, Z = profondeur, la porte est du côté -Z) ;
+-- trois plaques le long de chaque mur latéral (allée centrale libre), chacune avec son guide contre le mur.
 local PLATES = {
-	{ panel = "shop", textKey = "ui.shop", icon = "bag", z = -16.4, color = Color3.fromRGB(232, 60, 148) },
-	{ panel = "catalogue", textKey = "ui.catalogue", icon = "book", z = -9.85, color = Color3.fromRGB(66, 196, 92) },
-	{ panel = "daily", textKey = "ui.daily", icon = "gift", z = -3.3, color = Color3.fromRGB(64, 172, 255) },
-	{ panel = "quests", textKey = "ui.quests", icon = "star", z = 3.3, color = Color3.fromRGB(255, 154, 31) },
-	{ panel = "season", textKey = "ui.season", icon = "crown", z = 9.85, color = Color3.fromRGB(130, 84, 232) },
-	{ panel = "rebirth", textKey = "ui.rebirth", icon = "rebirth", z = 16.4, color = Color3.fromRGB(240, 76, 86) },
+	{
+		panel = "shop",
+		textKey = "ui.shop",
+		icon = "bag",
+		z = -16.4,
+		slotX = -13.5,
+		slotZ = -10,
+		color = Color3.fromRGB(232, 60, 148),
+	},
+	{
+		panel = "catalogue",
+		textKey = "ui.catalogue",
+		icon = "book",
+		z = -9.85,
+		slotX = -13.5,
+		slotZ = 1,
+		color = Color3.fromRGB(66, 196, 92),
+	},
+	{
+		panel = "daily",
+		textKey = "ui.daily",
+		icon = "gift",
+		z = -3.3,
+		slotX = -13.5,
+		slotZ = 12,
+		color = Color3.fromRGB(64, 172, 255),
+	},
+	{
+		panel = "quests",
+		textKey = "ui.quests",
+		icon = "star",
+		z = 3.3,
+		slotX = 13.5,
+		slotZ = -10,
+		color = Color3.fromRGB(255, 154, 31),
+	},
+	{
+		panel = "season",
+		textKey = "ui.season",
+		icon = "crown",
+		z = 9.85,
+		slotX = 13.5,
+		slotZ = 1,
+		color = Color3.fromRGB(130, 84, 232),
+	},
+	{
+		panel = "rebirth",
+		textKey = "ui.rebirth",
+		icon = "rebirth",
+		z = 16.4,
+		slotX = 13.5,
+		slotZ = 12,
+		color = Color3.fromRGB(240, 76, 86),
+	},
 }
+-- Guide du musée (image PNG, Config/Icons guide_<menu>) debout contre le mur latéral, à hauteur de sa plaque, tourné à 45° vers la porte et l'allée. Rapport 2:3 comme l'image (512 x 768).
+local GUIDE_X = 19.9 -- distance du guide au centre du sol (contre le mur latéral, à 23,5)
+local GUIDE_W = 5.6
+local GUIDE_H = 8.4
+local GUIDE_LABEL_HEIGHT = 9.4 -- hauteur du centre de l'icône et du nom au-dessus de la plaque : le bas de l'étiquette reste juste au-dessus de la casquette du guide
 local TRIGGER_MARGIN = 0.3 -- tolérance autour de la plaque (studs)
 local COOLDOWN = 1.2 -- secondes avant qu'une même plaque se redéclenche
 
@@ -95,6 +150,37 @@ local function buildPlaceholder(folder: Folder)
 	label.Parent = gui
 end
 
+-- Guide : une fine plaque invisible portant l'image dans un SurfaceGui (face avant), posée au sol du musée des Services contre le mur du côté de sa plaque.
+local function buildGuide(folder: Instance, def: typeof(PLATES[1]), floor: BasePart)
+	local y = floor.Size.Y / 2 + GUIDE_H / 2
+	local side = if def.slotX < 0 then -1 else 1
+	local at = Vector3.new(side * GUIDE_X, y, def.slotZ)
+	local guide = Instance.new("Part")
+	guide.Name = "Guide_" .. def.panel
+	guide.Anchored = true
+	guide.CanCollide = false -- on peut traverser : ni obstacle ni blocage sur mobile
+	guide.CanQuery = false
+	guide.CanTouch = false
+	guide.CastShadow = false
+	guide.Transparency = 1
+	guide.Size = Vector3.new(GUIDE_W, GUIDE_H, 0.2)
+	-- Tourné à 45° entre l'allée et la porte (côté -Z) : visible de face-trois-quarts pour un joueur qui entre comme pour celui qui est devant la plaque (plein travers, il serait de profil depuis la porte).
+	guide.CFrame = floor.CFrame * CFrame.lookAt(at, at + Vector3.new(-side, 0, -1))
+	guide.Parent = folder
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 90
+	gui.LightInfluence = 0
+	gui.Parent = guide
+	local image = Instance.new("ImageLabel")
+	image.Size = UDim2.fromScale(1, 1)
+	image.BackgroundTransparency = 1
+	image.Image = Icons.get("guide_" .. def.panel)
+	image.ScaleType = Enum.ScaleType.Fit
+	image.Parent = gui
+end
+
 function PlatesView.start()
 	if Settings.UI.menuMode ~= "plates" then
 		return
@@ -138,7 +224,7 @@ function PlatesView.start()
 			if servicesFloor ~= nil and servicesFloor:IsA("BasePart") then
 				-- Alignées au centre du sol du musée des Services, orientées comme le musée.
 				created.CFrame = servicesFloor.CFrame
-					* CFrame.new(def.z * 1.4, servicesFloor.Size.Y / 2 + PLATE_SIZE.Y / 2, 0)
+					* CFrame.new(def.slotX, servicesFloor.Size.Y / 2 + PLATE_SIZE.Y / 2, def.slotZ)
 			else
 				created.Position = HUB_CENTER + Vector3.new(0, PLATFORM_HEIGHT + PLATE_SIZE.Y / 2, def.z)
 			end
@@ -158,7 +244,16 @@ function PlatesView.start()
 			-- Icône au-dessus de la plaque, nom dessous, en studs : la taille suit la distance, les étiquettes ne se chevauchent jamais.
 			local billboard = Instance.new("BillboardGui")
 			billboard.Size = UDim2.fromScale(6, 4.4)
-			billboard.StudsOffset = Vector3.new(0, 3.6, 0)
+			local hasGuide = custom == nil and servicesFloor ~= nil and servicesFloor:IsA("BasePart")
+			if hasGuide and servicesFloor ~= nil then
+				-- L'icône et le nom flottent au-dessus du GUIDE (contre le mur), pas au-dessus de la plaque : décalage en repère du monde, tourné avec le sol du musée.
+				local side = if def.slotX < 0 then -1 else 1
+				billboard.StudsOffsetWorldSpace = servicesFloor.CFrame:VectorToWorldSpace(
+					Vector3.new(side * GUIDE_X - def.slotX, GUIDE_LABEL_HEIGHT, 0)
+				)
+			else
+				billboard.StudsOffset = Vector3.new(0, 3.6, 0)
+			end
 			billboard.AlwaysOnTop = false
 			billboard.MaxDistance = 110
 			billboard.Adornee = plate
@@ -166,7 +261,7 @@ function PlatesView.start()
 			local image = Instance.new("ImageLabel")
 			image.AnchorPoint = Vector2.new(0.5, 0)
 			image.Position = UDim2.fromScale(0.5, 0)
-			image.Size = UDim2.fromScale(0, 0.74)
+			image.Size = UDim2.fromScale(0.7, 0.74) -- largeur FIXE : avec 0 (et le ratio seul) l'icône restait invisible
 			image.BackgroundTransparency = 1
 			image.Image = Icons.get(def.icon)
 			image.Parent = billboard
@@ -186,6 +281,10 @@ function PlatesView.start()
 			label.TextStrokeTransparency = 0
 			label.Text = text(def.textKey)
 			label.Parent = billboard
+
+			if hasGuide and servicesFloor ~= nil then
+				buildGuide(folder, def, servicesFloor :: BasePart)
+			end
 
 			table.insert(plates, { part = plate, def = def, inside = false, lastAt = -math.huge, base = plate.Color })
 		end
