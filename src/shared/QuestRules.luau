@@ -39,8 +39,9 @@ function QuestRules.getQuest(id: string): Quests.Quest?
 end
 
 -- Faut-il tirer de nouvelles quêtes ? Oui si le jour UTC est plus récent que le dernier tirage. Une horloge qui reculerait (day dans le futur) ne retire PAS : pas de reroll à volonté.
+-- Un tirage incomplet (pool modifié, entrée corrompue) est aussi retiré : jamais le ticket du jour avec moins de perDay quêtes.
 function QuestRules.needsRoll(state: State, now: number): boolean
-	return state.day < DailyRules.dayNumber(now)
+	return state.day < DailyRules.dayNumber(now) or #state.entries < Quests.perDay
 end
 
 -- Palier de Rebirth actif : le plus haut dont minRebirths est atteint.
@@ -102,9 +103,11 @@ function QuestRules.roll(state: State, rebirths: number, now: number, rng: Rando
 			claimed = false,
 		})
 	end
-	state.day = DailyRules.dayNumber(now)
+	local today = DailyRules.dayNumber(now)
+	-- Un nouveau tirage le MÊME jour (réparation d'une sauvegarde incomplète) garde le bonus déjà réclamé : jamais deux tickets le même jour.
+	state.bonusClaimed = state.day >= today and state.bonusClaimed
+	state.day = today
 	state.entries = entries
-	state.bonusClaimed = false
 end
 
 -- Ajoute de la progression à toutes les quêtes de cet événement (jamais au-dessus de l'objectif, jamais sur une quête déjà réclamée). Rend true si quelque chose a changé.

@@ -409,9 +409,7 @@ local function sanitize(data: PlayerData)
 		end
 	end
 	data.quests = {
-		day = if #questEntries > 0
-			then math.min(cleanNumber(rawQuests.day, 0, maxInt), DailyRules.dayNumber(os.time()))
-			else 0,
+		day = math.min(cleanNumber(rawQuests.day, 0, maxInt), DailyRules.dayNumber(os.time())),
 		entries = questEntries,
 		bonusClaimed = rawQuests.bonusClaimed == true,
 	}
