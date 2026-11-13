@@ -1,8 +1,8 @@
--- Construit le hub des menus dans le musée des Services : 6 GUICHETS EN LIGNE, séparés par des cloisons, sans murs autour. Chaque guichet = un écran de fond (marbre, avec le panneau Sign_<menu> où
+-- Construit le hub des menus dans le musée des Services : 6 GUICHETS EN LIGNE, séparés par des cloisons, sans murs ni piliers autour. Chaque guichet = un écran de fond (marbre, avec le panneau Sign_<menu> où
 -- l'écran dessine l'icône et le nom), un tapis de la couleur du menu, un comptoir, une DALLE (Plate_<menu>, ce que PlatesView utilise pour ouvrir le menu) et un GUIDE en 3D (rig R15 de Roblox,
 -- uniforme et casquette de la couleur du menu) debout derrière le comptoir sur une petite estrade. Le tout est dans le modèle Workspace.MenuHub (PlatesView le détecte et n'ajoute que les écrans).
--- Les murs du musée des Services (WallLeft, WallRight, BackWall, BackWallRight et les WallUpper de la façade) sont DÉPLACÉS dans ServerStorage.RemovedHubWalls (réversible : les remettre dans le
--- musée / la façade). À exécuter en mode EDIT (outil execute_luau). Rejouable : le modèle existant est remplacé. Penser à enregistrer la place (Ctrl+S) : le décor vit dans la place, pas dans git.
+-- Toute la structure du musée des Services (murs WallLeft, WallRight, BackWall, BackWallRight, dossier Facade avec piliers et poutres, enseigne Sign) est DÉPLACÉE dans ServerStorage.RemovedHubWalls
+-- (réversible : remettre chaque élément dans le musée, l'attribut OriginalParent dit d'où il vient). À exécuter en mode EDIT (outil execute_luau). Rejouable : le modèle existant est remplacé. Penser à enregistrer la place (Ctrl+S) : le décor vit dans la place, pas dans git.
 
 local Players = game:GetService("Players")
 local ServerStorage = game:GetService("ServerStorage")
@@ -34,12 +34,11 @@ for _, name in { "WallLeft", "WallRight", "BackWall", "BackWallRight" } do
 		stash(wall)
 	end
 end
-local facade = museum:FindFirstChild("Facade")
-if facade then
-	for _, d in facade:GetChildren() do
-		if d.Name == "WallUpper" then
-			stash(d)
-		end
+-- Toute la structure autour du hub part aussi : la façade entière (piliers, poutres, corniche, parties hautes des murs) et l'enseigne « SERVICES ». Seul le sol (Floor) reste.
+for _, name in { "Facade", "Sign" } do
+	local item = museum:FindFirstChild(name)
+	if item then
+		stash(item)
 	end
 end
 
