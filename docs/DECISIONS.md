@@ -888,3 +888,5 @@ Calculs faits à partir des données actuelles (`Config/Relics`, `Config/Crates`
 - Atomicité : les deux caisses du J7 sont vérifiées ensemble (`canAddCrates(n)`) ; stock plein = rien versé, jour non avancé.
 - Testé en Play (profil réel) : J7 (+1 basique, +1 au choix) ; ouverture Classique OK ; sans Aile, Aile inconnue, désactivée, non débloquée, argument non texte : refus et caisse intacte ; Égypte OK après Rebirth 10 ; caisse basique ignore l'argument ; achat de la caisse au choix refusé ; stock à 499 : J7 refusé en entier.
 
+
+- **Récompense de connexion, jour 5 : 20 -> 30 Fragments** (2026-11-13, demande de l'utilisateur : « c'est nul, mets en 30 »). Les autres jours sont inchangés.

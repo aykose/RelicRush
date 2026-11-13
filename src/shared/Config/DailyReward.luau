@@ -35,7 +35,7 @@ DailyReward.Days = {
 	{ parts = { { kind = "crate", count = 1 }, { kind = "tickets", count = 1 } } },
 	{ parts = { { kind = "coins", minutes = 10 } } },
 	{ parts = { { kind = "luck", minutes = 5, multiplier = 2 } } },
-	{ parts = { { kind = "fragments", count = 20 } } },
+	{ parts = { { kind = "fragments", count = 30 } } },
 	{ parts = { { kind = "coins", minutes = 15 } } },
 	{ parts = { { kind = "crate", crateId = "basic", count = 1 }, { kind = "crate", crateId = "choice", count = 1 } } },
 } :: { Reward }
