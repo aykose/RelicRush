@@ -29,16 +29,20 @@ function EconomyService.isValidAmount(amount: any): boolean
 end
 
 -- Multiplicateur de revenu du joueur : Rebirth (+8 % par niveau) x passes de la boutique (Revenu x2, VIP x1,25). Le bonus de set du Catalogue est appliqué par relique (MuseumService.getIncomeData), seulement aux reliques de son Aile. Amis et événements viendront ici.
--- Multiplicateur PERMANENT du revenu (Rebirth, passes) et bonus d'amis (+10 % par ami présent, max +50 %). L'événement Heure Dorée (x2) n'y est PAS : il ne s'applique qu'au tick de revenu
--- (payIncome), pour ne pas fausser la valeur des packs, des récompenses en minutes de revenu ni le prix de l'alarme.
-local function getMultiplier(player: Player): number
+-- Multiplicateur PERMANENT du revenu : Rebirth et passes. C'est le seul qui compte pour le revenu HORS LIGNE (le bonus d'amis dépend de qui est connecté, résolu en arrière-plan : le mettre dans
+-- le crédit hors ligne donnerait un résultat dépendant d'une course au chargement).
+local function permanentMultiplier(player: Player): number
 	local data = DataService.get(player)
 	if data == nil then
 		return 1
 	end
-	return RebirthRules.incomeMultiplier(data.rebirths)
-		* ProductRules.incomeMultiplier(data.passes)
-		* (1 + FriendService.bonus(player))
+	return RebirthRules.incomeMultiplier(data.rebirths) * ProductRules.incomeMultiplier(data.passes)
+end
+
+-- Multiplicateur du revenu EN LIGNE : permanent x bonus d'amis (+10 % par ami présent, max +50 %). L'événement Heure Dorée (x2) n'y est PAS : il ne s'applique qu'au tick de revenu
+-- (payIncome), pour ne pas fausser la valeur des packs, des récompenses en minutes de revenu ni le prix de l'alarme.
+local function getMultiplier(player: Player): number
+	return permanentMultiplier(player) * (1 + FriendService.bonus(player))
 end
 
 -- Revenu gagné hors ligne : plafonné à offlineCapHours, 0 si l'horodatage est absent ou dans le futur.
@@ -138,7 +142,7 @@ local function onLoaded(player: Player, data: DataService.PlayerData)
 		MuseumService.getIncomeData(data),
 		data.lastSeen,
 		now,
-		getMultiplier(player),
+		permanentMultiplier(player),
 		ProductRules.offlineCapHours(
 			data.passes,
 			math.min(
