@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BaseUI = require(script.Parent.BaseUI)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
+local PriceCache = require(script.Parent.PriceCache)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
@@ -84,18 +85,38 @@ function ShopUI.start()
 		potion = { icon = "flask", color = C.PURPLE },
 	}
 
-	-- Bouton d'achat d'une carte : « R$ 499 », « Possédé » ou « Bientôt ».
+	-- Bouton d'achat d'une carte : « R$ 499 », « Possédé » ou « Bientôt ». Le prix affiché est celui lu chez Roblox (prix régional possible, tests de prix) ; le prix de la config n'est qu'un
+	-- REPLI quand la lecture échoue ou n'est pas encore arrivée.
 	local passButtons: { [string]: TextButton } = {}
-	local function buyButton(parent: Instance, kind: string, id: string, price: number, available: boolean): TextButton
+	local function shownPrice(kind: "pass" | "product", robloxId: number, fallback: number): number
+		return PriceCache.get(kind, robloxId) or fallback
+	end
+	local function buyButton(
+		parent: Instance,
+		kind: string,
+		id: string,
+		robloxId: number,
+		fallbackPrice: number
+	): TextButton
+		local available = robloxId > 0
+		local priceKind: "pass" | "product" = if kind == "pass" then "pass" else "product"
 		local button = new("TextButton", {
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.new(0.5, 0, 1, -8),
 			Size = UDim2.new(1, -16, 0, 32),
 			TextSize = 16,
 			TextWrapped = true,
-			Text = if available then text("shop.buy", price) else text("shop.soon"),
+			Text = if available
+				then text("shop.buy", shownPrice(priceKind, robloxId, fallbackPrice))
+				else text("shop.soon"),
 		}, parent)
 		BaseUI.skinButton(button, if available then "vert" else "bois")
+		-- Le vrai prix arrive en arrière-plan : on met le bouton à jour (sauf s'il est déjà « Possédé »).
+		PriceCache.request(priceKind, robloxId, function()
+			if player:GetAttribute("Pass_" .. id) ~= true and button.Parent ~= nil then
+				button.Text = text("shop.buy", shownPrice(priceKind, robloxId, fallbackPrice))
+			end
+		end)
 		button.Activated:Connect(function()
 			if available and player:GetAttribute("Pass_" .. id) ~= true then
 				Remotes.get(Remotes.Names.ShopBuy):FireServer(kind, id)
@@ -161,7 +182,7 @@ function ShopUI.start()
 		})
 		-- Le nom rétrécit pour tenir sur une ligne (« Conservateur Plus » était coupé) sans dépasser 17.
 		BaseUI.fit(passName, 10)
-		passButtons[pass.id] = buyButton(card, "pass", pass.id, pass.priceRobux, pass.gamePassId > 0)
+		passButtons[pass.id] = buyButton(card, "pass", pass.id, pass.gamePassId, pass.priceRobux)
 	end
 
 	-- Packs de pièces et potions : une ligne par article (icône, nom, durée, bouton).
@@ -261,9 +282,16 @@ function ShopUI.start()
 			Size = UDim2.fromOffset(92, 44),
 			TextSize = 15,
 			TextWrapped = true,
-			Text = if pack.productId > 0 then text("shop.buy", pack.priceRobux) else text("shop.soon"),
+			Text = if pack.productId > 0
+				then text("shop.buy", shownPrice("product", pack.productId, pack.priceRobux))
+				else text("shop.soon"),
 		}, row)
 		BaseUI.skinButton(button, if pack.productId > 0 then "vert" else "bois")
+		PriceCache.request("product", pack.productId, function()
+			if button.Parent ~= nil then
+				button.Text = text("shop.buy", shownPrice("product", pack.productId, pack.priceRobux))
+			end
+		end)
 		button.Activated:Connect(function()
 			if pack.productId > 0 then
 				Remotes.get(Remotes.Names.ShopBuy):FireServer(pack.kind, pack.id)

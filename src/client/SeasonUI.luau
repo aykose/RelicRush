@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BaseUI = require(script.Parent.BaseUI)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
+local PriceCache = require(script.Parent.PriceCache)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Season = require(ReplicatedStorage.Shared.Config.Season)
 local SeasonRules = require(ReplicatedStorage.Shared.SeasonRules)
@@ -307,7 +308,10 @@ function SeasonUI.start()
 			premiumButton.Text = text("season.premiumActive")
 			BaseUI.skinButton(premiumButton, "bois")
 		elseif Season.Current.premiumGamePassId > 0 then
-			premiumButton.Text = text("season.unlock", Season.Current.premiumPriceRobux)
+			premiumButton.Text = text(
+				"season.unlock",
+				PriceCache.get("pass", Season.Current.premiumGamePassId) or Season.Current.premiumPriceRobux
+			)
 			BaseUI.skinButton(premiumButton, "laiton")
 		else
 			premiumButton.Text = text("shop.soon")
@@ -332,6 +336,12 @@ function SeasonUI.start()
 			end
 		end)
 	end
+	-- Prix réel du premium (prix régional possible) lu chez Roblox en arrière-plan ; le prix de la config reste le repli.
+	PriceCache.request("pass", Season.Current.premiumGamePassId, function()
+		if dim.Visible then
+			refresh()
+		end
+	end)
 	local function open()
 		dim.Visible = true
 		-- Ouvre la piste sur le palier en cours (le prochain à réclamer ou à atteindre).

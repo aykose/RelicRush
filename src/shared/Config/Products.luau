@@ -5,6 +5,8 @@
 -- Phase 1 : 4 passes permanents et 2 packs de pièces. Les identifiants Roblox (gamePassId / productId) valent 0 tant que l'article n'est pas créé dans le Creator Dashboard :
 -- à 0 l'article s'affiche « Bientôt » et ne peut pas être acheté. Les prix en Robux sont les prix de départ du brief (à ajuster après la bêta).
 -- Les passes sont lus par ProductRules ; le serveur (MonetizationService) vérifie la possession, jamais le client.
+-- `priceRobux` = prix PAR DÉFAUT de référence et REPLI d'affichage : avec la tarification gérée de Roblox (prix régional, tests de prix) le joueur peut payer un autre prix ; l'interface lit le
+-- prix réel chez Roblox (client/PriceCache) et n'utilise celui-ci que si la lecture échoue. Garder ce nombre égal au prix par défaut du Creator Hub.
 
 export type Pass = {
 	id: string, -- identifiant interne (clé de sauvegarde : ne jamais le changer)

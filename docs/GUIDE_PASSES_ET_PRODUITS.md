@@ -90,3 +90,22 @@ Ces articles sont listés dans `CLAUDE.md` mais n'existent pas dans le code. Cha
 - **Cosmétiques** (49 à 999 R$) avec boutique tournante.
 
 Note : le brief donnait les potions à 49 et 149 R$ ; le jeu les a passées à **99 et 249 R$** (décision d'équilibrage). Les textes ci-dessus suivent le jeu.
+
+## 9. Tarification gérée (Managed Pricing) et langues
+
+### Faut-il activer la tarification gérée ?
+Roblox regroupe sous ce nom le **prix régional** (un joueur d'une autre région paie entre 30 % et 100 % du prix par défaut, jamais plus) et l'**optimisation des prix** (tests automatiques d'autres prix, seulement au-dessus d'environ 60 000 transactions sur 30 jours). Sources : [Managed pricing](https://create.roblox.com/docs/en-us/production/monetization/managed-pricing), [Regional pricing](https://create.roblox.com/docs/en-us/production/monetization/regional-pricing), [Price optimization](https://create.roblox.com/docs/en-us/production/monetization/price-optimization).
+
+Recommandation :
+1. **Game passes (6 + Pass de Saison) : oui, activer**, maintenant que le jeu lit le vrai prix (`client/PriceCache`, branché dans la boutique et le Pass de Saison). Le prix que tu as mis (par exemple 399) devient le **prix par défaut = le plafond** ; les autres régions paient moins. Sur la page du pass, regarde la liste « Top Pays / Régions » avant d'enregistrer. Tu peux désactiver à tout moment.
+2. **Produits répétables (packs, potions) : pas pour l'instant.** Roblox demande d'abord de rendre les prix dynamiques et d'appeler `GetUsersPriceLevelsAsync` (sert à autoriser les dons et échanges selon le niveau de prix). Rien ne se transfère dans le jeu aujourd'hui ; on le branchera avec l'échange (MAJ 3).
+3. **Optimisation des prix : ne rien faire** tant que tu n'as pas le volume. Pendant un test, les prix des articles testés ne se modifient plus.
+4. Un joueur qui utilise un VPN paie le prix par défaut. Le calcul de la région ne correspond pas toujours à celle du compte.
+
+Points non vérifiés : la doc ne dit pas clairement si lire le prix côté serveur donne le prix du joueur (le jeu le lit donc côté client), ni quel nom exact de fonction elle préfère (`GetProductInfo` et `GetProductInfoAsync` existent tous les deux dans Studio). Contrôle avec l'outil **Dynamic Price Check** (Monetization > Managed Pricing, jusqu'à 5 comptes de test) : si le prix affiché dans la boutique change quand l'outil change le prix, l'affichage est bien dynamique.
+
+Dans le jeu, `priceRobux` (`Config/Products.luau`, `Config/Season.luau`) est maintenant le **prix par défaut de référence et le repli d'affichage** si la lecture chez Roblox échoue. Garde-le égal au prix par défaut du Creator Hub.
+
+### Langues
+- Les textes **dans le jeu** (noms, descriptions, boutons de la boutique) sont déjà en anglais et en français : ils viennent de `Config/Locale.luau` selon la langue du joueur. Rien à faire dans le Creator Hub pour ça.
+- Le **nom et la description saisis dans le Creator Hub** ne servent qu'à la fenêtre d'achat de Roblox. Si tu les as mis en anglais, un joueur français verra l'anglais dans cette fenêtre. Je ne peux pas les changer depuis le jeu : ils vivent chez Roblox. Cherche sur la page de chaque pass une section de traduction (« Localisation ») pour ajouter le français ; je n'ai pas vérifié son emplacement exact.
