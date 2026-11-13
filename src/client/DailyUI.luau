@@ -37,6 +37,7 @@ local KIND_STYLE: { [string]: { color: Color3, icon: string } } = {
 	luck = { color = C.PURPLE, icon = "flask" },
 	fragments = { color = C.BLUE, icon = "gem" },
 	crate = { color = C.BORDEAUX, icon = "chest" },
+	guaranteedRelic = { color = C.PURPLE, icon = "amphora" },
 }
 
 local function text(key: string, ...: any): string
@@ -49,13 +50,15 @@ local function number(name: string, fallback: number): number
 end
 
 -- Quantité en quelques signes (l'icône dit de quoi il s'agit).
-local function amountText(reward: DailyReward.Reward): string
-	if reward.kind == "coins" or reward.kind == "luck" then
-		return text("daily.short.minutes", reward.minutes or 0)
-	elseif reward.kind == "fragments" then
-		return "+" .. tostring(reward.count or 0)
+local function amountText(part: DailyReward.Part): string
+	if part.kind == "coins" or part.kind == "luck" then
+		return text("daily.short.minutes", part.minutes or 0)
+	elseif part.kind == "fragments" then
+		return "+" .. tostring(part.count or 0)
+	elseif part.kind == "guaranteedRelic" then
+		return text("daily.short.relic")
 	end
-	return "x" .. tostring(reward.count or 1)
+	return "x" .. tostring(part.count or 1)
 end
 
 -- « 5 h 12 min » ou « 12 min ».
@@ -167,12 +170,13 @@ function DailyUI.start()
 				end
 			end
 			local reward = DailyRules.rewardAt(day)
-			local style = if reward ~= nil then KIND_STYLE[reward.kind] else nil
+			local first = if reward ~= nil then reward.parts[1] else nil
+			local style = if first ~= nil then KIND_STYLE[first.kind] else nil
 			local color = if style ~= nil then style.color else C.YELLOW
 			local done = day <= doneCount
 			local isToday = canClaim and day == nextDay
 			local isNext = not canClaim and day == nextDay and not done
-			-- Fond : couleur du type (éteinte si déjà faite), dégradé clair en haut.
+			-- Fond : couleur du premier élément (éteinte si déjà faite), dégradé clair en haut.
 			local base = if done then color:Lerp(C.DISABLED, 0.55) else color
 			new("UIGradient", { Color = ColorSequence.new(base:Lerp(C.WHITE, 0.35), base), Rotation = 90 }, tile)
 			BaseUI.brass(tile, if isToday then 2.5 else 1.5)
@@ -188,24 +192,55 @@ function DailyUI.start()
 				TextStrokeTransparency = 0.2,
 				Text = string.upper(text("daily.day", day)),
 			}, tile)
-			if style ~= nil and reward ~= nil then
-				local iconSize = if tall then 84 else 48
-				BaseUI.icon(tile, style.icon, {
-					AnchorPoint = Vector2.new(0.5, 0),
-					Position = UDim2.new(0.5, 0, 0, if tall then 50 else 28),
-					Size = UDim2.fromOffset(iconSize, iconSize),
-					ImageTransparency = if done then 0.35 else 0,
-				})
-				new("TextLabel", {
-					AnchorPoint = Vector2.new(0.5, 0),
-					Position = UDim2.new(0.5, 0, 0, if tall then 148 else 76),
-					Size = UDim2.new(1, -8, 0, if tall then 26 else 18),
-					BackgroundTransparency = 1,
-					Font = Enum.Font.GothamBold,
-					TextSize = if tall then 20 else 15,
-					TextColor3 = C.INK,
-					Text = amountText(reward),
-				}, tile)
+			-- Un élément : icône centrée. Deux éléments ou plus : côte à côte sur une tuile étroite, empilés sur la grande tuile du jour 7.
+			if reward ~= nil then
+				local count = #reward.parts
+				for index, part in reward.parts do
+					local partStyle = KIND_STYLE[part.kind]
+					if partStyle ~= nil then
+						local iconSize, centerX, iconY, textY, textW
+						if count == 1 then
+							iconSize = if tall then 84 else 48
+							centerX = 0.5
+							iconY = if tall then 50 else 28
+							textY = if tall then 148 else 76
+							textW = 1
+						elseif tall then
+							-- Empilés : la zone entre l'en-tête (32) et le bouton (44) est partagée entre les éléments.
+							local zone = (ROW_H * 2 + GAP - 32 - 44) / count
+							iconSize = math.min(70, zone - 26)
+							centerX = 0.5
+							iconY = 32 + (index - 1) * zone
+							textY = iconY + iconSize + 2
+							textW = 1
+						else
+							iconSize = 38
+							centerX = (index - 0.5) / count
+							iconY = 32
+							textY = 74
+							textW = 1 / count
+						end
+						BaseUI.icon(tile, partStyle.icon, {
+							AnchorPoint = Vector2.new(0.5, 0),
+							Position = UDim2.new(centerX, 0, 0, iconY),
+							Size = UDim2.fromOffset(iconSize, iconSize),
+							ImageTransparency = if done then 0.35 else 0,
+						})
+						BaseUI.fit(
+							new("TextLabel", {
+								AnchorPoint = Vector2.new(0.5, 0),
+								Position = UDim2.new(centerX, 0, 0, textY),
+								Size = UDim2.new(textW, -6, 0, if tall then 24 else 18),
+								BackgroundTransparency = 1,
+								Font = Enum.Font.GothamBold,
+								TextSize = if tall then 20 else 15,
+								TextColor3 = C.INK,
+								Text = amountText(part),
+							}, tile),
+							9
+						)
+					end
+				end
 			end
 			-- Bouton d'état en bas de la tuile.
 			local status = new("TextButton", {

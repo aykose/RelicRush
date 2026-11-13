@@ -49,8 +49,10 @@ local notifyRemote: RemoteEvent
 local started = false
 
 local rarityOrder: { [string]: number } = {}
+local rarityIdByOrder: { [number]: string } = {}
 for _, rarity in Relics.Rarities do
 	rarityOrder[rarity.id] = rarity.order
+	rarityIdByOrder[rarity.order] = rarity.id
 end
 
 local function notify(player: Player, key: string)
@@ -122,6 +124,54 @@ function CrateService.grantRelic(
 	mutationId: string?
 ): boolean
 	return placeOrReserve(player, data, itemId, mutationId)
+end
+
+-- Place pour `count` caisses de plus dans le stock : la même règle que addCrates, SANS rien écrire (la récompense de connexion vérifie tout avant de verser quoi que ce soit).
+function CrateService.canAddCrates(player: Player, count: number): boolean
+	local data = DataService.get(player)
+	return data ~= nil
+		and count == math.floor(count)
+		and count >= 1
+		and totalUnopened(data) + count <= Crates.Rewards.maxUnopenedCrates
+end
+
+-- Une relique offerte peut être reçue : vitrine libre, sinon place dans la réserve (plafonnée). Rien n'est écrit.
+function CrateService.canGrantRelic(data: DataService.PlayerData): boolean
+	return MuseumService.findFreeSlot(data) ~= nil or #data.loot.reserve < MAX_RESERVE
+end
+
+-- Ordre de rareté de la MEILLEURE relique du joueur (vitrines, coffres et réserve) ; nil s'il n'en a aucune. Lit les raretés de la config, jamais une valeur du client.
+function CrateService.bestRarityOrder(data: DataService.PlayerData): number?
+	local best: number? = nil
+	local function consider(itemId: string)
+		local rarity = RelicInfo.getItemRarity(itemId)
+		if rarity ~= nil and (best == nil or rarity.order > best) then
+			best = rarity.order
+		end
+	end
+	for _, record in data.relics do
+		consider(record.item)
+	end
+	for _, entry in data.loot.reserve do
+		consider(entry.item)
+	end
+	return best
+end
+
+-- Tire une relique de la rareté d'ordre `order` parmi les Ailes DÉBLOQUÉES du joueur (mutation tirée comme pour une caisse). Si aucune relique de cet ordre n'existe dans ces Ailes, on
+-- descend d'un cran jusqu'à en trouver une. Rien n'est écrit. nil seulement si la config n'a aucune relique (ne devrait pas arriver).
+function CrateService.rollRelicOfOrder(data: DataService.PlayerData, order: number): (string?, string?)
+	local wings = unlockedWings(data.rebirths)
+	for wanted = math.max(1, math.floor(order)), 1, -1 do
+		local rarityId = rarityIdByOrder[wanted]
+		if rarityId ~= nil then
+			local roll = RelicFactory.rollFixedRarity(Crates.AnyWing, rarityId, { unlockedWings = wings })
+			if roll ~= nil then
+				return roll.itemId, roll.mutationId
+			end
+		end
+	end
+	return nil, nil
 end
 
 function CrateService.flushReserve(player: Player)

@@ -1,15 +1,22 @@
 --!strict
 
 -- Récompense de connexion sur 7 jours : DONNÉES seulement. Décision (conseil, 2026-11-06) : option B. Récompenses variées et DÉTERMINISTES, pause sans perte quand un jour est raté
--- (on reprend au même jour, jamais de retour au jour 1), jour UTC calculé par le serveur, aucun rattrapage payant, aucune immunité au vol. Le jour 7 donne une caisse basique GRATUITE
--- (chances et pity de CrateRules, comme les caisses du Pass de Saison). Le cycle recommence après le jour 7. Les pièces valent des minutes de revenu actuel, avec un minimum pour les
--- débutants et un plafond (part du seuil du Rebirth en cours, comme les packs) : la récompense ne saute jamais un niveau de Rebirth.
+-- (on reprend au même jour, jamais de retour au jour 1), jour UTC calculé par le serveur, aucun rattrapage payant, aucune immunité au vol. Le cycle recommence après le jour 7.
+-- Refonte du 2026-11-13 (conseil, choix de l'utilisateur) : le JOUR 2 et le JOUR 7 portent les deux plus grosses récompenses du cycle, et un jour peut contenir PLUSIEURS éléments (`parts`).
+--   * J2 = 1 caisse basique + 1 ticket de fouille (« les gens aiment gamble » : la caisse tire au sort, chances et pitié de CrateRules, comme les caisses du Pass de Saison) ;
+--   * J7 = 1 caisse basique + 1 relique GARANTIE : sa rareté est celle de la meilleure relique du joueur moins `guaranteedRelicOffset` crans (au minimum la plus basse).
+-- Les autres jours restent modestes (une seule récompense, jamais de caisse). Les pièces valent des minutes de revenu actuel, avec un minimum pour les débutants et un plafond (part du seuil
+-- du Rebirth en cours, comme les packs) : la récompense ne saute jamais un niveau de Rebirth. La réclamation est ATOMIQUE : tout est vérifié avant de verser quoi que ce soit.
 
-export type Reward = {
-	kind: string, -- "coins" (minutes de revenu), "tickets", "luck" (potion de chance de serveur), "fragments", "crate" (caisse basique)
+export type Part = {
+	kind: string, -- "coins" (minutes de revenu), "tickets", "luck" (potion de chance de serveur), "fragments", "crate" (caisse basique), "guaranteedRelic" (relique garantie)
 	minutes: number?, -- coins : valeur en minutes du revenu actuel ; luck : durée de l'effet
 	count: number?, -- tickets, fragments, crate : quantité
 	multiplier: number?, -- luck : multiplicateur de la chance de rareté (plafonné par Config/Boosts)
+}
+
+export type Reward = {
+	parts: { Part }, -- un ou plusieurs éléments versés ensemble (tout ou rien)
 }
 
 local DailyReward = {}
@@ -21,19 +28,35 @@ DailyReward.maxShareOfThreshold = 0.05 -- une récompense en pièces ne dépasse
 
 DailyReward.maxLuckStackMinutes = 10 -- la potion gratuite n'allonge jamais l'effet au-delà de ce temps restant (11 joueurs qui réclament ne donnent pas une heure de chance gratuite)
 
+DailyReward.guaranteedRelicOffset = 1 -- relique garantie : rareté de la meilleure relique possédée (vitrines, coffres, réserve) moins ce nombre de crans (minimum : la rareté la plus basse)
+DailyReward.guaranteedRelicMaxOrder = 99 -- plafond optionnel d'ordre de rareté pour la relique garantie (99 = aucun) ; ex. 6 pour ne jamais offrir au-delà de Mythique
+
 DailyReward.Days = {
-	{ kind = "coins", minutes = 5 },
-	{ kind = "tickets", count = 1 },
-	{ kind = "coins", minutes = 10 },
-	{ kind = "luck", minutes = 5, multiplier = 2 },
-	{ kind = "fragments", count = 20 },
-	{ kind = "coins", minutes = 15 },
-	{ kind = "crate", count = 1 },
+	{ parts = { { kind = "coins", minutes = 5 } } },
+	{ parts = { { kind = "crate", count = 1 }, { kind = "tickets", count = 1 } } },
+	{ parts = { { kind = "coins", minutes = 10 } } },
+	{ parts = { { kind = "luck", minutes = 5, multiplier = 2 } } },
+	{ parts = { { kind = "fragments", count = 20 } } },
+	{ parts = { { kind = "coins", minutes = 15 } } },
+	{ parts = { { kind = "crate", count = 1 }, { kind = "guaranteedRelic" } } },
 } :: { Reward }
 
 assert(
 	#DailyReward.Days == DailyReward.cycleLength,
 	"DailyReward: il faut exactement une récompense par jour du cycle"
 )
+
+-- Au plus UN élément qui peut être refusé (pièces ou Fragments) par jour : la réclamation verse celui-là d'abord, puis le reste (qui a été vérifié avant) ; deux éléments refusables
+-- obligeraient à défaire un versement en cas d'échec du second.
+for day, reward in DailyReward.Days do
+	assert(#reward.parts >= 1, "DailyReward: le jour " .. day .. " est vide")
+	local fallible = 0
+	for _, part in reward.parts do
+		if part.kind == "coins" or part.kind == "fragments" then
+			fallible += 1
+		end
+	end
+	assert(fallible <= 1, "DailyReward: le jour " .. day .. " a plus d'un élément refusable (pièces ou Fragments)")
+end
 
 return DailyReward

@@ -1213,7 +1213,27 @@ DailyRules.markClaimed(ds7, t0)
 check("jour 7 réclamé : retour au jour 1", ds7.next, 1)
 check("horloge qui recule : refusé", DailyRules.canClaim({ next = 1, last = 20010 }, t0), false)
 check("récompense hors cycle : nil", DailyRules.rewardAt(8), nil)
-check("récompense du jour 7 : une caisse", (DailyRules.rewardAt(7) :: any).kind, "crate")
+check("récompense du jour 7 : une caisse en premier", (DailyRules.rewardAt(7) :: any).parts[1].kind, "crate")
+-- Refonte 2026-11-13 : J2 et J7 portent les deux plus grosses récompenses (une caisse chacun, plusieurs éléments) ; les autres jours = un seul élément, jamais de caisse.
+local function partKinds(day)
+	local kinds = {}
+	for _, part in (DailyRules.rewardAt(day) :: any).parts do
+		table.insert(kinds, part.kind)
+	end
+	return table.concat(kinds, "+")
+end
+check("J2 = caisse + ticket", partKinds(2), "crate+tickets")
+check("J7 = caisse + relique garantie", partKinds(7), "crate+guaranteedRelic")
+for day = 1, 7 do
+	if day ~= 2 and day ~= 7 then
+		check("jour " .. day .. " : un seul élément, pas de caisse", #(DailyRules.rewardAt(day) :: any).parts == 1 and partKinds(day) ~= "crate", true)
+	end
+end
+check("relique garantie : meilleure Légendaire (5) -> Épique (4)", DailyRules.guaranteedOrder(5, 1, 99), 4)
+check("relique garantie : jamais sous le minimum (meilleure = 1)", DailyRules.guaranteedOrder(1, 1, 99), 1)
+check("relique garantie : aucune relique -> la plus basse", DailyRules.guaranteedOrder(nil, 1, 99), 1)
+check("relique garantie : ordre NaN -> la plus basse", DailyRules.guaranteedOrder(0 / 0, 1, 99), 1)
+check("relique garantie : plafond de config respecté", DailyRules.guaranteedOrder(8, 1, 6), 6)
 local coinReward = { kind = "coins", minutes = 5 }
 check("pièces : minimum pour un revenu nul", DailyRules.coinsFor(coinReward, 0, 700000), DailyCfg.coinsFloor)
 check("pièces : revenu NaN traité comme 0", DailyRules.coinsFor(coinReward, 0 / 0, 700000), DailyCfg.coinsFloor)

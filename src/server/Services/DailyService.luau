@@ -3,7 +3,8 @@
 -- Récompense de connexion côté SERVEUR. Le client n'envoie qu'une intention (DailyClaim, sans paramètre) ; le serveur calcule le jour UTC avec os.time(), vérifie qu'aucune réclamation
 -- n'a eu lieu aujourd'hui, verse la récompense du jour du cycle puis la note comme réclamée dans la même section SANS yield (jamais l'une sans l'autre, jamais deux fois). Si la
 -- récompense ne peut pas être versée (stock de caisses plein, plafond de tickets ou de pièces), RIEN n'est noté : le joueur réessaiera. Un jour raté ne fait rien perdre (pause sans perte).
--- Les Fragments, pièces, caisses et tickets passent par leurs services propriétaires (FragmentService, EconomyService, CrateService) ; la potion de chance par BoostService.
+-- Les Fragments, pièces, caisses et tickets passent par leurs services propriétaires (FragmentService, EconomyService, CrateService) ; la potion de chance par BoostService. Un jour peut contenir
+-- plusieurs éléments (jour 2 : caisse + ticket ; jour 7 : caisse + relique garantie) : la réclamation reste tout ou rien (voir giveReward).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -36,38 +37,84 @@ local function publish(player: Player, data: DataService.PlayerData)
 	player:SetAttribute("DailyLastDay", data.daily.last)
 end
 
--- Verse une récompense. Rend true si elle a été versée en entier (sinon rien n'a changé).
+-- Verse une récompense (un ou plusieurs éléments) de façon ATOMIQUE : tout est vérifié AVANT de verser quoi que ce soit (place pour les caisses, plafond de tickets, vitrine ou réserve pour la
+-- relique garantie, durée de la potion) ; ensuite l'élément qui peut être refusé (pièces ou Fragments, au plus un par jour : Config/DailyReward) est versé EN PREMIER, puis le reste, qui ne peut plus
+-- échouer. Rend true si tout a été versé ; sinon RIEN n'a changé. Aucun yield : l'appelant note « réclamé » dans la même section.
 local function giveReward(player: Player, data: DataService.PlayerData, reward: DailyReward.Reward): boolean
-	if reward.kind == "coins" then
-		local amount = DailyRules.coinsFor(
-			reward,
-			EconomyService.getEffectiveIncome(player),
-			RebirthRules.threshold(data.rebirths)
-		)
-		return EconomyService.add(player, amount)
-	elseif reward.kind == "tickets" then
-		local count = reward.count or 0
-		if count < 1 or data.digs.tickets + count > MAX_TICKETS then
-			return false
+	-- 1. Vérifications, sans rien écrire.
+	local crates, tickets = 0, 0
+	local relicItem: string? = nil
+	local relicMutation: string? = nil
+	for _, part in reward.parts do
+		if part.kind == "crate" then
+			crates += part.count or 1
+		elseif part.kind == "tickets" then
+			tickets += part.count or 0
+		elseif part.kind == "luck" then
+			if (part.minutes or 0) <= 0 then
+				return false
+			end
+		elseif part.kind == "guaranteedRelic" then
+			if relicItem ~= nil or not CrateService.canGrantRelic(data) then
+				return false
+			end
+			local order = DailyRules.guaranteedOrder(
+				CrateService.bestRarityOrder(data),
+				DailyReward.guaranteedRelicOffset,
+				DailyReward.guaranteedRelicMaxOrder
+			)
+			relicItem, relicMutation = CrateService.rollRelicOfOrder(data, order)
+			if relicItem == nil then
+				return false
+			end
+		elseif part.kind ~= "coins" and part.kind ~= "fragments" then
+			return false -- élément inconnu : refus plutôt que de verser à moitié
 		end
-		data.digs.tickets += count
-		player:SetAttribute("ExpeditionTickets", data.digs.tickets)
-		return true
-	elseif reward.kind == "fragments" then
-		return FragmentService.add(player, reward.count or 0)
-	elseif reward.kind == "crate" then
-		return CrateService.addCrates(player, "basic", reward.count or 1)
-	elseif reward.kind == "luck" then
-		if (reward.minutes or 0) <= 0 then
-			return false
-		end
-		BoostService.activate(reward.minutes or 0, reward.multiplier or 1, DailyReward.maxLuckStackMinutes)
-		for _, other in Players:GetPlayers() do
-			notify(other, "ok.luckPotion") -- tout le serveur en profite : tout le serveur le sait
-		end
-		return true
 	end
-	return false
+	if crates > 0 and not CrateService.canAddCrates(player, crates) then
+		return false
+	end
+	if tickets > 0 and (tickets < 1 or data.digs.tickets + tickets > MAX_TICKETS) then
+		return false
+	end
+	-- 2. L'élément refusable d'abord (pièces ou Fragments) : s'il est refusé, rien d'autre n'a encore été écrit.
+	for _, part in reward.parts do
+		if part.kind == "coins" then
+			local amount = DailyRules.coinsFor(
+				part,
+				EconomyService.getEffectiveIncome(player),
+				RebirthRules.threshold(data.rebirths)
+			)
+			if not EconomyService.add(player, amount) then
+				return false
+			end
+		elseif part.kind == "fragments" then
+			if not FragmentService.add(player, part.count or 0) then
+				return false
+			end
+		end
+	end
+	-- 3. Le reste, déjà vérifié (aucun yield entre les vérifications et ces écritures).
+	for _, part in reward.parts do
+		if part.kind == "crate" then
+			if not CrateService.addCrates(player, "basic", part.count or 1) then
+				warn(`[DailyService] caisse refusée après vérification pour {player.Name}`) -- ne devrait pas arriver
+			end
+		elseif part.kind == "tickets" then
+			data.digs.tickets += part.count or 0
+			player:SetAttribute("ExpeditionTickets", data.digs.tickets)
+		elseif part.kind == "luck" then
+			BoostService.activate(part.minutes or 0, part.multiplier or 1, DailyReward.maxLuckStackMinutes)
+			for _, other in Players:GetPlayers() do
+				notify(other, "ok.luckPotion") -- tout le serveur en profite : tout le serveur le sait
+			end
+		elseif part.kind == "guaranteedRelic" and relicItem ~= nil then
+			CrateService.grantRelic(player, data, relicItem, relicMutation)
+			EconomyService.refreshIncome(player)
+			CrateService.publish(player)
+		end
+	end
+	return true
 end
 
 local function handleClaim(player: Player)
