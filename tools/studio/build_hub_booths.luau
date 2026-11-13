@@ -1,11 +1,15 @@
 -- Construit le hub des menus dans le musée des Services : 6 GUICHETS EN LIGNE, séparés par des cloisons, sans murs ni piliers autour. Chaque guichet = un écran de fond (marbre, avec le panneau Sign_<menu> où
--- l'écran dessine l'icône et le nom), un tapis de la couleur du menu, un comptoir, une DALLE (Plate_<menu>, ce que PlatesView utilise pour ouvrir le menu) et un GUIDE en 3D (rig R15 de Roblox,
--- uniforme et casquette de la couleur du menu) debout derrière le comptoir sur une petite estrade. Le tout est dans le modèle Workspace.MenuHub (PlatesView le détecte et n'ajoute que les écrans).
+-- l'écran dessine l'icône et le nom), un tapis de la couleur du menu, un comptoir, une DALLE (Plate_<menu>, ce que PlatesView utilise pour ouvrir le menu), une AURA (halo néon, lumière, étincelles) et un
+-- GUIDE en 3D (rig R15 de Roblox, uniforme et casquette de la couleur du menu) debout derrière le comptoir sur une petite estrade. Le tout est dans le modèle Workspace.MenuHub (PlatesView le détecte et
+-- n'ajoute que les écrans). TOUTES les dimensions suivent le facteur SCALE (1 = taille d'origine) : PlatesView.PLATE_SIZE doit valoir 6,5 x SCALE et son panneau PixelsPerStud 60 / SCALE.
 -- Toute la structure du musée des Services (murs WallLeft, WallRight, BackWall, BackWallRight, dossier Facade avec piliers et poutres, enseigne Sign) est DÉPLACÉE dans ServerStorage.RemovedHubWalls
--- (réversible : remettre chaque élément dans le musée, l'attribut OriginalParent dit d'où il vient). À exécuter en mode EDIT (outil execute_luau). Rejouable : le modèle existant est remplacé. Penser à enregistrer la place (Ctrl+S) : le décor vit dans la place, pas dans git.
+-- (réversible : remettre chaque élément dans le musée, l'attribut OriginalParent dit d'où il vient). À exécuter en mode EDIT (outil execute_luau). Rejouable : le modèle existant est remplacé.
+-- Penser à enregistrer la place (Ctrl+S) : le décor vit dans la place, pas dans git.
 
 local Players = game:GetService("Players")
 local ServerStorage = game:GetService("ServerStorage")
+
+local SCALE = 1.35 -- taille des guichets (décision de l'utilisateur 2026-11-13 : « grossis les stands ») ; 1 = première version
 
 local museum
 for _, m in workspace.Museums:GetChildren() do
@@ -17,33 +21,35 @@ assert(museum, "musée des Services introuvable")
 local floor = museum.Floor
 local floorTop = floor.CFrame * CFrame.new(0, floor.Size.Y / 2, 0)
 
--- Murs : déplacés (jamais détruits) dans ServerStorage.RemovedHubWalls ; l'attribut OriginalParent garde l'endroit d'où ils viennent.
+-- Murs et structure : déplacés (jamais détruits) dans ServerStorage.RemovedHubWalls ; l'attribut OriginalParent garde l'endroit d'où ils viennent.
 local removed = ServerStorage:FindFirstChild("RemovedHubWalls")
 if removed == nil then
 	removed = Instance.new("Folder")
 	removed.Name = "RemovedHubWalls"
 	removed.Parent = ServerStorage
 end
-local function stash(wall: Instance)
-	wall:SetAttribute("OriginalParent", wall.Parent and wall.Parent:GetFullName() or "")
-	wall.Parent = removed
+local function stash(item: Instance)
+	item:SetAttribute("OriginalParent", item.Parent and item.Parent:GetFullName() or "")
+	item.Parent = removed
 end
-for _, name in { "WallLeft", "WallRight", "BackWall", "BackWallRight" } do
-	local wall = museum:FindFirstChild(name)
-	if wall then
-		stash(wall)
-	end
-end
--- Toute la structure autour du hub part aussi : la façade entière (piliers, poutres, corniche, parties hautes des murs) et l'enseigne « SERVICES ». Seul le sol (Floor) reste.
-for _, name in { "Facade", "Sign" } do
+for _, name in { "WallLeft", "WallRight", "BackWall", "BackWallRight", "Facade", "Sign" } do
 	local item = museum:FindFirstChild(name)
 	if item then
 		stash(item)
 	end
 end
 
+local PITCH = 9.2 * SCALE -- largeur d'un guichet (centre à centre)
+local DEPTH = 13 * SCALE -- profondeur d'un guichet, de l'écran de fond vers l'entrée
+local LINE_Z = 14 -- position de l'écran de fond sur le sol (Z du sol : +Z = vers le fond du musée) ; les guichets regardent vers -Z (l'entrée)
+local RISER_HEIGHT = 0.9 * SCALE
+local NAVY = Color3.fromRGB(40, 52, 96)
+local WOOD = Color3.fromRGB(88, 60, 44)
+local MARBLE = Color3.fromRGB(236, 226, 204)
+local GOLD = Color3.fromRGB(217, 162, 74)
+
 -- Le sol vert s'élargit pour porter toute la ligne (il reste centré : seule sa largeur change).
-floor.Size = Vector3.new(math.max(floor.Size.X, 6 * 9.2 + 4), floor.Size.Y, floor.Size.Z)
+floor.Size = Vector3.new(math.max(floor.Size.X, 6 * PITCH + 4), floor.Size.Y, floor.Size.Z)
 
 local old = workspace:FindFirstChild("MenuHub")
 if old then
@@ -55,21 +61,13 @@ hub.Name = "MenuHub"
 -- Menus, de la GAUCHE à la DROITE vue depuis l'entrée. x = position le long de la ligne dans le repère du sol (le joueur qui entre a son +X à sa gauche).
 -- Couleurs = celles des plaques (PlatesView.PLATES).
 local BOOTHS = {
-	{ menu = "shop", x = 23, color = Color3.fromRGB(232, 60, 148), skin = Color3.fromRGB(255, 214, 176) },
-	{ menu = "catalogue", x = 13.8, color = Color3.fromRGB(66, 196, 92), skin = Color3.fromRGB(224, 172, 128) },
-	{ menu = "daily", x = 4.6, color = Color3.fromRGB(64, 172, 255), skin = Color3.fromRGB(255, 224, 190) },
-	{ menu = "quests", x = -4.6, color = Color3.fromRGB(255, 154, 31), skin = Color3.fromRGB(196, 138, 98) },
-	{ menu = "season", x = -13.8, color = Color3.fromRGB(130, 84, 232), skin = Color3.fromRGB(255, 208, 170) },
-	{ menu = "rebirth", x = -23, color = Color3.fromRGB(240, 76, 86), skin = Color3.fromRGB(236, 184, 140) },
+	{ menu = "shop", x = 2.5 * PITCH, color = Color3.fromRGB(232, 60, 148), skin = Color3.fromRGB(255, 214, 176) },
+	{ menu = "catalogue", x = 1.5 * PITCH, color = Color3.fromRGB(66, 196, 92), skin = Color3.fromRGB(224, 172, 128) },
+	{ menu = "daily", x = 0.5 * PITCH, color = Color3.fromRGB(64, 172, 255), skin = Color3.fromRGB(255, 224, 190) },
+	{ menu = "quests", x = -0.5 * PITCH, color = Color3.fromRGB(255, 154, 31), skin = Color3.fromRGB(196, 138, 98) },
+	{ menu = "season", x = -1.5 * PITCH, color = Color3.fromRGB(130, 84, 232), skin = Color3.fromRGB(255, 208, 170) },
+	{ menu = "rebirth", x = -2.5 * PITCH, color = Color3.fromRGB(240, 76, 86), skin = Color3.fromRGB(236, 184, 140) },
 }
-local LINE_Z = 14 -- position de l'écran de fond sur le sol (Z du sol : +Z = vers le fond du musée) ; les guichets regardent vers -Z (l'entrée)
-local PITCH = 9.2 -- largeur d'un guichet (centre à centre) : 6 x 9,2 = 55,2 ; le sol (Floor) est élargi en conséquence ci-dessous
-local DEPTH = 13 -- profondeur d'un guichet, de l'écran de fond vers l'entrée
-local RISER_HEIGHT = 0.9
-local NAVY = Color3.fromRGB(40, 52, 96)
-local WOOD = Color3.fromRGB(88, 60, 44)
-local MARBLE = Color3.fromRGB(236, 226, 204)
-local GOLD = Color3.fromRGB(217, 162, 74)
 
 -- Repère d'un guichet : X vers l'entrée (0 = l'écran de fond), Z le long de la ligne, Y vers le haut depuis le sol.
 local function baseFor(x: number): CFrame
@@ -92,9 +90,9 @@ end
 
 local function makeGuide(spec, base: CFrame, parent: Instance)
 	local d = Instance.new("HumanoidDescription")
-	d.HeightScale = 1.45
-	d.WidthScale = 1.12
-	d.HeadScale = 1.15
+	d.HeightScale = 1.45 * SCALE
+	d.WidthScale = 1.12 * SCALE
+	d.HeadScale = 1.15 * SCALE
 	d.Face = 144075659 -- sourire
 	local rig = Players:CreateHumanoidModelFromDescription(d, Enum.HumanoidRigType.R15)
 	rig.Name = "Guide_" .. spec.menu
@@ -120,7 +118,7 @@ local function makeGuide(spec, base: CFrame, parent: Instance)
 		humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	end
 	-- Pose : sur l'estrade derrière le comptoir, regard vers l'entrée (+X du guichet), pieds sur l'estrade.
-	rig:PivotTo(base * CFrame.new(1.4, 4, 0) * CFrame.Angles(0, -math.pi / 2, 0))
+	rig:PivotTo(base * CFrame.new(1.4 * SCALE, 4, 0) * CFrame.Angles(0, -math.pi / 2, 0))
 	local bbCf, bbSize = rig:GetBoundingBox()
 	rig:PivotTo(rig:GetPivot() + Vector3.new(0, base.Position.Y + RISER_HEIGHT - (bbCf.Position.Y - bbSize.Y / 2), 0))
 	-- Casquette de guide : dôme cylindrique, visière, écusson doré.
@@ -166,12 +164,13 @@ end
 local function buildDividers()
 	local model = Instance.new("Model")
 	model.Name = "Dividers"
+	local height = 7 * SCALE
 	for i = 0, #BOOTHS do
 		local x = BOOTHS[1].x + PITCH / 2 - i * PITCH
 		local base = baseFor(x)
-		part(model, "Divider", Vector3.new(DEPTH, 7, 0.5), base * CFrame.new(DEPTH / 2, 3.5, 0), MARBLE, Enum.Material.Marble)
-		part(model, "DividerCap", Vector3.new(DEPTH + 0.3, 0.35, 0.8), base * CFrame.new(DEPTH / 2, 7.1, 0), GOLD, Enum.Material.Metal)
-		part(model, "DividerPost", Vector3.new(0.8, 7.35, 0.8), base * CFrame.new(DEPTH, 3.675, 0), GOLD, Enum.Material.Metal)
+		part(model, "Divider", Vector3.new(DEPTH, height, 0.5), base * CFrame.new(DEPTH / 2, height / 2, 0), MARBLE, Enum.Material.Marble)
+		part(model, "DividerCap", Vector3.new(DEPTH + 0.3, 0.35, 0.8), base * CFrame.new(DEPTH / 2, height + 0.1, 0), GOLD, Enum.Material.Metal)
+		part(model, "DividerPost", Vector3.new(0.8, height + 0.35, 0.8), base * CFrame.new(DEPTH, (height + 0.35) / 2, 0), GOLD, Enum.Material.Metal)
 	end
 	model.Parent = hub
 end
@@ -181,35 +180,37 @@ local function buildBooth(spec)
 	model.Name = "Booth_" .. spec.menu
 	local base = baseFor(spec.x)
 	local width = PITCH - 0.5
+	local S = SCALE
+	local plateX = 8.8 * S
 	-- Écran de fond (remplace le mur) : marbre, liseré doré en haut ; le panneau y est fixé.
-	part(model, "Backdrop", Vector3.new(0.5, 12, PITCH), base * CFrame.new(0.25, 6, 0), MARBLE, Enum.Material.Marble)
-	part(model, "BackdropCap", Vector3.new(0.9, 0.4, PITCH + 0.1), base * CFrame.new(0.3, 12.2, 0), GOLD, Enum.Material.Metal)
+	part(model, "Backdrop", Vector3.new(0.5, 12 * S, PITCH), base * CFrame.new(0.25, 6 * S, 0), MARBLE, Enum.Material.Marble)
+	part(model, "BackdropCap", Vector3.new(0.9, 0.4, PITCH + 0.1), base * CFrame.new(0.3, 12 * S + 0.2, 0), GOLD, Enum.Material.Metal)
 	-- Tapis de la couleur du menu (sépare visuellement les guichets).
 	part(model, "Rug", Vector3.new(DEPTH - 0.6, 0.12, width - 0.8), base * CFrame.new(DEPTH / 2 + 0.2, 0.06, 0), spec.color:Lerp(Color3.new(0, 0, 0), 0.35), Enum.Material.Fabric)
 	-- Estrade du guide, derrière le comptoir, contre l'écran de fond.
-	part(model, "Riser", Vector3.new(1.8, RISER_HEIGHT, 3.6), base * CFrame.new(1.4, RISER_HEIGHT / 2, 0), WOOD, Enum.Material.Wood)
+	part(model, "Riser", Vector3.new(1.8 * S, RISER_HEIGHT, 3.6 * S), base * CFrame.new(1.4 * S, RISER_HEIGHT / 2, 0), WOOD, Enum.Material.Wood)
 	-- Comptoir : corps de bois, façade colorée, plateau doré.
-	part(model, "Counter", Vector3.new(2.4, 3, 6), base * CFrame.new(3.6, 1.5, 0), WOOD, Enum.Material.Wood)
-	part(model, "CounterFront", Vector3.new(0.2, 2.1, 5.4), base * CFrame.new(4.85, 1.5, 0), spec.color)
-	part(model, "CounterTop", Vector3.new(3, 0.3, 6.6), base * CFrame.new(3.75, 3.15, 0), GOLD, Enum.Material.Metal)
+	part(model, "Counter", Vector3.new(2.4 * S, 3 * S, 6 * S), base * CFrame.new(3.6 * S, 1.5 * S, 0), WOOD, Enum.Material.Wood)
+	part(model, "CounterFront", Vector3.new(0.2, 2.1 * S, 5.4 * S), base * CFrame.new(4.85 * S, 1.5 * S, 0), spec.color)
+	part(model, "CounterTop", Vector3.new(3 * S, 0.3, 6.6 * S), base * CFrame.new(3.75 * S, 3.15 * S, 0), GOLD, Enum.Material.Metal)
 	-- Panneau fixé sur l'écran de fond : cadre doré puis planche de la couleur du menu (l'écran y dessine icône + nom). Face avant vers l'entrée (+X du guichet).
-	part(model, "SignFrame", Vector3.new(7.3, 3.2, 0.3), base * CFrame.new(0.6, 9.6, 0) * CFrame.Angles(0, -math.pi / 2, 0), GOLD, Enum.Material.Metal)
-	part(model, "Sign_" .. spec.menu, Vector3.new(6.9, 2.8, 0.3), base * CFrame.new(0.8, 9.6, 0) * CFrame.Angles(0, -math.pi / 2, 0), spec.color)
-	-- Dalle : c'est elle que PlatesView surveille (même taille que PlatesView.PLATE_SIZE).
-	local plate = part(model, "Plate_" .. spec.menu, Vector3.new(6.5, 0.4, 6.5), base * CFrame.new(8.8, 0.32, 0), spec.color)
+	part(model, "SignFrame", Vector3.new(7.3 * S, 3.2 * S, 0.3), base * CFrame.new(0.6, 9.6 * S, 0) * CFrame.Angles(0, -math.pi / 2, 0), GOLD, Enum.Material.Metal)
+	part(model, "Sign_" .. spec.menu, Vector3.new(6.9 * S, 2.8 * S, 0.3), base * CFrame.new(0.8, 9.6 * S, 0) * CFrame.Angles(0, -math.pi / 2, 0), spec.color)
+	-- Dalle : c'est elle que PlatesView surveille (taille = PlatesView.PLATE_SIZE).
+	local plate = part(model, "Plate_" .. spec.menu, Vector3.new(6.5 * S, 0.4, 6.5 * S), base * CFrame.new(plateX, 0.32, 0), spec.color)
 	plate.CanCollide = false
 	plate.CanQuery = false
 	plate.CanTouch = false
 	-- AURA (attire l'oeil, à la couleur du menu) : halo néon autour de la dalle, lumière colorée et étincelles qui montent. Rien n'est animé par script. (Un faisceau translucide a été essayé : il
 	-- ressemblait à un cube de verre et masquait les guides et les panneaux voisins.)
-	local halo = part(model, "AuraHalo", Vector3.new(0.12, 8.6, 8.6), base * CFrame.new(8.8, 0.2, 0) * CFrame.Angles(0, 0, math.pi / 2), spec.color, Enum.Material.Neon) -- cylindre couché en disque
+	local halo = part(model, "AuraHalo", Vector3.new(0.12, 8.6 * S, 8.6 * S), base * CFrame.new(plateX, 0.2, 0) * CFrame.Angles(0, 0, math.pi / 2), spec.color, Enum.Material.Neon) -- cylindre couché en disque
 	halo.Shape = Enum.PartType.Cylinder
 	halo.Transparency = 0.12
 	halo.CanCollide = false
 	halo.CanQuery = false
 	halo.CanTouch = false
 	halo.CastShadow = false
-	local holder = part(model, "AuraLight", Vector3.new(0.4, 0.4, 0.4), base * CFrame.new(8.8, 3.4, 0), spec.color)
+	local holder = part(model, "AuraLight", Vector3.new(0.4, 0.4, 0.4), base * CFrame.new(plateX, 3.4 * S, 0), spec.color)
 	holder.Transparency = 1
 	holder.CanCollide = false
 	holder.CanQuery = false
@@ -217,10 +218,10 @@ local function buildBooth(spec)
 	holder.CastShadow = false
 	local light = Instance.new("PointLight")
 	light.Color = spec.color
-	light.Range = 15
+	light.Range = 15 * S
 	light.Brightness = 1.3
 	light.Parent = holder
-	local source = part(model, "AuraSparks", Vector3.new(4.2, 0.2, 4.2), base * CFrame.new(8.8, 0.6, 0), spec.color)
+	local source = part(model, "AuraSparks", Vector3.new(4.2 * S, 0.2, 4.2 * S), base * CFrame.new(plateX, 0.6, 0), spec.color)
 	source.Transparency = 1
 	source.CanCollide = false
 	source.CanQuery = false
@@ -247,4 +248,4 @@ for _, spec in BOOTHS do
 end
 buildDividers()
 hub.Parent = workspace
-return "MenuHub construit : " .. #hub:GetChildren() .. " éléments ; murs déplacés : " .. #removed:GetChildren()
+return "MenuHub construit : " .. #hub:GetChildren() .. " éléments ; sol " .. tostring(floor.Size)

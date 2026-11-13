@@ -25,7 +25,7 @@ local player = Players.LocalPlayer
 -- Le hub est agrandi (x1,3, décision de l'utilisateur 2026-11-05) comme la Faille et le tapis ; il est reculé vers le sud pour ne pas toucher la Faille agrandie.
 local HUB_CENTER = Vector3.new(-80, 0, 34) -- hors de l'anneau du tapis (rayon 48), à côté de la Faille (-80, 0, -34)
 local PLATFORM_HEIGHT = 1
-local PLATE_SIZE = Vector3.new(6.5, 0.4, 6.5)
+local PLATE_SIZE = Vector3.new(8.8, 0.4, 8.8) -- = 6,5 x échelle des guichets (tools/studio/build_hub_booths.luau, SCALE 1,35) ; sert au déclenchement et au repli
 -- `z` : position de repli sur le hub provisoire (une seule rangée). `slotX`/`slotZ` : position sur le sol du musée des Services (repère du sol : X = largeur, Z = profondeur, la porte est du côté -Z) ;
 -- repli seulement (sans modèle MenuHub) : les mêmes places que les guichets, en ligne (de la gauche à la droite vue depuis l'entrée) ; en temps normal les dalles viennent du modèle MenuHub de la place.
 local PLATES = {
@@ -34,8 +34,8 @@ local PLATES = {
 		textKey = "ui.shop",
 		icon = "bag",
 		z = -16.4,
-		slotX = 23,
-		slotZ = 5.2,
+		slotX = 31.05,
+		slotZ = 2.1,
 		color = Color3.fromRGB(232, 60, 148),
 	},
 	{
@@ -43,8 +43,8 @@ local PLATES = {
 		textKey = "ui.catalogue",
 		icon = "book",
 		z = -9.85,
-		slotX = 13.8,
-		slotZ = 5.2,
+		slotX = 18.63,
+		slotZ = 2.1,
 		color = Color3.fromRGB(66, 196, 92),
 	},
 	{
@@ -52,8 +52,8 @@ local PLATES = {
 		textKey = "ui.daily",
 		icon = "gift",
 		z = -3.3,
-		slotX = 4.6,
-		slotZ = 5.2,
+		slotX = 6.21,
+		slotZ = 2.1,
 		color = Color3.fromRGB(64, 172, 255),
 	},
 	{
@@ -61,8 +61,8 @@ local PLATES = {
 		textKey = "ui.quests",
 		icon = "star",
 		z = 3.3,
-		slotX = -4.6,
-		slotZ = 5.2,
+		slotX = -6.21,
+		slotZ = 2.1,
 		color = Color3.fromRGB(255, 154, 31),
 	},
 	{
@@ -70,8 +70,8 @@ local PLATES = {
 		textKey = "ui.season",
 		icon = "crown",
 		z = 9.85,
-		slotX = -13.8,
-		slotZ = 5.2,
+		slotX = -18.63,
+		slotZ = 2.1,
 		color = Color3.fromRGB(130, 84, 232),
 	},
 	{
@@ -79,8 +79,8 @@ local PLATES = {
 		textKey = "ui.rebirth",
 		icon = "rebirth",
 		z = 16.4,
-		slotX = -23,
-		slotZ = 5.2,
+		slotX = -31.05,
+		slotZ = 2.1,
 		color = Color3.fromRGB(240, 76, 86),
 	},
 }
@@ -151,7 +151,7 @@ local function buildSign(sign: BasePart, def: typeof(PLATES[1]))
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Front
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 60
+	gui.PixelsPerStud = 44 -- = 60 / échelle des guichets : le panneau garde la même mise en page en pixels
 	gui.LightInfluence = 0
 	gui.Parent = sign
 	local image = Instance.new("ImageLabel")
