@@ -7,7 +7,7 @@
 export type Step = {
 	id: string,
 	textKey: string, -- bulle affichée pendant l'étape
-	completedBy: string, -- événement qui valide l'étape : "gift", "buy", "steal" (serveur) ou une action de l'interface (« ui_... » : le joueur a ouvert l'écran ; « ack_... » : il a lu et touché « Compris »)
+	completedBy: string, -- événement qui valide l'étape : "gift", "buy", "steal", "rift_done" (serveur) ou une action de l'interface (« ui_... » : le joueur a ouvert l'écran ; « ack_... » : il a lu et touché « Compris »)
 	target: string?, -- où pointe la flèche : "plate_catalogue", "plate_rebirth", "portal" (sinon la cible dépend de l'étape)
 	ack: boolean?, -- true : un bouton « Compris » termine l'étape (écrans d'explication)
 	doneKey: string?, -- message « Bien joué ! » affiché un moment APRÈS cette étape (avec une petite explication)
@@ -27,35 +27,8 @@ Tutorial.Steps = {
 	{ id = "gift", textKey = "tutorial.gift", completedBy = "gift", doneKey = "tutorial.done.gift" }, -- ta première relique est offerte et déjà posée
 	{ id = "buy", textKey = "tutorial.buy", completedBy = "buy", doneKey = "tutorial.done.buy" }, -- achète une relique sur le tapis
 	{ id = "steal", textKey = "tutorial.steal", completedBy = "steal", doneKey = "tutorial.done.steal" }, -- vole la relique du socle d'entraînement et ramène-la chez toi
-	-- Présentation d'AFFILÉE du Catalogue (plaque puis explication) et du Rebirth (plaque puis explication), puis les Fouilles.
-	{
-		id = "catalogue",
-		textKey = "tutorial.catalogue",
-		completedBy = "ui_catalogue",
-		target = "plate_catalogue",
-		doneKey = "tutorial.done.catalogue",
-	},
-	{
-		id = "wings",
-		textKey = "tutorial.wings",
-		completedBy = "ack_wings",
-		ack = true,
-		doneKey = "tutorial.done.wings",
-	},
-	{
-		id = "rebirth",
-		textKey = "tutorial.rebirth",
-		completedBy = "ui_rebirth",
-		target = "plate_rebirth",
-		doneKey = "tutorial.done.rebirth",
-	},
-	{
-		id = "rebirthInfo",
-		textKey = "tutorial.rebirthInfo",
-		completedBy = "ack_rebirth",
-		ack = true,
-		doneKey = "tutorial.done.rebirthInfo",
-	},
+	-- Les menus (Catalogue, Rebirth, Ailes) n'ont plus d'étape forcée : ce sont des plaques au sol que le joueur découvre seul. Reste la Faille : aller au portail, puis FINIR une
+	-- expédition d'entraînement simplifiée (une salle, un gardien affaibli, des messages d'aide pendant la partie).
 	{
 		id = "rift",
 		textKey = "tutorial.rift",
@@ -64,11 +37,11 @@ Tutorial.Steps = {
 		doneKey = "tutorial.done.rift",
 	}, -- va jusqu'à la Faille des Fouilles
 	{
-		id = "riftInfo",
-		textKey = "tutorial.riftInfo",
-		completedBy = "ack_rift",
-		ack = true,
-		doneKey = "tutorial.done.riftInfo",
+		id = "riftRun",
+		textKey = "tutorial.riftRun",
+		completedBy = "rift_done", -- validé par le SERVEUR : victoire de l'expédition d'entraînement (jamais une action du client)
+		target = "portal",
+		doneKey = "tutorial.done.riftRun",
 	},
 	{ id = "end", textKey = "tutorial.end", completedBy = "ack_end", ack = true, doneKey = "tutorial.done.end" },
 } :: { Step }

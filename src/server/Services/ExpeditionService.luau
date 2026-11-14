@@ -48,6 +48,8 @@ type Run = {
 	bonus: number, -- Fragments de coffres trouvés, versés à la fin VALIDÉE avec les autres récompenses
 	trap: { roomId: string, active: boolean, nextAt: number, hurt: { [Player]: boolean } }?, -- salle piégée (nil s'il n'y en a pas)
 	rng: Random, -- tirages du serveur (dalles)
+	tutorial: boolean, -- Faille d'ENTRAÎNEMENT : labyrinthe simplifié, vagues et vie réduites, messages d'aide (attribut TutorialRiftHint)
+	waves: { { { type: string, count: number } } }, -- vagues de CETTE expédition (Combat.Waves, ou Combat.TutorialWaves)
 	bossKilled: boolean, -- un coup du joueur a VRAIMENT tué Anubis (signal d'EnemyService) : seule condition de victoire
 	ended: boolean,
 }
@@ -105,6 +107,7 @@ local function clearRunAttributes(player: Player)
 			"ExpeditionBossHealth",
 			"ExpeditionBossPhase",
 			"ExpeditionHint",
+			"TutorialRiftHint",
 		}
 	do
 		player:SetAttribute(name, nil)
@@ -141,9 +144,13 @@ local function spawnPoint(run: Run, roomId: string): Vector3
 	return fallback
 end
 
-local function buildWaveQueue(wave: number, playerCount: number): { string }
+local function buildWaveQueue(
+	waves: { { { type: string, count: number } } },
+	wave: number,
+	playerCount: number
+): { string }
 	local queue: { string } = {}
-	for _, entry in Combat.Waves[wave] do
+	for _, entry in waves[wave] do
 		for _ = 1, CombatRules.enemyCount(entry.count, playerCount) do
 			table.insert(queue, entry.type)
 		end
@@ -282,7 +289,20 @@ end
 -- Défini plus bas (il a besoin de roomOf) : ouverture d'un coffre par un joueur.
 local openChest: (Run, LabyrinthService.Chest, Player) -> ()
 
+-- Message d'aide de la Faille d'entraînement (clé de Locale lue par TutorialUI). Sans effet dans une expédition normale. Affichage seulement.
+local function setHint(run: Run, key: string?)
+	if not run.tutorial then
+		return
+	end
+	for _, player in run.players do
+		player:SetAttribute("TutorialRiftHint", key)
+	end
+end
+
 local function startRun(groupId: string, players: { Player })
+	local tutorial = ExpeditionLobbyService.isTutorial(groupId)
+	local variant = if tutorial then Labyrinth.Variants.tutorial else Labyrinth.Variants.normal
+	local waves = if tutorial then Combat.TutorialWaves else Combat.Waves
 	local model, index = LabyrinthService.claim()
 	local origin = if model ~= nil then LabyrinthService.origin(model) else nil
 	if model == nil or origin == nil then
@@ -293,8 +313,8 @@ local function startRun(groupId: string, players: { Player })
 		return
 	end
 	-- Plan tiré par une graine SERVEUR, puis vérifié (boss atteignable) et appliqué au décor ; tout écart annule sans coût.
-	local layout = LabyrinthRules.generate(Random.new():NextInteger(1, 2147483646))
-	if not LabyrinthRules.validate(layout) or not LabyrinthService.prepare(model, layout) then
+	local layout = LabyrinthRules.generate(Random.new():NextInteger(1, 2147483646), variant)
+	if not LabyrinthRules.validate(layout, variant) or not LabyrinthService.prepare(model, layout) then
 		warn(`[ExpeditionService] plan de labyrinthe invalide ou décor incomplet (graine {layout.seed})`)
 		LabyrinthService.release(model, index)
 		ExpeditionLobbyService.finish(groupId, false)
@@ -321,10 +341,8 @@ local function startRun(groupId: string, players: { Player })
 			combatTotal += 1
 		end
 	end
-	if #Combat.Waves < combatTotal then
-		warn(
-			`[ExpeditionService] {combatTotal} salles de combat mais {#Combat.Waves} vagues en config : expédition annulée`
-		)
+	if #waves < combatTotal then
+		warn(`[ExpeditionService] {combatTotal} salles de combat mais {#waves} vagues en config : expédition annulée`)
 		LabyrinthService.release(model, index)
 		ExpeditionLobbyService.finish(groupId, false)
 		return
@@ -349,6 +367,8 @@ local function startRun(groupId: string, players: { Player })
 		bonus = 0,
 		trap = nil,
 		rng = Random.new(),
+		tutorial = tutorial,
+		waves = waves,
 		discovered = { [layout.startId] = true },
 		mapDirty = true,
 		bossRevealed = false,
@@ -358,7 +378,7 @@ local function startRun(groupId: string, players: { Player })
 	}
 	-- La préparation est protégée : si elle plante, on défait tout (joueurs ramenés, labyrinthe libéré) et l'expédition est annulée sans coût.
 	local ok, err = pcall(function()
-		EnemyService.createGroup(groupId, present, origin.Y)
+		EnemyService.createGroup(groupId, present, origin.Y, if tutorial then Combat.TutorialHealthFactor else nil)
 		local startCenter = LabyrinthRules.roomCenter(layout, layout.startId, origin)
 		for position, player in present do
 			EnemyService.resetContribution(player)
@@ -380,8 +400,9 @@ local function startRun(groupId: string, players: { Player })
 		refreshDoors(run) -- tous les passages du plan s'ouvrent, sauf ceux du boss
 		publishRun(run)
 		for _, member in present do
-			notify(member, "run.start")
+			notify(member, if tutorial then "run.start.tutorial" else "run.start")
 		end
+		setHint(run, "tutorial.run.explore")
 	end)
 	if not ok then
 		warn(`[ExpeditionService] démarrage de {groupId} impossible : {err}`)
@@ -510,9 +531,10 @@ local function engageRoom(run: Run, roomId: string, now: number): boolean
 	if room.kind == "combat" then
 		run.activeRoom = roomId
 		run.wave = room.combatIndex or run.wave
-		run.queue = buildWaveQueue(run.wave, #run.players)
+		run.queue = buildWaveQueue(run.waves, run.wave, #run.players)
 		run.spawnAt = now + ROOM_GRACE
 		publishRun(run)
+		setHint(run, "tutorial.run.fight")
 		return true
 	end
 	-- Salle du boss : Anubis apparaît dans sa moitié nord. S'il ne peut pas apparaître, l'expédition est annulée sans coût (jamais une fausse victoire).
@@ -524,6 +546,7 @@ local function engageRoom(run: Run, roomId: string, now: number): boolean
 	run.bossSpawned = true
 	run.wave = run.combatTotal
 	publishRun(run)
+	setHint(run, "tutorial.run.boss")
 	return true
 end
 
@@ -631,6 +654,7 @@ local function tickRun(run: Run)
 		for _, member in run.players do
 			notify(member, "run.bossOpen")
 		end
+		setHint(run, "tutorial.run.bossOpen")
 		run.bossDepths = LabyrinthRules.depths(run.layout, run.layout.bossId)
 		run.mapDirty = true
 	end

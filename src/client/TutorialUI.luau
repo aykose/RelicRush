@@ -216,6 +216,10 @@ end
 
 -- Cible de la flèche selon l'étape (identifiant de Tutorial.Steps).
 local function findTarget(stepId: string): BasePart?
+	-- Pendant la Faille d'entraînement, le portail de la plaza n'est plus la cible (le serveur guide avec sa propre flèche vers le gardien).
+	if type(player:GetAttribute("TutorialRiftHint")) == "string" then
+		return nil
+	end
 	-- Cibles nommées dans la config : plaques du Hub des menus et Faille des Fouilles.
 	for _, step in Tutorial.Steps do
 		if step.id == stepId and step.target ~= nil then
@@ -510,9 +514,11 @@ function TutorialUI.start()
 		end
 		currentStepId = step.id
 		currentStep = step
+		local riftHint = player:GetAttribute("TutorialRiftHint") -- message d'aide écrit par le serveur pendant la Faille d'entraînement
 		local message = text(
 			if step.id == "steal" and player:GetAttribute("TutorialCarry") == true
 				then "tutorial.deliver"
+				elseif step.id == "riftRun" and type(riftHint) == "string" then riftHint
 				else step.textKey
 		)
 		-- Petit compteur d'étapes au-dessus du texte.
@@ -555,6 +561,7 @@ function TutorialUI.start()
 	end
 	player:GetAttributeChangedSignal("TutorialStep"):Connect(refresh)
 	player:GetAttributeChangedSignal("TutorialCarry"):Connect(refresh)
+	player:GetAttributeChangedSignal("TutorialRiftHint"):Connect(refresh)
 	player:GetAttributeChangedSignal("TutorialDummy"):Connect(refreshDummy)
 	refresh()
 	refreshDummy()

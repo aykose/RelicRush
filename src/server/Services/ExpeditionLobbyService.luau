@@ -19,8 +19,9 @@ local DataService = require(script.Parent.DataService)
 local FragmentService = require(script.Parent.FragmentService)
 local MuseumService = require(script.Parent.MuseumService)
 local StealService = require(script.Parent.StealService)
+local TutorialService = require(script.Parent.TutorialService)
 
-type Entry = { id: number, player: Player, joinedAt: number, solo: boolean }
+type Entry = { id: number, player: Player, joinedAt: number, solo: boolean, tutorial: boolean }
 type Active = {
 	players: { Player },
 	kinds: { [Player]: string },
@@ -99,7 +100,8 @@ local function countActive(): number
 end
 
 -- Le joueur peut-il partir maintenant ? Rend (ok, kind, clé de refus).
-local function eligibility(player: Player): (boolean, string?, string?)
+-- `tutorial` : départ de la Faille d'ENTRAÎNEMENT (étape du tutoriel) : ni gratuite du jour, ni délai, ni ticket (kind "tutorial").
+local function eligibility(player: Player, tutorial: boolean?): (boolean, string?, string?)
 	if not Settings.Features.expeditions then
 		return false, nil, "err.expedition.disabled"
 	end
@@ -114,6 +116,13 @@ local function eligibility(player: Player): (boolean, string?, string?)
 	if StealService.isBusy(player) then
 		return false, nil, "err.expedition.busy"
 	end
+	if tutorial == true then
+		-- Seulement tant que l'étape « finis la Faille » du tutoriel est la courante : décidé ici, jamais par le client.
+		if TutorialService.currentStep(player) ~= "riftRun" then
+			return false, nil, "err.tryAgain"
+		end
+		return true, "tutorial", nil
+	end
 	local check = ExpeditionRules.check(data.digs, os.time())
 	if not check.ok then
 		return false, nil, "err.expedition.cooldown"
@@ -126,8 +135,9 @@ local function startGroup(candidates: { Player })
 	local members: { Player } = {}
 	local kinds: { [Player]: string } = {}
 	for _, player in candidates do
+		local entry = waiting[player]
 		waiting[player] = nil
-		local ok, kind, refusal = eligibility(player)
+		local ok, kind, refusal = eligibility(player, entry ~= nil and entry.tutorial)
 		if ok and kind ~= nil and player.Parent == Players then
 			table.insert(members, player)
 			kinds[player] = kind
@@ -168,22 +178,28 @@ local function startGroup(candidates: { Player })
 	end
 end
 
--- Mode « solo » (départ immédiat si une arène est libre) ou « queue » (file anonyme).
+-- Mode « solo » (départ immédiat si une arène est libre), « queue » (file anonyme) ou « tutorial » (Faille d'entraînement, étape du tutoriel).
 local function handleJoin(player: Player, mode: any)
 	local now = os.clock()
 	if now - (lastJoin[player] or -math.huge) < JOIN_THROTTLE then
 		return
 	end
 	lastJoin[player] = now
-	if mode ~= "solo" and mode ~= "queue" then
+	if mode ~= "solo" and mode ~= "queue" and mode ~= "tutorial" then
 		return
 	end
-	local ok, _, refusal = eligibility(player)
+	local ok, _, refusal = eligibility(player, mode == "tutorial")
 	if not ok then
 		notify(player, refusal or "err.tryAgain")
 		return
 	end
-	waiting[player] = { id = nextEntryId, player = player, joinedAt = now, solo = mode == "solo" }
+	waiting[player] = {
+		id = nextEntryId,
+		player = player,
+		joinedAt = now,
+		solo = mode ~= "queue", -- la Faille d'entraînement part seul, comme « solo »
+		tutorial = mode == "tutorial",
+	}
 	nextEntryId += 1
 	publish(player)
 	notify(player, "ok.expedition.queued")
@@ -219,8 +235,13 @@ function ExpeditionLobbyService.finish(groupId: string, completed: boolean, outc
 		local data = DataService.get(player)
 		if data ~= nil and player.Parent == Players then
 			if completed then
-				data.digs =
-					ExpeditionRules.afterCompletion(data.digs, now, group.kinds[player] or "free", group.startedAt)
+				-- La Faille d'entraînement ne consomme rien (ni gratuite du jour, ni délai, ni ticket).
+				if group.kinds[player] ~= "tutorial" then
+					data.digs =
+						ExpeditionRules.afterCompletion(data.digs, now, group.kinds[player] or "free", group.startedAt)
+				else
+					data.digs.reserved = false
+				end
 				notify(player, "ok.expedition.done")
 			else
 				data.digs.reserved = false
@@ -236,8 +257,20 @@ function ExpeditionLobbyService.finish(groupId: string, completed: boolean, outc
 				table.insert(paid, player)
 			end
 		end
-		for _, listener in finishedListeners do
-			task.spawn(listener, group.runId, table.clone(paid), outcome or "defeat", bonusFragments or 0)
+		-- Faille d'entraînement : la victoire valide l'étape du tutoriel (jugée ICI, par le serveur) ; une défaite ne rapporte rien (on peut la refaire).
+		local tutorialRun = false
+		for _, player in paid do
+			if group.kinds[player] == "tutorial" then
+				tutorialRun = true
+				if outcome == "victory" then
+					TutorialService.complete(player, "rift_done")
+				end
+			end
+		end
+		if not (tutorialRun and outcome ~= "victory") then
+			for _, listener in finishedListeners do
+				task.spawn(listener, group.runId, table.clone(paid), outcome or "defeat", bonusFragments or 0)
+			end
 		end
 	end
 end
@@ -257,8 +290,12 @@ function ExpeditionLobbyService.releasePlayer(groupId: string, player: Player)
 	playerGroup[player] = nil
 	local data = DataService.get(player)
 	if data ~= nil and player.Parent == Players then
-		data.digs =
-			ExpeditionRules.afterCompletion(data.digs, os.time(), group.kinds[player] or "free", group.startedAt)
+		if group.kinds[player] ~= "tutorial" then
+			data.digs =
+				ExpeditionRules.afterCompletion(data.digs, os.time(), group.kinds[player] or "free", group.startedAt)
+		else
+			data.digs.reserved = false
+		end
 		publish(player)
 	end
 	for _, listener in releasedListeners do
@@ -288,6 +325,20 @@ end
 
 function ExpeditionLobbyService.isInExpedition(player: Player): boolean
 	return playerGroup[player] ~= nil
+end
+
+-- La Faille d'entraînement du tutoriel ? (labyrinthe simplifié, ennemis affaiblis ; décidé ici par le serveur)
+function ExpeditionLobbyService.isTutorial(groupId: string): boolean
+	local group = active[groupId]
+	if group == nil then
+		return false
+	end
+	for _, player in group.players do
+		if group.kinds[player] == "tutorial" then
+			return true
+		end
+	end
+	return false
 end
 
 function ExpeditionLobbyService.getGroupId(player: Player): string?
@@ -391,7 +442,11 @@ function ExpeditionLobbyService.init()
 		-- sans délai en se déconnectant juste avant la fin. Avant ce moment (plantage au chargement, erreur) : aucun coût.
 		local groupId = playerGroup[player]
 		local group = if groupId ~= nil then active[groupId] else nil
-		if group ~= nil and os.clock() - group.startedClock >= Combat.Expedition.leaveCountsAfterSeconds then
+		if
+			group ~= nil
+			and group.kinds[player] ~= "tutorial"
+			and os.clock() - group.startedClock >= Combat.Expedition.leaveCountsAfterSeconds
+		then
 			data.digs =
 				ExpeditionRules.afterCompletion(data.digs, os.time(), group.kinds[player] or "free", group.startedAt)
 		end

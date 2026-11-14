@@ -41,6 +41,7 @@ type Group = {
 	floorY: number, -- hauteur du sol de l'arène (le centre de l'ennemi est posé dessus)
 	sentEmpty: boolean, -- la dernière liste envoyée était vide (on ne la renvoie pas en boucle)
 	bounds: Bounds?, -- salle où les ennemis sont confinés (labyrinthe) ; nil = pas de limite
+	healthFactor: number, -- fraction de la vie normale de TOUS les ennemis du groupe (1 = normal ; < 1 pour la Faille d'entraînement)
 }
 
 type KilledListener = (groupId: string, enemyTypeId: string, killer: Player?) -> ()
@@ -120,7 +121,7 @@ local function aliveCount(group: Group): number
 end
 
 -- Crée un groupe (une expédition). players : ses joueurs ; floorY : hauteur du sol de son arène.
-function EnemyService.createGroup(groupId: string, players: { Player }, floorY: number)
+function EnemyService.createGroup(groupId: string, players: { Player }, floorY: number, healthFactor: number?)
 	-- Le groupe garde SA copie de la liste : l'appelant ne peut pas la modifier sans passer par removePlayer.
 	groups[groupId] = {
 		id = groupId,
@@ -130,6 +131,7 @@ function EnemyService.createGroup(groupId: string, players: { Player }, floorY: 
 		floorY = floorY,
 		sentEmpty = false,
 		bounds = nil,
+		healthFactor = math.clamp(healthFactor or 1, 0.05, 1), -- jamais plus de vie que la normale, jamais 0
 	}
 end
 
@@ -230,7 +232,7 @@ function EnemyService.spawn(groupId: string, enemyTypeId: string, position: Vect
 		return nil
 	end
 	local def = Combat.Enemies[typeIndex]
-	local health = CombatRules.scaledHealth(def.health, aliveCount(group))
+	local health = math.max(1, math.floor(CombatRules.scaledHealth(def.health, aliveCount(group)) * group.healthFactor))
 	local id = group.nextId
 	group.nextId += 1
 	group.enemies[id] = {

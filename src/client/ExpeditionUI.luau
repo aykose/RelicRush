@@ -16,6 +16,7 @@ local ExpeditionRules = require(ReplicatedStorage.Shared.ExpeditionRules)
 local Icons = require(ReplicatedStorage.Shared.Config.Icons)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Tutorial = require(ReplicatedStorage.Shared.Config.Tutorial)
 
 local COLOR_TEXT = BaseUI.Colors.TEXT
 local CLOSE_DISTANCE = 32 -- le panneau se ferme si on s'éloigne du portail
@@ -221,6 +222,9 @@ function ExpeditionUI.start()
 		})
 		slots[index] = slot
 	end
+	-- Étape « finis la Faille » du tutoriel : un seul bouton, la Faille d'entraînement (gratuite, simplifiée). Le serveur vérifie que l'étape est bien la courante.
+	local tutorialButton = button(text("expedition.tutorial"), "vert", 60)
+	tutorialButton.Visible = false
 	local soloButton = button(text("expedition.solo"), "vert", 52)
 	local queueButton = button(text("expedition.queue"), "laiton", 52)
 	local leaveButton = button(text("expedition.leave"), "velours", 52)
@@ -230,6 +234,9 @@ function ExpeditionUI.start()
 		panel.Visible = true
 		BaseUI.notifyPanelOpened("rift") -- le tutoriel attend l'ouverture de l'écran de la Faille
 	end
+	tutorialButton.Activated:Connect(function()
+		Remotes.get(Remotes.Names.ExpeditionJoin):FireServer("tutorial")
+	end)
 	soloButton.Activated:Connect(function()
 		Remotes.get(Remotes.Names.ExpeditionJoin):FireServer("solo")
 	end)
@@ -302,8 +309,12 @@ function ExpeditionUI.start()
 		if inRun then
 			panel.Visible = false
 		end
-		soloButton.Visible = state == nil
-		queueButton.Visible = state == nil
+		local stepIndex = player:GetAttribute("TutorialStep")
+		local step = if type(stepIndex) == "number" then Tutorial.Steps[stepIndex] else nil
+		local training = step ~= nil and step.id == "riftRun"
+		tutorialButton.Visible = training and state == nil
+		soloButton.Visible = state == nil and not training
+		queueButton.Visible = state == nil and not training
 		leaveButton.Visible = state == "queued"
 		chips.Visible = state ~= "queued"
 		slotsRow.Visible = state == "queued"

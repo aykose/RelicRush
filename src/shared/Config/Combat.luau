@@ -145,6 +145,12 @@ Combat.Waves = {
 	{ { type = "scarab", count = 4 }, { type = "mummy", count = 2 }, { type = "heavyMummy", count = 1 } },
 } :: { { { type: string, count: number } } }
 
+-- Faille d'ENTRAÎNEMENT (tutoriel) : une seule salle de combat avec peu d'ennemis, et tous les ennemis (gardien compris) ont une fraction de leur vie normale.
+Combat.TutorialWaves = {
+	{ { type = "scarab", count = 2 } },
+} :: { { { type: string, count: number } } }
+Combat.TutorialHealthFactor = 0.3
+
 Combat.Expedition = {
 	durationSeconds = 480, -- 8 minutes AU PLUS (décision de l'utilisateur : une expédition dure de 5 à 8 minutes)
 	maxPlayers = 4,

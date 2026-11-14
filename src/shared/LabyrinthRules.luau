@@ -114,8 +114,8 @@ function LabyrinthRules.reachable(layout: Layout, fromId: string): { [string]: b
 end
 
 -- Un essai : rend le plan et vrai s'il respecte la config (chemin assez long, assez de culs-de-sac), faux sinon.
-local function build(rng: Random, seed: number): (Layout, boolean)
-	local maze = Labyrinth.Maze
+local function build(rng: Random, seed: number, variant: Labyrinth.Variant): (Layout, boolean)
+	local maze = variant.maze
 	local open: { [string]: boolean } = {} -- passages ouverts : clé d'arête
 	local visited: { [string]: boolean } = {}
 	local startCol = rng:NextInteger(0, maze.cols - 1)
@@ -264,7 +264,7 @@ local function build(rng: Random, seed: number): (Layout, boolean)
 		end
 	end
 	deadEnds = shuffled(deadEnds, rng)
-	for index, kind in shuffled(Labyrinth.Optional, rng) do
+	for index, kind in shuffled(variant.optional, rng) do
 		if deadEnds[index] == nil then
 			meets = false
 			break
@@ -274,20 +274,22 @@ local function build(rng: Random, seed: number): (Layout, boolean)
 	return layout, meets
 end
 
-function LabyrinthRules.generate(seed: number): Layout
+function LabyrinthRules.generate(seed: number, variant: Labyrinth.Variant?): Layout
+	local chosen = variant or Labyrinth.Variants.normal
 	local rng = Random.new(seed)
-	local layout, meets = build(rng, seed)
+	local layout, meets = build(rng, seed, chosen)
 	local attempts = 1
-	while not meets and attempts < Labyrinth.Maze.maxAttempts do
-		layout, meets = build(rng, seed)
+	while not meets and attempts < chosen.maze.maxAttempts do
+		layout, meets = build(rng, seed, chosen)
 		attempts += 1
 	end
 	return layout -- si aucun essai ne convient, validate() le refusera et l'expédition sera annulée sans coût
 end
 
 -- Le plan est-il jouable ? Renvoie (vrai, nil) ou (faux, raison). Garde-fou : le boss doit toujours être atteignable depuis le départ.
-function LabyrinthRules.validate(layout: Layout): (boolean, string?)
-	local maze = Labyrinth.Maze
+function LabyrinthRules.validate(layout: Layout, variant: Labyrinth.Variant?): (boolean, string?)
+	local chosen = variant or Labyrinth.Variants.normal
+	local maze = chosen.maze
 	local counts: { [string]: number } = {}
 	local cells: { [string]: boolean } = {}
 	local degree: { [string]: number } = {}
@@ -313,7 +315,7 @@ function LabyrinthRules.validate(layout: Layout): (boolean, string?)
 	if (counts.combat or 0) ~= maze.combatRooms then
 		return false, "nombre de salles de combat incorrect"
 	end
-	for _, kind in Labyrinth.Optional do
+	for _, kind in chosen.optional do
 		if (counts[kind] or 0) ~= 1 then
 			return false, "salle cachée manquante : " .. kind
 		end

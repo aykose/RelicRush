@@ -595,13 +595,13 @@ for _, st in TutorialCfg.Steps do
 end
 check("tutoriel : identifiants d'étape uniques", dupSteps, 0)
 check("tutoriel : cibles connues", badTargets, 0)
-check("tutoriel : 11 étapes, la première est la bienvenue", #TutorialCfg.Steps == 11 and TutorialCfg.Steps[1].id, "welcome")
+check("tutoriel : 7 étapes, la première est la bienvenue", #TutorialCfg.Steps == 7 and TutorialCfg.Steps[1].id, "welcome")
 check("tutoriel : la relique du socle est une Commune de l'Aile de base", RelicInfo.getItem(TutorialCfg.PedestalItem) ~= nil and RelicInfo.getItem(TutorialCfg.PedestalItem).rarity == "Common" and RelicInfo.getItem(TutorialCfg.PedestalItem).wing == "Classic", true)
 check("tutoriel : la relique offerte existe et est de l'Aile de base", RelicInfo.getItem(TutorialCfg.GiftItem) ~= nil and RelicInfo.getItem(TutorialCfg.GiftItem).wing, "Classic")
-check("tutoriel : actions client = 8 (ack_rebirth, ack_welcome, ui_catalogue, ack_wings, ui_rift, ack_rift, ui_rebirth, ack_end)", (function()
+check("tutoriel : actions client = 3 (ack_welcome, ui_rift, ack_end), jamais rift_done", (function()
 	local n = 0
 	for _ in TutorialCfg.ClientActions do n += 1 end
-	return n == 8 and TutorialCfg.ClientActions.ack_welcome and TutorialCfg.ClientActions.ui_catalogue and TutorialCfg.ClientActions.ack_end and not TutorialCfg.ClientActions.gift and not TutorialCfg.ClientActions.steal and not TutorialCfg.ClientActions.buy
+	return n == 3 and TutorialCfg.ClientActions.ack_welcome and TutorialCfg.ClientActions.ui_rift and TutorialCfg.ClientActions.ack_end and not TutorialCfg.ClientActions.rift_done and not TutorialCfg.ClientActions.gift and not TutorialCfg.ClientActions.steal and not TutorialCfg.ClientActions.buy
 end)(), true)
 local tutoKeysOk = true
 for _, st in TutorialCfg.Steps do
@@ -611,11 +611,25 @@ for _, st in TutorialCfg.Steps do
 	if st.doneKey ~= nil and (Locale.Strings.en[st.doneKey] == nil or Locale.Strings.fr[st.doneKey] == nil) then tutoKeysOk = false end
 end
 check("tutoriel : chaque texte d'étape et de félicitation existe en EN et FR", tutoKeysOk, true)
-local rebirthIdx, catalogueIdx, wingsIdx, rebirthInfoIdx
+local riftIdx, riftRunIdx
 for i, st in TutorialCfg.Steps do
-	if st.id == "catalogue" then catalogueIdx = i elseif st.id == "wings" then wingsIdx = i elseif st.id == "rebirth" then rebirthIdx = i elseif st.id == "rebirthInfo" then rebirthInfoIdx = i end
+	if st.id == "rift" then riftIdx = i elseif st.id == "riftRun" then riftRunIdx = i end
 end
-check("tutoriel : Catalogue puis Rebirth présentés d'affilée", wingsIdx == catalogueIdx + 1 and rebirthIdx == wingsIdx + 1 and rebirthInfoIdx == rebirthIdx + 1, true)
+check("tutoriel : plus d'étape de menu, la Faille puis « finis la Faille » d'affilée", riftIdx ~= nil and riftRunIdx == riftIdx + 1 and TutorialCfg.Steps[riftRunIdx].completedBy == "rift_done", true)
+local LabT = require(Config.Labyrinth)
+local LabRulesT = require(RS.Shared.LabyrinthRules)
+local trainingOk, trainingCombat, trainingHidden = 0, 0, 0
+for seed = 1, 30 do
+	local l = LabRulesT.generate(seed, LabT.Variants.tutorial)
+	if LabRulesT.validate(l, LabT.Variants.tutorial) then trainingOk += 1 end
+	for _, room in l.rooms do
+		if room.kind == "combat" then trainingCombat += 1 elseif room.kind == "treasure" or room.kind == "trap" then trainingHidden += 1 end
+	end
+end
+check("Faille d'entraînement : 30 plans valides sur 30", trainingOk, 30)
+check("Faille d'entraînement : une seule salle de combat par plan", trainingCombat, 30)
+check("Faille d'entraînement : aucune salle cachée", trainingHidden, 0)
+check("Faille d'entraînement : assez de vagues pour ses salles", #require(Config.Combat).TutorialWaves >= LabT.TutorialMaze.combatRooms, true)
 
 section("Sécurité des données (DataService, audit 2026-11-05)")
 local DataServiceT = require(SSS.Server.Services.DataService)

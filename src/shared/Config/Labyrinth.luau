@@ -33,8 +33,27 @@ Labyrinth.Maze = {
 	maxAttempts = 200, -- essais de la graine pour obtenir un plan qui respecte tout ce qui précède
 }
 
+-- Variante d'ENTRAÎNEMENT (Faille du tutoriel) : même grille et même décor, mais UNE seule salle de combat, aucune salle cachée (ni coffre ni dalles piégées) et un
+-- chemin plus court. Mêmes champs que Labyrinth.Maze ; la grille (cols, rows) doit rester identique, c'est celle du décor préconstruit.
+Labyrinth.TutorialMaze = {
+	cols = Labyrinth.Maze.cols,
+	rows = Labyrinth.Maze.rows,
+	minSolutionLength = 5,
+	combatRooms = 1,
+	combatPositions = { 0.5 } :: { number },
+	extraLoops = 3,
+	maxAttempts = 200,
+}
+
 -- Salles cachées : une de chaque type listé, chacune au fond d'un cul-de-sac distinct hors du chemin vers le boss.
 Labyrinth.Optional = { "treasure", "trap" } :: { string }
+
+-- Une variante de labyrinthe = sa grille + ses salles cachées. "normal" est l'expédition réelle, "tutorial" la Faille d'entraînement.
+export type Variant = { maze: typeof(Labyrinth.Maze), optional: { string } }
+Labyrinth.Variants = {
+	normal = { maze = Labyrinth.Maze, optional = Labyrinth.Optional },
+	tutorial = { maze = Labyrinth.TutorialMaze, optional = {} :: { string } },
+} :: { [string]: Variant }
 
 -- Coffres des salles cachées : UN par salle cachée, ouvert une seule fois par expédition (maintien de l'invite, vérifié par le serveur). Les Fragments sont un BONUS
 -- versé à la fin VALIDÉE de l'expédition avec les autres récompenses (jamais en cours de route) ; jamais une caisse, jamais contre des Robux.
