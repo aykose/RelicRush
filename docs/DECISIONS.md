@@ -920,3 +920,12 @@ Voir `docs/ANALYSE_COMPLETE_2026-11-14.md`. Décidé et fait (choix de l'utilisa
 - **Pass Vitrines +6 durable** : les Rebirths donnent des vitrines jusqu'à 24 (`Settings.Museum.freeMaxSlots`, atteint au R9), le passe ajoute ses 6 au-dessus (30). Les profils qui avaient déjà plus de 24 vitrines les gardent.
 - **Pack de départ** (offre unique, 49 R$) : ligne `starter` dans `Config/Products`, champ de sauvegarde `starterBought`. **productId = 0 : il faut créer le produit (répétable) dans le Creator Hub puis coller son identifiant.** Pièces + tickets, jamais de caisse.
 Non fait (voir le rapport) : défenses du brief (lasers, caméras, chien, pièges) et améliorations en pièces ; quêtes pour les reliques exigées R18-R20.
+
+
+## Musée à étages (décidé le 2026-11-14, après /conseil : option A choisie par l'utilisateur)
+Un étage = 6 socles (`Settings.Museum.slotsPerFloor`), 6 étages au maximum, donc 36 socles (`maxSlots`) : 24 par les Rebirths, +6 du passe Vitrines, +6 réservés à l'abonnement (pas encore en vente). Les ajouts futurs de socles se feront en LONGUEUR (étages plus profonds), pas en hauteur.
+- `MuseumLayout` : le socle n est sur l'étage ceil(n / 6), à la place ((n - 1) % 6) + 1 ; mêmes 6 places sur tous les étages (`floorOf`, `floorsFor`, `floorOffset`). Aucune migration : les numéros de socle des profils existants restent valables.
+- `MuseumService.ensurePedestals` construit, au déblocage du 7e socle (Rebirth ou passe), l'étage suivant : dalle (clone du sol), murs gauche et droit (clones), murs avant et arrière pleins, plaque d'ascenseur. Tout est côté serveur, dans les dossiers `UpperFloors` et `Elevators` du musée (détruits à la libération). Attribut `FloorCount` sur le musée.
+- Ascenseur : une plaque lumineuse par étage avec deux invites (Monter E / Descendre Q, textes localisés par `client/ElevatorView`). Le serveur revérifie tout (personnage vivant, distance 14 studs, étage existant, cadence 1 s) puis déplace le joueur sur la plaque de l'étage voisin (téléportation déclarée au garde de mouvement). Un voleur peut l'utiliser dans le musée d'un autre ; une relique portée n'empêche pas de monter ou descendre. Le client ne choisit jamais l'étage.
+- `isPointInsideOwnMuseum` couvre toute la hauteur des 6 étages (livraison d'une relique volée).
+- Non fait : escalier, animation de cabine, annonce « nouvel étage ! », étage visible en construction, caméras et défenses par étage.

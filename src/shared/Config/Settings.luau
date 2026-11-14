@@ -63,7 +63,10 @@ Settings.Museum = {
 	sellHold = 1.5, -- secondes de maintien sur le socle pour vendre (c'est la confirmation)
 	homeCooldown = 3, -- secondes entre deux téléportations « Maison » d'un même joueur
 	startingSlots = 6,
-	maxSlots = 30, -- maximum absolu (le passe Vitrines +6 compris)
+	slotsPerFloor = 6, -- un ÉTAGE = 6 socles ; dès qu'un étage est plein, le suivant est construit (MuseumLayout, MuseumService.ensurePedestals)
+	maxFloors = 6, -- 6 étages au maximum
+	floorHeight = 21, -- hauteur d'un étage (studs, déjà à l'échelle des musées) : murs de 18,9 + dalle de 1,4 + un peu d'air
+	maxSlots = 36, -- maximum absolu = 6 étages de 6 : 24 par les Rebirths, +6 du passe Vitrines, +6 réservés à l'abonnement (pas encore en vente) ; les ajouts futurs se feront en longueur
 	freeMaxSlots = 24, -- maximum SANS passe : les Rebirths donnent des vitrines jusqu'à ce plafond (R9) ; le passe Vitrines +6 (299 R$) ajoute ses 6 vitrines au-dessus pour toujours (avant, il devenait inutile dès le R9-R12)
 	-- Échelle des musées de joueurs (2026-11-13, « adapte la taille du musée et des piliers ») : sol, murs, piliers de façade, socles, coffres et apparition sont agrandis dans la place par
 	-- tools/studio/scale_player_museums.luau ; les reliques gardent leur grande taille (RelicModels.beltScale) dans les vitrines. Les distances liées aux socles suivent (Steal.range, Vault.moveRange)
