@@ -231,13 +231,20 @@ end
 -- fait ici, côté serveur, à partir du sol et des murs du musée (même matière et mêmes couleurs). Les étages et ascenseurs vivent dans les dossiers « UpperFloors » et « Elevators » du musée,
 -- détruits à la libération. L'attribut FloorCount du musée dit combien d'étages existent (affichage et ascenseur).
 local ELEVATOR_COOLDOWN = 1 -- secondes entre deux trajets d'un même joueur
+local ELEVATOR_CARRY_COOLDOWN = 4 -- … et d'un voleur qui PORTE une relique (il doit pouvoir redescendre, mais pas changer d'étage chaque seconde pour semer le filet)
 local ELEVATOR_RANGE = 14 -- distance max joueur - plaque pour l'utiliser (revérifiée par le serveur)
 local lastElevator: { [Player]: number } = {}
 
 local function useElevator(player: Player, pad: BasePart, direction: number)
 	local clock = os.clock()
-	if clock - (lastElevator[player] or -math.huge) < ELEVATOR_COOLDOWN then
+	local carrying = player:GetAttribute("CarriedItemId") ~= nil
+	if
+		clock - (lastElevator[player] or -math.huge) < (if carrying then ELEVATOR_CARRY_COOLDOWN else ELEVATOR_COOLDOWN)
+	then
 		return
+	end
+	if MovementService.isStunned(player) then
+		return -- un voleur étourdi par le filet ne s'échappe pas par l'ascenseur
 	end
 	lastElevator[player] = clock
 	local character = player.Character
@@ -647,6 +654,12 @@ function MuseumService.isInsideOwnMuseum(player: Player): boolean
 	return MuseumService.isPointInsideOwnMuseum(player, root.Position)
 end
 
+-- Nombre d'étages construits d'un musée (1 si aucun étage n'a encore été ajouté).
+local function builtFloors(model: Model): number
+	local count = model:GetAttribute("FloorCount")
+	return if type(count) == "number" then math.clamp(count, 1, Settings.Museum.maxFloors) else 1
+end
+
 -- Un point donné est dans le musée du joueur. Sert aussi à juger la dernière position VALIDÉE par le garde de mouvement,
 -- pas seulement celle que le client vient d'annoncer.
 function MuseumService.isPointInsideOwnMuseum(player: Player, position: Vector3): boolean
@@ -660,7 +673,7 @@ function MuseumService.isPointInsideOwnMuseum(player: Player, position: Vector3)
 	return math.abs(localPosition.X) <= half.X
 		and math.abs(localPosition.Z) <= half.Z
 		and localPosition.Y >= -14
-		and localPosition.Y <= MuseumLayout.floorOffset(Settings.Museum.maxFloors) + 14 -- toute la hauteur des étages (jusqu'à 6)
+		and localPosition.Y <= MuseumLayout.floorOffset(builtFloors(model :: Model)) + 14 -- hauteur des étages RÉELLEMENT construits (jamais le dessus des murs extérieurs)
 end
 
 -- Pose une nouvelle relique dans la première vitrine libre. Rend son identifiant, ou nil et une clé d'erreur.
