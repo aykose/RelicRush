@@ -521,6 +521,12 @@ function TutorialUI.start()
 				elseif step.id == "riftRun" and type(riftHint) == "string" then riftHint
 				else step.textKey
 		)
+		-- Pendant la Faille d'entraînement : la bulle descend en bas au centre (le haut porte la barre du gardien, la flèche « Vers le boss » et le temps) et « Passer » disparaît
+		-- (on ne saute pas une étape en plein combat).
+		local inRun = step.id == "riftRun" and type(riftHint) == "string"
+		column.AnchorPoint = Vector2.new(0.5, if inRun then 1 else 0)
+		column.Position = if inRun then UDim2.new(0.5, 0, 1, -12) else UDim2.new(0.5, 0, 0, 8)
+		skip.Visible = not inRun
 		-- Petit compteur d'étapes au-dessus du texte.
 		label.Text =
 			`<font size="12" color="#80622F">{text("tutorial.progress", index :: number, #Tutorial.Steps)}</font>\n{message}`
