@@ -38,6 +38,8 @@ local function notify(player: Player, key: string)
 	notifyRemote:FireClient(player, key)
 end
 
+local updateBeltZone: () -> () -- défini plus bas (publish l'appelle)
+
 -- Attributs d'affichage (Pass_<id> = true) : le client grise « Possédé ». Le serveur ne les relit jamais.
 local function publish(player: Player, data: DataService.PlayerData)
 	for _, pass in Products.Passes do
@@ -49,11 +51,12 @@ local function publish(player: Player, data: DataService.PlayerData)
 	passActive[player] = true
 	MovementService.setMultiplier(player, "pass", speed)
 	player:SetAttribute("StarterBought", if data.starterBought then true else nil)
+	updateBeltZone() -- une vitesse (ré)accordée près du tapis est recoupée tout de suite, pas 0,25 s plus tard
 end
 
 -- Le pass Vitesse ne donne AUCUN avantage sur le tapis disputé (analyse du 2026-11-14) : dans la zone du tapis (l'anneau et sa marge d'achat) la vitesse payante est coupée, elle
 -- revient dès qu'on s'en éloigne. Évalué par le serveur, deux fois par seconde.
-local function updateBeltZone()
+updateBeltZone = function()
 	local ring = Settings.Conveyor.ring
 	local margin = Settings.Conveyor.buyRange + Settings.Conveyor.speedPassBeltMargin
 	for player, speed in passSpeed do
@@ -331,7 +334,7 @@ function MonetizationService.init()
 	end)
 	task.spawn(function()
 		while true do
-			task.wait(0.5)
+			task.wait(0.25)
 			local ok, err = pcall(updateBeltZone)
 			if not ok then
 				warn(`[MonetizationService] zone du tapis : {err}`)
