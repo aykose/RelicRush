@@ -370,10 +370,11 @@ local function handleBuy(player: Player, kind: any, id: any)
 			notify(player, "err.shop.unavailable")
 		elseif item.random == true and player:GetAttribute("PaidRandomRestricted") ~= false then
 			notify(player, "err.shop.restricted") -- contenu aléatoire payant refusé (région restreinte) ou règles pas encore connues : jamais ouvert par défaut
-		elseif item.kind == "tickets" and data.digs.tickets + (item.count or 0) > MAX_TICKETS then
-			notify(player, "err.shop.full")
-		elseif item.kind == "crates" and not CrateService.canAddCrates(player, item.count or 0) then
-			notify(player, "err.shop.full") -- stock de caisses plein : on ne laisse pas payer ce qui ne pourrait pas être versé
+		elseif
+			(item.kind == "tickets" and data.digs.tickets + (item.count or 0) > MAX_TICKETS)
+			or (item.kind == "crates" and not CrateService.canAddCrates(player, item.count or 0))
+		then
+			notify(player, "err.shop.full") -- plafond atteint : on ne laisse pas payer ce qui ne pourrait pas être versé
 		elseif item.kind == "alarm" and AlarmRules.isFreeReady(data.alarmFreeAt, os.time()) then
 			notify(player, "err.shop.alarmReady") -- la gratuite est déjà disponible : rien à acheter
 		elseif item.kind == "alarm" and recentAlarmBuys(player.UserId) >= (item.maxPerHour or 3) then
