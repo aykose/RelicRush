@@ -21,7 +21,6 @@ local VaultRules = require(ReplicatedStorage.Shared.VaultRules)
 local MuseumLayout = require(ReplicatedStorage.Shared.MuseumLayout)
 local DataService = require(script.Parent.DataService)
 local MovementGuard = require(script.Parent.MovementGuard)
-local MovementService = require(script.Parent.MovementService)
 
 local SPAWN_LIFT = Vector3.new(0, 4, 0) -- le personnage apparaît un peu au-dessus du point d'apparition
 
@@ -213,8 +212,8 @@ local function release(player: Player)
 			end
 		end
 		setSignText(model, "")
-		-- Étages construits à la demande (6 socles chacun) et leurs ascenseurs : détruits, le musée suivant repart de son rez-de-chaussée.
-		for _, name in { "UpperFloors", "Elevators" } do
+		-- Étages construits à la demande (6 socles chacun), leurs escaliers et lampadaires : détruits, le musée suivant repart de son rez-de-chaussée.
+		for _, name in { "UpperFloors", "Lights" } do
 			local built = model:FindFirstChild(name)
 			if built ~= nil then
 				built:Destroy()
@@ -228,139 +227,129 @@ local function release(player: Player)
 	model:SetAttribute("OwnerUserId", 0) -- en dernier, hors pcall : le musée redevient assignable quoi qu'il arrive
 end
 
--- ÉTAGES : un étage = 6 socles (MuseumLayout). Quand des socles au-delà du 6e sont débloqués, le serveur construit l'étage suivant au-dessus du sol d'origine (dalle, murs, ascenseur) ; tout est
--- fait ici, côté serveur, à partir du sol et des murs du musée (même matière et mêmes couleurs). Les étages et ascenseurs vivent dans les dossiers « UpperFloors » et « Elevators » du musée,
--- détruits à la libération. L'attribut FloorCount du musée dit combien d'étages existent (affichage et ascenseur).
-local ELEVATOR_COOLDOWN = 1 -- secondes entre deux trajets d'un même joueur
-local ELEVATOR_CARRY_COOLDOWN = 4 -- … et d'un voleur qui PORTE une relique (il doit pouvoir redescendre, mais pas changer d'étage chaque seconde pour semer le filet)
-local ELEVATOR_RANGE = 14 -- distance max joueur - plaque pour l'utiliser (revérifiée par le serveur)
-local lastElevator: { [Player]: number } = {}
-
-local function useElevator(player: Player, pad: BasePart, direction: number)
-	local clock = os.clock()
-	local carrying = player:GetAttribute("CarriedItemId") ~= nil
-	if
-		clock - (lastElevator[player] or -math.huge)
-		< (if carrying then ELEVATOR_CARRY_COOLDOWN else ELEVATOR_COOLDOWN)
-	then
-		return
+-- ÉTAGES : un étage = 6 socles (MuseumLayout). Quand des socles au-delà du 6e sont débloqués, le serveur construit l'étage suivant au-dessus du sol d'origine : dalle (avec une trouée pour l'escalier),
+-- murs EN VITRE (tout le monde voit les reliques de chacun, sans pouvoir passer), un ESCALIER depuis l'étage d'en dessous, et des lampadaires. Tout est fait ici, côté serveur, à partir du sol et des
+-- murs du musée. Les étages, escaliers et lampadaires vivent dans les dossiers « UpperFloors » et « Lights » du musée, détruits à la libération. L'attribut FloorCount du musée dit combien d'étages existent.
+-- Escalier : une volée de Settings.Museum.stairs.steps marches le long du mur gauche, qui monte d'un étage ; les volées alternent le sens (avant -> fond, puis fond -> avant) avec un palier de
+-- Settings.Museum.stairs.landing studs à chaque bout, pour qu'on ne se heurte jamais à la volée suivante. Les marches sont des blocs pleins, franchissables à pied (pas d'ascenseur ni de téléportation :
+-- le jeu n'a rien à valider ici, le mouvement reste celui du joueur et du garde de mouvement).
+local function stairLayout(floorRoot: BasePart, flight: number)
+	local stairs = Settings.Museum.stairs
+	local halfW, halfD = floorRoot.Size.X / 2, floorRoot.Size.Z / 2
+	local run = stairs.steps * stairs.tread
+	local startOdd = -halfD + stairs.landing
+	local endOdd = startOdd + run
+	local startEven = endOdd + stairs.landing
+	local endEven = startEven - run
+	local forward = flight % 2 == 1 -- volées impaires : de l'avant vers le fond (+Z) ; paires : du fond vers l'avant (-Z)
+	local xMin = -halfW
+	local xMax = -halfW + stairs.width + 0.6
+	-- Trouée dans la dalle du dessus : là où la tête toucherait la dalle (à partir de la marche `holeFromStep`) jusqu'au bout de la volée.
+	local z0, z1
+	if forward then
+		z0, z1 = startOdd + (stairs.holeFromStep - 1) * stairs.tread, endOdd
+	else
+		z0, z1 = endEven, startEven - (stairs.holeFromStep - 1) * stairs.tread
 	end
-	if MovementService.isStunned(player) then
-		return -- un voleur étourdi par le filet ne s'échappe pas par l'ascenseur
-	end
-	lastElevator[player] = clock
-	local character = player.Character
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if character == nil or humanoid == nil or humanoid.Health <= 0 or root == nil or not root:IsA("BasePart") then
-		return
-	end
-	-- Écrit en positif : une distance NaN refuse.
-	if not ((root.Position - pad.Position).Magnitude <= ELEVATOR_RANGE) then
-		return
-	end
-	local folder = pad.Parent
-	local model = folder and folder.Parent
-	local count = model and model:GetAttribute("FloorCount")
-	local from = pad:GetAttribute("Floor")
-	if type(count) ~= "number" or type(from) ~= "number" or folder == nil then
-		return
-	end
-	local target = from + direction
-	if target < 1 or target > count then
-		return
-	end
-	local targetPad = folder:FindFirstChild("Pad_" .. target)
-	if targetPad == nil or not targetPad:IsA("BasePart") then
-		return
-	end
-	local destination = CFrame.new(targetPad.Position + Vector3.new(0, 4, 0)) * character:GetPivot().Rotation
-	character:PivotTo(destination)
-	MovementGuard.noteTeleport(player, destination) -- téléportation voulue par le serveur : référence = destination SERVEUR
+	return {
+		forward = forward,
+		startZ = if forward then startOdd else startEven,
+		xCenter = -halfW + stairs.width / 2 + 0.3,
+		xMin = xMin,
+		xMax = xMax,
+		holeZ0 = z0,
+		holeZ1 = z1,
+	}
 end
 
--- Plaque d'ascenseur d'un étage : un disque lumineux avec le numéro de l'étage et deux invites (Monter / Descendre, textes mis dans la langue du joueur par le client).
-local function buildPad(model: Model, floorRoot: BasePart, floorIndex: number)
-	local folder = model:FindFirstChild("Elevators")
+local function buildStairs(group: Model, floorRoot: BasePart, flight: number)
+	local stairs = Settings.Museum.stairs
+	local layout = stairLayout(floorRoot, flight)
+	local baseY = MuseumLayout.floorOffset(flight) + floorRoot.Size.Y / 2
+	local rise = Settings.Museum.floorHeight / stairs.steps
+	for index = 1, stairs.steps do
+		local step = Instance.new("Part")
+		step.Name = "Step_" .. flight .. "_" .. index
+		step.Anchored = true
+		step.Size = Vector3.new(stairs.width, index * rise, stairs.tread)
+		local z = if layout.forward
+			then layout.startZ + (index - 0.5) * stairs.tread
+			else layout.startZ - (index - 0.5) * stairs.tread
+		step.CFrame = floorRoot.CFrame * CFrame.new(layout.xCenter, baseY + index * rise / 2, z)
+		step.Material = Enum.Material.Marble
+		step.Color = Color3.fromRGB(228, 216, 192)
+		step.TopSurface = Enum.SurfaceType.Smooth
+		step.Parent = group
+	end
+end
+
+-- Dalle de l'étage `floorIndex` : le sol d'origine cloné en trois morceaux autour de la trouée de l'escalier qui monte vers elle (volée floorIndex - 1).
+local function buildSlab(group: Model, floorRoot: BasePart, floorIndex: number)
+	local layout = stairLayout(floorRoot, floorIndex - 1)
+	local halfW, halfD = floorRoot.Size.X / 2, floorRoot.Size.Z / 2
+	local offset = MuseumLayout.floorOffset(floorIndex)
+	local function piece(x0: number, x1: number, z0: number, z1: number)
+		if x1 - x0 < 0.05 or z1 - z0 < 0.05 then
+			return
+		end
+		local slab = floorRoot:Clone()
+		slab.Name = "Slab"
+		slab.Size = Vector3.new(x1 - x0, floorRoot.Size.Y, z1 - z0)
+		slab.CFrame = floorRoot.CFrame * CFrame.new((x0 + x1) / 2, offset, (z0 + z1) / 2)
+		slab.Parent = group
+	end
+	piece(-halfW, halfW, -halfD, layout.holeZ0) -- avant de la trouée, toute la largeur
+	piece(-halfW, halfW, layout.holeZ1, halfD) -- après la trouée, toute la largeur
+	piece(layout.xMax, halfW, layout.holeZ0, layout.holeZ1) -- à côté de la trouée (côté opposé au mur de l'escalier)
+end
+
+-- Lampadaires de l'étage : trois pieds avec une boule lumineuse et une lumière chaude (sans ombres : peu coûteuses sur téléphone), loin de l'escalier.
+local LAMP_SPOTS = { Vector2.new(26, -28), Vector2.new(26, 28), Vector2.new(0, 28) }
+local function buildLamps(model: Model, floorRoot: BasePart, floorIndex: number)
+	local folder = model:FindFirstChild("Lights")
 	if folder == nil then
 		folder = Instance.new("Folder")
-		folder.Name = "Elevators"
+		folder.Name = "Lights"
 		folder.Parent = model
 	end
-	if (folder :: Instance):FindFirstChild("Pad_" .. floorIndex) ~= nil then
+	if (folder :: Instance):FindFirstChild("Floor_" .. floorIndex) ~= nil then
 		return
 	end
-	local offset = MuseumLayout.floorOffset(floorIndex)
-	local pad = Instance.new("Part")
-	pad.Name = "Pad_" .. floorIndex
-	pad.Shape = Enum.PartType.Cylinder
-	pad.Size = Vector3.new(0.6, 7, 7)
-	pad.Anchored = true
-	pad.CanCollide = true
-	pad.Material = Enum.Material.Neon
-	pad.Color = Color3.fromRGB(60, 200, 180)
-	pad.Transparency = 0.15
-	pad.CFrame = floorRoot.CFrame
-		* CFrame.new(-(floorRoot.Size.X / 2) + 7, offset + floorRoot.Size.Y / 2 + 0.3, -(floorRoot.Size.Z / 2) + 7)
-		* CFrame.Angles(0, 0, math.pi / 2)
-	pad:SetAttribute("Floor", floorIndex)
-	local gui = Instance.new("BillboardGui")
-	gui.Size = UDim2.fromOffset(70, 40)
-	gui.StudsOffset = Vector3.new(0, 4.5, 0)
-	gui.MaxDistance = 60
-	local label = Instance.new("TextLabel")
-	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.GothamBlack
-	label.TextScaled = true
-	label.TextColor3 = Color3.new(1, 1, 1)
-	label.TextStrokeTransparency = 0.2
-	label.Text = "▲ " .. floorIndex .. " ▼"
-	label.Parent = gui
-	gui.Parent = pad
-	for _, spec in
-		{
-			{ name = "ElevatorUp", key = Enum.KeyCode.E, direction = 1, y = 0 },
-			{ name = "ElevatorDown", key = Enum.KeyCode.Q, direction = -1, y = 50 },
-		}
-	do
-		local prompt = Instance.new("ProximityPrompt")
-		prompt.Name = spec.name
-		prompt.ActionText = if spec.direction == 1 then "Up" else "Down"
-		prompt.ObjectText = ""
-		prompt.KeyboardKeyCode = spec.key
-		prompt.HoldDuration = 0.25
-		prompt.MaxActivationDistance = 10
-		prompt.RequiresLineOfSight = false
-		prompt.UIOffset = Vector2.new(0, spec.y)
-		prompt.Enabled = false -- activée par refreshElevators selon les étages existants
-		prompt.Parent = pad
-		prompt.Triggered:Connect(function(who: Player)
-			useElevator(who, pad, spec.direction)
-		end)
+	local group = Instance.new("Model")
+	group.Name = "Floor_" .. floorIndex
+	local baseY = MuseumLayout.floorOffset(floorIndex) + floorRoot.Size.Y / 2
+	for index, spot in LAMP_SPOTS do
+		local pole = Instance.new("Part")
+		pole.Name = "LampPole" .. index
+		pole.Anchored = true
+		pole.Size = Vector3.new(0.7, 6, 0.7)
+		pole.Material = Enum.Material.Metal
+		pole.Color = Color3.fromRGB(168, 119, 20)
+		pole.CFrame = floorRoot.CFrame * CFrame.new(spot.X, baseY + 3, spot.Y)
+		pole.Parent = group
+		local bulb = Instance.new("Part")
+		bulb.Name = "LampBulb" .. index
+		bulb.Shape = Enum.PartType.Ball
+		bulb.Anchored = true
+		bulb.CanCollide = false
+		bulb.CanQuery = false
+		bulb.CanTouch = false
+		bulb.Size = Vector3.new(2, 2, 2)
+		bulb.Material = Enum.Material.Neon
+		bulb.Color = Color3.fromRGB(255, 232, 190)
+		bulb.CFrame = floorRoot.CFrame * CFrame.new(spot.X, baseY + 6.8, spot.Y)
+		bulb.Parent = group
+		local light = Instance.new("PointLight")
+		light.Color = Color3.fromRGB(255, 232, 190)
+		light.Brightness = 2
+		light.Range = 36
+		light.Shadows = false
+		light.Parent = bulb
 	end
-	pad.Parent = folder
+	group.Parent = folder
 end
 
--- Monter n'existe que s'il y a un étage au-dessus, Descendre que si on n'est pas au rez-de-chaussée.
-local function refreshElevators(model: Model)
-	local folder = model:FindFirstChild("Elevators")
-	local count = model:GetAttribute("FloorCount")
-	if folder == nil or type(count) ~= "number" then
-		return
-	end
-	for _, pad in folder:GetChildren() do
-		local floorIndex = pad:GetAttribute("Floor")
-		local up = pad:FindFirstChild("ElevatorUp")
-		local down = pad:FindFirstChild("ElevatorDown")
-		if type(floorIndex) == "number" and up ~= nil and down ~= nil then
-			(up :: ProximityPrompt).Enabled = floorIndex < count;
-			(down :: ProximityPrompt).Enabled = floorIndex > 1
-		end
-	end
-end
-
--- Construit l'étage `floorIndex` (2, 3...) : dalle, quatre murs, à la hauteur MuseumLayout.floorOffset. Les socles et l'ascenseur sont ajoutés à part.
+-- Construit l'étage `floorIndex` (2, 3...) : dalle trouée, quatre murs en vitre, escalier depuis l'étage d'en dessous. Les socles et lampadaires sont ajoutés à part.
 local function buildFloor(model: Model, floorRoot: BasePart, floorIndex: number)
 	local folder = model:FindFirstChild("UpperFloors")
 	if folder == nil then
@@ -374,10 +363,8 @@ local function buildFloor(model: Model, floorRoot: BasePart, floorIndex: number)
 	local offset = MuseumLayout.floorOffset(floorIndex)
 	local group = Instance.new("Model")
 	group.Name = "Floor_" .. floorIndex
-	local slab = floorRoot:Clone()
-	slab.Name = "Slab"
-	slab.CFrame = floorRoot.CFrame * CFrame.new(0, offset, 0)
-	slab.Parent = group
+	buildSlab(group, floorRoot, floorIndex)
+	buildStairs(group, floorRoot, floorIndex - 1)
 	local wallHeight = 18.9
 	for _, name in { "WallLeft", "WallRight" } do
 		local source = model:FindFirstChild(name)
@@ -388,7 +375,7 @@ local function buildFloor(model: Model, floorRoot: BasePart, floorIndex: number)
 			wall.Parent = group
 		end
 	end
-	-- Murs avant et arrière PLEINS (les étages n'ont ni porte sur la plaza ni salle de coffres) : pris dans l'orientation du sol, avec l'aspect du mur du fond du rez-de-chaussée.
+	-- Murs avant et arrière PLEINS (les étages n'ont ni porte sur la plaza ni salle de coffres) : pris dans l'orientation du sol, avec l'aspect (vitre) du mur du fond du rez-de-chaussée.
 	local look = model:FindFirstChild("BackWall")
 	for _, side in { -1, 1 } do
 		local wall: BasePart
@@ -397,6 +384,8 @@ local function buildFloor(model: Model, floorRoot: BasePart, floorIndex: number)
 		else
 			wall = Instance.new("Part")
 			wall.Anchored = true
+			wall.Material = Enum.Material.Glass
+			wall.Transparency = 0.6
 		end
 		wall.Size = Vector3.new(floorRoot.Size.X, wallHeight, 1.4)
 		wall.CFrame = floorRoot.CFrame
@@ -412,18 +401,10 @@ local function buildFloors(model: Model, floorRoot: BasePart, count: number)
 	for floorIndex = current + 1, count do
 		buildFloor(model, floorRoot, floorIndex)
 	end
-	if count > current then
-		model:SetAttribute("FloorCount", count)
-	elseif type(built) ~= "number" then
-		model:SetAttribute("FloorCount", current)
+	model:SetAttribute("FloorCount", math.max(count, current))
+	for floorIndex = 1, math.max(count, current) do
+		buildLamps(model, floorRoot, floorIndex)
 	end
-	local total = model:GetAttribute("FloorCount")
-	if type(total) == "number" and total >= 2 then
-		for floorIndex = 1, total do
-			buildPad(model, floorRoot, floorIndex)
-		end
-	end
-	refreshElevators(model)
 end
 
 -- Construit les étages et les socles de vitrine manquants du musée du joueur, jusqu'à data.slots + passes (+2 par Rebirth). Un socle est un clone du premier, posé selon MuseumLayout (étage
@@ -797,7 +778,6 @@ function MuseumService.start()
 	Players.PlayerAdded:Connect(MuseumService.assign)
 	Players.PlayerRemoving:Connect(function(player)
 		leaving[player] = true
-		lastElevator[player] = nil
 		release(player)
 	end)
 	for _, player in Players:GetPlayers() do

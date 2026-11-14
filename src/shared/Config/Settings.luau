@@ -66,6 +66,9 @@ Settings.Museum = {
 	slotsPerFloor = 6, -- un ÉTAGE = 6 socles ; dès qu'un étage est plein, le suivant est construit (MuseumLayout, MuseumService.ensurePedestals)
 	maxFloors = 6, -- 6 étages au maximum
 	floorHeight = 21, -- hauteur d'un étage (studs, déjà à l'échelle des musées) : murs de 18,9 + dalle de 1,4 + un peu d'air
+	-- Escalier d'un étage à l'autre (MuseumService) : `steps` marches de `tread` studs de profondeur sur `width` de large, qui montent de floorHeight ; `landing` = palier à chaque bout ;
+	-- `holeFromStep` = première marche dont la tête toucherait la dalle du dessus (la trouée commence là). 20 marches de 1,05 : franchissables à pied, y compris sur téléphone.
+	stairs = { steps = 20, tread = 2, width = 8.5, landing = 5, holeFromStep = 14 },
 	maxSlots = 36, -- maximum absolu = 6 étages de 6 : 24 par les Rebirths, +6 du passe Vitrines, +6 réservés à l'abonnement (pas encore en vente) ; les ajouts futurs se feront en longueur
 	freeMaxSlots = 24, -- maximum SANS passe : les Rebirths donnent des vitrines jusqu'à ce plafond (R9) ; le passe Vitrines +6 (299 R$) ajoute ses 6 vitrines au-dessus pour toujours (avant, il devenait inutile dès le R9-R12)
 	-- Échelle des musées de joueurs (2026-11-13, « adapte la taille du musée et des piliers ») : sol, murs, piliers de façade, socles, coffres et apparition sont agrandis dans la place par
