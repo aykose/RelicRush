@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Combat = require(ReplicatedStorage.Shared.Config.Combat)
 local ExpeditionRules = require(ReplicatedStorage.Shared.ExpeditionRules)
+local ProductRules = require(ReplicatedStorage.Shared.ProductRules)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local DataService = require(script.Parent.DataService)
@@ -237,8 +238,13 @@ function ExpeditionLobbyService.finish(groupId: string, completed: boolean, outc
 			if completed then
 				-- La Faille d'entraînement ne consomme rien (ni gratuite du jour, ni délai, ni ticket).
 				if group.kinds[player] ~= "tutorial" then
-					data.digs =
-						ExpeditionRules.afterCompletion(data.digs, now, group.kinds[player] or "free", group.startedAt)
+					data.digs = ExpeditionRules.afterCompletion(
+						data.digs,
+						now,
+						group.kinds[player] or "free",
+						group.startedAt,
+						ProductRules.digCooldownFactor(data.passes)
+					)
 				else
 					data.digs.reserved = false
 				end
@@ -291,8 +297,13 @@ function ExpeditionLobbyService.releasePlayer(groupId: string, player: Player)
 	local data = DataService.get(player)
 	if data ~= nil and player.Parent == Players then
 		if group.kinds[player] ~= "tutorial" then
-			data.digs =
-				ExpeditionRules.afterCompletion(data.digs, os.time(), group.kinds[player] or "free", group.startedAt)
+			data.digs = ExpeditionRules.afterCompletion(
+				data.digs,
+				os.time(),
+				group.kinds[player] or "free",
+				group.startedAt,
+				ProductRules.digCooldownFactor(data.passes)
+			)
 		else
 			data.digs.reserved = false
 		end
@@ -447,8 +458,13 @@ function ExpeditionLobbyService.init()
 			and group.kinds[player] ~= "tutorial"
 			and os.clock() - group.startedClock >= Combat.Expedition.leaveCountsAfterSeconds
 		then
-			data.digs =
-				ExpeditionRules.afterCompletion(data.digs, os.time(), group.kinds[player] or "free", group.startedAt)
+			data.digs = ExpeditionRules.afterCompletion(
+				data.digs,
+				os.time(),
+				group.kinds[player] or "free",
+				group.startedAt,
+				ProductRules.digCooldownFactor(data.passes)
+			)
 		end
 		data.digs.reserved = false
 		playerGroup[player] = nil

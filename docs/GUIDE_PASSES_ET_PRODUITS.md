@@ -42,6 +42,7 @@ Roblox garde environ 30 % de chaque vente.
 | `vip` | VIP Curator | Conservateur VIP | **799** | Income x1.5 and the golden title. | Revenu x1,5 et le titre doré. |
 | `speed20` | Swift feet | Pas rapides | **149** | Walk 20 % faster (not while carrying a stolen relic). | Marche 20 % plus vite (pas en portant une relique volée). |
 | `vaults3` | +3 vaults | +3 coffres | **249** | Three more vaults in your vault room (half income, never stolen). | Trois coffres de plus dans ta salle de coffres (revenu 50 %, jamais volés). |
+| `digsPlus` | More Digs | Fouilles Plus | **349** | Half the wait between two digs (15 min instead of 30). No extra free dig. | Moitié moins d'attente entre deux fouilles (15 min au lieu de 30). Pas de fouille gratuite en plus. |
 | Pass de Saison (premium) | Season 1 Premium Pass | Pass de Saison 1 : Premium | **399** | Unlocks the premium reward track for the whole 8-week season: exclusive cosmetics, dig tickets and coins. Also unlocks the tiers you already reached. | Débloque la piste de récompenses premium pendant les 8 semaines de la saison : cosmétiques exclusifs, tickets de fouille et pièces. Débloque aussi les paliers déjà atteints. |
 
 Détail utile (ne pas le cacher dans la description si tu veux être transparent) : les passes de revenu **se multiplient entre eux** (x2 puis VIP x1,5 donnent x3). Le « Conservateur VIP » n'offre **aucune protection** contre le vol : ne jamais en vendre.
@@ -55,6 +56,12 @@ Détail utile (ne pas le cacher dans la description si tu veux être transparent
 | `coinsL` | Large coin pack | Grand pack de pièces | **699** | Instantly get 150 minutes of your current income (at least 60,000 coins). | Reçois tout de suite 150 minutes de ton revenu actuel (au moins 60 000 pièces). |
 | `luck15` | Luck potion 15 min | Potion de chance 15 min | **99** | Doubles the rarity luck of the conveyor for EVERYONE on the server for 15 minutes. | Double la chance de rareté du tapis pour TOUT LE SERVEUR pendant 15 minutes. |
 | `luck60` | Luck potion 1 h | Potion de chance 1 h | **249** | Doubles the rarity luck of the conveyor for EVERYONE on the server for 1 hour. | Double la chance de rareté du tapis pour TOUT LE SERVEUR pendant 1 heure. |
+| `starter` | Starter pack (once) | Pack de départ (une fois) | **49** | Instantly get 30 minutes of your current income (at least 15,000 coins) and dig tickets. One time per account. | Reçois tout de suite 30 minutes de ton revenu actuel (au moins 15 000 pièces) et des tickets de fouille. Une seule fois par compte. |
+| `tickets5` | 5 dig tickets | 5 tickets de fouille | **99** | Skip the wait between digs, 5 times. | Ignore l'attente entre deux fouilles, 5 fois. |
+| `alarmNow` | Instant alarm | Alarme instantanée | **25** | Skips the wait for your free alarm. Max 3 per hour. The recharge delay after a shield still applies. | Saute l'attente de ton alarme gratuite. 3 par heure au plus. Le délai de recharge après un bouclier s'applique toujours. |
+| `crates1` | 1 relic crate | 1 caisse de reliques | **99** | Random relics. The exact odds are shown in the game before you buy. | Reliques au hasard. Les chances exactes sont affichées dans le jeu avant l'achat. |
+| `crates3` | 3 relic crates | 3 caisses de reliques | **199** | Random relics. The exact odds are shown in the game before you buy. | Reliques au hasard. Les chances exactes sont affichées dans le jeu avant l'achat. |
+| `crates5` | 5 relic crates | 5 caisses de reliques | **299** | Random relics. The exact odds are shown in the game before you buy. | Reliques au hasard. Les chances exactes sont affichées dans le jeu avant l'achat. |
 
 Règles du jeu à connaître :
 - Un **pack** ne verse jamais plus de **25 % du seuil du Rebirth en cours** (un pack ne fait pas sauter un niveau). À dire dans la description si tu veux éviter les réclamations.
@@ -65,8 +72,10 @@ Règles du jeu à connaître :
 
 | Article | Fichier | Champ |
 |---|---|---|
-| 6 game passes | `src/shared/Config/Products.luau`, tableau `Products.Passes` | `gamePassId = 0` -> ton nombre |
+| 7 game passes (dont `digsPlus`) | `src/shared/Config/Products.luau`, tableau `Products.Passes` | `gamePassId = 0` -> ton nombre |
 | 3 packs de pièces | `Products.luau`, tableau `Products.CoinPacks` | `productId = 0` -> ton nombre |
+| Pack de départ `starter` | `Products.luau`, tableau `Products.CoinPacks` (première ligne) | `productId = 0` -> ton nombre |
+| Tickets x5, alarme instantanée, 3 caisses | `Products.luau`, tableau `Products.Items` | `productId = 0` -> ton nombre |
 | 2 potions | `Products.luau`, tableau `Products.Potions` | `productId = 0` -> ton nombre |
 | Pass de Saison premium | `src/shared/Config/Season.luau`, `Season.Current` | `premiumGamePassId = 0` -> ton nombre |
 
@@ -80,14 +89,20 @@ Ensuite, dis-moi les identifiants et je les colle, je lance les tests et je reli
 - Un produit répétable est versé **une seule fois** même si la connexion saute (le jeu note chaque reçu avant de répondre à Roblox).
 - Je n'ai pas testé ce que fait un achat lancé depuis Studio : vérifie dans la documentation Roblox ou teste d'abord avec un article peu cher.
 
-## 8. Dans le brief mais PAS encore dans le jeu (ne rien créer pour l'instant)
-Ces articles sont listés dans `CLAUDE.md` mais n'existent pas dans le code. Chacun demande une décision (nouvel achat Robux) avant de le créer :
-- Game pass **Fouilles Plus** (349 R$).
-- Produit **Alarme instantanée** (25 R$, 3 par heure au maximum).
-- Produit **Tickets de fouille x5** (99 R$).
-- **Caisses payantes** (99 à 299 R$) : demandent aussi le contrôle `PolicyService` avant l'achat.
-- **Abonnement Conservateur Plus** (449 R$/mois) et **serveur privé** (200 R$/mois).
-- **Cosmétiques** (49 à 999 R$) avec boutique tournante.
+## 8. Dans le brief mais PAS encore dans le jeu
+Ajoutés au jeu le 2026-11-14 (à créer au Creator Hub, voir les tableaux ci-dessus) : **Fouilles Plus** (pass 349 R$), **Alarme instantanée** (25 R$, 3 par heure), **Tickets de fouille x5** (99 R$), **caisses payantes** (99 / 199 / 299 R$) et le **Pack de départ** (49 R$, offre unique).
+
+Règles à connaître sur les nouveaux articles :
+- **Caisses payantes** : elles donnent des caisses basiques (contenu aléatoire). Le jeu les **masque et les refuse** dans une région où `PolicyService` restreint les objets aléatoires payants, et le bouton « % » ouvre l'écran des caisses avec TOUTES les chances (somme 100 %) avant l'achat. Si le contrôle n'a pas répondu, l'achat est refusé par défaut.
+- **Alarme instantanée** : elle remplace seulement l'ATTENTE de l'alarme gratuite ; le délai de recharge après le bouclier s'applique toujours (jamais d'immunité permanente). Elle est refusée si l'alarme gratuite est déjà disponible ou si la limite de 3 par heure est atteinte.
+- **Fouilles Plus** : divise par deux l'attente entre deux fouilles sans ticket ; aucune fouille gratuite en plus.
+- **Pack de départ** : une seule fois par compte ; les tickets ne sont versés qu'au premier achat.
+- Tickets x5 : refusé si le joueur a déjà trop de tickets (plafond 9 999).
+
+Toujours PAS dans le jeu (rien à créer pour l'instant) :
+- **Abonnement Conservateur Plus** (449 R$/mois) : il faut d'abord décider ses avantages, puis utiliser l'API d'abonnement de Roblox.
+- **Serveur privé** (200 R$/mois) : se règle dans les paramètres de l'expérience du Creator Hub, sans code (à activer et à tarifer).
+- **Cosmétiques** (49 à 999 R$) avec boutique tournante : il manque la liste des cosmétiques et l'écran pour les équiper.
 
 Note : le brief donnait les potions à 49 et 149 R$ ; le jeu les a passées à **99 et 249 R$** (décision d'équilibrage). Les textes ci-dessus suivent le jeu.
 

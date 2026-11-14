@@ -12,9 +12,23 @@ local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local PriceCache = require(script.Parent.PriceCache)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local CrateUI = require(script.Parent.CrateUI)
 
 local C = BaseUI.Colors
 local new = BaseUI.new
+
+type Entry = {
+	kind: string, -- "pack" | "potion" | "item" (ce que le client envoie à ShopBuy)
+	id: string,
+	nameKey: string?,
+	descKey: string?,
+	descArg: number?,
+	productId: number,
+	priceRobux: number,
+	oneTime: boolean?,
+	style: string?, -- clé de ENTRY_STYLE (image et couleur)
+	random: boolean?, -- contenu aléatoire payant (soumis à PolicyService)
+}
 
 local ShopUI = {}
 
@@ -79,10 +93,14 @@ function ShopUI.start()
 		vip = { icon = "crown", color = C.BORDEAUX },
 		speed20 = { icon = "bolt", color = C.FOREST },
 		vaults3 = { icon = "chest", color = C.PURPLE },
+		digsPlus = { icon = "clover", color = C.ORANGE },
 	}
 	local ENTRY_STYLE: { [string]: { icon: string, color: Color3 } } = {
 		pack = { icon = "coin", color = C.YELLOW },
 		potion = { icon = "flask", color = C.PURPLE },
+		tickets = { icon = "ticket", color = C.BLUE },
+		alarm = { icon = "bell", color = C.BORDEAUX },
+		crates = { icon = "chest", color = C.FOREST },
 	}
 
 	-- Bouton d'achat d'une carte : « R$ 499 », « Possédé » ou « Bientôt ». Le prix affiché est celui lu chez Roblox (prix régional possible, tests de prix) ; le prix de la config n'est qu'un
@@ -131,19 +149,143 @@ function ShopUI.start()
 		new("UIGradient", { Color = ColorSequence.new(color:Lerp(C.WHITE, 0.35), color), Rotation = 90 }, frame)
 	end
 
-	-- Passes : une carte par passe (la rangée défile au doigt).
+	-- Défilement VERTICAL de toute la boutique (on descend pour voir le reste) : l'OFFRE DE DÉPART tout en haut (mise en avant), puis les passes, puis les packs et objets.
+	local scroll = new("ScrollingFrame", {
+		Name = "Scroll",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		CanvasSize = UDim2.new(),
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		ScrollingDirection = Enum.ScrollingDirection.Y,
+		ScrollBarThickness = 5,
+		ScrollBarImageColor3 = C.OUTLINE,
+	}, content)
+	new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, scroll)
+	new("UIPadding", {
+		PaddingLeft = UDim.new(0, 16),
+		PaddingRight = UDim.new(0, 12),
+		PaddingTop = UDim.new(0, 8),
+		PaddingBottom = UDim.new(0, 12),
+	}, scroll)
+
+	-- Bouton d'achat d'un produit répétable ou de l'offre unique : « R$ 99 », « Possédé » (offre unique prise) ou « Bientôt ».
+	local function productButton(parent: Instance, entry: Entry, props: { [string]: any }): TextButton
+		props.TextWrapped = true
+		props.Text = if entry.productId > 0
+			then text("shop.buy", shownPrice("product", entry.productId, entry.priceRobux))
+			else text("shop.soon")
+		local button = new("TextButton", props, parent)
+		BaseUI.skinButton(button, if entry.productId > 0 then "vert" else "bois")
+		PriceCache.request("product", entry.productId, function()
+			if button.Parent ~= nil and not (entry.oneTime and player:GetAttribute("StarterBought") == true) then
+				button.Text = text("shop.buy", shownPrice("product", entry.productId, entry.priceRobux))
+			end
+		end)
+		if entry.oneTime then
+			-- Offre unique : une fois prise, le bouton devient « Possédé » (attribut écrit par le serveur).
+			local function markOwned()
+				if player:GetAttribute("StarterBought") == true then
+					button.Text = text("shop.owned")
+					BaseUI.skinButton(button, "bois")
+				end
+			end
+			player:GetAttributeChangedSignal("StarterBought"):Connect(markOwned)
+			markOwned()
+		end
+		button.Activated:Connect(function()
+			if entry.productId > 0 and not (entry.oneTime and player:GetAttribute("StarterBought") == true) then
+				Remotes.get(Remotes.Names.ShopBuy):FireServer(entry.kind, entry.id)
+			end
+		end)
+		return button
+	end
+
+	-- 1. OFFRE DE DÉPART : grande bannière dorée, la première chose qu'on voit. Elle disparaît une fois l'offre prise.
+	local starter: Products.CoinPack? = nil
+	for _, pack in Products.CoinPacks do
+		if pack.oneTime then
+			starter = pack
+		end
+	end
+	if starter ~= nil then
+		local offer = starter :: Products.CoinPack
+		local banner = new("Frame", {
+			Name = "StarterBanner",
+			LayoutOrder = 1,
+			Size = UDim2.new(1, -6, 0, 112),
+		}, scroll)
+		tint(banner, C.ORANGE)
+		new("UICorner", { CornerRadius = UDim.new(0, 12) }, banner)
+		new("UIStroke", { Color = C.GOLD_LIGHT, Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, banner)
+		BaseUI.icon(banner, "coin", {
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, 12, 0.5, 0),
+			Size = UDim2.fromOffset(84, 84),
+		})
+		BaseUI.pill(banner, {
+			Position = UDim2.fromOffset(110, 8),
+			Size = UDim2.fromOffset(120, 22),
+			TextSize = 13,
+		}, C.BORDEAUX, text("shop.featured"))
+		local title = label(banner, {
+			Position = UDim2.fromOffset(110, 34),
+			Size = UDim2.new(1, -290, 0, 30),
+			TextSize = 22,
+			TextColor3 = C.WHITE,
+			TextStrokeColor3 = C.OUTLINE,
+			TextStrokeTransparency = 0.2,
+			Text = text(offer.nameKey),
+		})
+		BaseUI.fit(title, 12)
+		label(banner, {
+			Position = UDim2.fromOffset(110, 66),
+			Size = UDim2.new(1, -290, 0, 38),
+			TextSize = 14,
+			TextColor3 = C.INK,
+			TextWrapped = true,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			Text = text("shop.starter.desc", offer.minutes),
+		})
+		productButton(banner, {
+			kind = "pack",
+			id = offer.id,
+			productId = offer.productId,
+			priceRobux = offer.priceRobux,
+			oneTime = true,
+		}, {
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -12, 0.5, 0),
+			Size = UDim2.fromOffset(150, 60),
+			TextSize = 20,
+		})
+		local function hideIfBought()
+			banner.Visible = player:GetAttribute("StarterBought") ~= true
+		end
+		player:GetAttributeChangedSignal("StarterBought"):Connect(hideIfBought)
+		hideIfBought()
+	end
+
+	-- 2. Passes : une carte par passe (la rangée défile au doigt).
+	label(scroll, {
+		LayoutOrder = 2,
+		Size = UDim2.new(1, -6, 0, 18),
+		TextSize = 15,
+		TextColor3 = C.SEPIA,
+		Text = text("shop.passes"),
+	})
 	local cardWidth = 136
 	local cardGap = 9
 	local passRow = new("ScrollingFrame", {
-		Position = UDim2.fromOffset(16, 6),
-		Size = UDim2.fromOffset(588, 192),
+		LayoutOrder = 3,
+		Size = UDim2.new(1, -6, 0, 192),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		CanvasSize = UDim2.fromOffset(#Products.Passes * (cardWidth + cardGap) - cardGap + 12, 0),
 		ScrollingDirection = Enum.ScrollingDirection.X,
 		ScrollBarThickness = 4,
 		ScrollBarImageColor3 = C.OUTLINE,
-	}, content)
+	}, scroll)
 	new(
 		"UIPadding",
 		{ PaddingLeft = UDim.new(0, 4), PaddingTop = UDim.new(0, 4), PaddingRight = UDim.new(0, 4) },
@@ -185,54 +327,39 @@ function ShopUI.start()
 		passButtons[pass.id] = buyButton(card, "pass", pass.id, pass.gamePassId, pass.priceRobux)
 	end
 
-	-- Packs de pièces et potions : une ligne par article (icône, nom, durée, bouton).
-	label(content, {
-		Position = UDim2.fromOffset(20, 204),
-		Size = UDim2.fromOffset(300, 18),
+	-- 3. Packs de pièces, potions et objets : une ligne par article (icône, nom, description, bouton), deux colonnes.
+	label(scroll, {
+		LayoutOrder = 4,
+		Size = UDim2.new(1, -6, 0, 18),
 		TextSize = 15,
 		TextColor3 = C.SEPIA,
 		Text = text("shop.packs"),
 	})
-	local packRow = new("ScrollingFrame", {
-		Position = UDim2.fromOffset(16, 226),
-		Size = UDim2.fromOffset(588, 84),
+	local grid = new("Frame", {
+		LayoutOrder = 5,
+		Size = UDim2.new(1, -6, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-		CanvasSize = UDim2.fromOffset((#Products.CoinPacks + #Products.Potions) * 292 + 4, 0),
-		ScrollingDirection = Enum.ScrollingDirection.X,
-		ScrollBarThickness = 4,
-		ScrollBarImageColor3 = C.OUTLINE,
-	}, content)
-	new(
-		"UIPadding",
-		{ PaddingLeft = UDim.new(0, 4), PaddingTop = UDim.new(0, 4), PaddingRight = UDim.new(0, 4) },
-		packRow
-	)
-	-- Entrées de la rangée : packs de pièces puis potions de chance de serveur (même carte).
-	local entries: {
-		{
-			kind: string,
-			id: string,
-			nameKey: string,
-			descKey: string,
-			descArg: number,
-			productId: number,
-			priceRobux: number,
-			oneTime: boolean?,
-		}
-	} =
-		{}
+	}, scroll)
+	new("UIGridLayout", {
+		CellSize = UDim2.new(1, -4, 0, 72), -- une colonne : les noms longs (« 5 tickets de fouille ») tiennent sur une ligne
+		CellPadding = UDim2.fromOffset(8, 8),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}, grid)
+	local entries: { Entry } = {}
 	for _, pack in Products.CoinPacks do
-		table.insert(entries, {
-			kind = "pack",
-			id = pack.id,
-			nameKey = pack.nameKey,
-			descKey = if pack.oneTime then "shop.starter.desc" else "daily.short.minutes",
-			descArg = pack.minutes,
-			productId = pack.productId,
-			priceRobux = pack.priceRobux,
-			oneTime = pack.oneTime,
-		})
+		if not pack.oneTime then
+			table.insert(entries, {
+				kind = "pack",
+				id = pack.id,
+				nameKey = pack.nameKey,
+				descKey = "daily.short.minutes",
+				descArg = pack.minutes,
+				productId = pack.productId,
+				priceRobux = pack.priceRobux,
+				style = "pack",
+			})
+		end
 	end
 	for _, potion in Products.Potions do
 		table.insert(entries, {
@@ -243,14 +370,26 @@ function ShopUI.start()
 			descArg = potion.minutes,
 			productId = potion.productId,
 			priceRobux = potion.priceRobux,
+			style = "potion",
 		})
 	end
-	for index, pack in entries do
-		local style = ENTRY_STYLE[pack.kind] or ENTRY_STYLE.pack
-		local row = new("Frame", {
-			Position = UDim2.fromOffset((index - 1) * 292, 0),
-			Size = UDim2.fromOffset(284, 72),
-		}, packRow)
+	for _, item in Products.Items do
+		table.insert(entries, {
+			kind = "item",
+			id = item.id,
+			nameKey = item.nameKey,
+			descKey = item.descKey,
+			descArg = item.count or 0,
+			productId = item.productId,
+			priceRobux = item.priceRobux,
+			style = item.kind,
+			random = item.random,
+		})
+	end
+	local randomRows: { Frame } = {}
+	for index, entry in entries do
+		local style = ENTRY_STYLE[entry.style or "pack"] or ENTRY_STYLE.pack
+		local row = new("Frame", { LayoutOrder = index }, grid)
 		tint(row, style.color)
 		new("UICorner", { CornerRadius = UDim.new(0, 10) }, row)
 		BaseUI.brass(row, 1.5)
@@ -260,57 +399,66 @@ function ShopUI.start()
 			Size = UDim2.fromOffset(48, 48),
 		})
 		local packName = label(row, {
-			Position = UDim2.fromOffset(64, 10),
-			Size = UDim2.fromOffset(112, 24),
+			Position = UDim2.fromOffset(64, 8),
+			Size = UDim2.new(1, -240, 0, 24),
 			TextSize = 17,
 			TextColor3 = C.WHITE,
 			TextStrokeColor3 = C.OUTLINE,
 			TextStrokeTransparency = 0.2,
-			Text = text(pack.nameKey),
+			Text = text(entry.nameKey or ""),
 		})
 		BaseUI.fit(packName, 10)
 		label(row, {
-			Position = UDim2.fromOffset(64, 36),
-			Size = UDim2.fromOffset(112, 28),
-			TextSize = 13,
+			Position = UDim2.fromOffset(64, 34),
+			Size = UDim2.new(1, -240, 0, 34),
+			TextSize = 12,
 			TextColor3 = C.INK,
 			TextWrapped = true,
 			TextYAlignment = Enum.TextYAlignment.Top,
-			Text = text(pack.descKey, pack.descArg),
+			Text = text(entry.descKey or "", entry.descArg or 0),
 		})
-		local button = new("TextButton", {
+		productButton(row, entry, {
 			AnchorPoint = Vector2.new(1, 0.5),
 			Position = UDim2.new(1, -8, 0.5, 0),
 			Size = UDim2.fromOffset(92, 44),
 			TextSize = 15,
-			TextWrapped = true,
-			Text = if pack.productId > 0
-				then text("shop.buy", shownPrice("product", pack.productId, pack.priceRobux))
-				else text("shop.soon"),
-		}, row)
-		BaseUI.skinButton(button, if pack.productId > 0 then "vert" else "bois")
-		PriceCache.request("product", pack.productId, function()
-			if button.Parent ~= nil and not (pack.oneTime and player:GetAttribute("StarterBought") == true) then
-				button.Text = text("shop.buy", shownPrice("product", pack.productId, pack.priceRobux))
-			end
-		end)
-		if pack.oneTime then
-			-- Offre unique : une fois prise, le bouton devient « Possédé » (attribut écrit par le serveur).
-			local function markOwned()
-				if player:GetAttribute("StarterBought") == true then
-					button.Text = text("shop.owned")
-					BaseUI.skinButton(button, "bois")
-				end
-			end
-			player:GetAttributeChangedSignal("StarterBought"):Connect(markOwned)
-			markOwned()
+		})
+		if entry.random then
+			-- Contenu ALÉATOIRE payant : le bouton « % » ouvre l'écran des caisses, qui montre TOUTES les chances (somme 100 %) avant l'achat.
+			local odds = new("TextButton", {
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, -108, 0.5, 0),
+				Size = UDim2.fromOffset(44, 44),
+				TextSize = 15,
+				Text = "%",
+			}, row)
+			BaseUI.skinButton(odds, "laiton")
+			odds.Activated:Connect(function()
+				dim.Visible = false
+				CrateUI.open()
+			end)
+			table.insert(randomRows, row)
 		end
-		button.Activated:Connect(function()
-			if pack.productId > 0 then
-				Remotes.get(Remotes.Names.ShopBuy):FireServer(pack.kind, pack.id)
-			end
-		end)
 	end
+	-- Régions où les objets aléatoires payants sont restreints (PolicyService) : ces articles sont masqués, une note l'explique ; les caisses gratuites (Fouilles, quêtes) restent.
+	local restrictedNote = label(scroll, {
+		LayoutOrder = 6,
+		Size = UDim2.new(1, -6, 0, 34),
+		TextSize = 13,
+		TextColor3 = C.SEPIA,
+		TextWrapped = true,
+		Text = text("shop.restricted"),
+		Visible = false,
+	})
+	local function applyPolicy()
+		local allowed = player:GetAttribute("PaidRandomRestricted") == false
+		for _, row in randomRows do
+			row.Visible = allowed
+		end
+		restrictedNote.Visible = not allowed and #randomRows > 0
+	end
+	player:GetAttributeChangedSignal("PaidRandomRestricted"):Connect(applyPolicy)
+	applyPolicy()
 
 	-- Possédé : le bouton du passe devient « Possédé » (attribut écrit par le serveur).
 	local function refresh()

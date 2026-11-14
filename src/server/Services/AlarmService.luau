@@ -75,6 +75,11 @@ local function publish(player: Player)
 	end
 end
 
+-- Rafraîchit l'affichage de l'alarme (appelé par la boutique après « Alarme instantanée »).
+function AlarmService.refresh(player: Player)
+	publish(player)
+end
+
 local function handleActivate(player: Player)
 	local clock = os.clock()
 	if clock - (lastRequest[player] or -math.huge) < Settings.Alarm.cooldown then

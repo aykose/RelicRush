@@ -62,10 +62,10 @@ hub.Name = "MenuHub"
 -- Couleurs = celles des plaques (PlatesView.PLATES).
 local BOOTHS = {
 	{ menu = "shop", x = 2.5 * PITCH, color = Color3.fromRGB(232, 60, 148), skin = Color3.fromRGB(255, 214, 176) },
-	{ menu = "catalogue", x = 1.5 * PITCH, color = Color3.fromRGB(66, 196, 92), skin = Color3.fromRGB(224, 172, 128) },
-	{ menu = "daily", x = 0.5 * PITCH, color = Color3.fromRGB(64, 172, 255), skin = Color3.fromRGB(255, 224, 190) },
-	{ menu = "quests", x = -0.5 * PITCH, color = Color3.fromRGB(255, 154, 31), skin = Color3.fromRGB(196, 138, 98) },
-	{ menu = "season", x = -1.5 * PITCH, color = Color3.fromRGB(130, 84, 232), skin = Color3.fromRGB(255, 208, 170) },
+	{ menu = "season", x = 1.5 * PITCH, color = Color3.fromRGB(130, 84, 232), skin = Color3.fromRGB(255, 208, 170) },
+	{ menu = "catalogue", x = 0.5 * PITCH, color = Color3.fromRGB(66, 196, 92), skin = Color3.fromRGB(224, 172, 128) },
+	{ menu = "daily", x = -0.5 * PITCH, color = Color3.fromRGB(64, 172, 255), skin = Color3.fromRGB(255, 224, 190) },
+	{ menu = "quests", x = -1.5 * PITCH, color = Color3.fromRGB(255, 154, 31), skin = Color3.fromRGB(196, 138, 98) },
 	{ menu = "rebirth", x = -2.5 * PITCH, color = Color3.fromRGB(240, 76, 86), skin = Color3.fromRGB(236, 184, 140) },
 }
 

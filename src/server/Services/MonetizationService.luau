@@ -17,7 +17,10 @@ local RebirthRules = require(ReplicatedStorage.Shared.RebirthRules)
 local Season = require(ReplicatedStorage.Shared.Config.Season)
 local SeasonRules = require(ReplicatedStorage.Shared.SeasonRules)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local AlarmRules = require(ReplicatedStorage.Shared.AlarmRules)
+local AlarmService = require(script.Parent.AlarmService)
 local BoostService = require(script.Parent.BoostService)
+local CrateService = require(script.Parent.CrateService)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
 local MovementService = require(script.Parent.MovementService)
@@ -31,6 +34,8 @@ local MonetizationService = {}
 local lastPrompt: { [Player]: number } = {}
 local inFlight: { [string]: boolean } = {} -- reçus dont la sauvegarde est en cours (jamais confirmés deux fois en parallèle)
 local notifyRemote: RemoteEvent
+local MAX_TICKETS = 9999 -- plafond de tickets de la sauvegarde (le même que DailyService)
+local alarmBuys: { [number]: { number } } = {} -- par UserId : heures (os.time()) des « Alarme instantanée » achetées, pour la limite par heure
 local passSpeed: { [Player]: number } = {} -- vitesse payante (multiplicateur) de chaque joueur
 local passActive: { [Player]: boolean } = {} -- le multiplicateur est-il appliqué en ce moment ? (coupé près du tapis)
 
@@ -185,6 +190,44 @@ local function onLoaded(player: Player, data: DataService.PlayerData)
 	end)
 end
 
+-- Achats d'« Alarme instantanée » de la dernière heure (les plus anciens sont oubliés).
+local function recentAlarmBuys(userId: number): number
+	local list = alarmBuys[userId] or {}
+	local now = os.time()
+	local kept: { number } = {}
+	for _, time in list do
+		if now - time < 3600 then
+			table.insert(kept, time)
+		end
+	end
+	alarmBuys[userId] = kept
+	return #kept
+end
+
+-- Verse un objet à effet immédiat. Rend false (RIEN de versé) si ce n'est pas possible : le reçu n'est alors pas noté, Roblox le représentera.
+local function grantItem(player: Player, data: DataService.PlayerData, item: Products.Item): boolean
+	if item.kind == "tickets" then
+		local count = item.count or 0
+		if count < 1 or data.digs.tickets + count > MAX_TICKETS then
+			return false
+		end
+		data.digs.tickets += count
+		player:SetAttribute("ExpeditionTickets", data.digs.tickets)
+		return true
+	elseif item.kind == "alarm" then
+		-- Remplace seulement l'ATTENTE de la recharge gratuite : le délai après un bouclier (AlarmService) reste appliqué, aucune immunité en plus.
+		data.alarmFreeAt = os.time()
+		local list = alarmBuys[player.UserId] or {}
+		table.insert(list, os.time())
+		alarmBuys[player.UserId] = list
+		AlarmService.refresh(player)
+		return true
+	elseif item.kind == "crates" then
+		return CrateService.addCrates(player, "basic", item.count or 0)
+	end
+	return false
+end
+
 -- Reçu d'un produit : verse le pack une seule fois (idempotent), puis sauvegarde avant de répondre.
 local function processReceipt(info: { [string]: any }): Enum.ProductPurchaseDecision
 	local player = Players:GetPlayerByUserId(info.PlayerId)
@@ -211,7 +254,8 @@ local function processReceipt(info: { [string]: any }): Enum.ProductPurchaseDeci
 	end
 	local pack = ProductRules.getPackByProductId(info.ProductId)
 	local potion = if pack == nil then ProductRules.getPotionByProductId(info.ProductId) else nil
-	if pack == nil and potion == nil then
+	local item = if pack == nil and potion == nil then ProductRules.getItemByProductId(info.ProductId) else nil
+	if pack == nil and potion == nil and item == nil then
 		warn(`[MonetizationService] produit inconnu {tostring(info.ProductId)}`)
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
@@ -234,6 +278,10 @@ local function processReceipt(info: { [string]: any }): Enum.ProductPurchaseDeci
 			end
 			data.starterBought = true
 			player:SetAttribute("StarterBought", true)
+		end
+	elseif item ~= nil then
+		if not grantItem(player, data, item) then
+			return Enum.ProductPurchaseDecision.NotProcessedYet
 		end
 	elseif potion ~= nil then
 		BoostService.activate(potion.minutes, potion.multiplier)
@@ -307,6 +355,24 @@ local function handleBuy(player: Player, kind: any, id: any)
 		else
 			MarketplaceService:PromptProductPurchase(player, potion.productId)
 		end
+	elseif kind == "item" then
+		local item = ProductRules.getItem(id)
+		if item == nil then
+			return
+		end
+		if item.productId <= 0 then
+			notify(player, "err.shop.unavailable")
+		elseif item.random == true and player:GetAttribute("PaidRandomRestricted") ~= false then
+			notify(player, "err.shop.restricted") -- contenu aléatoire payant refusé (région restreinte) ou règles pas encore connues : jamais ouvert par défaut
+		elseif item.kind == "tickets" and data.digs.tickets + (item.count or 0) > MAX_TICKETS then
+			notify(player, "err.shop.full")
+		elseif item.kind == "alarm" and AlarmRules.isFreeReady(data.alarmFreeAt, os.time()) then
+			notify(player, "err.shop.alarmReady") -- la gratuite est déjà disponible : rien à acheter
+		elseif item.kind == "alarm" and recentAlarmBuys(player.UserId) >= (item.maxPerHour or 3) then
+			notify(player, "err.shop.limit")
+		else
+			MarketplaceService:PromptProductPurchase(player, item.productId)
+		end
 	elseif kind == "pack" then
 		local pack = ProductRules.getPack(id)
 		if pack == nil then
@@ -331,6 +397,7 @@ function MonetizationService.init()
 		lastPrompt[player] = nil
 		passSpeed[player] = nil
 		passActive[player] = nil
+		alarmBuys[player.UserId] = nil
 	end)
 	task.spawn(function()
 		while true do

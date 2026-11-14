@@ -21,6 +21,7 @@ export type Pass = {
 	offlineCapHours: number?, -- plafond du revenu hors ligne (remplace celui de Settings s'il est plus grand)
 	speedMultiplier: number?, -- vitesse de marche (appliquée par le serveur, SANS effet pendant le port d'une relique volée)
 	extraVaults: number?, -- coffres en plus dans la salle de coffres
+	digCooldownFactor: number?, -- multiplie le délai entre deux expéditions sans ticket (0,5 = moitié moins d'attente) ; jamais de fouille gratuite en plus
 }
 
 export type CoinPack = {
@@ -98,6 +99,18 @@ Products.Passes = {
 		badge = "+3",
 		extraVaults = 3,
 	},
+	-- « Fouilles Plus » (brief, 349 R$) : l'attente entre deux expéditions sans ticket est divisée par deux (30 min -> 15 min). Pas de fouille gratuite en plus, aucun avantage de combat.
+	-- À CRÉER dans le Creator Hub (game pass) puis coller son identifiant : à 0 l'article s'affiche « Bientôt ».
+	{
+		id = "digsPlus",
+		order = 7,
+		gamePassId = 0,
+		priceRobux = 349,
+		nameKey = "shop.pass.digsPlus",
+		descKey = "shop.pass.digsPlus.desc",
+		badge = "1/2",
+		digCooldownFactor = 0.5,
+	},
 } :: { Pass }
 
 Products.CoinPacks = {
@@ -142,6 +155,79 @@ Products.CoinPacks = {
 		minCoins = 60000,
 	},
 } :: { CoinPack }
+
+-- Objets répétables « à effet immédiat » (brief) : tickets de fouille, alarme instantanée, caisses de reliques payantes. Même règle que les packs : identifiant 0 = « Bientôt ».
+--   * tickets : `count` tickets de fouille (plafond de la sauvegarde) ;
+--   * alarm : remplace l'ATTENTE de la recharge gratuite de l'alarme (jamais une immunité en plus : le délai de recharge après le bouclier s'applique toujours) ; `maxPerHour` achats par heure ;
+--   * crates : `count` caisses basiques (contenu ALÉATOIRE payant : les chances sont affichées avant l'achat et l'article est masqué et refusé si PolicyService restreint les objets aléatoires payants).
+export type Item = {
+	id: string,
+	order: number,
+	productId: number, -- identifiant Roblox du produit (0 = pas encore créé)
+	priceRobux: number,
+	nameKey: string,
+	descKey: string,
+	kind: string, -- "tickets" | "alarm" | "crates"
+	count: number?,
+	maxPerHour: number?,
+	random: boolean?, -- contenu aléatoire payant (soumis à PolicyService)
+}
+
+Products.Items = {
+	{
+		id = "tickets5",
+		order = 1,
+		productId = 0,
+		priceRobux = 99,
+		nameKey = "shop.item.tickets5",
+		descKey = "shop.item.tickets5.desc",
+		kind = "tickets",
+		count = 5,
+	},
+	{
+		id = "alarmNow",
+		order = 2,
+		productId = 0,
+		priceRobux = 25,
+		nameKey = "shop.item.alarmNow",
+		descKey = "shop.item.alarmNow.desc",
+		kind = "alarm",
+		maxPerHour = 3,
+	},
+	{
+		id = "crates1",
+		order = 3,
+		productId = 0,
+		priceRobux = 99,
+		nameKey = "shop.item.crates1",
+		descKey = "shop.item.crates.desc",
+		kind = "crates",
+		count = 1,
+		random = true,
+	},
+	{
+		id = "crates3",
+		order = 4,
+		productId = 0,
+		priceRobux = 199,
+		nameKey = "shop.item.crates3",
+		descKey = "shop.item.crates.desc",
+		kind = "crates",
+		count = 3,
+		random = true,
+	},
+	{
+		id = "crates5",
+		order = 5,
+		productId = 0,
+		priceRobux = 299,
+		nameKey = "shop.item.crates5",
+		descKey = "shop.item.crates.desc",
+		kind = "crates",
+		count = 5,
+		random = true,
+	},
+} :: { Item }
 
 -- Potions de chance de SERVEUR : produits répétables qui augmentent la chance de rareté du tapis pour TOUS les joueurs du serveur (le geste est social ; l'acheteur n'a aucun avantage de
 -- concurrence sur les autres). Elles s'additionnent en temps (jamais en puissance). Les identifiants valent 0 tant que le produit n'est pas créé : « Bientôt ».
