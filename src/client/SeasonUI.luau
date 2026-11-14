@@ -21,9 +21,10 @@ local SeasonUI = {}
 
 local player = Players.LocalPlayer
 
-local COLUMN_WIDTH = 104
-local COLUMN_GAP = 8
-local PITCH = COLUMN_WIDTH + COLUMN_GAP
+local CELL_WIDTH = 248 -- largeur d'une cellule de récompense (une ligne = un palier : gratuit à gauche, premium à droite)
+local CELL_GAP = 8
+local ROW_HEIGHT = 54
+local ROW_PITCH = ROW_HEIGHT + 8
 
 local function text(key: string, ...: any): string
 	return Locale.get(player.LocaleId, key, ...)
@@ -156,18 +157,37 @@ function SeasonUI.start()
 		end
 	end)
 
-	-- Piste : une icône par rangée à gauche (cadeau = gratuit, couronne = premium), colonnes défilantes à droite.
-	BaseUI.icon(content, "gift", { Position = UDim2.fromOffset(20, 108), Size = UDim2.fromOffset(44, 44) })
-	BaseUI.icon(content, "crown", { Position = UDim2.fromOffset(20, 210), Size = UDim2.fromOffset(44, 44) })
+	-- Piste VERTICALE (pas de défilement sur le côté) : une ligne par palier, avec la récompense gratuite à gauche (cadeau) et la récompense premium à droite (couronne).
+	local TRACK_X = 56 -- début des cellules, après le numéro du palier
+	BaseUI.icon(content, "gift", { Position = UDim2.fromOffset(TRACK_X + 8, 50), Size = UDim2.fromOffset(24, 24) })
+	label(content, {
+		Position = UDim2.fromOffset(TRACK_X + 38, 50),
+		Size = UDim2.fromOffset(120, 24),
+		TextSize = 15,
+		TextColor3 = C.SEPIA,
+		Text = text("season.trackFree"),
+	})
+	BaseUI.icon(
+		content,
+		"crown",
+		{ Position = UDim2.fromOffset(TRACK_X + CELL_WIDTH + CELL_GAP + 8, 50), Size = UDim2.fromOffset(24, 24) }
+	)
+	label(content, {
+		Position = UDim2.fromOffset(TRACK_X + CELL_WIDTH + CELL_GAP + 38, 50),
+		Size = UDim2.fromOffset(120, 24),
+		TextSize = 15,
+		TextColor3 = C.SEPIA,
+		Text = text("season.trackPremium"),
+	})
 	local scroller = new("ScrollingFrame", {
-		Position = UDim2.fromOffset(72, 52),
-		Size = UDim2.fromOffset(536, 256),
+		Position = UDim2.fromOffset(16, 76),
+		Size = UDim2.fromOffset(588, 234),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
-		ScrollingDirection = Enum.ScrollingDirection.X,
+		ScrollingDirection = Enum.ScrollingDirection.Y,
 		ScrollBarThickness = 5,
 		ScrollBarImageColor3 = C.OUTLINE,
-		CanvasSize = UDim2.fromOffset(Season.tierCount * PITCH + 8, 0),
+		CanvasSize = UDim2.fromOffset(0, Season.tierCount * ROW_PITCH + 8),
 	}, content)
 	new(
 		"UIPadding",
@@ -181,13 +201,13 @@ function SeasonUI.start()
 		return SeasonRules.tierFor(number("SeasonXP"))
 	end
 
-	-- Une cellule de récompense : icône + quantité, puis « Réclamer » (vert, touchable), « Fait » (jaune) ou un cadenas.
+	-- Une cellule de récompense (une ligne) : icône + quantité à gauche, puis « Réclamer » (vert, touchable), « Fait » (jaune) ou un cadenas à droite.
 	local REWARD_ICON = { coins = "coin", tickets = "ticket", crate = "chest", cosmetic = "crown" }
-	local function cell(parent: Instance, trackName: string, tier: number, y: number)
+	local function cell(parent: Instance, trackName: string, tier: number, x: number)
 		local reward = SeasonRules.rewardAt(trackName, tier)
 		local frame = new("Frame", {
-			Position = UDim2.fromOffset(0, y),
-			Size = UDim2.fromOffset(COLUMN_WIDTH, 100),
+			Position = UDim2.fromOffset(x, 0),
+			Size = UDim2.fromOffset(CELL_WIDTH, ROW_HEIGHT),
 			BackgroundColor3 = C.WHITE,
 		}, parent)
 		new("UICorner", { CornerRadius = UDim.new(0, 9) }, frame)
@@ -210,24 +230,25 @@ function SeasonUI.start()
 		new("UIGradient", { Color = ColorSequence.new(base:Lerp(C.WHITE, 0.35), base), Rotation = 90 }, frame)
 		BaseUI.brass(frame, if claimable then 2.5 else 1.5)
 		BaseUI.icon(frame, REWARD_ICON[reward.kind] or "star", {
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, 6),
-			Size = UDim2.fromOffset(40, 40),
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, 8, 0.5, 0),
+			Size = UDim2.fromOffset(36, 36),
 			ImageTransparency = if isClaimed then 0.35 else 0,
 		})
 		BaseUI.fit(label(frame, {
-			Position = UDim2.fromOffset(2, 48),
-			Size = UDim2.new(1, -4, 0, 20),
-			TextSize = 14,
-			TextXAlignment = Enum.TextXAlignment.Center,
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, 52, 0.5, 0),
+			Size = UDim2.new(1, -52 - 102, 0, 22),
+			TextSize = 16,
+			TextXAlignment = Enum.TextXAlignment.Left,
 			TextColor3 = C.INK,
 			Text = rewardText(reward),
 		}))
 		local status = new("TextButton", {
-			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.new(0.5, 0, 1, -5),
-			Size = UDim2.new(1, -12, 0, 24),
-			TextSize = 12,
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -8, 0.5, 0),
+			Size = UDim2.fromOffset(88, 34),
+			TextSize = 13,
 			Text = "",
 		}, frame)
 		if claimable then
@@ -251,26 +272,26 @@ function SeasonUI.start()
 		end
 	end
 
-	local function buildColumn(tier: number)
-		local column = new("Frame", {
-			Position = UDim2.fromOffset((tier - 1) * PITCH, 0),
-			Size = UDim2.fromOffset(COLUMN_WIDTH, 246),
+	local function buildRow(tier: number)
+		local row = new("Frame", {
+			Position = UDim2.fromOffset(0, (tier - 1) * ROW_PITCH),
+			Size = UDim2.fromOffset(CELL_WIDTH * 2 + CELL_GAP + TRACK_X, ROW_HEIGHT),
 			BackgroundTransparency = 1,
 		}, scroller)
-		label(column, {
+		label(row, {
 			Position = UDim2.fromOffset(0, 0),
-			Size = UDim2.new(1, 0, 0, 24),
-			TextSize = 18,
+			Size = UDim2.fromOffset(TRACK_X - 6, ROW_HEIGHT),
+			TextSize = 20,
 			TextColor3 = if tier <= reached() then C.BORDEAUX else C.SEPIA,
 			TextXAlignment = Enum.TextXAlignment.Center,
 			Text = tostring(tier),
 		})
-		cell(column, "free", tier, 26)
-		cell(column, "premium", tier, 132)
-		columns[tier] = column
+		cell(row, "free", tier, TRACK_X)
+		cell(row, "premium", tier, TRACK_X + CELL_WIDTH + CELL_GAP)
+		columns[tier] = row
 	end
 
-	-- Les 60 paliers sont TOUS construits (une fois par changement d'état), sans virtualisation : la version qui ne gardait que les colonnes visibles perdait des paliers pendant le défilement
+	-- Les 60 paliers sont TOUS construits (une fois par changement d'état), sans virtualisation : la version qui ne gardait que les lignes visibles perdait des paliers pendant le défilement
 	-- tactile (ils disparaissaient un par un sans être recréés). Coût : ~850 éléments d'interface, créés seulement quand la fenêtre est ouverte et que l'état change.
 	local trackBuilt = false
 	local trackSignature = ""
@@ -283,7 +304,7 @@ function SeasonUI.start()
 			columns[tier] = nil
 		end
 		for tier = 1, Season.tierCount do
-			buildColumn(tier)
+			buildRow(tier)
 		end
 		trackBuilt = true
 	end
@@ -346,7 +367,7 @@ function SeasonUI.start()
 		dim.Visible = true
 		-- Ouvre la piste sur le palier en cours (le prochain à réclamer ou à atteindre).
 		local target = math.clamp(SeasonRules.tierFor(number("SeasonXP")), 1, Season.tierCount)
-		scroller.CanvasPosition = Vector2.new(math.max(0, (target - 2) * PITCH), 0)
+		scroller.CanvasPosition = Vector2.new(0, math.max(0, (target - 2) * ROW_PITCH))
 		refresh()
 	end
 	BaseUI.bindPanel("season", dim, openButton, open)

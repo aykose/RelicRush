@@ -274,29 +274,21 @@ function ShopUI.start()
 		TextColor3 = C.SEPIA,
 		Text = text("shop.passes"),
 	})
-	local cardWidth = 136
-	local cardGap = 9
-	local passRow = new("ScrollingFrame", {
+	-- Passes : une grille qui retourne à la ligne (jamais de défilement sur le côté).
+	local passGrid = new("Frame", {
 		LayoutOrder = 3,
-		Size = UDim2.new(1, -6, 0, 192),
+		Size = UDim2.new(1, -6, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-		CanvasSize = UDim2.fromOffset(#Products.Passes * (cardWidth + cardGap) - cardGap + 12, 0),
-		ScrollingDirection = Enum.ScrollingDirection.X,
-		ScrollBarThickness = 4,
-		ScrollBarImageColor3 = C.OUTLINE,
 	}, scroll)
-	new(
-		"UIPadding",
-		{ PaddingLeft = UDim.new(0, 4), PaddingTop = UDim.new(0, 4), PaddingRight = UDim.new(0, 4) },
-		passRow
-	)
+	new("UIGridLayout", {
+		CellSize = UDim2.fromOffset(136, 176),
+		CellPadding = UDim2.fromOffset(9, 9),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}, passGrid)
 	for index, pass in Products.Passes do
 		local style = PASS_STYLE[pass.id] or { icon = "star", color = C.YELLOW }
-		local card = new("Frame", {
-			Position = UDim2.fromOffset((index - 1) * (cardWidth + cardGap), 0),
-			Size = UDim2.fromOffset(cardWidth, 176),
-		}, passRow)
+		local card = new("Frame", { LayoutOrder = index }, passGrid)
 		tint(card, style.color)
 		new("UICorner", { CornerRadius = UDim.new(0, 10) }, card)
 		BaseUI.brass(card, 1.5)
@@ -327,29 +319,16 @@ function ShopUI.start()
 		passButtons[pass.id] = buyButton(card, "pass", pass.id, pass.gamePassId, pass.priceRobux)
 	end
 
-	-- 3. Packs de pièces, potions et objets : une ligne par article (icône, nom, description, bouton), deux colonnes.
-	label(scroll, {
-		LayoutOrder = 4,
-		Size = UDim2.new(1, -6, 0, 18),
-		TextSize = 15,
-		TextColor3 = C.SEPIA,
-		Text = text("shop.packs"),
-	})
-	local grid = new("Frame", {
-		LayoutOrder = 5,
-		Size = UDim2.new(1, -6, 0, 0),
-		AutomaticSize = Enum.AutomaticSize.Y,
-		BackgroundTransparency = 1,
-	}, scroll)
-	new("UIGridLayout", {
-		CellSize = UDim2.new(1, -4, 0, 72), -- une colonne : les noms longs (« 5 tickets de fouille ») tiennent sur une ligne
-		CellPadding = UDim2.fromOffset(8, 8),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-	}, grid)
-	local entries: { Entry } = {}
+	-- 3. Packs, tickets, potions et caisses : TRIÉS PAR TYPE, chaque type dans sa section (titre, puis une ligne par article : icône, nom, description, bouton), bien séparés.
+	local sections: { { titleKey: string, entries: { Entry }, random: boolean } } = {
+		{ titleKey = "shop.sec.coins", entries = {}, random = false },
+		{ titleKey = "shop.sec.tickets", entries = {}, random = false },
+		{ titleKey = "shop.sec.potions", entries = {}, random = false },
+		{ titleKey = "shop.sec.crates", entries = {}, random = true },
+	}
 	for _, pack in Products.CoinPacks do
 		if not pack.oneTime then
-			table.insert(entries, {
+			table.insert(sections[1].entries, {
 				kind = "pack",
 				id = pack.id,
 				nameKey = pack.nameKey,
@@ -361,8 +340,22 @@ function ShopUI.start()
 			})
 		end
 	end
+	for _, item in Products.Items do
+		local entry: Entry = {
+			kind = "item",
+			id = item.id,
+			nameKey = item.nameKey,
+			descKey = item.descKey,
+			descArg = item.count or 0,
+			productId = item.productId,
+			priceRobux = item.priceRobux,
+			style = item.kind,
+			random = item.random,
+		}
+		table.insert(if item.kind == "crates" then sections[4].entries else sections[2].entries, entry)
+	end
 	for _, potion in Products.Potions do
-		table.insert(entries, {
+		table.insert(sections[3].entries, {
 			kind = "potion",
 			id = potion.id,
 			nameKey = potion.nameKey,
@@ -373,76 +366,92 @@ function ShopUI.start()
 			style = "potion",
 		})
 	end
-	for _, item in Products.Items do
-		table.insert(entries, {
-			kind = "item",
-			id = item.id,
-			nameKey = item.nameKey,
-			descKey = item.descKey,
-			descArg = item.count or 0,
-			productId = item.productId,
-			priceRobux = item.priceRobux,
-			style = item.kind,
-			random = item.random,
-		})
-	end
-	local randomRows: { Frame } = {}
-	for index, entry in entries do
-		local style = ENTRY_STYLE[entry.style or "pack"] or ENTRY_STYLE.pack
-		local row = new("Frame", { LayoutOrder = index }, grid)
-		tint(row, style.color)
-		new("UICorner", { CornerRadius = UDim.new(0, 10) }, row)
-		BaseUI.brass(row, 1.5)
-		BaseUI.icon(row, style.icon, {
-			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(0, 8, 0.5, 0),
-			Size = UDim2.fromOffset(48, 48),
-		})
-		local packName = label(row, {
-			Position = UDim2.fromOffset(64, 8),
-			Size = UDim2.new(1, -240, 0, 24),
-			TextSize = 17,
-			TextColor3 = C.WHITE,
-			TextStrokeColor3 = C.OUTLINE,
-			TextStrokeTransparency = 0.2,
-			Text = text(entry.nameKey or ""),
-		})
-		BaseUI.fit(packName, 10)
-		label(row, {
-			Position = UDim2.fromOffset(64, 34),
-			Size = UDim2.new(1, -240, 0, 34),
-			TextSize = 12,
-			TextColor3 = C.INK,
-			TextWrapped = true,
-			TextYAlignment = Enum.TextYAlignment.Top,
-			Text = text(entry.descKey or "", entry.descArg or 0),
-		})
-		productButton(row, entry, {
-			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, -8, 0.5, 0),
-			Size = UDim2.fromOffset(92, 44),
-			TextSize = 15,
-		})
-		if entry.random then
-			-- Contenu ALÉATOIRE payant : le bouton « % » ouvre l'écran des caisses, qui montre TOUTES les chances (somme 100 %) avant l'achat.
-			local odds = new("TextButton", {
-				AnchorPoint = Vector2.new(1, 0.5),
-				Position = UDim2.new(1, -108, 0.5, 0),
-				Size = UDim2.fromOffset(44, 44),
-				TextSize = 15,
-				Text = "%",
-			}, row)
-			BaseUI.skinButton(odds, "laiton")
-			odds.Activated:Connect(function()
-				dim.Visible = false
-				CrateUI.open()
-			end)
-			table.insert(randomRows, row)
+	local randomParts: { GuiObject } = {} -- titre, espace et grille des sections à contenu aléatoire payant (masquées si PolicyService le demande)
+	for sectionIndex, section in sections do
+		if #section.entries > 0 then
+			local base = 10 + (sectionIndex - 1) * 3
+			local spacer =
+				new("Frame", { LayoutOrder = base, Size = UDim2.new(1, -6, 0, 12), BackgroundTransparency = 1 }, scroll)
+			local title = label(scroll, {
+				LayoutOrder = base + 1,
+				Size = UDim2.new(1, -6, 0, 22),
+				TextSize = 16,
+				TextColor3 = C.SEPIA,
+				Text = text(section.titleKey),
+			})
+			local grid = new("Frame", {
+				LayoutOrder = base + 2,
+				Size = UDim2.new(1, -6, 0, 0),
+				AutomaticSize = Enum.AutomaticSize.Y,
+				BackgroundTransparency = 1,
+			}, scroll)
+			new("UIGridLayout", {
+				CellSize = UDim2.new(1, -4, 0, 72), -- une colonne : les noms longs (« 5 tickets de fouille ») tiennent sur une ligne
+				CellPadding = UDim2.fromOffset(8, 10),
+				SortOrder = Enum.SortOrder.LayoutOrder,
+			}, grid)
+			if section.random then
+				table.insert(randomParts, spacer)
+				table.insert(randomParts, title)
+				table.insert(randomParts, grid)
+			end
+			for index, entry in section.entries do
+				local style = ENTRY_STYLE[entry.style or "pack"] or ENTRY_STYLE.pack
+				local row = new("Frame", { LayoutOrder = index }, grid)
+				tint(row, style.color)
+				new("UICorner", { CornerRadius = UDim.new(0, 10) }, row)
+				BaseUI.brass(row, 1.5)
+				BaseUI.icon(row, style.icon, {
+					AnchorPoint = Vector2.new(0, 0.5),
+					Position = UDim2.new(0, 8, 0.5, 0),
+					Size = UDim2.fromOffset(48, 48),
+				})
+				local packName = label(row, {
+					Position = UDim2.fromOffset(64, 8),
+					Size = UDim2.new(1, -240, 0, 24),
+					TextSize = 17,
+					TextColor3 = C.WHITE,
+					TextStrokeColor3 = C.OUTLINE,
+					TextStrokeTransparency = 0.2,
+					Text = text(entry.nameKey or ""),
+				})
+				BaseUI.fit(packName, 10)
+				label(row, {
+					Position = UDim2.fromOffset(64, 34),
+					Size = UDim2.new(1, -240, 0, 34),
+					TextSize = 12,
+					TextColor3 = C.INK,
+					TextWrapped = true,
+					TextYAlignment = Enum.TextYAlignment.Top,
+					Text = text(entry.descKey or "", entry.descArg or 0),
+				})
+				productButton(row, entry, {
+					AnchorPoint = Vector2.new(1, 0.5),
+					Position = UDim2.new(1, -8, 0.5, 0),
+					Size = UDim2.fromOffset(92, 44),
+					TextSize = 15,
+				})
+				if entry.random then
+					-- Contenu ALÉATOIRE payant : le bouton « % » ouvre l'écran des caisses, qui montre TOUTES les chances (somme 100 %) avant l'achat.
+					local odds = new("TextButton", {
+						AnchorPoint = Vector2.new(1, 0.5),
+						Position = UDim2.new(1, -108, 0.5, 0),
+						Size = UDim2.fromOffset(44, 44),
+						TextSize = 15,
+						Text = "%",
+					}, row)
+					BaseUI.skinButton(odds, "laiton")
+					odds.Activated:Connect(function()
+						dim.Visible = false
+						CrateUI.open()
+					end)
+				end
+			end
 		end
 	end
-	-- Régions où les objets aléatoires payants sont restreints (PolicyService) : ces articles sont masqués, une note l'explique ; les caisses gratuites (Fouilles, quêtes) restent.
+	-- Régions où les objets aléatoires payants sont restreints (PolicyService) : la section des caisses est masquée, une note l'explique ; les caisses gratuites (Fouilles, quêtes) restent.
 	local restrictedNote = label(scroll, {
-		LayoutOrder = 6,
+		LayoutOrder = 100,
 		Size = UDim2.new(1, -6, 0, 34),
 		TextSize = 13,
 		TextColor3 = C.SEPIA,
@@ -452,10 +461,10 @@ function ShopUI.start()
 	})
 	local function applyPolicy()
 		local allowed = player:GetAttribute("PaidRandomRestricted") == false
-		for _, row in randomRows do
-			row.Visible = allowed
+		for _, part in randomParts do
+			part.Visible = allowed
 		end
-		restrictedNote.Visible = not allowed and #randomRows > 0
+		restrictedNote.Visible = not allowed and #randomParts > 0
 	end
 	player:GetAttributeChangedSignal("PaidRandomRestricted"):Connect(applyPolicy)
 	applyPolicy()
