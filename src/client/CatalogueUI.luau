@@ -139,6 +139,20 @@ function CatalogueUI.start()
 		tabs[wing.id] = tab
 	end
 
+	-- « Mes reliques » : la liste de mes vitrines avec vente de n'importe où (autre fenêtre, MyRelicsUI) ; à droite des onglets.
+	local myRelicsButton = new("TextButton", {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromOffset(604, 8),
+		Size = UDim2.fromOffset(128, 30),
+		TextSize = 14,
+		Text = text("ui.myRelics"),
+	}, content)
+	BaseUI.skinButton(myRelicsButton, "vert")
+	myRelicsButton.Activated:Connect(function()
+		dim.Visible = false
+		BaseUI.openPanel("relics")
+	end)
+
 	-- Grille des reliques (défilante : sur un petit écran toutes les cases restent accessibles).
 	local grid = new("ScrollingFrame", {
 		Position = UDim2.fromOffset(16, 46),
