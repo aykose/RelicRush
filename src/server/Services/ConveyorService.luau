@@ -287,12 +287,15 @@ local function handleBuy(player: Player, relicId: any, replaceSlot: any, replace
 	end
 
 	belt[relicId] = nil
-	boughtRemote:FireClient(player, {
-		itemId = relic.itemId,
-		mutationId = relic.mutationId,
-		newCodex = newCodex,
-		newRarity = newRarity,
-	})
+	-- Retour d'affichage : jamais bloquant pour la suite de l'achat (revenu, quêtes, annonce aux autres joueurs).
+	pcall(function()
+		boughtRemote:FireClient(player, {
+			itemId = relic.itemId,
+			mutationId = relic.mutationId,
+			newCodex = newCodex,
+			newRarity = newRarity,
+		})
+	end)
 	EconomyService.refreshIncome(player)
 	SeasonService.onRelicBought(player, relic.itemId)
 	QuestService.onRelicBought(player, relic.itemId)
