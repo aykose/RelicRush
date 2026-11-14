@@ -21,6 +21,7 @@ local VaultRules = require(ReplicatedStorage.Shared.VaultRules)
 local MuseumLayout = require(ReplicatedStorage.Shared.MuseumLayout)
 local DataService = require(script.Parent.DataService)
 local MovementGuard = require(script.Parent.MovementGuard)
+local MovementService = require(script.Parent.MovementService)
 
 local SPAWN_LIFT = Vector3.new(0, 4, 0) -- le personnage apparaît un peu au-dessus du point d'apparition
 
@@ -239,7 +240,8 @@ local function useElevator(player: Player, pad: BasePart, direction: number)
 	local clock = os.clock()
 	local carrying = player:GetAttribute("CarriedItemId") ~= nil
 	if
-		clock - (lastElevator[player] or -math.huge) < (if carrying then ELEVATOR_CARRY_COOLDOWN else ELEVATOR_COOLDOWN)
+		clock - (lastElevator[player] or -math.huge)
+		< (if carrying then ELEVATOR_CARRY_COOLDOWN else ELEVATOR_COOLDOWN)
 	then
 		return
 	end
