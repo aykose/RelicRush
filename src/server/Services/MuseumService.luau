@@ -235,6 +235,11 @@ end
 -- le jeu n'a rien à valider ici, le mouvement reste celui du joueur et du garde de mouvement).
 local function stairLayout(floorRoot: BasePart, flight: number)
 	local stairs = Settings.Museum.stairs
+	-- Deux volées exigent 2 x palier + 20 marches + palier : 50 studs de profondeur avec les valeurs actuelles.
+	local needed = stairs.steps * stairs.tread + 2 * stairs.landing
+	if floorRoot.Size.Z < needed then
+		warn(`[MuseumService] sol trop court pour l'escalier : {floorRoot.Size.Z} studs, {needed} nécessaires`)
+	end
 	local halfW, halfD = floorRoot.Size.X / 2, floorRoot.Size.Z / 2
 	local run = stairs.steps * stairs.tread
 	local startOdd = -halfD + stairs.landing
@@ -303,8 +308,8 @@ local function buildSlab(group: Model, floorRoot: BasePart, floorIndex: number)
 	piece(layout.xMax, halfW, layout.holeZ0, layout.holeZ1) -- à côté de la trouée (côté opposé au mur de l'escalier)
 end
 
--- Lampadaires de l'étage : trois pieds avec une boule lumineuse et une lumière chaude (sans ombres : peu coûteuses sur téléphone), loin de l'escalier.
-local LAMP_SPOTS = { Vector2.new(26, -28), Vector2.new(26, 28), Vector2.new(0, 28) }
+-- Lampadaires de l'étage : DEUX pieds (côté opposé à l'escalier) avec une boule lumineuse et une lumière chaude sans ombres (6 étages x 2 = 12 lumières au plus par musée : raisonnable sur téléphone).
+-- Les positions suivent la taille réelle du sol, jamais des valeurs fixes.
 local function buildLamps(model: Model, floorRoot: BasePart, floorIndex: number)
 	local folder = model:FindFirstChild("Lights")
 	if folder == nil then
@@ -318,7 +323,9 @@ local function buildLamps(model: Model, floorRoot: BasePart, floorIndex: number)
 	local group = Instance.new("Model")
 	group.Name = "Floor_" .. floorIndex
 	local baseY = MuseumLayout.floorOffset(floorIndex) + floorRoot.Size.Y / 2
-	for index, spot in LAMP_SPOTS do
+	local halfW, halfD = floorRoot.Size.X / 2, floorRoot.Size.Z / 2
+	local spots = { Vector2.new(halfW - 5, -(halfD - 8)), Vector2.new(halfW - 5, halfD - 8) }
+	for index, spot in spots do
 		local pole = Instance.new("Part")
 		pole.Name = "LampPole" .. index
 		pole.Anchored = true
@@ -342,7 +349,7 @@ local function buildLamps(model: Model, floorRoot: BasePart, floorIndex: number)
 		local light = Instance.new("PointLight")
 		light.Color = Color3.fromRGB(255, 232, 190)
 		light.Brightness = 2
-		light.Range = 36
+		light.Range = 32
 		light.Shadows = false
 		light.Parent = bulb
 	end
