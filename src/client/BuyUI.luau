@@ -23,6 +23,7 @@ local PRESS_DEBOUNCE = 0.25 -- secondes entre deux demandes d'achat (le serveur 
 local TOAST_SECONDS = 2.5
 
 local BaseUI = require(script.Parent.BaseUI)
+local ReplaceUI = require(script.Parent.ReplaceUI)
 
 local COLOR_PANEL = BaseUI.Colors.BORDEAUX -- plaque des pièces, message temporaire
 local COLOR_BUY_POOR = BaseUI.Colors.DISABLED
@@ -358,6 +359,7 @@ function BuyUI.start()
 			return
 		end
 		lastPress = clock
+		ReplaceUI.noteBuy(relic) -- si le musée est plein, la réponse du serveur ouvre le choix de la relique à remplacer
 		Remotes.get(Remotes.Names.BuyRelic):FireServer(relic.id)
 	end
 
@@ -369,6 +371,9 @@ function BuyUI.start()
 	end)
 
 	Remotes.get(Remotes.Names.Notify).OnClientEvent:Connect(function(key: any)
+		if key == "err.museumFull" and ReplaceUI.isOpening() then
+			return -- le choix de la relique à remplacer s'ouvre : pas de message d'erreur en plus
+		end
 		if type(key) == "string" and string.sub(key, 1, 4) ~= "run." then -- les événements d'expédition (« run. ») ont leur propre bandeau (RunBannerUI)
 			showToast(text(key))
 		end

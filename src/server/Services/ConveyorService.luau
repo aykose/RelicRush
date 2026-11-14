@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ConveyorPath = require(ReplicatedStorage.Shared.ConveyorPath)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
+local RebirthRules = require(ReplicatedStorage.Shared.RebirthRules)
 local WingRules = require(ReplicatedStorage.Shared.WingRules)
 local MatchmakingRules = require(ReplicatedStorage.Shared.MatchmakingRules)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
@@ -42,6 +43,7 @@ local started = false
 local belt: { [string]: BeltRelic } = {}
 local lastBuyRequest: { [Player]: number } = {}
 local lastSnapshotRequest: { [Player]: number } = {}
+local lastReplace: { [Player]: number } = {}
 
 local buyRemote: RemoteEvent
 local snapshotRemote: RemoteEvent
@@ -100,7 +102,45 @@ local function spawnRelic()
 	end
 end
 
-local function handleBuy(player: Player, relicId: any)
+-- Relique que le joueur propose de remplacer (musée plein). Rend (id, enregistrement, prix de revente) ou nil. Refus : vitrine
+-- invalide ou vide, item différent de celui que le joueur croit voir, relique verrouillée (vol), mutée, Légendaire+ ou exigée
+-- par le prochain Rebirth. Les coffres ne sont jamais concernés.
+local function resolveReplacement(
+	data: DataService.PlayerData,
+	slot: any,
+	itemId: any
+): (string?, DataService.RelicRecord?, number)
+	if type(slot) ~= "number" or slot ~= math.floor(slot) or slot < 1 or slot > 1000 then
+		return nil, nil, 0
+	end
+	if type(itemId) ~= "string" or #itemId == 0 or #itemId > MAX_ID_LENGTH then
+		return nil, nil, 0
+	end
+	if not MuseumService.canUseSlot(data, slot) then
+		return nil, nil, 0
+	end
+	for id, record in data.relics do
+		if record.slot == slot then
+			if
+				record.item ~= itemId
+				or record.mutation ~= nil
+				or RebirthRules.isKept(record.item)
+				or RebirthRules.isRequiredItem(record.item, data.rebirths)
+				or MuseumService.isLocked(id)
+			then
+				return nil, nil, 0
+			end
+			local sellPrice = RelicInfo.getSellPrice(record.item, record.mutation)
+			if sellPrice == nil or sellPrice <= 0 then
+				return nil, nil, 0
+			end
+			return id, record, sellPrice
+		end
+	end
+	return nil, nil, 0
+end
+
+local function handleBuy(player: Player, relicId: any, replaceSlot: any, replaceItem: any)
 	-- 1. Argument : un texte de longueur raisonnable, sinon on ignore sans répondre.
 	if type(relicId) ~= "string" or #relicId == 0 or #relicId > MAX_ID_LENGTH then
 		return
@@ -160,19 +200,62 @@ local function handleBuy(player: Player, relicId: any)
 		notify(player, "err.wingLocked")
 		return
 	end
+	-- Musée plein : seul un remplacement explicite (vitrine choisie par le joueur) permet d'acheter. Le serveur retrouve la
+	-- relique dans la SAUVEGARDE, applique les protections et calcule lui-même le prix de revente (50 %).
+	local replaceId: string? = nil
+	local replaceRecord: DataService.RelicRecord? = nil
+	local refund = 0
 	if MuseumService.findFreeSlot(data) == nil then
-		notify(player, "err.museumFull")
-		return
-	end
-	if not EconomyService.canAfford(player, price) then
+		if replaceSlot == nil then
+			notify(player, "err.museumFull")
+			return
+		end
+		-- Un remplacement est une vente : même cadence que SellService (sinon les quêtes « vendre » seraient gonflées).
+		if clock - (lastReplace[player] or -math.huge) < Settings.Museum.sellCooldown then
+			return
+		end
+		replaceId, replaceRecord, refund = resolveReplacement(data, replaceSlot, replaceItem)
+		if replaceId == nil or replaceRecord == nil then
+			notify(player, "err.cannotReplace")
+			return
+		end
+		-- Fonds : pièces actuelles + revente doivent couvrir le prix.
+		if EconomyService.getCoins(player) + refund < price then
+			notify(player, "err.notEnoughCoins")
+			return
+		end
+	elseif not EconomyService.canAfford(player, price) then
 		notify(player, "err.notEnoughCoins")
 		return
 	end
 
-	-- 6. Validation : la relique est marquée prise avant le débit, aucun yield entre ces étapes.
+	-- 6. Validation : la relique est marquée prise avant le débit, aucun yield entre ces étapes. Remplacement : revente,
+	-- retrait, débit et pose se font ensemble ; au moindre échec tout est rétabli (jamais de relique perdue).
 	relic.taken = true
-	if not EconomyService.spend(player, price) then
+	local function rollback()
+		if replaceId ~= nil and replaceRecord ~= nil then
+			data.relics[replaceId] = replaceRecord
+			if not EconomyService.spend(player, refund) then
+				warn(`[ConveyorService] annulation de revente échouée pour {player.Name} ({refund} pièces)`)
+			end
+			MuseumService.refreshDisplay(player)
+		end
 		relic.taken = false
+	end
+	if replaceId ~= nil then
+		local credited = EconomyService.add(player, refund)
+		if not credited or not MuseumService.removeRelic(player, replaceId) then
+			-- Échec : la relique est toujours là. On ne reprend les pièces que si elles ont bien été créditées.
+			if credited then
+				EconomyService.spend(player, refund)
+			end
+			relic.taken = false
+			notify(player, "err.tryAgain")
+			return
+		end
+	end
+	if not EconomyService.spend(player, price) then
+		rollback()
 		notify(player, "err.notEnoughCoins")
 		return
 	end
@@ -182,9 +265,13 @@ local function handleBuy(player: Player, relicId: any)
 		if not EconomyService.add(player, price) then
 			warn(`[ConveyorService] remboursement échoué pour {player.Name} ({price} pièces)`)
 		end
-		relic.taken = false
+		rollback()
 		notify(player, errorKey or "err.tryAgain")
 		return
+	end
+	if replaceId ~= nil then
+		lastReplace[player] = clock
+		QuestService.onRelicSold(player)
 	end
 
 	belt[relicId] = nil
@@ -230,6 +317,7 @@ function ConveyorService.init()
 	Players.PlayerRemoving:Connect(function(player)
 		lastBuyRequest[player] = nil
 		lastSnapshotRequest[player] = nil
+		lastReplace[player] = nil
 	end)
 end
 
