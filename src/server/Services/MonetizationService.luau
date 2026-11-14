@@ -206,11 +206,17 @@ end
 
 -- Verse un objet à effet immédiat. Rend false (RIEN de versé) si ce n'est pas possible : le reçu n'est alors pas noté, Roblox le représentera.
 local function grantItem(player: Player, data: DataService.PlayerData, item: Products.Item): boolean
+	-- Contenu ALÉATOIRE payant : revérifié ICI, à la livraison (un client peut ouvrir lui-même la fenêtre d'achat d'un produit connu en contournant handleBuy). Région restreinte ou règle
+	-- inconnue : rien n'est versé et le reçu n'est pas noté.
+	if item.random == true and player:GetAttribute("PaidRandomRestricted") ~= false then
+		return false
+	end
 	if item.kind == "tickets" then
 		local count = item.count or 0
-		if count < 1 or data.digs.tickets + count > MAX_TICKETS then
+		if count < 1 then
 			return false
 		end
+		-- Pas de plafond ici : un achat DÉJÀ PAYÉ ne doit jamais rester bloqué (le plafond n'est qu'un garde-fou de la fenêtre d'achat, voir handleBuy).
 		data.digs.tickets += count
 		player:SetAttribute("ExpeditionTickets", data.digs.tickets)
 		return true
@@ -366,6 +372,8 @@ local function handleBuy(player: Player, kind: any, id: any)
 			notify(player, "err.shop.restricted") -- contenu aléatoire payant refusé (région restreinte) ou règles pas encore connues : jamais ouvert par défaut
 		elseif item.kind == "tickets" and data.digs.tickets + (item.count or 0) > MAX_TICKETS then
 			notify(player, "err.shop.full")
+		elseif item.kind == "crates" and not CrateService.canAddCrates(player, item.count or 0) then
+			notify(player, "err.shop.full") -- stock de caisses plein : on ne laisse pas payer ce qui ne pourrait pas être versé
 		elseif item.kind == "alarm" and AlarmRules.isFreeReady(data.alarmFreeAt, os.time()) then
 			notify(player, "err.shop.alarmReady") -- la gratuite est déjà disponible : rien à acheter
 		elseif item.kind == "alarm" and recentAlarmBuys(player.UserId) >= (item.maxPerHour or 3) then
