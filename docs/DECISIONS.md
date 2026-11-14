@@ -907,3 +907,16 @@ Calculs faits à partir des données actuelles (`Config/Relics`, `Config/Crates`
 
 ## Acheter et remplacer (décidé le 2026-11-14, après /conseil : option B)
 Musée plein : l'achat d'une relique du tapis ouvre une liste (ReplaceUI) des reliques remplaçables ; le joueur en choisit une, le serveur la revend à 50 %, la retire et pose la nouvelle en une seule section sans yield (rollback complet si échec). Protégées : mutées, Légendaire+, exigées par le prochain Rebirth, volées, coffres. Cadence = `Settings.Museum.sellCooldown` (comme la vente). Panneau « Mes reliques » complet : reporté. Relecture anti-triche : rien de critique, 2 points corrigés (reprise de pièces non créditées, cadence de vente). Non testé en Play.
+
+
+## Suite de l'analyse complète (2026-11-14, à la demande « fais tous les fix »)
+Voir `docs/ANALYSE_COMPLETE_2026-11-14.md`. Décidé et fait (choix de l'utilisateur, sans /conseil séparé) :
+- **Retour et célébration** (`client/FeedbackUI`) : plaque d'achat avec son selon la rareté, « première fois », paliers de revenu, set du Catalogue, écran de Rebirth, objectif court, raccourci « Pack de pièces » après un achat refusé faute de pièces. Sons : `Config/Sounds` (Roblox_UI_* et APM), à régler à l'oreille.
+- **Hors ligne** : plafond de départ 1,5 h (au lieu de 0,5 h), +0,05 h par Rebirth, 2 h au R10.
+- **Mes reliques** (`client/MyRelicsUI`) : vente de n'importe où (deux appuis), depuis le Catalogue ; le déplacement vers un coffre reste près du socle (règle serveur).
+- **Mesures** (`server/AnalyticsHub`) : AnalyticsService de Roblox (entonnoir du tutoriel, Rebirth, récompense du jour, expéditions, achats Rare+). Aucune donnée personnelle, rien dans la sauvegarde.
+- **Tapis sans point de départ fixe** : chaque relique apparaît à un angle tiré par le serveur (`Settings.Conveyor.randomStart`, `phase` dans le message du tapis, `ConveyorPath.getPosition(…, phase)`). Repasser à `false` rétablit l'ancien départ.
+- **Pass Vitesse** : coupé autour du tapis (`Settings.Conveyor.speedPassBeltMargin`), évalué par le serveur 2 fois par seconde.
+- **Pass Vitrines +6 durable** : les Rebirths donnent des vitrines jusqu'à 24 (`Settings.Museum.freeMaxSlots`, atteint au R9), le passe ajoute ses 6 au-dessus (30). Les profils qui avaient déjà plus de 24 vitrines les gardent.
+- **Pack de départ** (offre unique, 49 R$) : ligne `starter` dans `Config/Products`, champ de sauvegarde `starterBought`. **productId = 0 : il faut créer le produit (répétable) dans le Creator Hub puis coller son identifiant.** Pièces + tickets, jamais de caisse.
+Non fait (voir le rapport) : défenses du brief (lasers, caméras, chien, pièges) et améliorations en pièces ; quêtes pour les reliques exigées R18-R20.

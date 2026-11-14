@@ -11,6 +11,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Products = require(ReplicatedStorage.Shared.Config.Products)
+local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local ProductRules = require(ReplicatedStorage.Shared.ProductRules)
 local RebirthRules = require(ReplicatedStorage.Shared.RebirthRules)
 local Season = require(ReplicatedStorage.Shared.Config.Season)
@@ -30,6 +31,8 @@ local MonetizationService = {}
 local lastPrompt: { [Player]: number } = {}
 local inFlight: { [string]: boolean } = {} -- reçus dont la sauvegarde est en cours (jamais confirmés deux fois en parallèle)
 local notifyRemote: RemoteEvent
+local passSpeed: { [Player]: number } = {} -- vitesse payante (multiplicateur) de chaque joueur
+local passActive: { [Player]: boolean } = {} -- le multiplicateur est-il appliqué en ce moment ? (coupé près du tapis)
 
 local function notify(player: Player, key: string)
 	notifyRemote:FireClient(player, key)
@@ -41,7 +44,32 @@ local function publish(player: Player, data: DataService.PlayerData)
 		player:SetAttribute("Pass_" .. pass.id, if ProductRules.owns(data.passes, pass.id) then true else nil)
 	end
 	-- Vitesse payante : multiplicateur nommé « pass » (le serveur seul décide ; ignoré pendant le port d'une relique volée, voir MovementService).
-	MovementService.setMultiplier(player, "pass", ProductRules.speedMultiplier(data.passes))
+	local speed = ProductRules.speedMultiplier(data.passes)
+	passSpeed[player] = speed
+	passActive[player] = true
+	MovementService.setMultiplier(player, "pass", speed)
+	player:SetAttribute("StarterBought", if data.starterBought then true else nil)
+end
+
+-- Le pass Vitesse ne donne AUCUN avantage sur le tapis disputé (analyse du 2026-11-14) : dans la zone du tapis (l'anneau et sa marge d'achat) la vitesse payante est coupée, elle
+-- revient dès qu'on s'en éloigne. Évalué par le serveur, deux fois par seconde.
+local function updateBeltZone()
+	local ring = Settings.Conveyor.ring
+	local margin = Settings.Conveyor.buyRange + Settings.Conveyor.speedPassBeltMargin
+	for player, speed in passSpeed do
+		if speed ~= 1 and player.Parent == Players then
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			if root ~= nil and root:IsA("BasePart") then
+				local dx, dz = root.Position.X - ring.centerX, root.Position.Z - ring.centerZ
+				local nearBelt = math.abs(math.sqrt(dx * dx + dz * dz) - ring.radius) <= margin
+				local shouldBeActive = not nearBelt
+				if passActive[player] ~= shouldBeActive then
+					passActive[player] = shouldBeActive
+					MovementService.setMultiplier(player, "pass", if shouldBeActive then speed else 1)
+				end
+			end
+		end
+	end
 end
 
 -- Applique tout ce qu'un passe change visiblement : vitrines (socles), revenu affiché.
@@ -195,6 +223,15 @@ local function processReceipt(info: { [string]: any }): Enum.ProductPurchaseDeci
 		if not EconomyService.add(player, amount) then
 			return Enum.ProductPurchaseDecision.NotProcessedYet
 		end
+		-- Offre unique : les tickets ne sont versés qu'à la PREMIÈRE fois (un second achat éventuel donne les pièces, mais plus de tickets), avec la marque « achetée » dans la même section.
+		if pack.oneTime == true then
+			if not data.starterBought and (pack.tickets or 0) > 0 then
+				data.digs.tickets += pack.tickets or 0
+				player:SetAttribute("ExpeditionTickets", data.digs.tickets)
+			end
+			data.starterBought = true
+			player:SetAttribute("StarterBought", true)
+		end
 	elseif potion ~= nil then
 		BoostService.activate(potion.minutes, potion.multiplier)
 		for _, other in Players:GetPlayers() do
@@ -274,6 +311,8 @@ local function handleBuy(player: Player, kind: any, id: any)
 		end
 		if pack.productId <= 0 then
 			notify(player, "err.shop.unavailable")
+		elseif pack.oneTime == true and (data == nil or data.starterBought) then
+			notify(player, "err.shop.owned") -- offre unique déjà prise : la fenêtre d'achat n'est même pas ouverte
 		else
 			MarketplaceService:PromptProductPurchase(player, pack.productId)
 		end
@@ -287,6 +326,17 @@ function MonetizationService.init()
 	DataService.onLoaded(onLoaded)
 	Players.PlayerRemoving:Connect(function(player)
 		lastPrompt[player] = nil
+		passSpeed[player] = nil
+		passActive[player] = nil
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(0.5)
+			local ok, err = pcall(updateBeltZone)
+			if not ok then
+				warn(`[MonetizationService] zone du tapis : {err}`)
+			end
+		end
 	end)
 	MarketplaceService.PromptGamePassPurchaseFinished:Connect(onPassFinished)
 	MarketplaceService.ProcessReceipt = processReceipt

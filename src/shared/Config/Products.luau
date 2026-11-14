@@ -31,6 +31,8 @@ export type CoinPack = {
 	nameKey: string,
 	minutes: number, -- la valeur du pack = ce nombre de minutes de revenu actuel du joueur...
 	minCoins: number, -- ... avec un minimum, pour qu'un débutant (revenu proche de 0) reçoive quand même quelque chose
+	oneTime: boolean?, -- offre UNIQUE par compte (pack de départ) : la fenêtre d'achat est refusée une fois possédée (data.starterBought)
+	tickets: number?, -- tickets de fouille offerts en plus des pièces (versés avec le pack, jamais aléatoires)
 }
 
 local Products = {}
@@ -99,6 +101,19 @@ Products.Passes = {
 } :: { Pass }
 
 Products.CoinPacks = {
+	-- Pack de DÉPART (analyse du 2026-11-14 : aucun achat avant 99 R$) : offre unique par compte, à bas prix, déterministe (pièces + tickets, jamais de caisse : pas de contenu aléatoire payant).
+	-- À CRÉER dans le Creator Hub (produit répétable, 49 R$) puis coller son identifiant ici : tant que productId = 0, l'article s'affiche « Bientôt ».
+	{
+		id = "starter",
+		order = 0,
+		productId = 0,
+		priceRobux = 49,
+		nameKey = "shop.pack.starter",
+		minutes = 30,
+		minCoins = 15000,
+		oneTime = true,
+		tickets = 3,
+	},
 	{
 		id = "coinsS",
 		order = 1,

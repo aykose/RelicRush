@@ -20,6 +20,7 @@ export type ViewRelic = {
 	itemId: string,
 	mutationId: string?,
 	spawnTime: number,
+	phase: number, -- décalage d'angle du point d'apparition (reçu du serveur ; 0 = départ fixe)
 }
 
 -- Ce qu'il faut pour décrire une relique (une ViewRelic ou le contenu d'un socle de musée).
@@ -137,6 +138,7 @@ local function add(payload: any)
 		itemId = payload.itemId,
 		mutationId = if type(payload.mutationId) == "string" then payload.mutationId else nil,
 		spawnTime = payload.spawnTime,
+		phase = if type(payload.phase) == "number" then payload.phase else 0,
 	}
 	local description = ConveyorView.describe(relic)
 	if description == nil then
@@ -165,7 +167,7 @@ end
 
 -- Position monde d'une relique (sans le léger flottement visuel).
 function ConveyorView.getWorldPosition(relic: ViewRelic, serverNow: number): Vector3
-	return ConveyorPath.getPosition(relic.spawnTime, serverNow)
+	return ConveyorPath.getPosition(relic.spawnTime, serverNow, relic.phase)
 end
 
 local function step()

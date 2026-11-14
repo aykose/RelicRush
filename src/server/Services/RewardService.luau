@@ -14,6 +14,7 @@ local ExpeditionRules = require(ReplicatedStorage.Shared.ExpeditionRules)
 local Labyrinth = require(ReplicatedStorage.Shared.Config.Labyrinth)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local CrateService = require(script.Parent.CrateService)
+local AnalyticsHub = require(script.Parent.AnalyticsHub)
 local DataService = require(script.Parent.DataService)
 local ExpeditionLobbyService = require(script.Parent.ExpeditionLobbyService)
 local EnemyService = require(script.Parent.EnemyService)
@@ -54,6 +55,7 @@ function RewardService.grant(player: Player, runId: string, outcome: string, bon
 		summaryRemote:FireClient(player, { outcome = outcome, base = 0, bonus = 0, converted = 0, crate = false })
 		return true
 	end
+	AnalyticsHub.event(player, if outcome == "victory" then "ExpeditionVictory" else "ExpeditionDefeat", 1)
 	SeasonService.onExpedition(player, outcome)
 	QuestService.onExpedition(player)
 	local today = ExpeditionRules.dayNumber(os.time())

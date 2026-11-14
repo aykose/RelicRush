@@ -72,6 +72,7 @@ export type PlayerData = {
 	daily: DailyRules.State, -- récompense de connexion : jour du cycle à réclamer et dernier jour UTC réclamé (DailyService est le seul à l'écrire)
 	quests: QuestRules.State, -- quêtes quotidiennes : jour du tirage, 3 quêtes (progression, objectif figé, réclamée) et bonus du jour (QuestService est le seul à l'écrire)
 	passes: { [string]: boolean }, -- passes Robux possédés (id interne -> true), recopiés depuis Roblox par MonetizationService ; jamais retirés par le jeu
+	starterBought: boolean, -- le pack de départ (offre unique, Robux) a déjà été acheté ; jamais remis à faux
 	receipts: { string }, -- derniers reçus de produits Robux déjà versés (idempotence : jamais deux fois le même achat)
 	codex: { [string]: boolean }, -- Catalogue : items de relique déjà possédés une fois (id -> true), jamais retirés (ni vente, ni vol, ni Rebirth)
 	extraVaults: number, -- coffres achetés en plus de ceux de départ (pass Coffres +3)
@@ -97,6 +98,7 @@ local TEMPLATE: PlayerData = {
 	codex = {},
 	passes = {},
 	receipts = {},
+	starterBought = false,
 	season = SeasonRules.newState(Season.Current.id),
 	daily = DailyRules.newState(),
 	quests = QuestRules.newState(),
@@ -341,6 +343,7 @@ local function sanitize(data: PlayerData)
 		end
 	end
 	data.receipts = receipts
+	data.starterBought = data.starterBought == true
 	-- Pass de Saison : état validé champ par champ ; une saison différente de la saison active repart de zéro (nouvelle saison).
 	local rawSeason: any = if type(data.season) == "table" then data.season else {}
 	if rawSeason.id ~= Season.Current.id then

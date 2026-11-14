@@ -12,6 +12,10 @@ Settings.Conveyor = {
 	buyCooldown = 0.25, -- secondes minimum entre deux demandes d'achat d'un même joueur
 	-- Le tapis est un ANNEAU (décision de l'utilisateur, 2026-11-05) : les reliques en font presque le tour (arcDegrees) en travelTime secondes. Le décor (tools/studio/build_conveyor.luau)
 	-- et la formule de position (ConveyorPath) lisent les mêmes valeurs. Rayon 55 : arc de ~326 studs (le tapis droit faisait 104) ; la Faille des Fouilles est posée AU CENTRE de l'anneau.
+	-- Départ au HASARD (analyse du 2026-11-14, inconvénient n° 7 : les joueurs s'agglutinaient au point de départ pour avoir le premier choix) : chaque relique apparaît à un angle tiré
+	-- par le SERVEUR sur l'anneau et fait le même trajet (arcDegrees) en travelTime secondes. Mettre false pour revenir au départ fixe.
+	randomStart = true,
+	speedPassBeltMargin = 10, -- le pass Vitesse est coupé jusqu'à buyRange + cette marge (studs) autour de l'anneau du tapis : aucun avantage de vitesse pour atteindre les reliques
 	newestWingShare = 0.7, -- le tapis tire l'Aile la plus récente à 70 % (les autres se partagent 30 %) : une relique précise de la dernière Aile n'a plus ses chances divisées par deux
 	ring = {
 		centerX = 0,
@@ -59,7 +63,8 @@ Settings.Museum = {
 	sellHold = 1.5, -- secondes de maintien sur le socle pour vendre (c'est la confirmation)
 	homeCooldown = 3, -- secondes entre deux téléportations « Maison » d'un même joueur
 	startingSlots = 6,
-	maxSlots = 30,
+	maxSlots = 30, -- maximum absolu (le passe Vitrines +6 compris)
+	freeMaxSlots = 24, -- maximum SANS passe : les Rebirths donnent des vitrines jusqu'à ce plafond (R9) ; le passe Vitrines +6 (299 R$) ajoute ses 6 vitrines au-dessus pour toujours (avant, il devenait inutile dès le R9-R12)
 	-- Échelle des musées de joueurs (2026-11-13, « adapte la taille du musée et des piliers ») : sol, murs, piliers de façade, socles, coffres et apparition sont agrandis dans la place par
 	-- tools/studio/scale_player_museums.luau ; les reliques gardent leur grande taille (RelicModels.beltScale) dans les vitrines. Les distances liées aux socles suivent (Steal.range, Vault.moveRange)
 	-- et MuseumLayout multiplie ses positions. 1 = taille d'origine.

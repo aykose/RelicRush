@@ -23,9 +23,11 @@ function ConveyorPath.isOnBelt(spawnTime: number, now: number): boolean
 end
 
 -- Position monde de la relique sur l'ANNEAU : fonction du seul temps serveur (le serveur valide l'achat avec, le client anime avec). Sans le léger flottement visuel.
-function ConveyorPath.getPosition(spawnTime: number, now: number): Vector3
+-- `phaseDeg` : décalage d'angle du point d'apparition de CETTE relique (tiré par le serveur, 0 = départ fixe).
+function ConveyorPath.getPosition(spawnTime: number, now: number, phaseDeg: number?): Vector3
 	local ring = Settings.Conveyor.ring
-	local angle = math.rad(ring.startAngleDeg + ring.arcDegrees * ConveyorPath.getProgress(spawnTime, now))
+	local angle =
+		math.rad(ring.startAngleDeg + (phaseDeg or 0) + ring.arcDegrees * ConveyorPath.getProgress(spawnTime, now))
 	return Vector3.new(
 		ring.centerX + ring.radius * math.cos(angle),
 		ring.height,

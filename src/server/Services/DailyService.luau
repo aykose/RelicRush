@@ -16,6 +16,7 @@ local RebirthRules = require(ReplicatedStorage.Shared.RebirthRules)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local BoostService = require(script.Parent.BoostService)
 local CrateService = require(script.Parent.CrateService)
+local AnalyticsHub = require(script.Parent.AnalyticsHub)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
 local FragmentService = require(script.Parent.FragmentService)
@@ -121,6 +122,7 @@ local function handleClaim(player: Player)
 	if reward == nil then
 		return
 	end
+	local claimedDay = data.daily.next
 	-- Versement puis note « réclamé » dans la même section, sans yield.
 	if not giveReward(player, data, reward) then
 		notify(player, "err.daily.full") -- plafond atteint (caisses, tickets, pièces) : le joueur réessaiera
@@ -129,6 +131,7 @@ local function handleClaim(player: Player)
 	DailyRules.markClaimed(data.daily, now)
 	publish(player, data)
 	notify(player, "ok.daily.claimed")
+	AnalyticsHub.event(player, "DailyClaimed", claimedDay)
 end
 
 -- À appeler après Remotes.create() et CrateService.init(), avant DataService.start().

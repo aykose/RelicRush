@@ -15,6 +15,7 @@ local RebirthRules = require(ReplicatedStorage.Shared.RebirthRules)
 local WingRules = require(ReplicatedStorage.Shared.WingRules)
 local MatchmakingRules = require(ReplicatedStorage.Shared.MatchmakingRules)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
+local AnalyticsHub = require(script.Parent.AnalyticsHub)
 local BoostService = require(script.Parent.BoostService)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
@@ -31,6 +32,7 @@ type BeltRelic = {
 	itemId: string,
 	mutationId: string?,
 	spawnTime: number, -- workspace:GetServerTimeNow()
+	phase: number, -- décalage d'angle du point d'apparition (degrés, tiré par le serveur ; 0 = départ fixe)
 	taken: boolean,
 }
 
@@ -58,7 +60,13 @@ local function notify(player: Player, key: string)
 end
 
 local function toPayload(relic: BeltRelic)
-	return { id = relic.id, itemId = relic.itemId, mutationId = relic.mutationId, spawnTime = relic.spawnTime }
+	return {
+		id = relic.id,
+		itemId = relic.itemId,
+		mutationId = relic.mutationId,
+		spawnTime = relic.spawnTime,
+		phase = relic.phase,
+	}
 end
 
 -- Retire du tapis les reliques arrivées au bout.
@@ -93,6 +101,7 @@ local function spawnRelic()
 		itemId = roll.itemId,
 		mutationId = roll.mutationId,
 		spawnTime = now,
+		phase = if Settings.Conveyor.randomStart then math.random() * 360 else 0,
 		taken = false,
 	}
 	belt[relic.id] = relic
@@ -176,7 +185,7 @@ local function handleBuy(player: Player, relicId: any, replaceSlot: any, replace
 		notify(player, "err.tooFar")
 		return
 	end
-	local relicPosition = ConveyorPath.getPosition(relic.spawnTime, serverNow)
+	local relicPosition = ConveyorPath.getPosition(relic.spawnTime, serverNow, relic.phase)
 	local distance = (root.Position - relicPosition).Magnitude
 	-- Écrit en positif : un NaN fait échouer la comparaison, donc le refus est le comportement par défaut.
 	if not (distance <= Settings.Conveyor.buyRange + Settings.Conveyor.buyTolerance) then
@@ -287,6 +296,9 @@ local function handleBuy(player: Player, relicId: any, replaceSlot: any, replace
 	end
 
 	belt[relicId] = nil
+	if boughtRarity ~= nil and boughtRarity.order >= 3 then
+		AnalyticsHub.event(player, "BoughtRarePlus", boughtRarity.order) -- seulement Rare et plus : pas un événement par achat
+	end
 	-- Retour d'affichage : jamais bloquant pour la suite de l'achat (revenu, quêtes, annonce aux autres joueurs).
 	pcall(function()
 		boughtRemote:FireClient(player, {

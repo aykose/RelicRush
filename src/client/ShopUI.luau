@@ -218,6 +218,7 @@ function ShopUI.start()
 			descArg: number,
 			productId: number,
 			priceRobux: number,
+			oneTime: boolean?,
 		}
 	} =
 		{}
@@ -226,10 +227,11 @@ function ShopUI.start()
 			kind = "pack",
 			id = pack.id,
 			nameKey = pack.nameKey,
-			descKey = "daily.short.minutes",
+			descKey = if pack.oneTime then "shop.starter.desc" else "daily.short.minutes",
 			descArg = pack.minutes,
 			productId = pack.productId,
 			priceRobux = pack.priceRobux,
+			oneTime = pack.oneTime,
 		})
 	end
 	for _, potion in Products.Potions do
@@ -288,10 +290,21 @@ function ShopUI.start()
 		}, row)
 		BaseUI.skinButton(button, if pack.productId > 0 then "vert" else "bois")
 		PriceCache.request("product", pack.productId, function()
-			if button.Parent ~= nil then
+			if button.Parent ~= nil and not (pack.oneTime and player:GetAttribute("StarterBought") == true) then
 				button.Text = text("shop.buy", shownPrice("product", pack.productId, pack.priceRobux))
 			end
 		end)
+		if pack.oneTime then
+			-- Offre unique : une fois prise, le bouton devient « Possédé » (attribut écrit par le serveur).
+			local function markOwned()
+				if player:GetAttribute("StarterBought") == true then
+					button.Text = text("shop.owned")
+					BaseUI.skinButton(button, "bois")
+				end
+			end
+			player:GetAttributeChangedSignal("StarterBought"):Connect(markOwned)
+			markOwned()
+		end
 		button.Activated:Connect(function()
 			if pack.productId > 0 then
 				Remotes.get(Remotes.Names.ShopBuy):FireServer(pack.kind, pack.id)

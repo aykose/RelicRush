@@ -25,9 +25,12 @@ function RebirthRules.incomeMultiplier(level: number): number
 	return 1 + Settings.Rebirth.incomeBonus * level
 end
 
--- Nombre de vitrines d'un niveau de Rebirth (plafonné).
+-- Nombre de vitrines d'un niveau de Rebirth (plafonné à freeMaxSlots : le passe Vitrines +6 s'ajoute AU-DESSUS, jusqu'à maxSlots).
 function RebirthRules.slotsFor(level: number): number
-	return math.min(Settings.Museum.startingSlots + Settings.Rebirth.slotsPerRebirth * level, Settings.Museum.maxSlots)
+	return math.min(
+		Settings.Museum.startingSlots + Settings.Rebirth.slotsPerRebirth * level,
+		Settings.Museum.freeMaxSlots
+	)
 end
 
 function RebirthRules.canRebirth(coins: number, level: number): boolean

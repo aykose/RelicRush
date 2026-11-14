@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local RebirthRules = require(ReplicatedStorage.Shared.RebirthRules)
+local AnalyticsHub = require(script.Parent.AnalyticsHub)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
 local MuseumService = require(script.Parent.MuseumService)
@@ -136,6 +137,7 @@ local function handleRequest(player: Player)
 			)
 		end
 		notify(player, "ok.rebirth")
+		AnalyticsHub.event(player, "Rebirth", newLevel)
 		Remotes.get(Remotes.Names.RebirthDone):FireClient(player, {
 			level = newLevel,
 			slots = data.slots,

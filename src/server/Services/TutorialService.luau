@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Tutorial = require(ReplicatedStorage.Shared.Config.Tutorial)
 local DataService = require(script.Parent.DataService)
+local AnalyticsHub = require(script.Parent.AnalyticsHub)
 local EconomyService = require(script.Parent.EconomyService)
 local MuseumService = require(script.Parent.MuseumService)
 
@@ -87,6 +88,8 @@ function TutorialService.complete(player: Player, event: string): boolean
 		data.tutorial.step += 1
 	end
 	publish(player, data)
+	-- Entonnoir d'accueil : l'étape qui VIENT d'être terminée (son numéro et son nom).
+	AnalyticsHub.funnel(player, data.tutorial.step - 1, step.id)
 	TutorialService.armGift(player, data)
 	return true
 end
