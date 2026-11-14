@@ -259,7 +259,13 @@ function MuseumService.refreshDisplay(player: Player)
 		player:SetAttribute("Codex", CodexRules.encode(data.codex))
 		local bonuses = CodexRules.bonuses(data.codex)
 		for _, wing in Wings.List do
-			player:SetAttribute("CodexBonus_" .. wing.id, bonuses[wing.id] or 0)
+			local previous = player:GetAttribute("CodexBonus_" .. wing.id)
+			local bonus = bonuses[wing.id] or 0
+			player:SetAttribute("CodexBonus_" .. wing.id, bonus)
+			-- Un set de plus vient d'être complété : message de félicitation (la première publication, à l'arrivée, ne compte pas).
+			if type(previous) == "number" and bonus > previous then
+				Remotes.get(Remotes.Names.Milestone):FireClient(player, "codexSet", wing.id, bonus)
+			end
 		end
 	end
 	if model == nil or data == nil then

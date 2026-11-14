@@ -288,18 +288,40 @@ local function innerLine(parent: Instance, name: string, inset: number, transpar
 	}, frame)
 end
 
-local clickSound: Sound? = nil
-function BaseUI.playClick()
-	if clickSound == nil then
-		clickSound = new("Sound", {
-			Name = "UIClick",
-			SoundId = Sounds.Ids.click,
-			Volume = Sounds.Volume.click,
-		}, SoundService)
+-- Un Sound par nom, créé une fois et rejoué (aucune instance par événement). Un nom sans identifiant dans Config/Sounds reste silencieux.
+local cachedSounds: { [string]: Sound } = {}
+local playCount: { [string]: number } = {}
+function BaseUI.play(name: string)
+	local id = (Sounds.Ids :: { [string]: string })[name]
+	if id == nil then
+		return
 	end
-	local sound = clickSound :: Sound
-	sound.TimePosition = 0
-	sound:Play()
+	local sound = cachedSounds[name]
+	if sound == nil then
+		sound = new("Sound", {
+			Name = "UI_" .. name,
+			SoundId = id,
+			Volume = (Sounds.Volume :: { [string]: number })[name] or 0.5,
+		}, SoundService)
+		cachedSounds[name] = sound :: Sound
+	end
+	local ready = sound :: Sound
+	ready.TimePosition = 0
+	ready:Play()
+	local limit = (Sounds.MaxSeconds :: { [string]: number })[name]
+	if limit ~= nil then
+		playCount[name] = (playCount[name] or 0) + 1
+		local mine = playCount[name]
+		task.delay(limit, function()
+			if playCount[name] == mine then
+				ready:Stop() -- seulement si aucun nouveau déclenchement n'a relancé ce son entre-temps
+			end
+		end)
+	end
+end
+
+function BaseUI.playClick()
+	BaseUI.play("click")
 end
 
 local JUICE_TWEEN = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)

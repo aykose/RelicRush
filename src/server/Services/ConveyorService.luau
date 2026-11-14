@@ -50,6 +50,7 @@ local snapshotRemote: RemoteEvent
 local spawnedRemote: RemoteEvent
 local takenRemote: RemoteEvent
 local notifyRemote: RemoteEvent
+local boughtRemote: RemoteEvent
 local announceRemote: RemoteEvent
 
 local function notify(player: Player, key: string)
@@ -259,6 +260,17 @@ local function handleBuy(player: Player, relicId: any, replaceSlot: any, replace
 		notify(player, "err.notEnoughCoins")
 		return
 	end
+	-- Pour le retour d'achat : l'item est-il nouveau au Catalogue, et est-ce la première fois de cette rareté ? (calculé AVANT la pose ; affichage seulement)
+	local newCodex = data.codex[relic.itemId] ~= true
+	local boughtRarity = RelicInfo.getItemRarity(relic.itemId)
+	local newRarity = boughtRarity ~= nil
+	for knownId in data.codex do
+		local known = RelicInfo.getItemRarity(knownId)
+		if known ~= nil and boughtRarity ~= nil and known.id == boughtRarity.id then
+			newRarity = false
+			break
+		end
+	end
 	local ownedId, errorKey = MuseumService.addRelic(player, relic.itemId, relic.mutationId)
 	if ownedId == nil then
 		-- Remboursement : ne devrait pas arriver après findFreeSlot (aucun yield). On journalise si ça échoue.
@@ -275,6 +287,12 @@ local function handleBuy(player: Player, relicId: any, replaceSlot: any, replace
 	end
 
 	belt[relicId] = nil
+	boughtRemote:FireClient(player, {
+		itemId = relic.itemId,
+		mutationId = relic.mutationId,
+		newCodex = newCodex,
+		newRarity = newRarity,
+	})
 	EconomyService.refreshIncome(player)
 	SeasonService.onRelicBought(player, relic.itemId)
 	QuestService.onRelicBought(player, relic.itemId)
@@ -306,6 +324,7 @@ function ConveyorService.init()
 	spawnedRemote = Remotes.get(Remotes.Names.RelicSpawned)
 	takenRemote = Remotes.get(Remotes.Names.RelicTaken)
 	notifyRemote = Remotes.get(Remotes.Names.Notify)
+	boughtRemote = Remotes.get(Remotes.Names.RelicBought)
 	announceRemote = Remotes.get(Remotes.Names.Announce)
 
 	local conveyor = workspace:WaitForChild("Conveyor", 10)

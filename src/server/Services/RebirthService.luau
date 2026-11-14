@@ -136,6 +136,12 @@ local function handleRequest(player: Player)
 			)
 		end
 		notify(player, "ok.rebirth")
+		Remotes.get(Remotes.Names.RebirthDone):FireClient(player, {
+			level = newLevel,
+			slots = data.slots,
+			incomeBonus = RebirthRules.incomeMultiplier(newLevel),
+			titleId = if reward ~= nil then reward.id else nil,
+		})
 	end)
 	if not ok then
 		warn(`[RebirthService] Rebirth échoué pour {player.Name} : {err}`)

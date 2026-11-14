@@ -51,6 +51,9 @@ Remotes.Names = {
 	Announce = "Announce", -- ({itemId, mutationId}) à tous : une relique Divine ou Secrète vient d'apparaître
 	LabyrinthMap = "LabyrinthMap", -- ({ cols, rows, ox, oz, pitchX, pitchZ, cells = { {c, r, k, cl, ex} }, boss? }) plan DÉCOUVERT du labyrinthe, aux joueurs du groupe
 	Notify = "Notify", -- (key: string) clé de traduction, au joueur concerné
+	RelicBought = "RelicBought", -- ({ itemId, mutationId, newCodex, newRarity }) à l'ACHETEUR : retour de l'achat (son, message, première fois) ; affichage seulement
+	RebirthDone = "RebirthDone", -- ({ level, slots, incomeBonus, titleId? }) au joueur qui vient de faire un Rebirth : écran de célébration ; affichage seulement
+	Milestone = "Milestone", -- (kind: string, a: any, b: any) palier atteint (ex. "codexSet", ailes, bonus) : message de félicitation ; affichage seulement
 }
 
 -- Serveur uniquement : crée les RemoteEvents au démarrage.

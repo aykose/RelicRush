@@ -27,6 +27,28 @@ Settings.Conveyor = {
 Settings.UI = {
 	menuMode = "plates",
 	welcomeBackMinCoins = 1000, -- gain hors ligne à partir duquel l'écran « Bon retour » remplace le simple message
+	-- Paliers de revenu (pièces par seconde) fêtés par un message quand on les franchit pour la première fois de la session. Une ligne de plus = un palier de plus.
+	incomeMilestones = {
+		10,
+		25,
+		50,
+		100,
+		250,
+		500,
+		1000,
+		2500,
+		5000,
+		10000,
+		25000,
+		50000,
+		100000,
+		250000,
+		500000,
+		1000000,
+	} :: { number },
+	buyPopSeconds = 2.4, -- durée du message de retour d'achat
+	coinOfferSeconds = 6, -- durée du bouton « Pack de pièces » proposé après un achat refusé faute de pièces
+	coinOfferEvery = 120, -- secondes minimum entre deux propositions
 }
 
 Settings.Museum = {
@@ -125,8 +147,8 @@ Settings.Economy = {
 	startingCoins = 500, -- de quoi acheter deux Communes pour démarrer
 	tickInterval = 1, -- secondes entre deux versements de revenu
 	offlineCapHours = 2, -- plafond du revenu hors ligne au maximum (8 avec le pass)
-	offlineBaseHours = 0.5, -- plafond hors ligne au Rebirth 0 : le sommeil ne remplace pas la porte des pièces au début
-	offlineHoursPerRebirth = 0.15, -- + cette part par niveau de Rebirth, jusqu'à offlineCapHours (atteint au Rebirth 10)
+	offlineBaseHours = 1.5, -- plafond hors ligne au Rebirth 0 (0,5 avant l'analyse du 2026-11-14 : un joueur qui revient le lendemain doit sentir que son musée a travaillé)
+	offlineHoursPerRebirth = 0.05, -- + cette part par niveau de Rebirth, jusqu'à offlineCapHours (atteint au Rebirth 10)
 }
 
 -- Bonus d'amis (brief) : +10 % de revenu par ami présent dans le même serveur, plafonné à +50 % (5 amis). Appliqué par FriendService, affiché dans le HUD.
