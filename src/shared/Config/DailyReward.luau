@@ -25,6 +25,9 @@ local DailyReward = {}
 
 DailyReward.cycleLength = 7
 
+-- Jours mis en valeur dans la fenêtre (fond à part, pour qu'ils ressortent) : ceux qui donnent une caisse.
+DailyReward.highlightDays = { [2] = true, [7] = true } :: { [number]: boolean }
+
 DailyReward.coinsFloor = 500 -- pièces minimum d'une récompense en pièces (débutants)
 DailyReward.maxShareOfThreshold = 0.05 -- une récompense en pièces ne dépasse jamais cette part du seuil du Rebirth en cours (le pack Robux le plus petit en vaut bien plus)
 

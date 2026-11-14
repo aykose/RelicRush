@@ -39,6 +39,8 @@ local KIND_STYLE: { [string]: { color: Color3, icon: string } } = {
 	crate = { color = C.BORDEAUX, icon = "chest" },
 }
 
+local SPECIAL_COLOR = Color3.fromRGB(104, 58, 190) -- fond des jours mis en valeur (2 et 7)
+
 -- Caisse « Aile au choix » : icône et couleur à part (le joueur doit la distinguer de la caisse basique sur la même tuile).
 local CHOICE_CRATE_STYLE = { color = C.PURPLE, icon = "question" }
 
@@ -186,9 +188,17 @@ function DailyUI.start()
 			local isToday = canClaim and day == nextDay
 			local isNext = not canClaim and day == nextDay and not done
 			-- Fond : couleur du premier élément (éteinte si déjà faite), dégradé clair en haut.
-			local base = if done then color:Lerp(C.DISABLED, 0.55) else color
+			local special = DailyReward.highlightDays[day] == true -- jours 2 et 7 : fond violet profond et filet doré, pour ressortir
+			local base = if special then SPECIAL_COLOR else color
+			if done then
+				base = base:Lerp(C.DISABLED, 0.55)
+			end
 			new("UIGradient", { Color = ColorSequence.new(base:Lerp(C.WHITE, 0.35), base), Rotation = 90 }, tile)
-			BaseUI.brass(tile, if isToday then 2.5 else 1.5)
+			BaseUI.brass(
+				tile,
+				if isToday then 2.5 elseif special then 3 else 1.5,
+				if special and not done then C.GOLD_LIGHT else nil
+			)
 			local tall = day == DailyReward.cycleLength
 			new("TextLabel", {
 				Position = UDim2.fromOffset(0, 6),
@@ -313,10 +323,21 @@ function DailyUI.start()
 	end
 	player:GetAttributeChangedSignal("TutorialStep"):Connect(refreshGift) -- le cadeau apparaît dès la fin du tutoriel
 
-	-- Ouverture automatique : une seule fois par session, quand une récompense attend et que le tutoriel est terminé (ou sauté). Le compte à rebours et le passage de minuit sont suivis
+	-- Ouverture automatique : une seule fois par session, quand une récompense attend et que le tutoriel est terminé (ou sauté).
+	-- Elle se déclenche tout de suite à la fin du tutoriel (après un court délai, le temps du message de fin), et la boucle ci-dessous
+	-- sert de filet (récompense qui devient disponible plus tard). Le compte à rebours et le passage de minuit sont suivis
 	-- toutes les 30 s pendant que la fenêtre est ouverte ; le bouton cadeau se met à jour toutes les 20 s.
+	local autoOpened = false
+	local function tryAutoOpen()
+		if not autoOpened and not dim.Visible and available() and number("TutorialStep", 1) > #Tutorial.Steps then
+			autoOpened = true
+			open()
+		end
+	end
+	player:GetAttributeChangedSignal("TutorialStep"):Connect(function()
+		task.delay(2, tryAutoOpen)
+	end)
 	task.spawn(function()
-		local autoOpened = false
 		local ticks = 0
 		while true do
 			if dim.Visible then
@@ -324,9 +345,8 @@ function DailyUI.start()
 				if ticks % 30 == 0 then
 					renderTiles()
 				end
-			elseif not autoOpened and available() and number("TutorialStep", 1) > #Tutorial.Steps then
-				autoOpened = true
-				open()
+			else
+				tryAutoOpen()
 			end
 			if not dim.Visible then
 				refreshGift()
