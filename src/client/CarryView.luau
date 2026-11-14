@@ -80,7 +80,7 @@ function CarryView.start()
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	countdown = Instance.new("TextLabel")
 	countdown.AnchorPoint = Vector2.new(0.5, 0)
-	countdown.Position = UDim2.new(0.5, 0, 0, 84)
+	countdown.Position = UDim2.new(0.5, 0, 0, 200) -- sous la bannière du tutoriel (haut) et sous les messages (y 140), pour ne rien chevaucher
 	countdown.Size = UDim2.fromOffset(360, 48)
 	countdown.BackgroundColor3 = Color3.fromRGB(58, 31, 51)
 	countdown.BackgroundTransparency = 0.15

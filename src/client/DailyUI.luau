@@ -8,6 +8,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local BaseUI = require(script.Parent.BaseUI)
 local DailyReward = require(ReplicatedStorage.Shared.Config.DailyReward)
@@ -24,7 +25,8 @@ local DailyUI = {}
 local player = Players.LocalPlayer
 
 local WIDTH = 620
-local HEIGHT = 338
+local GRID_TOP = 22 -- marge au-dessus des tuiles, égale à celle du dessous
+local HEIGHT = 56 + GRID_TOP + 130 * 2 + 8 + GRID_TOP + 8 -- bandeau (56) + marge + deux rangées + marge : la grille est centrée dans la fenêtre
 local GAP = 8
 local SMALL_W = 136
 local TALL_W = 156
@@ -39,7 +41,9 @@ local KIND_STYLE: { [string]: { color: Color3, icon: string } } = {
 	crate = { color = C.BORDEAUX, icon = "chest" },
 }
 
+local NORMAL_COLOR = C.BLUE -- fond de tous les jours ordinaires
 local SPECIAL_COLOR = Color3.fromRGB(104, 58, 190) -- fond des jours mis en valeur (2 et 7)
+local SHINE_SECONDS = 2.4 -- durée d'un passage du reflet sur un jour spécial
 
 -- Caisse « Aile au choix » : icône et couleur à part (le joueur doit la distinguer de la caisse basique sur la même tuile).
 local CHOICE_CRATE_STYLE = { color = C.PURPLE, icon = "question" }
@@ -151,7 +155,8 @@ function DailyUI.start()
 		local column = if isLast then 3 else (day - 1) % 3
 		local row = if isLast then 0 else (day - 1) // 3
 		local tile = new("Frame", {
-			Position = UDim2.fromOffset(16 + column * (SMALL_W + GAP), 10 + row * (ROW_H + GAP)),
+			Position = UDim2.fromOffset(16 + column * (SMALL_W + GAP), GRID_TOP + row * (ROW_H + GAP)),
+			ClipsDescendants = true, -- le reflet des jours spéciaux ne déborde pas des coins
 			Size = UDim2.fromOffset(if isLast then TALL_W else SMALL_W, if isLast then ROW_H * 2 + GAP else ROW_H),
 			BackgroundColor3 = C.WHITE,
 		}, content)
@@ -181,15 +186,12 @@ function DailyUI.start()
 				end
 			end
 			local reward = DailyRules.rewardAt(day)
-			local first = if reward ~= nil then reward.parts[1] else nil
-			local style = if first ~= nil then styleFor(first) else nil
-			local color = if style ~= nil then style.color else C.YELLOW
 			local done = day <= doneCount
 			local isToday = canClaim and day == nextDay
 			local isNext = not canClaim and day == nextDay and not done
 			-- Fond : couleur du premier élément (éteinte si déjà faite), dégradé clair en haut.
 			local special = DailyReward.highlightDays[day] == true -- jours 2 et 7 : fond violet profond et filet doré, pour ressortir
-			local base = if special then SPECIAL_COLOR else color
+			local base = if special then SPECIAL_COLOR else NORMAL_COLOR -- même couleur pour tous les jours, sauf les jours spéciaux
 			if done then
 				base = base:Lerp(C.DISABLED, 0.55)
 			end
@@ -200,6 +202,25 @@ function DailyUI.start()
 				if special and not done then C.GOLD_LIGHT else nil
 			)
 			local tall = day == DailyReward.cycleLength
+			-- Surbrillance des jours spéciaux : une bande claire en diagonale qui balaie la tuile en boucle (arrêtée une fois le jour fait).
+			if special and not done then
+				local shine = new("Frame", {
+					Name = "Shine",
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = UDim2.fromScale(-0.4, 0.5),
+					Size = UDim2.fromScale(0.35, 1.8),
+					Rotation = 20,
+					BackgroundColor3 = C.WHITE,
+					BackgroundTransparency = 0.8,
+					BorderSizePixel = 0,
+					ZIndex = 3,
+				}, tile)
+				TweenService:Create(
+					shine,
+					TweenInfo.new(SHINE_SECONDS, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, false, 0.8),
+					{ Position = UDim2.fromScale(1.4, 0.5) }
+				):Play()
+			end
 			new("TextLabel", {
 				Position = UDim2.fromOffset(0, 6),
 				Size = UDim2.new(1, 0, 0, 22),
@@ -253,7 +274,9 @@ function DailyUI.start()
 								BackgroundTransparency = 1,
 								Font = Enum.Font.GothamBold,
 								TextSize = if tall then 20 else 15,
-								TextColor3 = C.INK,
+								TextColor3 = if special then C.WHITE else C.INK,
+								TextStrokeColor3 = C.OUTLINE,
+								TextStrokeTransparency = if special then 0.2 else 1,
 								Text = amountText(part),
 							}, tile),
 							9

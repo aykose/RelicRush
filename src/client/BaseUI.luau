@@ -308,6 +308,15 @@ local function addJuice(button: GuiButton)
 		return
 	end
 	button:SetAttribute("Juiced", true)
+	-- UIScale grandit autour de l'AnchorPoint : un bouton à (0, 0) ne grossissait que vers la droite et le bas. Dans une liste ou une grille, le
+	-- placement ignore l'AnchorPoint (vérifié), donc le centrer ne déplace rien et le bouton grossit des deux côtés.
+	if
+		button.AnchorPoint == Vector2.zero
+		and button.Parent ~= nil
+		and button.Parent:FindFirstChildWhichIsA("UIGridStyleLayout") ~= nil
+	then
+		button.AnchorPoint = Vector2.new(0.5, 0.5)
+	end
 	local scale = button:FindFirstChildOfClass("UIScale") or new("UIScale", { Name = "Juice" }, button)
 	local base = scale.Scale
 	local hovering = false

@@ -132,7 +132,7 @@ local function handleCommit(player: Player)
 	state.phase, state.startedAt, state.expiresAt = "carry", now, now + Settings.Steal.carrySeconds
 	MovementService.setMultiplier(player, "tutorialCarry", Settings.Steal.carrySpeedFactor)
 	-- Mêmes attributs d'affichage que le vrai port : l'interface montre la relique portée et le compte à rebours.
-	player:SetAttribute("CarriedItemId", Tutorial.GiftItem)
+	player:SetAttribute("CarriedItemId", Tutorial.PedestalItem) -- la relique du socle, la même que celle qui arrivera dans le musée
 	player:SetAttribute("CarryUntil", workspace:GetServerTimeNow() + Settings.Steal.carrySeconds)
 	player:SetAttribute("TutorialCarry", true)
 	notify(player, "ok.stealGrabbed")
@@ -178,6 +178,10 @@ local function finish(player: Player)
 		-- La marque et le versement dans la même section sans yield : jamais deux récompenses.
 		if EconomyService.add(player, Tutorial.StealReward) then
 			data.tutorial.rewardGiven = true
+			-- La relique volée arrive vraiment dans le musée (une seule fois, avec la marque ci-dessus). Musée plein : pas de relique, les pièces suffisent.
+			if MuseumService.addRelic(player, Tutorial.PedestalItem, nil) ~= nil then
+				EconomyService.refreshIncome(player)
+			end
 		end
 	end
 	TutorialService.complete(player, "steal")
