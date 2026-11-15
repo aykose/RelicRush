@@ -228,7 +228,7 @@ local function release(player: Player)
 end
 
 -- ÉTAGES : un étage = 6 socles (MuseumLayout). Quand des socles au-delà du 6e sont débloqués, le serveur construit l'étage suivant au-dessus du sol d'origine : dalle (avec une trouée pour l'escalier),
--- murs EN VITRE (tout le monde voit les reliques de chacun, sans pouvoir passer), un ESCALIER depuis l'étage d'en dessous, et des lampadaires. Tout est fait ici, côté serveur, à partir du sol et des
+-- murs TRANSPARENTS (tout le monde voit les reliques de chacun, sans pouvoir passer), un ESCALIER depuis l'étage d'en dessous, et des lampadaires. Tout est fait ici, côté serveur, à partir du sol et des
 -- murs du musée. Les étages, escaliers et lampadaires vivent dans les dossiers « UpperFloors » et « Lights » du musée, détruits à la libération. L'attribut FloorCount du musée dit combien d'étages existent.
 -- Escalier : une volée de Settings.Museum.stairs.steps marches le long du mur gauche, qui monte d'un étage ; les volées alternent le sens (avant -> fond, puis fond -> avant) avec un palier de
 -- Settings.Museum.stairs.landing studs à chaque bout, pour qu'on ne se heurte jamais à la volée suivante. Les marches sont des blocs pleins, franchissables à pied (pas d'ascenseur ni de téléportation :
@@ -308,50 +308,94 @@ local function buildSlab(group: Model, floorRoot: BasePart, floorIndex: number)
 	piece(layout.xMax, halfW, layout.holeZ0, layout.holeZ1) -- à côté de la trouée (côté opposé au mur de l'escalier)
 end
 
--- Lampadaires de l'étage : DEUX pieds (côté opposé à l'escalier) avec une boule lumineuse et une lumière chaude sans ombres (6 étages x 2 = 12 lumières au plus par musée : raisonnable sur téléphone).
--- Les positions suivent la taille réelle du sol, jamais des valeurs fixes.
-local function buildLamps(model: Model, floorRoot: BasePart, floorIndex: number)
+-- ÉCLAIRAGE des étages (le monde a une lumière ambiante nulle : tout ce que la dalle du dessus couvre est NOIR sans lampes). Un étage COUVERT (il y a un étage au-dessus) reçoit des dalles
+-- lumineuses collées sous le plafond (cinq : quatre au-dessus des socles, une au-dessus de l'escalier) ; l'étage du HAUT (à ciel ouvert) reçoit deux lampadaires. Les lumières n'ont pas d'ombres
+-- (peu coûteuses sur téléphone) et leurs positions suivent la taille réelle du sol. Quand un étage est construit au-dessus, l'ancien étage du haut passe de lampadaires à dalles.
+local function lightPart(group: Model, name: string, size: Vector3, cf: CFrame, shape: Enum.PartType?): BasePart
+	local bulb = Instance.new("Part")
+	bulb.Name = name
+	if shape ~= nil then
+		bulb.Shape = shape
+	end
+	bulb.Anchored = true
+	bulb.CanCollide = false
+	bulb.CanQuery = false
+	bulb.CanTouch = false
+	bulb.CastShadow = false
+	bulb.Size = size
+	bulb.Material = Enum.Material.Neon
+	bulb.Color = Color3.fromRGB(255, 232, 190)
+	bulb.CFrame = cf
+	bulb.Parent = group
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 232, 190)
+	light.Brightness = 1.6
+	light.Range = 34
+	light.Shadows = false
+	light.Parent = bulb
+	return bulb
+end
+
+local function buildLighting(model: Model, floorRoot: BasePart, floorIndex: number, covered: boolean)
 	local folder = model:FindFirstChild("Lights")
 	if folder == nil then
 		folder = Instance.new("Folder")
 		folder.Name = "Lights"
 		folder.Parent = model
 	end
-	if (folder :: Instance):FindFirstChild("Floor_" .. floorIndex) ~= nil then
-		return
+	local kind = if covered then "panels" else "lamps"
+	local existing = (folder :: Instance):FindFirstChild("Floor_" .. floorIndex)
+	if existing ~= nil then
+		if existing:GetAttribute("Kind") == kind then
+			return
+		end
+		existing:Destroy() -- l'étage vient d'être couvert : les lampadaires font place aux dalles lumineuses
 	end
 	local group = Instance.new("Model")
 	group.Name = "Floor_" .. floorIndex
-	local baseY = MuseumLayout.floorOffset(floorIndex) + floorRoot.Size.Y / 2
+	group:SetAttribute("Kind", kind)
 	local halfW, halfD = floorRoot.Size.X / 2, floorRoot.Size.Z / 2
-	local spots = { Vector2.new(halfW - 5, -(halfD - 8)), Vector2.new(halfW - 5, halfD - 8) }
-	for index, spot in spots do
-		local pole = Instance.new("Part")
-		pole.Name = "LampPole" .. index
-		pole.Anchored = true
-		pole.Size = Vector3.new(0.7, 6, 0.7)
-		pole.Material = Enum.Material.Metal
-		pole.Color = Color3.fromRGB(168, 119, 20)
-		pole.CFrame = floorRoot.CFrame * CFrame.new(spot.X, baseY + 3, spot.Y)
-		pole.Parent = group
-		local bulb = Instance.new("Part")
-		bulb.Name = "LampBulb" .. index
-		bulb.Shape = Enum.PartType.Ball
-		bulb.Anchored = true
-		bulb.CanCollide = false
-		bulb.CanQuery = false
-		bulb.CanTouch = false
-		bulb.Size = Vector3.new(2, 2, 2)
-		bulb.Material = Enum.Material.Neon
-		bulb.Color = Color3.fromRGB(255, 232, 190)
-		bulb.CFrame = floorRoot.CFrame * CFrame.new(spot.X, baseY + 6.8, spot.Y)
-		bulb.Parent = group
-		local light = Instance.new("PointLight")
-		light.Color = Color3.fromRGB(255, 232, 190)
-		light.Brightness = 2
-		light.Range = 32
-		light.Shadows = false
-		light.Parent = bulb
+	local offset = MuseumLayout.floorOffset(floorIndex)
+	local baseY = offset + floorRoot.Size.Y / 2
+	if covered then
+		-- Dalles au plafond : le dessous de la dalle du dessus est à (floorHeight - épaisseur / 2) du sol de cet étage.
+		local ceilingY = offset + Settings.Museum.floorHeight - floorRoot.Size.Y / 2 - 0.15
+		local forward = (floorIndex % 2 == 1) -- volée impaire : elle monte vers +Z, la trouée est au fond ; paire : l'inverse
+		local stairZ = if forward then -halfD * 0.55 else halfD * 0.55
+		local spots = {
+			Vector2.new(-halfW * 0.3, -halfD * 0.5),
+			Vector2.new(halfW * 0.4, -halfD * 0.5),
+			Vector2.new(-halfW * 0.3, halfD * 0.5),
+			Vector2.new(halfW * 0.4, halfD * 0.5),
+			Vector2.new(-halfW + Settings.Museum.stairs.width / 2 + 0.3, stairZ),
+		}
+		for index, spot in spots do
+			lightPart(
+				group,
+				"Panel" .. index,
+				Vector3.new(6, 0.3, 6),
+				floorRoot.CFrame * CFrame.new(spot.X, ceilingY, spot.Y)
+			)
+		end
+	else
+		local spots = { Vector2.new(halfW - 5, -(halfD - 8)), Vector2.new(halfW - 5, halfD - 8) }
+		for index, spot in spots do
+			local pole = Instance.new("Part")
+			pole.Name = "LampPole" .. index
+			pole.Anchored = true
+			pole.Size = Vector3.new(0.7, 6, 0.7)
+			pole.Material = Enum.Material.Metal
+			pole.Color = Color3.fromRGB(168, 119, 20)
+			pole.CFrame = floorRoot.CFrame * CFrame.new(spot.X, baseY + 3, spot.Y)
+			pole.Parent = group
+			lightPart(
+				group,
+				"LampBulb" .. index,
+				Vector3.new(2, 2, 2),
+				floorRoot.CFrame * CFrame.new(spot.X, baseY + 6.8, spot.Y),
+				Enum.PartType.Ball
+			)
+		end
 	end
 	group.Parent = folder
 end
@@ -391,8 +435,9 @@ local function buildFloor(model: Model, floorRoot: BasePart, floorIndex: number)
 		else
 			wall = Instance.new("Part")
 			wall.Anchored = true
-			wall.Material = Enum.Material.Glass
-			wall.Transparency = 0.6
+			wall.Material = Enum.Material.SmoothPlastic
+			wall.Transparency = 0.92
+			wall.Reflectance = 0
 		end
 		wall.Size = Vector3.new(floorRoot.Size.X, wallHeight, 1.4)
 		wall.CFrame = floorRoot.CFrame
@@ -409,8 +454,9 @@ local function buildFloors(model: Model, floorRoot: BasePart, count: number)
 		buildFloor(model, floorRoot, floorIndex)
 	end
 	model:SetAttribute("FloorCount", math.max(count, current))
-	for floorIndex = 1, math.max(count, current) do
-		buildLamps(model, floorRoot, floorIndex)
+	local total = math.max(count, current)
+	for floorIndex = 1, total do
+		buildLighting(model, floorRoot, floorIndex, floorIndex < total)
 	end
 end
 
