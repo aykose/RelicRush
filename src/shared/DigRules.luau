@@ -65,10 +65,15 @@ function DigRules.validate(dig: Digs.Dig): (boolean, string?)
 	if dig.arenas < 1 or dig.arenaPrefix == "" then
 		return false, "arènes manquantes"
 	end
-	if #dig.waves < Labyrinth.Maze.combatRooms then
+	local variant = Labyrinth.Variants[dig.variant]
+	local tutorialVariant = Labyrinth.Variants[dig.tutorialVariant]
+	if variant == nil or tutorialVariant == nil then
+		return false, "variante de labyrinthe inconnue"
+	end
+	if #dig.waves < variant.maze.combatRooms then
 		return false, "pas assez de vagues"
 	end
-	if #dig.tutorialWaves < Labyrinth.TutorialMaze.combatRooms then
+	if #dig.tutorialWaves < tutorialVariant.maze.combatRooms then
 		return false, "pas assez de vagues d'entraînement"
 	end
 	for _, list in { dig.waves, dig.tutorialWaves } do

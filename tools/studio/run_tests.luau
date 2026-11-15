@@ -974,6 +974,38 @@ local labLoc = 0
 for _, k in LabyrinthCfg.RoomKinds do if Locale.Strings.en[k.nameKey] == nil or Locale.Strings.fr[k.nameKey] == nil then labLoc += 1 end end
 check("noms des salles traduits EN/FR", labLoc, 0)
 
+section("Fouille Classique : plan fixe, grandes salles ouvertes (LabyrinthRules)")
+local ClassicVariant = require(RS.Shared.Config.Labyrinth).Variants.classic
+local cl = LabyrinthRules.generate(1, ClassicVariant)
+local clOk, clWhy = LabyrinthRules.validate(cl, ClassicVariant)
+check("plan Classique valide" .. (clWhy and (" : " .. clWhy) or ""), clOk, true)
+check("plan Classique : la graine ne change rien", #LabyrinthRules.generate(999, ClassicVariant).doors, #cl.doors)
+local kindCount = {}
+for _, room in cl.rooms do kindCount[room.kind] = (kindCount[room.kind] or 0) + 1 end
+check("Classique : 3 salles de combat", kindCount.combat, 3)
+check("Classique : 2 salles à fouiller (départ + une)", (kindCount.search or 0) + (kindCount.start or 0), 2)
+check("Classique : un boss", kindCount.boss, 1)
+check("Classique : salles ouvertes", cl.openRooms, true)
+check("Classique : le boss n'a qu'une entrée", #LabyrinthRules.neighbours(cl, cl.bossId), 1)
+check("Classique : le tableau ferme un passage du boss", cl.bossDoor ~= nil and (cl.bossDoor[1] == cl.bossId or cl.bossDoor[2] == cl.bossId), true)
+local clPitchX, clPitchZ = LabyrinthRules.pitch(cl)
+check("Classique : pas de grille propre (salles 80 + passage 10)", clPitchX, 90)
+check("Classique : profondeur 70 + 10", clPitchZ, 80)
+local clOrigin = Vector3.new(0, 0, 0)
+check("Classique : une salle est trouvée par sa position", LabyrinthRules.roomAt(cl, LabyrinthRules.roomCenter(cl, cl.bossId, clOrigin), clOrigin), cl.bossId)
+check("Classique : pas de pilier, aucun obstacle", #LabyrinthRules.roomBounds(cl, cl.startId, clOrigin, 2).obstacles, 0)
+local brokenCl = LabyrinthRules.generate(1, ClassicVariant)
+brokenCl.bossDoor = nil
+check("Classique : sans tableau, plan refusé", (LabyrinthRules.validate(brokenCl, ClassicVariant)), false)
+local twoDoors = LabyrinthRules.generate(1, ClassicVariant)
+table.insert(twoDoors.doors, { twoDoors.bossId, twoDoors.startId })
+check("Classique : boss à deux entrées, plan refusé", (LabyrinthRules.validate(twoDoors, ClassicVariant)), false)
+local egyptLayout = LabyrinthRules.generate(42)
+check("Égypte inchangée : salles fermées pendant un combat", egyptLayout.openRooms, false)
+check("Égypte inchangée : pas de tableau", egyptLayout.bossDoor, nil)
+local egX, egZ = LabyrinthRules.pitch(egyptLayout)
+local egX0, egZ0 = LabyrinthRules.pitch()
+check("Égypte inchangée : même pas de grille", egX == egX0 and egZ == egZ0, true)
 section("Caisses : configuration de TOUTES les caisses (basique, futures)")
 local CratesCfg = require(Config.Crates)
 local CrateRulesAll = require(RS.Shared.CrateRules)

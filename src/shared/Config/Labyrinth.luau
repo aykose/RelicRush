@@ -21,6 +21,7 @@ Labyrinth.RoomKinds = {
 	{ id = "boss", nameKey = "labyrinth.room.boss", optional = false },
 	{ id = "treasure", nameKey = "labyrinth.room.treasure", optional = true },
 	{ id = "trap", nameKey = "labyrinth.room.trap", optional = true },
+	{ id = "search", nameKey = "labyrinth.room.search", optional = false }, -- salle SANS ennemis à fouiller (Fouille Classique : morceaux du tableau cachés dedans)
 } :: { RoomKind }
 
 Labyrinth.Maze = {
@@ -48,11 +49,80 @@ Labyrinth.TutorialMaze = {
 -- Salles cachées : une de chaque type listé, chacune au fond d'un cul-de-sac distinct hors du chemin vers le boss.
 Labyrinth.Optional = { "treasure", "trap" } :: { string }
 
--- Une variante de labyrinthe = sa grille + ses salles cachées. "normal" est l'expédition réelle, "tutorial" la Faille d'entraînement.
-export type Variant = { maze: typeof(Labyrinth.Maze), optional: { string } }
+-- Fouille CLASSIQUE (Réserves du musée) : PLAN FIXE (dessiné à la main, pas tiré d'une graine), peu de salles mais GRANDES et OUVERTES : aucune porte scellée, aucune
+-- salle ne se referme pendant un combat ; seul le grand tableau du fond bloque l'entrée du boss jusqu'à ce que tous les ennemis soient vaincus. Grille 3 x 2 :
+--   rangée 1 (nord) :  [chercher] [combat 3] [boss]      le tableau est le passage « combat 3 -> boss »
+--   rangée 0 (sud)  :  [départ]   [combat 1] [combat 2]
+-- Le départ et la salle du nord-ouest sont à fouiller (2 salles « search », sans ennemis) : 3 salles de combat + 2 à fouiller = 5 salles, puis la salle du boss.
+Labyrinth.ClassicMaze = {
+	cols = 3,
+	rows = 2,
+	minSolutionLength = 4,
+	combatRooms = 3,
+	combatPositions = {} :: { number },
+	extraLoops = 0,
+	maxAttempts = 1,
+}
+
+export type PlanRoom = { col: number, row: number, kind: string, combatIndex: number? }
+export type Plan = {
+	rooms: { PlanRoom },
+	doors: { { { number } } }, -- paires { { col, rangée }, { col, rangée } } de cellules voisines
+	start: { number },
+	boss: { number },
+	bossDoor: { { number } }, -- le passage fermé par le tableau (une paire de cellules)
+}
+export type Geometry = { roomSize: Vector3, gap: number, pillars: { { number } } }
+
+Labyrinth.ClassicPlan = {
+	rooms = {
+		{ col = 0, row = 0, kind = "start" },
+		{ col = 1, row = 0, kind = "combat", combatIndex = 1 },
+		{ col = 2, row = 0, kind = "combat", combatIndex = 2 },
+		{ col = 0, row = 1, kind = "search" },
+		{ col = 1, row = 1, kind = "combat", combatIndex = 3 },
+		{ col = 2, row = 1, kind = "boss" },
+	},
+	doors = {
+		{ { 0, 0 }, { 1, 0 } },
+		{ { 1, 0 }, { 2, 0 } },
+		{ { 0, 0 }, { 0, 1 } },
+		{ { 1, 0 }, { 1, 1 } },
+		{ { 0, 1 }, { 1, 1 } },
+		{ { 1, 1 }, { 2, 1 } }, -- le tableau
+	},
+	start = { 0, 0 },
+	boss = { 2, 1 },
+	bossDoor = { { 1, 1 }, { 2, 1 } },
+} :: Plan
+
+-- Salles plus grandes que celles d'Égypte et passages très larges ; aucun pilier (les obstacles viennent du décor, pas de la logique).
+Labyrinth.ClassicGeometry = {
+	roomSize = Vector3.new(80, 18, 70),
+	gap = 10,
+	pillars = {} :: { { number } },
+} :: Geometry
+
+-- Une variante de labyrinthe = sa grille + ses salles cachées. "normal" est l'expédition réelle d'Égypte, "tutorial" la Faille d'entraînement, "classic" la Fouille Classique.
+-- `plan` (facultatif) : plan FIXE au lieu d'un labyrinthe tiré d'une graine ; `geometry` (facultatif) : tailles propres à la variante ; `openRooms` : les salles ne
+-- se referment pas pendant un combat (seules les portes du boss restent fermées).
+export type Variant = {
+	maze: typeof(Labyrinth.Maze),
+	optional: { string },
+	plan: Plan?,
+	geometry: Geometry?,
+	openRooms: boolean?,
+}
 Labyrinth.Variants = {
 	normal = { maze = Labyrinth.Maze, optional = Labyrinth.Optional },
 	tutorial = { maze = Labyrinth.TutorialMaze, optional = {} :: { string } },
+	classic = {
+		maze = Labyrinth.ClassicMaze,
+		optional = {} :: { string },
+		plan = Labyrinth.ClassicPlan,
+		geometry = Labyrinth.ClassicGeometry,
+		openRooms = true,
+	},
 } :: { [string]: Variant }
 
 -- Coffres des salles cachées : UN par salle cachée, ouvert une seule fois par expédition (maintien de l'invite, vérifié par le serveur). Les Fragments sont un BONUS

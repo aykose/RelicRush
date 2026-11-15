@@ -29,6 +29,7 @@ type Run = {
 	groupId: string,
 	labyrinth: Model,
 	labyrinthIndex: string, -- clé de l'arène réservée (nom du modèle)
+	variant: Labyrinth.Variant, -- forme de cette expédition (nombre de colonnes et de rangées pour la carte)
 	bossId: string, -- ennemi qui ferme CETTE Fouille (Digs.bossId)
 	layout: LabyrinthRules.Layout, -- plan tiré par la graine
 	origin: Vector3, -- centre de la salle de départ (dessus du sol)
@@ -201,7 +202,7 @@ end
 -- Carte du groupe : seulement les cellules DÉCOUVERTES (avec leur type, si elles sont vaincues et leurs passages), jamais le plan entier. Le boss n'apparaît
 -- qu'une fois tous les combats vaincus. Le client ne fait que dessiner ce qu'il reçoit.
 local function sendMap(run: Run)
-	local pitchX, pitchZ = LabyrinthRules.pitch()
+	local pitchX, pitchZ = LabyrinthRules.pitch(run.layout)
 	local cells = {}
 	for id in run.discovered do
 		local room = run.layout.rooms[id]
@@ -220,8 +221,8 @@ local function sendMap(run: Run)
 	end
 	local boss = run.layout.rooms[run.layout.bossId]
 	local payload = {
-		cols = Labyrinth.Maze.cols,
-		rows = Labyrinth.Maze.rows,
+		cols = run.variant.maze.cols,
+		rows = run.variant.maze.rows,
 		ox = run.origin.X,
 		oz = run.origin.Z,
 		pitchX = pitchX,
@@ -250,13 +251,19 @@ end
 -- salle de combat en cours (on ne fuit pas un combat, et personne ne vient en aide de l'extérieur avant la fin).
 local function shouldBeOpen(run: Run, idA: string, idB: string): boolean
 	local bossId = run.layout.bossId
-	if idA == bossId or idB == bossId then
+	-- Plan fixe (Classique) : le passage du boss est la paire désignée (le tableau) ; sinon toute porte voisine du boss.
+	local bossDoor = run.layout.bossDoor
+	local isBossDoor = if bossDoor ~= nil
+		then ((idA == bossDoor[1] and idB == bossDoor[2]) or (idA == bossDoor[2] and idB == bossDoor[1]))
+		else (idA == bossId or idB == bossId)
+	if isBossDoor then
 		if run.bossSpawned or not allCombatCleared(run) then
 			return false
 		end
 	end
+	-- Salles OUVERTES (Classique) : aucune salle ne se referme pendant un combat.
 	local active = run.activeRoom
-	if active ~= nil and (idA == active or idB == active) then
+	if not run.layout.openRooms and active ~= nil and (idA == active or idB == active) then
 		return false
 	end
 	return true
@@ -303,10 +310,14 @@ end
 
 local function startRun(groupId: string, players: { Player })
 	local tutorial = ExpeditionLobbyService.isTutorial(groupId)
-	local variant = if tutorial then Labyrinth.Variants.tutorial else Labyrinth.Variants.normal
 	local dig = DigRules.get(ExpeditionLobbyService.getDigId(groupId))
 	if dig == nil or not dig.enabled then
 		ExpeditionLobbyService.finish(groupId, false) -- Fouille inconnue ou désactivée : annulée sans aucun coût
+		return
+	end
+	local variant = Labyrinth.Variants[if tutorial then dig.tutorialVariant else dig.variant]
+	if variant == nil then
+		ExpeditionLobbyService.finish(groupId, false)
 		return
 	end
 	local waves = if tutorial then dig.tutorialWaves else dig.waves
@@ -358,6 +369,7 @@ local function startRun(groupId: string, players: { Player })
 		groupId = groupId,
 		labyrinth = model,
 		labyrinthIndex = index,
+		variant = variant,
 		bossId = dig.bossId,
 		layout = layout,
 		origin = origin,
@@ -392,7 +404,7 @@ local function startRun(groupId: string, players: { Player })
 			EnemyService.resetContribution(player)
 			HealthService.enter(player, groupId)
 			local offset = (position - (#present + 1) / 2) * ENTRY_SPACING
-			teleport(player, CFrame.new(startCenter + Vector3.new(offset, 3, Labyrinth.Layout.roomSize.Z / 4)))
+			teleport(player, CFrame.new(startCenter + Vector3.new(offset, 3, layout.roomSize.Z / 4)))
 		end
 		-- Coffres et dalles des salles cachées : posés ici, détruits avec le labyrinthe à la fin ; chaque coffre s'ouvre par une invite que le SERVEUR contrôle.
 		local props = LabyrinthService.populate(model, layout, origin)
@@ -547,7 +559,7 @@ local function engageRoom(run: Run, roomId: string, now: number): boolean
 	end
 	-- Salle du boss : Anubis apparaît dans sa moitié nord. S'il ne peut pas apparaître, l'expédition est annulée sans coût (jamais une fausse victoire).
 	local center = LabyrinthRules.roomCenter(run.layout, roomId, run.origin)
-	local point = center + Vector3.new(0, 0, -Labyrinth.Layout.roomSize.Z * 0.25)
+	local point = center + Vector3.new(0, 0, -run.layout.roomSize.Z * 0.25)
 	if EnemyService.spawn(run.groupId, run.bossId, point) == nil then
 		return false
 	end
@@ -622,7 +634,7 @@ local function tickRun(run: Run)
 						player,
 						CFrame.new(
 							LabyrinthRules.roomCenter(run.layout, run.layout.startId, run.origin)
-								+ Vector3.new(0, 3, Labyrinth.Layout.roomSize.Z / 4)
+								+ Vector3.new(0, 3, run.layout.roomSize.Z / 4)
 						)
 					)
 				end

@@ -14,6 +14,8 @@ export type Dig = {
 	wing: string, -- id d'une Aile de Config/Wings
 	nameKey: string, -- nom affiché (traduit)
 	enabled: boolean,
+	variant: string, -- clé de Labyrinth.Variants : forme de l'arène de la Fouille réelle
+	tutorialVariant: string, -- clé de Labyrinth.Variants pour la Faille d'entraînement de cette Fouille
 	arenaPrefix: string, -- les arènes sont les modèles « <arenaPrefix><n> » de Workspace.Labyrinths (n = 1 .. arenas)
 	arenas: number, -- taille du pool d'arènes de cette Fouille
 	bossId: string, -- id d'un ennemi de Combat.Enemies (celui qui ferme l'expédition)
@@ -30,6 +32,8 @@ Digs.List = {
 		wing = "Classic",
 		nameKey = "dig.classic",
 		enabled = false, -- activée quand ses arènes, ses ennemis et son boss existent (étape B)
+		variant = "classic",
+		tutorialVariant = "tutorial",
 		arenaPrefix = "LabyrinthClassic_",
 		arenas = 3,
 		bossId = "",
@@ -42,6 +46,8 @@ Digs.List = {
 		wing = "Egypt",
 		nameKey = "dig.egypt",
 		enabled = true,
+		variant = "normal",
+		tutorialVariant = "tutorial",
 		arenaPrefix = "Labyrinth_",
 		arenas = Combat.Expedition.arenas,
 		bossId = Combat.Boss.id,
