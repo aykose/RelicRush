@@ -13,7 +13,9 @@ local BaseUI = require(script.Parent.BaseUI)
 local CrateUI = require(script.Parent.CrateUI)
 local EgyptUI = require(script.Parent.EgyptUI)
 local DigRules = require(ReplicatedStorage.Shared.DigRules)
+local Digs = require(ReplicatedStorage.Shared.Config.Digs)
 local ExpeditionRules = require(ReplicatedStorage.Shared.ExpeditionRules)
+local WingRules = require(ReplicatedStorage.Shared.WingRules)
 local Icons = require(ReplicatedStorage.Shared.Config.Icons)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -71,7 +73,7 @@ function ExpeditionUI.start()
 	}, gui)
 	local _, card, closeButton = BaseUI.window(panel, {
 		width = 440,
-		height = 400,
+		height = 456,
 		title = text("expedition.title"),
 		icon = "bolt",
 		color = BaseUI.Colors.PURPLE,
@@ -172,7 +174,7 @@ function ExpeditionUI.start()
 	-- Boutons empilés : départ solo (vert), file d'équipe (jaune), quitter la file (rouge), caisses (rose).
 	local buttons = new("Frame", {
 		Position = UDim2.fromOffset(16, 170),
-		Size = UDim2.fromOffset(408, 210),
+		Size = UDim2.fromOffset(408, 266),
 		BackgroundTransparency = 1,
 	}, card)
 	new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, buttons)
@@ -223,6 +225,71 @@ function ExpeditionUI.start()
 		})
 		slots[index] = slot
 	end
+	-- CHOIX DE LA FOUILLE : une case par Fouille activée (Config/Digs). Une Fouille dont l'Aile n'est pas débloquée est grisée avec un cadenas et le Rebirth requis ; la sélection est un
+	-- simple choix d'AFFICHAGE : le serveur revérifie tout (existence, activation, niveau de Rebirth) quand on lance. Par défaut : la Fouille de l'Aile la plus avancée du joueur.
+	local digRow = new("Frame", {
+		LayoutOrder = -1,
+		Size = UDim2.new(1, 0, 0, 62),
+		BackgroundTransparency = 1,
+		Visible = false,
+	}, buttons)
+	new("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		Padding = UDim.new(0, 8),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}, digRow)
+	local selectedDig = ""
+	local digTiles: { { dig: Digs.Dig, tile: TextButton, lock: ImageLabel } } = {}
+	local function currentRebirths(): number
+		local value = player:GetAttribute("Rebirths")
+		return if type(value) == "number" then value else 0
+	end
+	local function refreshDigTiles()
+		local rebirths = currentRebirths()
+		if selectedDig == "" or not DigRules.isUnlocked(selectedDig, rebirths) then
+			local fallback = DigRules.defaultFor(rebirths)
+			selectedDig = if fallback ~= nil then fallback.id else ""
+		end
+		for _, entry in digTiles do
+			local unlocked = DigRules.isUnlocked(entry.dig.id, rebirths)
+			local wing = WingRules.get(entry.dig.wing)
+			local subtitle = if unlocked
+				then text("expedition.dig.wing." .. entry.dig.wing)
+				else text("expedition.dig.locked", if wing ~= nil then wing.requiredRebirth else 0)
+			entry.tile.Text = text(entry.dig.nameKey) .. "\n" .. subtitle
+			BaseUI.skinButton(entry.tile, if entry.dig.id == selectedDig then "vert" else "bois")
+			entry.tile.Active = unlocked
+			entry.tile.TextTransparency = if unlocked then 0 else 0.45
+			entry.lock.Visible = not unlocked
+		end
+	end
+	for index, dig in Digs.List do
+		if dig.enabled then
+			local tile = new("TextButton", {
+				LayoutOrder = index,
+				Size = UDim2.new(0.5, -4, 1, 0),
+				Font = Enum.Font.GothamBold,
+				TextSize = 15,
+				TextWrapped = true,
+				Text = "",
+			}, digRow)
+			BaseUI.skinButton(tile, "bois")
+			local lock = BaseUI.icon(tile, "lock", {
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.new(1, -6, 0, 6),
+				Size = UDim2.fromOffset(20, 20),
+				Visible = false,
+			})
+			table.insert(digTiles, { dig = dig, tile = tile, lock = lock })
+			tile.Activated:Connect(function()
+				if DigRules.isUnlocked(dig.id, currentRebirths()) then
+					selectedDig = dig.id
+					refreshDigTiles()
+				end
+			end)
+		end
+	end
+	refreshDigTiles()
 	-- Étape « finis la Faille » du tutoriel : un seul bouton, la Faille d'entraînement (gratuite, simplifiée). Le serveur vérifie que l'étape est bien la courante.
 	local tutorialButton = button(text("expedition.tutorial"), "vert", 60)
 	tutorialButton.Visible = false
@@ -235,11 +302,9 @@ function ExpeditionUI.start()
 		panel.Visible = true
 		BaseUI.notifyPanelOpened("rift") -- le tutoriel attend l'ouverture de l'écran de la Faille
 	end
-	-- Fouille proposée : celle de l'Aile la plus avancée du joueur (le choix à la main viendra avec l'écran de sélection). Le serveur revérifie tout.
+	-- Fouille choisie dans les cases ci-dessus (le serveur revérifie tout). Le tutoriel impose la sienne : l'identifiant envoyé est alors ignoré.
 	local function chosenDig(): string
-		local rebirths = player:GetAttribute("Rebirths")
-		local dig = DigRules.defaultFor(if type(rebirths) == "number" then rebirths else 0)
-		return if dig ~= nil then dig.id else ""
+		return selectedDig
 	end
 	tutorialButton.Activated:Connect(function()
 		Remotes.get(Remotes.Names.ExpeditionJoin):FireServer("tutorial", chosenDig())
@@ -320,6 +385,10 @@ function ExpeditionUI.start()
 		local step = if type(stepIndex) == "number" then Tutorial.Steps[stepIndex] else nil
 		local training = step ~= nil and step.id == "riftRun"
 		tutorialButton.Visible = training and state == nil
+		digRow.Visible = state == nil and not training
+		if digRow.Visible then
+			refreshDigTiles()
+		end
 		soloButton.Visible = state == nil and not training
 		queueButton.Visible = state == nil and not training
 		leaveButton.Visible = state == "queued"
