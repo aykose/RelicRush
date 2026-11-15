@@ -247,8 +247,15 @@ local function stairLayout(floorRoot: BasePart, flight: number)
 	local startEven = endOdd + stairs.landing
 	local endEven = startEven - run
 	local forward = flight % 2 == 1 -- volées impaires : de l'avant vers le fond (+Z) ; paires : du fond vers l'avant (-Z)
-	local xMin = -halfW
-	local xMax = -halfW + stairs.width + 0.6
+	-- Les volées impaires longent le mur GAUCHE, les paires le mur DROIT : une volée paire revient en arrière sur toute la longueur de la précédente, dans la même largeur elle se superposerait à la sortie
+	-- de celle d'en dessous (ses marches hautes barraient le passage). Deux couloirs distincts, reliés par le palier, ne se gênent jamais.
+	local left = forward
+	local xMin, xMax
+	if left then
+		xMin, xMax = -halfW, -halfW + stairs.width + 0.6
+	else
+		xMin, xMax = halfW - stairs.width - 0.6, halfW
+	end
 	-- Trouée dans la dalle du dessus : là où la tête toucherait la dalle (à partir de la marche `holeFromStep`) jusqu'au bout de la volée.
 	local z0, z1
 	if forward then
@@ -259,7 +266,8 @@ local function stairLayout(floorRoot: BasePart, flight: number)
 	return {
 		forward = forward,
 		startZ = if forward then startOdd else startEven,
-		xCenter = -halfW + stairs.width / 2 + 0.3,
+		left = left,
+		xCenter = if left then -halfW + stairs.width / 2 + 0.3 else halfW - stairs.width / 2 - 0.3,
 		xMin = xMin,
 		xMax = xMax,
 		holeZ0 = z0,
@@ -305,7 +313,11 @@ local function buildSlab(group: Model, floorRoot: BasePart, floorIndex: number)
 	end
 	piece(-halfW, halfW, -halfD, layout.holeZ0) -- avant de la trouée, toute la largeur
 	piece(-halfW, halfW, layout.holeZ1, halfD) -- après la trouée, toute la largeur
-	piece(layout.xMax, halfW, layout.holeZ0, layout.holeZ1) -- à côté de la trouée (côté opposé au mur de l'escalier)
+	if layout.left then
+		piece(layout.xMax, halfW, layout.holeZ0, layout.holeZ1) -- à côté de la trouée (côté opposé au mur de l'escalier)
+	else
+		piece(-halfW, layout.xMin, layout.holeZ0, layout.holeZ1)
+	end
 end
 
 -- ÉCLAIRAGE des étages (le monde a une lumière ambiante nulle : tout ce que la dalle du dessus couvre est NOIR sans lampes). Un étage COUVERT (il y a un étage au-dessus) reçoit des dalles
@@ -367,7 +379,12 @@ local function buildLighting(model: Model, floorRoot: BasePart, floorIndex: numb
 			Vector2.new(halfW * 0.4, -halfD * 0.5),
 			Vector2.new(-halfW * 0.3, halfD * 0.5),
 			Vector2.new(halfW * 0.4, halfD * 0.5),
-			Vector2.new(-halfW + Settings.Museum.stairs.width / 2 + 0.3, stairZ),
+			Vector2.new(
+				if forward
+					then -halfW + Settings.Museum.stairs.width / 2 + 0.3
+					else halfW - Settings.Museum.stairs.width / 2 - 0.3,
+				stairZ
+			),
 		}
 		for index, spot in spots do
 			lightPart(
