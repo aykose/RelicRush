@@ -1170,20 +1170,21 @@ check("palier plafonné à 60", SeasonRules.tierFor(1e9), SeasonCfg.tierCount)
 check("XP NaN : palier 0", SeasonRules.tierFor(0 / 0), 0)
 local day1 = startT + 100
 local st = SeasonRules.newState(SeasonCfg.Current.id)
-check("achat Commune : 2 XP", SeasonRules.grantXp(st, "relic", "Common", day1), 2)
-check("achat Mythique : 64 XP", SeasonRules.grantXp(st, "relic", "Mythic", day1), 64)
+check("achat Commune : 6 XP", SeasonRules.grantXp(st, "relic", "Common", day1), 6)
+check("achat Mythique : 96 XP", SeasonRules.grantXp(st, "relic", "Mythic", day1), 96)
 check("rareté inconnue : 0 XP", SeasonRules.grantXp(st, "relic", "Inconnue", day1), 0)
 local got = 0
 for _ = 1, 100 do got += SeasonRules.grantXp(st, "relic", "Mythic", day1) end
-check("achats de reliques : aucun plafond (100 Mythiques = 6400 XP)", got, 6400)
+check("achats de reliques : aucun plafond (100 Mythiques = 9600 XP)", got, 9600)
 do
 	local order = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Divine", "Secret" }
-	local doubling = true
+	local increasing = true
 	for index = 2, #order do
-		if SeasonCfg.Sources.relicByRarity[order[index]] ~= SeasonCfg.Sources.relicByRarity[order[index - 1]] * 2 then doubling = false end
+		if SeasonCfg.Sources.relicByRarity[order[index]] <= SeasonCfg.Sources.relicByRarity[order[index - 1]] then increasing = false end
 	end
-	check("XP d'une relique : chaque rareté vaut le double de la précédente", doubling, true)
-	check("XP d'une relique : toujours moins qu'avant (Secrète 256 < 300)", SeasonCfg.Sources.relicByRarity.Secret < 300, true)
+	check("XP d'une relique : croît avec la rareté", increasing, true)
+	check("XP d'une relique : la Rare vaut 12", SeasonCfg.Sources.relicByRarity.Rare, 12)
+	check("XP d'une relique : la Commune vaut 6 (moins que les 10 d'avant)", SeasonCfg.Sources.relicByRarity.Common, 6)
 end
 check("le jour suivant, les compteurs repartent", SeasonRules.grantXp(st, "relic", "Common", day1 + DAYS) > 0, true)
 local st2 = SeasonRules.newState(SeasonCfg.Current.id)
@@ -1204,7 +1205,7 @@ SeasonRules.grantXp(daily, "expedition", "victory", day1)
 SeasonRules.grantXp(daily, "expedition", "victory", day1)
 SeasonRules.grantXp(daily, "relic", "Mythic", day1)
 SeasonRules.grantXp(daily, "relic", "Mythic", day1)
-check("aucun plafond total par jour (2 victoires + 2 Mythiques = 628 XP)", daily.dayXp, 628)
+check("aucun plafond total par jour (2 victoires + 2 Mythiques = 692 XP)", daily.dayXp, 692)
 check("Rebirth : bonus entier", SeasonRules.grantXp(daily, "rebirth", nil, day1), SeasonCfg.Sources.rebirth)
 -- Réclamation
 local cl = SeasonRules.newState(SeasonCfg.Current.id)
