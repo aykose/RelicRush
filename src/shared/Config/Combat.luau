@@ -35,6 +35,17 @@ export type BossAttack = {
 	cooldown: number, -- secondes entre deux attaques de ce type
 }
 
+export type BossDef = {
+	id: string,
+	nameKey: string,
+	health: number, -- pour UN joueur
+	speed: number,
+	phases: { number }, -- fractions de vie qui déclenchent la phase suivante
+	attacks: { BossAttack },
+	summonType: string, -- ennemi invoqué par l'attaque « summon »
+	summonCount: number,
+}
+
 local Combat = {}
 
 -- Le joueur : santé partagée en « cœurs » à l'affichage (la santé réelle est en points), attaque automatique au contact, esquive à délai fixe.
@@ -105,6 +116,8 @@ Combat.Enemies = {
 Combat.Boss = {
 	id = "anubis",
 	nameKey = "combat.boss.anubis",
+	summonType = "scarab",
+	summonCount = 3,
 	health = 1000, -- pour UN joueur (1 500 : 96 s de frappe sans erreur en solo)
 	speed = 7,
 	phases = { 1, 0.5 }, -- fractions de vie qui déclenchent la phase suivante (la musique de tension monte)
@@ -115,7 +128,30 @@ Combat.Boss = {
 	} :: { BossAttack },
 }
 
--- Le boss est AUSSI un ennemi de la liste (même réplication, même détection de coups, mêmes dégâts reçus) : seul son comportement diffère (BossAI).
+-- Le Conservateur Fantôme : boss de la Fouille CLASSIQUE (Réserves du musée). Même mécanique qu'Anubis (3 attaques annoncées, 2 phases), un peu moins de vie : la
+-- Classique est la Fouille des Rebirths 0 à 9. Il invoque des bustes animés. Valeurs PROVISOIRES.
+local curator: BossDef = {
+	id = "curator",
+	nameKey = "combat.boss.curator",
+	health = 800,
+	speed = 7,
+	phases = { 1, 0.5 },
+	attacks = {
+		{ id = "slam", telegraph = 1.3, damage = 20, radius = 8, cooldown = 5 }, -- coup de canne
+		{ id = "sweep", telegraph = 1.1, damage = 15, radius = 13, cooldown = 7 }, -- grand cadre balayé
+		{ id = "summon", telegraph = 1.5, damage = 0, radius = 0, cooldown = 14 }, -- réveille des bustes
+	},
+	summonType = "bust",
+	summonCount = 3,
+}
+
+-- Tous les boss, par identifiant (BossAI lit celui de l'ennemi qu'il pilote ; Digs.bossId en désigne un).
+Combat.Bosses = {
+	[Combat.Boss.id] = Combat.Boss,
+	[curator.id] = curator,
+} :: { [string]: BossDef }
+
+-- Chaque boss est AUSSI un ennemi de la liste (même réplication, même détection de coups, mêmes dégâts reçus) : seul son comportement diffère (BossAI).
 table.insert(Combat.Enemies, {
 	id = Combat.Boss.id,
 	nameKey = Combat.Boss.nameKey,
@@ -128,6 +164,58 @@ table.insert(Combat.Enemies, {
 	size = Vector3.new(6, 12, 4),
 	color = Color3.fromRGB(35, 35, 60),
 	boss = true,
+})
+table.insert(Combat.Enemies, {
+	id = curator.id,
+	nameKey = curator.nameKey,
+	health = curator.health,
+	speed = curator.speed,
+	damage = 0,
+	attackRange = 0,
+	attackInterval = 0,
+	windup = 0,
+	size = Vector3.new(5, 11, 3.5),
+	color = Color3.fromRGB(205, 195, 170),
+	boss = true,
+})
+
+-- Ennemis de la Fouille CLASSIQUE : des pièces du musée qui s'animent. Plus doux que ceux d'Égypte (la Classique est la Fouille des Rebirths 0 à 9). Formes provisoires
+-- (couleur + taille) en attendant leurs modèles 3D. PROVISOIRES.
+table.insert(Combat.Enemies, {
+	id = "bust",
+	nameKey = "combat.enemy.bust",
+	health = 22,
+	speed = 12,
+	damage = 5,
+	attackRange = 3,
+	attackInterval = 1.3,
+	windup = 0.55,
+	size = Vector3.new(1.8, 2.6, 1.8),
+	color = Color3.fromRGB(226, 220, 204),
+})
+table.insert(Combat.Enemies, {
+	id = "armor",
+	nameKey = "combat.enemy.armor",
+	health = 55,
+	speed = 8,
+	damage = 11,
+	attackRange = 4,
+	attackInterval = 1.8,
+	windup = 0.6,
+	size = Vector3.new(2.6, 5.6, 1.8),
+	color = Color3.fromRGB(150, 158, 170),
+})
+table.insert(Combat.Enemies, {
+	id = "statue",
+	nameKey = "combat.enemy.statue",
+	health = 120,
+	speed = 5.5,
+	damage = 17,
+	attackRange = 5,
+	attackInterval = 2.4,
+	windup = 0.9,
+	size = Vector3.new(3.4, 7, 2.2),
+	color = Color3.fromRGB(236, 232, 224),
 })
 
 -- Difficulté selon le nombre de joueurs : points de vie multipliés par (1 + hpPerExtraPlayer x (joueurs - 1)), nombre d'ennemis idem.
@@ -146,6 +234,16 @@ Combat.Waves = {
 } :: { { { type: string, count: number } } }
 
 -- Faille d'ENTRAÎNEMENT (tutoriel) : une seule salle de combat avec peu d'ennemis, et tous les ennemis (gardien compris) ont une fraction de leur vie normale.
+-- Vagues de la Fouille CLASSIQUE (une par salle de combat, dans l'ordre des rangs de combat) : plus douces que celles d'Égypte.
+Combat.ClassicWaves = {
+	{ { type = "bust", count = 3 } },
+	{ { type = "bust", count = 3 }, { type = "armor", count = 1 } },
+	{ { type = "bust", count = 3 }, { type = "armor", count = 2 }, { type = "statue", count = 1 } },
+} :: { { { type: string, count: number } } }
+Combat.ClassicTutorialWaves = {
+	{ { type = "bust", count = 2 } },
+} :: { { { type: string, count: number } } }
+
 Combat.TutorialWaves = {
 	{ { type = "scarab", count = 2 } },
 } :: { { { type: string, count: number } } }

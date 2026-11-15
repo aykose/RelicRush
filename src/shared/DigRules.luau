@@ -73,8 +73,8 @@ function DigRules.validate(dig: Digs.Dig): (boolean, string?)
 	if #dig.waves < variant.maze.combatRooms then
 		return false, "pas assez de vagues"
 	end
-	if #dig.tutorialWaves < tutorialVariant.maze.combatRooms then
-		return false, "pas assez de vagues d'entraînement"
+	if dig.tutorial and #dig.tutorialWaves < tutorialVariant.maze.combatRooms then
+		return false, "pas assez de vagues d'entraînement" -- seulement exigé d'une Fouille qui sert de Faille d'entraînement
 	end
 	for _, list in { dig.waves, dig.tutorialWaves } do
 		for _, wave in list do

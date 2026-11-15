@@ -109,6 +109,7 @@ local function clearRunAttributes(player: Player)
 			"ExpeditionEndsAt",
 			"ExpeditionBossHealth",
 			"ExpeditionBossPhase",
+			"ExpeditionBossId",
 			"ExpeditionHint",
 			"TutorialRiftHint",
 		}
@@ -315,8 +316,10 @@ local function startRun(groupId: string, players: { Player })
 		ExpeditionLobbyService.finish(groupId, false) -- Fouille inconnue ou désactivée : annulée sans aucun coût
 		return
 	end
+	local valid, invalidReason = DigRules.validate(dig)
 	local variant = Labyrinth.Variants[if tutorial then dig.tutorialVariant else dig.variant]
-	if variant == nil then
+	if not valid or variant == nil then
+		warn(`[ExpeditionService] Fouille {dig.id} incomplète ({invalidReason}) : expédition annulée`)
 		ExpeditionLobbyService.finish(groupId, false)
 		return
 	end
@@ -710,6 +713,7 @@ local function tickRun(run: Run)
 			return
 		end
 		for _, player in run.players do
+			player:SetAttribute("ExpeditionBossId", run.bossId)
 			player:SetAttribute("ExpeditionBossHealth", boss.health)
 			player:SetAttribute("ExpeditionBossPhase", boss.phase)
 		end

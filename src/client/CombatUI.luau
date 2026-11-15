@@ -298,13 +298,18 @@ function CombatUI.start()
 		dodgeButton.Visible = not downed
 		local boss = player:GetAttribute("ExpeditionBossHealth")
 		bossBar.Visible = type(boss) == "number"
+		local bossId = player:GetAttribute("ExpeditionBossId")
+		local bossDef = if type(bossId) == "string" then Combat.Bosses[bossId] else nil
+		if bossDef ~= nil then
+			bossName.Text = text(bossDef.nameKey)
+		end
 		if type(boss) == "number" then
 			bossFill.Size = UDim2.new(math.clamp(boss, 0, 1), -4 * math.clamp(boss, 0, 1), 1, -4)
 		end
 		local revive = player:GetAttribute("ReviveProgress")
 		reviveFill.Size = UDim2.new(if type(revive) == "number" then revive else 0, 0, 0, 5)
 	end
-	for _, name in { "Health", "MaxHealth", "Downed", "ReviveProgress", "ExpeditionBossHealth" } do
+	for _, name in { "Health", "MaxHealth", "Downed", "ReviveProgress", "ExpeditionBossHealth", "ExpeditionBossId" } do
 		player:GetAttributeChangedSignal(name):Connect(refresh)
 	end
 	refresh()

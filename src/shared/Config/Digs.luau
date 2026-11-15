@@ -31,15 +31,15 @@ Digs.List = {
 		id = "Classic",
 		wing = "Classic",
 		nameKey = "dig.classic",
-		enabled = false, -- activée quand ses arènes, ses ennemis et son boss existent (étape B)
+		enabled = true,
 		variant = "classic",
-		tutorialVariant = "tutorial",
+		tutorialVariant = "classic", -- provisoire : la Faille d'entraînement Classique n'existe pas encore (tutorial = false ci-dessous)
 		arenaPrefix = "LabyrinthClassic_",
 		arenas = 3,
-		bossId = "",
-		waves = {},
-		tutorialWaves = {},
-		tutorial = true,
+		bossId = "curator",
+		waves = Combat.ClassicWaves,
+		tutorialWaves = Combat.ClassicTutorialWaves,
+		tutorial = false, -- passera à true quand la Faille d'entraînement Classique sera construite (étape suivante)
 	},
 	{
 		id = "Egypt",

@@ -1,6 +1,6 @@
 --!strict
 
--- Cerveau du boss Anubis : une machine à états appelée par EnemyService à chaque pas de simulation. Anubis poursuit le joueur debout le plus proche, puis
+-- Cerveau d'un boss (Anubis, le Conservateur Fantôme...) : ses données viennent de Combat.Bosses : une machine à états appelée par EnemyService à chaque pas de simulation. Anubis poursuit le joueur debout le plus proche, puis
 -- choisit une attaque parmi celles dont le délai est écoulé. Chaque attaque est ANNONCÉE : une zone rouge est publiée aux clients pendant `telegraph`
 -- secondes (le joueur peut en sortir ou esquiver), puis les dégâts sont appliqués aux joueurs encore dans la zone, via HealthService (jamais ailleurs).
 -- Attaques : « slam » (zone sur la position du joueur visé), « sweep » (grande zone autour du boss), « summon » (fait apparaître des scarabées). À moins de
@@ -30,7 +30,6 @@ export type Context = {
 	countEnemies: () -> number,
 }
 
-local SUMMON_COUNT = 3
 local RECOVER = 0.7 -- pause après une attaque
 local STOP_DISTANCE = 4.5 -- le boss s'arrête à cette distance (centre à centre) : à portée de la mêlée du joueur (6 studs)
 
@@ -41,9 +40,15 @@ function BossAI.newState(): State
 end
 
 -- Choisit une attaque disponible qui a du sens vu la situation.
-local function chooseAttack(state: State, now: number, targetDistance: number, enemyCount: number): Combat.BossAttack?
+local function chooseAttack(
+	boss: Combat.BossDef,
+	state: State,
+	now: number,
+	targetDistance: number,
+	enemyCount: number
+): Combat.BossAttack?
 	local options: { Combat.BossAttack } = {}
-	for _, attack in Combat.Boss.attacks do
+	for _, attack in boss.attacks do
 		if now >= (state.ready[attack.id] or 0) then
 			local useful = true
 			if attack.id == "summon" then
@@ -68,11 +73,12 @@ end
 function BossAI.step(
 	enemy: { position: Vector3, yaw: number, health: number, maxHealth: number },
 	state: State,
+	boss: Combat.BossDef,
 	context: Context,
 	dt: number,
 	now: number
 )
-	local phase = CombatRules.bossPhase(enemy.health / enemy.maxHealth, Combat.Boss.phases)
+	local phase = CombatRules.bossPhase(enemy.health / enemy.maxHealth, boss.phases)
 
 	-- Attaque annoncée en cours : on attend l'impact (le boss reste immobile pendant l'annonce).
 	local current = state.attack
@@ -84,10 +90,10 @@ function BossAI.step(
 			state.recoverUntil = now + RECOVER
 			state.ready[current.id] = now + current.cooldown * CombatRules.bossCooldownFactor(phase)
 			if current.id == "summon" then
-				for index = 1, SUMMON_COUNT do
-					local angle = (index / SUMMON_COUNT) * math.pi * 2
+				for index = 1, boss.summonCount do
+					local angle = (index / boss.summonCount) * math.pi * 2
 					context.spawnAdd(
-						"scarab",
+						boss.summonType,
 						enemy.position + Vector3.new(math.cos(angle) * 8, 0, math.sin(angle) * 8)
 					)
 				end
@@ -112,7 +118,7 @@ function BossAI.step(
 		enemy.yaw = math.atan2(-toTarget.X, -toTarget.Z)
 	end
 
-	local attack = chooseAttack(state, now, distance, context.countEnemies())
+	local attack = chooseAttack(boss, state, now, distance, context.countEnemies())
 	if attack ~= nil then
 		state.attack = attack
 		state.impactAt = now + attack.telegraph
@@ -128,7 +134,7 @@ function BossAI.step(
 
 	-- Aucune attaque prête : le boss se rapproche (plus vite en phase 2) sans jamais monter sur le joueur.
 	if distance > STOP_DISTANCE and toTarget.Magnitude > 0.001 then
-		local speed = Combat.Boss.speed * CombatRules.bossSpeedFactor(phase)
+		local speed = boss.speed * CombatRules.bossSpeedFactor(phase)
 		local step = math.min(speed * dt, distance - STOP_DISTANCE)
 		enemy.position += toTarget.Unit * step
 	end

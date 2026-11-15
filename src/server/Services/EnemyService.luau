@@ -29,6 +29,7 @@ type Enemy = {
 	stateEnd: number,
 	target: Player?, -- cible du coup annoncé
 	boss: BossAI.State?, -- état du boss (nil pour un ennemi ordinaire)
+	bossDef: Combat.BossDef?, -- données du boss (attaques, phases, invocation) ; nil pour un ennemi ordinaire
 }
 
 export type Bounds = LabyrinthRules.Bounds
@@ -247,6 +248,7 @@ function EnemyService.spawn(groupId: string, enemyTypeId: string, position: Vect
 		stateEnd = 0,
 		target = nil,
 		boss = if def.boss then BossAI.newState() else nil,
+		bossDef = if def.boss then Combat.Bosses[def.id] else nil,
 	}
 	return id
 end
@@ -255,9 +257,10 @@ end
 function EnemyService.getBoss(groupId: string): { health: number, phase: number }?
 	local group = groups[groupId]
 	for _, enemy in if group then group.enemies else {} do
-		if enemy.boss ~= nil then
+		local bossDef = enemy.bossDef
+		if enemy.boss ~= nil and bossDef ~= nil then
 			local fraction = enemy.health / enemy.maxHealth
-			return { health = fraction, phase = CombatRules.bossPhase(fraction, Combat.Boss.phases) }
+			return { health = fraction, phase = CombatRules.bossPhase(fraction, bossDef.phases) }
 		end
 	end
 	return nil
@@ -381,8 +384,9 @@ local function bossContext(group: Group): BossAI.Context
 end
 
 local function stepEnemy(group: Group, enemy: Enemy, dt: number, now: number)
-	if enemy.boss ~= nil then
-		BossAI.step(enemy, enemy.boss, bossContext(group), dt, now)
+	local bossDef = enemy.bossDef
+	if enemy.boss ~= nil and bossDef ~= nil then
+		BossAI.step(enemy, enemy.boss, bossDef, bossContext(group), dt, now)
 		enemy.position = clampToBounds(group.bounds, enemy.position)
 		return
 	end
