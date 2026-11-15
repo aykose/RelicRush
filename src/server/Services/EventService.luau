@@ -6,8 +6,10 @@
 -- (incomeMultiplier), la chance par BoostService (setEventLuck, additive avec les potions). Aucun RemoteEvent : rien à falsifier.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Events = require(ReplicatedStorage.Shared.Config.Events)
+local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local BoostService = require(script.Parent.BoostService)
 
 local EventService = {}
@@ -119,6 +121,10 @@ function EventService.run()
 		return
 	end
 	started = true
+	-- TEST (Studio seulement, jamais dans le vrai jeu) : Settings.Dev.startEvent lance cet événement tout de suite, pour le voir sans attendre 10 minutes.
+	if RunService:IsStudio() and Settings.Dev.startEvent ~= "" then
+		task.defer(EventService.start, Settings.Dev.startEvent, Settings.Dev.startEventSeconds)
+	end
 	task.spawn(function()
 		task.wait(Events.firstDelaySeconds)
 		while true do
