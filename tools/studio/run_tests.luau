@@ -1175,7 +1175,7 @@ check("achat Mythique : 64 XP", SeasonRules.grantXp(st, "relic", "Mythic", day1)
 check("rareté inconnue : 0 XP", SeasonRules.grantXp(st, "relic", "Inconnue", day1), 0)
 local got = 0
 for _ = 1, 100 do got += SeasonRules.grantXp(st, "relic", "Mythic", day1) end
-check("achats de reliques : plus de plafond propre, mais le plafond TOTAL du jour tient", st.dayXp <= SeasonCfg.Sources.dailyCap and st.dayXp == SeasonCfg.Sources.dailyCap, true)
+check("achats de reliques : aucun plafond (100 Mythiques = 6400 XP)", got, 6400)
 do
 	local order = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Divine", "Secret" }
 	local doubling = true
@@ -1204,8 +1204,8 @@ SeasonRules.grantXp(daily, "expedition", "victory", day1)
 SeasonRules.grantXp(daily, "expedition", "victory", day1)
 SeasonRules.grantXp(daily, "relic", "Mythic", day1)
 SeasonRules.grantXp(daily, "relic", "Mythic", day1)
-check("plafond total par jour", daily.dayXp <= SeasonCfg.Sources.dailyCap, true)
-check("Rebirth : bonus entier même près du plafond du jour", SeasonRules.grantXp(daily, "rebirth", nil, day1), SeasonCfg.Sources.rebirth)
+check("aucun plafond total par jour (2 victoires + 2 Mythiques = 628 XP)", daily.dayXp, 628)
+check("Rebirth : bonus entier", SeasonRules.grantXp(daily, "rebirth", nil, day1), SeasonCfg.Sources.rebirth)
 -- Réclamation
 local cl = SeasonRules.newState(SeasonCfg.Current.id)
 cl.xp = 5000

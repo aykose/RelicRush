@@ -108,10 +108,8 @@ function SeasonRules.grantXp(state: State, source: string, detail: string?, now:
 		end
 		amount = sources.login
 	end
-	-- Le Rebirth (une fois par saison) n'est pas rogné par le plafond du jour : sinon son bonus unique serait gâché.
-	if source ~= "rebirth" then
-		amount = math.min(amount, sources.dailyCap - state.dayXp)
-	end
+	-- Aucun plafond d'XP par jour (supprimé le 2026-11-15, décision de l'utilisateur) : seul le total de la saison borne l'XP. Les limites propres à une source restent (une connexion par jour,
+	-- trois expéditions payées par jour, un Rebirth par saison).
 	amount = math.min(amount, Season.tierCount * Season.xpPerTier - state.xp)
 	if amount <= 0 then
 		return 0
