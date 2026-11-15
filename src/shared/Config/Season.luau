@@ -41,17 +41,18 @@ Season.xpPerTier = 1000 -- 60 000 XP au total ; avec ~1 500 XP par jour actif, l
 
 -- Sources d'XP (valeurs de départ, à équilibrer en bêta fermée).
 Season.Sources = {
+	-- XP d'un achat de relique (2026-11-15, décision de l'utilisateur) : plus de plafond PROPRE aux achats de reliques, mais chaque relique rapporte moins, PROPORTIONNELLEMENT à sa rareté :
+	-- chaque rareté vaut le double de la précédente (2, 4, 8... 256). Le plafond TOTAL par jour (dailyCap) reste le garde-fou anti-abus.
 	relicByRarity = {
-		Common = 10,
-		Uncommon = 20,
-		Rare = 40,
-		Epic = 80,
-		Legendary = 160,
-		Mythic = 300,
-		Divine = 300,
-		Secret = 300,
+		Common = 2,
+		Uncommon = 4,
+		Rare = 8,
+		Epic = 16,
+		Legendary = 32,
+		Mythic = 64,
+		Divine = 128,
+		Secret = 256,
 	},
-	relicDailyCap = 800, -- XP maximum par jour venant des achats de reliques
 	expeditionVictory = 250,
 	expeditionDefeat = 100,
 	expeditionDailyCount = 3, -- expéditions payées en XP par jour

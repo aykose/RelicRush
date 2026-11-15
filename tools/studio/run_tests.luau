@@ -1170,12 +1170,21 @@ check("palier plafonné à 60", SeasonRules.tierFor(1e9), SeasonCfg.tierCount)
 check("XP NaN : palier 0", SeasonRules.tierFor(0 / 0), 0)
 local day1 = startT + 100
 local st = SeasonRules.newState(SeasonCfg.Current.id)
-check("achat Commune : 10 XP", SeasonRules.grantXp(st, "relic", "Common", day1), 10)
-check("achat Mythique : 300 XP", SeasonRules.grantXp(st, "relic", "Mythic", day1), 300)
+check("achat Commune : 2 XP", SeasonRules.grantXp(st, "relic", "Common", day1), 2)
+check("achat Mythique : 64 XP", SeasonRules.grantXp(st, "relic", "Mythic", day1), 64)
 check("rareté inconnue : 0 XP", SeasonRules.grantXp(st, "relic", "Inconnue", day1), 0)
 local got = 0
 for _ = 1, 100 do got += SeasonRules.grantXp(st, "relic", "Mythic", day1) end
-check("plafond quotidien des achats de reliques", st.dayRelicXp <= SeasonCfg.Sources.relicDailyCap, true)
+check("achats de reliques : plus de plafond propre, mais le plafond TOTAL du jour tient", st.dayXp <= SeasonCfg.Sources.dailyCap and st.dayXp == SeasonCfg.Sources.dailyCap, true)
+do
+	local order = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Divine", "Secret" }
+	local doubling = true
+	for index = 2, #order do
+		if SeasonCfg.Sources.relicByRarity[order[index]] ~= SeasonCfg.Sources.relicByRarity[order[index - 1]] * 2 then doubling = false end
+	end
+	check("XP d'une relique : chaque rareté vaut le double de la précédente", doubling, true)
+	check("XP d'une relique : toujours moins qu'avant (Secrète 256 < 300)", SeasonCfg.Sources.relicByRarity.Secret < 300, true)
+end
 check("le jour suivant, les compteurs repartent", SeasonRules.grantXp(st, "relic", "Common", day1 + DAYS) > 0, true)
 local st2 = SeasonRules.newState(SeasonCfg.Current.id)
 check("expédition victoire : 250 XP", SeasonRules.grantXp(st2, "expedition", "victory", day1), 250)

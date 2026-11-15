@@ -92,7 +92,6 @@ function SeasonRules.grantXp(state: State, source: string, detail: string?, now:
 	local amount = 0
 	if source == "relic" then
 		amount = sources.relicByRarity[detail or ""] or 0
-		amount = math.min(amount, sources.relicDailyCap - state.dayRelicXp)
 	elseif source == "expedition" then
 		if state.dayExpeditions >= sources.expeditionDailyCount then
 			return 0

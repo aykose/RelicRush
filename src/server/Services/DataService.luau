@@ -389,7 +389,7 @@ local function sanitize(data: PlayerData)
 			claimedPremium = cleanTiers(rawSeason.claimedPremium),
 			day = cleanNumber(rawSeason.day, 0, maxInt),
 			dayXp = cleanNumber(rawSeason.dayXp, 0, Season.Sources.dailyCap),
-			dayRelicXp = cleanNumber(rawSeason.dayRelicXp, 0, Season.Sources.relicDailyCap),
+			dayRelicXp = cleanNumber(rawSeason.dayRelicXp, 0, Season.Sources.dailyCap),
 			dayExpeditions = cleanNumber(rawSeason.dayExpeditions, 0, 100),
 			loginDay = cleanNumber(rawSeason.loginDay, 0, maxInt),
 			rebirthDone = rawSeason.rebirthDone == true,
