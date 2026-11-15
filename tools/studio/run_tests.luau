@@ -1433,7 +1433,7 @@ check("événements : au moins un activé", enabledCount >= 1, true)
 local heistDef
 for _, e in EventsCfg.List do if e.id == "heist" then heistDef = e end end
 check("Cambriolage général : NON activé (décision en attente)", heistDef ~= nil and heistDef.enabled == false, true)
-check("événements : intervalle de 30 min", EventsCfg.intervalSeconds, 1800)
+check("événements : un par heure, en alternance", EventsCfg.intervalSeconds, 3600)
 
 section("Sécurité : améliorations en pièces (DefenseRules)")
 local DefenseRules = require(RS.Shared.DefenseRules)

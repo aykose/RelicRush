@@ -1,6 +1,6 @@
 --!strict
 
--- Événements de serveur (brief : « toutes les 30 min ») : DONNÉES seulement. Un événement s'applique à TOUS les joueurs du serveur (aucun avantage de concurrence), dure quelques minutes et
+-- Événements de serveur (brief : « toutes les 30 min », passé à UNE HEURE le 2026-11-15) : DONNÉES seulement. Un événement s'applique à TOUS les joueurs du serveur (aucun avantage de concurrence), dure quelques minutes et
 -- est annoncé par une bannière (client/EventUI). Ajouter un événement = ajouter une ligne ; la logique (server/EventService) ne change pas.
 --   * Heure Dorée : revenu x2 (versé au tick de revenu, jamais au revenu hors ligne ni dans la valeur des packs/récompenses) ;
 --   * Pluie de météorites : chance de rareté du tapis x3 (additive avec les potions : x3 + x2 = x4, plafond de Config/Boosts) ; habillage client : client/MeteorView ;
@@ -20,7 +20,7 @@ export type EventDef = {
 
 local Events = {}
 
-Events.intervalSeconds = 1800 -- un événement toutes les 30 min (compté depuis le début du précédent)
+Events.intervalSeconds = 3600 -- un événement par HEURE, en alternance (Heure Dorée, pluie de météorites, Heure Dorée...) : le serveur ne répète jamais le même d'affilée (décision du 2026-11-15)
 Events.firstDelaySeconds = 600 -- le premier arrive 10 min après le démarrage du serveur
 
 Events.List = {
