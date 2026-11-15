@@ -164,6 +164,20 @@ function DailyUI.start()
 		tiles[day] = tile
 	end
 
+	-- Bandeau « Bon retour » (dans la marge basse de la fenêtre), visible tant qu'il reste des récompenses boostées.
+	local comebackLabel = new("TextLabel", {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -6),
+		Size = UDim2.new(1, -32, 0, 20),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBold,
+		TextSize = 14,
+		TextColor3 = C.GOLD_LIGHT,
+		TextStrokeColor3 = C.OUTLINE,
+		TextStrokeTransparency = 0.3,
+		Visible = false,
+	}, content)
+
 	local function claim()
 		if available() then
 			Remotes.get(Remotes.Names.DailyClaim):FireServer()
@@ -174,6 +188,9 @@ function DailyUI.start()
 	local function renderTiles()
 		local nextDay = number("DailyNext", 1)
 		local canClaim = available()
+		local pendingBoost = number("DailyBoost", 0)
+		comebackLabel.Visible = pendingBoost > 0
+		comebackLabel.Text = text("daily.comeback", pendingBoost, DailyReward.Comeback.multiplier)
 		-- Jours déjà faits : ceux avant `nextDay`, ou tout le cycle si le jour 7 vient d'être réclamé aujourd'hui.
 		local doneCount = nextDay - 1
 		if not canClaim and nextDay == 1 and number("DailyLastDay", 0) > 0 then
@@ -187,6 +204,11 @@ function DailyUI.start()
 			end
 			local reward = DailyRules.rewardAt(day)
 			local done = day <= doneCount
+			-- « Bon retour » : les `boost` prochaines récompenses (à partir du jour à réclamer, en repartant au jour 1 après le 7) sont multipliées ; affichage seulement, le serveur décide.
+			local boosted = not done and ((day - nextDay) % DailyReward.cycleLength) < number("DailyBoost", 0)
+			if boosted then
+				reward = DailyRules.rewardFor(day, DailyReward.Comeback.multiplier)
+			end
 			local isToday = canClaim and day == nextDay
 			local isNext = not canClaim and day == nextDay and not done
 			-- Fond : couleur du premier élément (éteinte si déjà faite), dégradé clair en haut.
@@ -284,6 +306,20 @@ function DailyUI.start()
 					end
 				end
 			end
+			if boosted then
+				local chip = new("TextLabel", {
+					AnchorPoint = Vector2.new(1, 0),
+					Position = UDim2.new(1, -4, 0, 4),
+					Size = UDim2.fromOffset(30, 18),
+					BackgroundColor3 = C.GOLD,
+					Font = Enum.Font.GothamBlack,
+					TextSize = 12,
+					TextColor3 = C.INK,
+					Text = "x" .. DailyReward.Comeback.multiplier,
+					ZIndex = 4,
+				}, tile)
+				new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, chip)
+			end
 			-- Bouton d'état en bas de la tuile.
 			local status = new("TextButton", {
 				AnchorPoint = Vector2.new(0.5, 1),
@@ -341,7 +377,7 @@ function DailyUI.start()
 	BaseUI.bindPanel("daily", dim, hudProxy, open)
 	dim:GetPropertyChangedSignal("Visible"):Connect(refreshGift)
 
-	for _, name in { "DailyNext", "DailyLastDay" } do
+	for _, name in { "DailyNext", "DailyLastDay", "DailyBoost" } do
 		player:GetAttributeChangedSignal(name):Connect(refresh)
 	end
 	player:GetAttributeChangedSignal("TutorialStep"):Connect(refreshGift) -- le cadeau apparaît dès la fin du tutoriel

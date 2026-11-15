@@ -25,6 +25,17 @@ local DailyReward = {}
 
 DailyReward.cycleLength = 7
 
+-- BON RETOUR (2026-11-15, demande de l'utilisateur, valeurs par défaut validées) : un joueur absent depuis au moins `minMissedDays` jours entiers voit ses `claims` PROCHAINES récompenses
+-- quotidiennes multipliées par `multiplier` (pièces, Fragments, tickets, durée de la potion ; les CAISSES restent inchangées : elles tirent au sort et le stock est limité). Les plafonds
+-- habituels s'appliquent toujours (part du seuil du Rebirth pour les pièces, plafond de tickets, empilement de la potion). Le boost ne se redéclenche pas avant `cooldownDays` jours.
+-- Rien ne se gagne en s'absentant exprès : les jours ratés ne se rattrapent pas (3 jours ratés puis 3 récompenses x2 valent 6 récompenses normales). Jamais de Robux, jamais de vol.
+DailyReward.Comeback = {
+	minMissedDays = 3,
+	claims = 3,
+	multiplier = 2,
+	cooldownDays = 14,
+}
+
 -- Jours mis en valeur dans la fenêtre (fond à part, pour qu'ils ressortent) : ceux qui donnent une caisse.
 DailyReward.highlightDays = { [2] = true, [7] = true } :: { [number]: boolean }
 

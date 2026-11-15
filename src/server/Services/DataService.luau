@@ -400,6 +400,8 @@ local function sanitize(data: PlayerData)
 	data.daily = {
 		next = math.max(1, cleanNumber(rawDaily.next, 1, DailyReward.cycleLength)),
 		last = math.min(cleanNumber(rawDaily.last, 0, maxInt), DailyRules.dayNumber(os.time())),
+		boost = cleanNumber(rawDaily.boost, 0, DailyReward.Comeback.claims),
+		boostDay = math.min(cleanNumber(rawDaily.boostDay, 0, maxInt), DailyRules.dayNumber(os.time())),
 	}
 	-- Quêtes quotidiennes : on ne garde que des quêtes connues, au plus perDay, sans doublon ; objectif >= 1, progression jamais au-dessus de l'objectif ; un jour de tirage dans le futur est ramené
 	-- à aujourd'hui (jamais bloqué jusque-là). Un profil neuf (ou sans entrée valide) sera tiré au chargement par QuestService.

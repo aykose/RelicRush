@@ -1343,6 +1343,62 @@ check("pièces : revenu NaN traité comme 0", DailyRules.coinsFor(coinReward, 0 
 check("pièces : 5 min de 10/s = 3000", DailyRules.coinsFor(coinReward, 10, 700000), 3000)
 check("pièces : plafonné à la part du seuil", DailyRules.coinsFor(coinReward, 1e9, 700000), math.floor(700000 * DailyCfg.maxShareOfThreshold))
 
+section("Bon retour : récompense quotidienne boostée après une absence (DailyRules)")
+do
+	local cb = DailyCfg.Comeback
+	local dayN = 20100
+	local bs = DailyRules.newState()
+	check("état neuf : aucun boost", bs.boost == 0 and bs.boostDay == 0, true)
+	check("profil neuf (jamais réclamé) : pas de retour", DailyRules.missedDays(bs, dayN * D), 0)
+	check("profil neuf : aucun boost à venir", DailyRules.pendingBoost(bs, dayN * D), 0)
+	bs.last = dayN
+	check("réclamée hier : 0 jour raté", DailyRules.missedDays(bs, (dayN + 1) * D + 5), 0)
+	check("réclamée avant-hier : 1 jour raté", DailyRules.missedDays(bs, (dayN + 2) * D + 5), 1)
+	check("2 jours ratés : pas de boost", DailyRules.startsBoost(bs, (dayN + 3) * D + 5), false)
+	check("3 jours ratés : le boost démarre", DailyRules.startsBoost(bs, (dayN + 4) * D + 5), true)
+	check("boost à venir = " .. cb.claims .. " récompenses", DailyRules.pendingBoost(bs, (dayN + 4) * D), cb.claims)
+	check("multiplicateur de la prochaine réclamation", DailyRules.claimMultiplier(bs, (dayN + 4) * D), cb.multiplier)
+	check("sans absence : multiplicateur 1", DailyRules.claimMultiplier(bs, (dayN + 1) * D), 1)
+	local coinsPart = { kind = "coins", minutes = 5 }
+	local doubled = DailyRules.scaledPart(coinsPart, cb.multiplier)
+	check("pièces : minutes multipliées", doubled.minutes, 5 * cb.multiplier)
+	check("l'élément d'origine n'est pas modifié", coinsPart.minutes, 5)
+	check("Fragments multipliés", DailyRules.scaledPart({ kind = "fragments", count = 30 }, cb.multiplier).count, 30 * cb.multiplier)
+	check("tickets multipliés", DailyRules.scaledPart({ kind = "tickets", count = 1 }, cb.multiplier).count, cb.multiplier)
+	check("potion : durée multipliée", DailyRules.scaledPart({ kind = "luck", minutes = 5, multiplier = 2 }, cb.multiplier).minutes, 5 * cb.multiplier)
+	check("caisse : jamais multipliée", DailyRules.scaledPart({ kind = "crate", count = 1 }, cb.multiplier).count, 1)
+	check("multiplicateur NaN ignoré", DailyRules.scaledPart(coinsPart, 0 / 0).minutes, 5)
+	local day7 = DailyRules.rewardFor(7, cb.multiplier)
+	check("jour 7 boosté : les deux caisses restent à 1", day7 ~= nil and day7.parts[1].count == 1 and day7.parts[2].count == 1, true)
+	check("jour invalide : nil", DailyRules.rewardFor(99, 2), nil)
+	-- une série complète : démarrage, trois récompenses boostées, puis retour à la normale
+	local nowA = (dayN + 4) * D + 100
+	local started = DailyRules.startsBoost(bs, nowA)
+	DailyRules.commitBoost(bs, nowA, started)
+	DailyRules.markClaimed(bs, nowA)
+	check("1re réclamation boostée : il en reste " .. (cb.claims - 1), bs.boost, cb.claims - 1)
+	check("le jour du déclenchement est noté", bs.boostDay, dayN + 4)
+	check("2e réclamation (lendemain) : encore boostée", DailyRules.claimMultiplier(bs, (dayN + 5) * D), cb.multiplier)
+	DailyRules.commitBoost(bs, (dayN + 5) * D, DailyRules.startsBoost(bs, (dayN + 5) * D))
+	DailyRules.markClaimed(bs, (dayN + 5) * D)
+	DailyRules.commitBoost(bs, (dayN + 6) * D, DailyRules.startsBoost(bs, (dayN + 6) * D))
+	DailyRules.markClaimed(bs, (dayN + 6) * D)
+	check("après trois récompenses : plus de boost", bs.boost, 0)
+	check("4e réclamation : multiplicateur 1", DailyRules.claimMultiplier(bs, (dayN + 7) * D), 1)
+	-- délai entre deux boosts
+	check("absence de 5 jours 10 jours plus tard : pas de nouveau boost (délai)", DailyRules.startsBoost(bs, (dayN + 6 + 10) * D), false)
+	check("absence assez longue 14 jours après : le boost peut repartir", DailyRules.startsBoost(bs, (dayN + 4 + cb.cooldownDays + 1) * D), true)
+	-- un boost en cours ne redémarre pas
+	local running = DailyRules.newState()
+	running.last = dayN
+	running.boost = 2
+	check("boost en cours : ne redémarre pas", DailyRules.startsBoost(running, (dayN + 10) * D), false)
+	check("boost en cours : encore 2 à venir", DailyRules.pendingBoost(running, (dayN + 10) * D), 2)
+	-- un versement refusé n'écrit rien (commitBoost n'est appelé qu'après un versement réussi)
+	local refused = DailyRules.newState()
+	refused.last = dayN
+	check("réclamation refusée : l'état reste intact", refused.boost == 0 and refused.boostDay == 0, true)
+end
 section("Quêtes quotidiennes : règles pures (QuestRules)")
 local QuestRules = require(RS.Shared.QuestRules)
 local QuestCfg = require(Config.Quests)

@@ -7,12 +7,14 @@
 -- plusieurs éléments (jour 2 : caisse + ticket ; jour 7 : caisse basique + caisse « Aile au choix ») : la réclamation reste tout ou rien (voir giveReward).
 
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CrateRules = require(ReplicatedStorage.Shared.CrateRules)
 local DailyRules = require(ReplicatedStorage.Shared.DailyRules)
 local DailyReward = require(ReplicatedStorage.Shared.Config.DailyReward)
 local RebirthRules = require(ReplicatedStorage.Shared.RebirthRules)
+local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local BoostService = require(script.Parent.BoostService)
 local CrateService = require(script.Parent.CrateService)
@@ -37,6 +39,7 @@ end
 local function publish(player: Player, data: DataService.PlayerData)
 	player:SetAttribute("DailyNext", data.daily.next)
 	player:SetAttribute("DailyLastDay", data.daily.last)
+	player:SetAttribute("DailyBoost", DailyRules.pendingBoost(data.daily, os.time())) -- récompenses « Bon retour » à venir (affichage seulement)
 end
 
 -- Verse une récompense (un ou plusieurs éléments) de façon ATOMIQUE : tout est vérifié AVANT de verser quoi que ce soit (caisses connues et place dans le stock, plafond de tickets, durée de la
@@ -118,7 +121,10 @@ local function handleClaim(player: Player)
 		notify(player, "err.daily.already")
 		return
 	end
-	local reward = DailyRules.rewardAt(data.daily.next)
+	-- « Bon retour » : le multiplicateur est décidé ICI, par le serveur, d'après l'absence réelle (jour UTC de la dernière réclamation), jamais d'après le client.
+	local multiplier = DailyRules.claimMultiplier(data.daily, now)
+	local startsBoost = DailyRules.startsBoost(data.daily, now)
+	local reward = DailyRules.rewardFor(data.daily.next, multiplier)
 	if reward == nil then
 		return
 	end
@@ -128,9 +134,10 @@ local function handleClaim(player: Player)
 		notify(player, "err.daily.full") -- plafond atteint (caisses, tickets, pièces) : le joueur réessaiera
 		return
 	end
+	DailyRules.commitBoost(data.daily, now, startsBoost)
 	DailyRules.markClaimed(data.daily, now)
 	publish(player, data)
-	notify(player, "ok.daily.claimed")
+	notify(player, if multiplier > 1 then "ok.daily.claimedBoost" else "ok.daily.claimed")
 	AnalyticsHub.event(player, "DailyClaimed", claimedDay)
 end
 
@@ -139,6 +146,10 @@ function DailyService.init()
 	notifyRemote = Remotes.get(Remotes.Names.Notify)
 	Remotes.get(Remotes.Names.DailyClaim).OnServerEvent:Connect(handleClaim)
 	DataService.onLoaded(function(player, data)
+		-- TEST (Studio seulement) : simule une absence pour voir le « Bon retour ».
+		if RunService:IsStudio() and Settings.Dev.studioAbsentDays > 0 then
+			data.daily.last = math.max(1, DailyRules.dayNumber(os.time()) - Settings.Dev.studioAbsentDays - 1)
+		end
 		publish(player, data)
 	end)
 	Players.PlayerRemoving:Connect(function(player)
