@@ -6,6 +6,7 @@
 -- ExpeditionService décide quand ouvrir quoi. Seul le serveur touche aux portes (le client voit les changements de collision et d'attributs).
 
 local AssetService = game:GetService("AssetService")
+local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Digs = require(ReplicatedStorage.Shared.Config.Digs)
@@ -14,6 +15,7 @@ local Labyrinth = require(ReplicatedStorage.Shared.Config.Labyrinth)
 local LabyrinthRules = require(ReplicatedStorage.Shared.LabyrinthRules)
 
 local OPEN_TRANSPARENCY = 0.85
+local PAINTING_SECONDS = 1.6 -- le grand tableau de la Fouille Classique coulisse dans le sol en ce temps
 
 export type Chest = { roomId: string, kind: string, part: BasePart, prompt: ProximityPrompt, opened: boolean }
 export type Tile = {
@@ -57,7 +59,54 @@ local function hideKindDecor(room: Instance)
 	end
 end
 
-local function setDoorState(door: BasePart, open: boolean)
+-- Une « porte » est de trois sortes, selon ses attributs posés par l'outil de construction :
+--   Painting : le GRAND TABLEAU (Fouille Classique) : il coulisse vers le bas dans le sol (`SlideDown` studs depuis `ClosedCFrame`) ; les pièces de son cadre lui sont soudées.
+--   Archway  : une arche OUVERTE (Fouille Classique) : invisible ; elle ne sert qu'à garder la même structure que les portes d'Égypte.
+--   (rien)   : la porte d'Égypte, solide et opaque fermée, fantôme ouverte.
+-- `instant` : remise à l'état de repos sans animation (préparation et libération de l'arène).
+local function setDoorState(door: BasePart, open: boolean, instant: boolean?)
+	if door:GetAttribute("Painting") == true then
+		local closedCFrame = door:GetAttribute("ClosedCFrame")
+		if typeof(closedCFrame) ~= "CFrame" then
+			return
+		end
+		local slide = door:GetAttribute("SlideDown")
+		local target = if open and type(slide) == "number"
+			then closedCFrame - Vector3.new(0, slide, 0)
+			else closedCFrame
+		if instant ~= true and door:GetAttribute("Closed") == not open then
+			return -- déjà dans cet état : on ne relance pas l'animation à chaque tour
+		end
+		door:SetAttribute("Closed", not open)
+		if instant == true then
+			door.CFrame = target
+			door.CanCollide = not open
+			return
+		end
+		door.CanCollide = true -- reste solide pendant la montée du tableau ; libre dès qu'il bouge vers le bas
+		local tween = TweenService:Create(
+			door,
+			TweenInfo.new(PAINTING_SECONDS, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut),
+			{ CFrame = target }
+		)
+		if open then
+			door.CanCollide = false
+		else
+			tween.Completed:Once(function()
+				if door:GetAttribute("Closed") == true then
+					door.CanCollide = true
+				end
+			end)
+		end
+		tween:Play()
+		return
+	end
+	if door:GetAttribute("Archway") == true then
+		door.CanCollide = not open
+		door.Transparency = 1
+		door:SetAttribute("Closed", not open)
+		return
+	end
 	door.CanCollide = not open
 	door.Transparency = if open then OPEN_TRANSPARENCY else 0
 	door:SetAttribute("Closed", not open)
@@ -90,7 +139,7 @@ function LabyrinthService.release(model: Model, key: string)
 	used[key] = nil -- libéré d'abord : prepare() remet de toute façon toutes les portes à zéro, une erreur ci-dessous ne bloque donc jamais le pool
 	for _, descendant in model:GetDescendants() do
 		if descendant.Name == "Door" and descendant:IsA("BasePart") then
-			setDoorState(descendant, false)
+			setDoorState(descendant, false, true)
 			descendant:SetAttribute("Sealed", nil)
 		elseif descendant:IsA("Model") and string.sub(descendant.Name, 1, 5) == "Room_" then
 			descendant:SetAttribute("Kind", nil)
@@ -127,7 +176,7 @@ function LabyrinthService.prepare(model: Model, layout: LabyrinthRules.Layout): 
 		if string.sub(child.Name, 1, 9) == "Corridor_" then
 			local door = child:FindFirstChild("Door")
 			if door ~= nil and door:IsA("BasePart") then
-				setDoorState(door, false)
+				setDoorState(door, false, true)
 				door:SetAttribute("Sealed", if planned[child.Name] then nil else true)
 			end
 		end
