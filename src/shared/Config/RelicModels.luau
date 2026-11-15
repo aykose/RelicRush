@@ -280,6 +280,7 @@ RelicModels.Aliases = {
 	art_last_supper = "cadre_orne",
 	art_vitruvian = "cadre_orne",
 	art_mona_lisa = "cadre_ovale",
+	special_painting = "cadre_orne", -- « Le Tableau » : le grand cadre orné de la Fouille Classique
 } :: { [string]: string }
 
 -- Hauteur d'affichage d'une relique en studs (la plus grande dimension normalisée vaut 1 : on multiplie).

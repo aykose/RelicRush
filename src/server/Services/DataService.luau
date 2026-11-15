@@ -50,6 +50,7 @@ export type LootData = {
 	history: { { item: string, mutation: string?, at: number } }, -- dernières ouvertures
 	day: number, -- jour UTC du compteur de caisses garanties
 	dayCount: number, -- caisses garanties reçues ce jour-là
+	paintingDay: number, -- jour UTC du dernier « Tableau » reçu (1 par jour et par joueur)
 }
 
 export type DigsData = {
@@ -104,7 +105,17 @@ local TEMPLATE: PlayerData = {
 	quests = QuestRules.newState(),
 	tutorial = { step = 1, giftGiven = false, rewardGiven = false, seen = {} },
 	digs = { freeDay = 0, cooldownUntil = 0, tickets = 0, reserved = false },
-	loot = { fragments = 0, crates = {}, pity = {}, reserve = {}, log = {}, history = {}, day = 0, dayCount = 0 },
+	loot = {
+		fragments = 0,
+		crates = {},
+		pity = {},
+		reserve = {},
+		log = {},
+		history = {},
+		day = 0,
+		dayCount = 0,
+		paintingDay = 0,
+	},
 	relics = {},
 	playTime = 0,
 	lastSeen = 0,
@@ -289,6 +300,7 @@ local function sanitize(data: PlayerData)
 		history = history,
 		day = cleanNumber(loot.day, 0, maxInt),
 		dayCount = cleanNumber(loot.dayCount, 0, 1000),
+		paintingDay = cleanNumber(loot.paintingDay, 0, maxInt),
 	}
 	local digs: any = if type(data.digs) == "table" then data.digs else {}
 	data.digs = {

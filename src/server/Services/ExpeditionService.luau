@@ -200,7 +200,8 @@ local function endRun(run: Run, completed: boolean, messageKey: string?)
 		run.groupId,
 		completed,
 		if messageKey == "ok.expedition.victory" then "victory" else "defeat",
-		run.bonus
+		run.bonus,
+		run.piecesTotal > 0 and run.piecesFound >= run.piecesTotal
 	)
 end
 

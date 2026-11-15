@@ -33,7 +33,13 @@ type Active = {
 	startedClock: number,
 	runId: string,
 }
-type FinishedListener = (runId: string, players: { Player }, outcome: string, bonusFragments: number) -> ()
+type FinishedListener = (
+	runId: string,
+	players: { Player },
+	outcome: string,
+	bonusFragments: number,
+	paintingDigId: string?
+) -> ()
 type ReleasedListener = (runId: string, player: Player) -> ()
 type ReadyListener = (groupId: string, players: { Player }) -> ()
 
@@ -254,7 +260,14 @@ local function handleLeave(player: Player)
 end
 
 -- À appeler quand l'expédition est TERMINÉE (completed = true : victoire, défaite ou temps écoulé) ou ANNULÉE (false : aucun coût, aucun délai).
-function ExpeditionLobbyService.finish(groupId: string, completed: boolean, outcome: string?, bonusFragments: number?)
+-- paintingComplete : l'équipe a trouvé TOUS les morceaux du tableau (les écouteurs reçoivent alors l'identifiant de la Fouille pour verser sa relique).
+function ExpeditionLobbyService.finish(
+	groupId: string,
+	completed: boolean,
+	outcome: string?,
+	bonusFragments: number?,
+	paintingComplete: boolean?
+)
 	local group = active[groupId]
 	if group == nil then
 		return
@@ -305,7 +318,14 @@ function ExpeditionLobbyService.finish(groupId: string, completed: boolean, outc
 		end
 		if not (tutorialRun and outcome ~= "victory") then
 			for _, listener in finishedListeners do
-				task.spawn(listener, group.runId, table.clone(paid), outcome or "defeat", bonusFragments or 0)
+				task.spawn(
+					listener,
+					group.runId,
+					table.clone(paid),
+					outcome or "defeat",
+					bonusFragments or 0,
+					if paintingComplete == true then group.digId else nil
+				)
 			end
 		end
 	end

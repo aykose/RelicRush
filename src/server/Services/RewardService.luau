@@ -8,7 +8,9 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local CodexRules = require(ReplicatedStorage.Shared.CodexRules)
 local CrateRules = require(ReplicatedStorage.Shared.CrateRules)
+local DigRules = require(ReplicatedStorage.Shared.DigRules)
 local Crates = require(ReplicatedStorage.Shared.Config.Crates)
 local ExpeditionRules = require(ReplicatedStorage.Shared.ExpeditionRules)
 local Labyrinth = require(ReplicatedStorage.Shared.Config.Labyrinth)
@@ -16,6 +18,8 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local CrateService = require(script.Parent.CrateService)
 local AnalyticsHub = require(script.Parent.AnalyticsHub)
 local DataService = require(script.Parent.DataService)
+local EconomyService = require(script.Parent.EconomyService)
+local RelicFactory = require(script.Parent.RelicFactory)
 local ExpeditionLobbyService = require(script.Parent.ExpeditionLobbyService)
 local EnemyService = require(script.Parent.EnemyService)
 local FragmentService = require(script.Parent.FragmentService)
@@ -25,10 +29,41 @@ local SeasonService = require(script.Parent.SeasonService)
 local RewardService = {}
 
 local summaryRemote: RemoteEvent
+local notifyRemote: RemoteEvent
+
+-- Relique de la Fouille (« Le Tableau ») : quand l'équipe a trouvé TOUS les morceaux, chaque participant reçoit UNE fois par jour (jour UTC) la relique de la Fouille, avec une mutation plus
+-- fréquente. Jamais perdue : vitrine libre, sinon RÉSERVE (jamais de vente automatique). Rien de plus le même jour. Appelée DANS la section protégée par le journal de grant().
+local function grantDigRelic(player: Player, data: DataService.PlayerData, digId: string?): string?
+	local dig = DigRules.get(digId)
+	local reward = if dig ~= nil then dig.reward else nil
+	if dig == nil or reward == nil then
+		return nil
+	end
+	local today = ExpeditionRules.dayNumber(os.time())
+	if data.loot.paintingDay == today then
+		return nil -- déjà reçu aujourd'hui
+	end
+	data.loot.paintingDay = today
+	local mutation = RelicFactory.rollMutationOnly(reward.mutationWing, reward.mutationLuck)
+	CodexRules.discover(data.codex, reward.item)
+	local placed = CrateService.grantRelic(player, data, reward.item, mutation)
+	if placed then
+		EconomyService.refreshIncome(player)
+	end
+	CrateService.publish(player)
+	notifyRemote:FireClient(player, if placed then "ok.painting.placed" else "ok.painting.reserved")
+	return if placed then "placed" else "reserve"
+end
 
 -- Verse la récompense d'UNE expédition à UN joueur. outcome : "victory" ou autre ("defeat"). Rend true si quelque chose a été versé.
 -- bonusFragments : Fragments des coffres trouvés par le groupe (borné par la config : jamais plus que tous les coffres d'un labyrinthe).
-function RewardService.grant(player: Player, runId: string, outcome: string, bonusFragments: number?): boolean
+function RewardService.grant(
+	player: Player,
+	runId: string,
+	outcome: string,
+	bonusFragments: number?,
+	paintingDigId: string?
+): boolean
 	local data = DataService.get(player)
 	if data == nil or player.Parent ~= Players then
 		return false
@@ -55,6 +90,7 @@ function RewardService.grant(player: Player, runId: string, outcome: string, bon
 		summaryRemote:FireClient(player, { outcome = outcome, base = 0, bonus = 0, converted = 0, crate = false })
 		return true
 	end
+	local paintingResult = grantDigRelic(player, data, paintingDigId)
 	AnalyticsHub.event(player, if outcome == "victory" then "ExpeditionVictory" else "ExpeditionDefeat", 1)
 	SeasonService.onExpedition(player, outcome)
 	QuestService.onExpedition(player)
@@ -88,6 +124,7 @@ function RewardService.grant(player: Player, runId: string, outcome: string, bon
 		bonus = if gotFragments then bonus else 0,
 		converted = convertedFragments,
 		crate = gotCrate,
+		painting = paintingResult, -- « placed » (dans une vitrine), « reserve » (en attente d'une vitrine) ou nil
 	})
 	return true
 end
@@ -95,9 +132,10 @@ end
 -- À appeler après Remotes.create(), ExpeditionLobbyService.init() et CrateService.init().
 function RewardService.init()
 	summaryRemote = Remotes.get(Remotes.Names.RewardSummary)
-	ExpeditionLobbyService.onFinished(function(runId, players, outcome, bonusFragments)
+	notifyRemote = Remotes.get(Remotes.Names.Notify)
+	ExpeditionLobbyService.onFinished(function(runId, players, outcome, bonusFragments, paintingDigId)
 		for _, player in players do
-			local ok, err = pcall(RewardService.grant, player, runId, outcome, bonusFragments)
+			local ok, err = pcall(RewardService.grant, player, runId, outcome, bonusFragments, paintingDigId)
 			if not ok then
 				warn(`[RewardService] versement à {player.Name} échoué : {err}`)
 			end

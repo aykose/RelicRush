@@ -219,6 +219,19 @@ function EndScreenUI.show(payload: any)
 	if summary.bonus > 0 then
 		detail("end.bonusChests", summary.bonus)
 	end
+	-- Relique de la Fouille (« Le Tableau ») : une ligne quand elle vient d'être gagnée (dans une vitrine, ou en Réserve si le musée est plein).
+	if summary.painting == "placed" or summary.painting == "reserve" then
+		local frame, group = row(28, false)
+		label(
+			frame,
+			group,
+			text(if summary.painting == "reserve" then "end.paintingReserve" else "end.painting"),
+			17,
+			C.SAND,
+			Enum.TextXAlignment.Left
+		)
+		label(frame, group, "+1", 20, C.GOLD_LIGHT, Enum.TextXAlignment.Right, Enum.Font.GothamBlack)
+	end
 
 	-- Caisse : obtenue (coffre doré dessiné), ou convertie en Fragments.
 	local chestRow: Frame? = nil

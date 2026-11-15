@@ -73,6 +73,15 @@ function CrateService.publish(player: Player)
 		)
 	end
 	player:SetAttribute("ReserveCount", #data.loot.reserve)
+	-- Contenu de la réserve pour la plaque « Réserve » du client (affichage seulement) : « relique|mutation » séparés par « ; », 60 entrées au plus.
+	local parts: { string } = {}
+	for index, entry in data.loot.reserve do
+		if index > 60 then
+			break
+		end
+		table.insert(parts, entry.item .. "|" .. (entry.mutation or ""))
+	end
+	player:SetAttribute("ReserveItems", table.concat(parts, ";"))
 end
 
 local function totalUnopened(data: DataService.PlayerData): number

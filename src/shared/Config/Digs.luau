@@ -9,6 +9,13 @@ local Combat = require(script.Parent.Combat)
 
 export type Wave = { { type: string, count: number } }
 
+-- Relique offerte quand l'équipe a trouvé TOUS les morceaux du tableau (1 par jour et par joueur, versée à la fin validée, jamais perdue : vitrine libre, sinon réserve).
+export type DigReward = {
+	item: string, -- id d'une relique de Config/Relics (obtainable = false)
+	mutationWing: string, -- Aile dont on tire la mutation
+	mutationLuck: number, -- multiplicateur de la chance de mutation (au lieu de x1)
+}
+
 export type Dig = {
 	id: string,
 	wing: string, -- id d'une Aile de Config/Wings
@@ -22,6 +29,7 @@ export type Dig = {
 	waves: { Wave }, -- une vague par salle de combat (Labyrinth.Maze.combatRooms)
 	tutorialWaves: { Wave }, -- Faille d'entraînement : version courte (utilisée seulement si `tutorial` est vrai)
 	tutorial: boolean, -- cette Fouille sert de Faille d'entraînement du tutoriel
+	reward: DigReward?, -- relique de la Fouille (nil = aucune)
 }
 
 local Digs = {}
@@ -40,6 +48,7 @@ Digs.List = {
 		waves = Combat.ClassicWaves,
 		tutorialWaves = Combat.ClassicTutorialWaves,
 		tutorial = true, -- la Faille d'entraînement du tutoriel est la Faille Classique (1 salle de combat, voir Labyrinth.ClassicTutorialPlan)
+		reward = { item = "special_painting", mutationWing = "Classic", mutationLuck = 5 }, -- « Le Tableau » : Épique, mutation 5 fois plus fréquente
 	},
 	{
 		id = "Egypt",

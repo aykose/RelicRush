@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Combat = require(ReplicatedStorage.Shared.Config.Combat)
 local Digs = require(ReplicatedStorage.Shared.Config.Digs)
 local Labyrinth = require(ReplicatedStorage.Shared.Config.Labyrinth)
+local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local WingRules = require(ReplicatedStorage.Shared.WingRules)
 
 local DigRules = {}
@@ -84,6 +85,10 @@ function DigRules.validate(dig: Digs.Dig): (boolean, string?)
 				end
 			end
 		end
+	end
+	local reward = dig.reward
+	if reward ~= nil and (RelicInfo.getItem(reward.item) == nil or reward.mutationLuck < 1) then
+		return false, "relique de Fouille inconnue"
 	end
 	return true, nil
 end

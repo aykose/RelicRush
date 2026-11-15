@@ -175,6 +175,14 @@ Relics.Items = {
 		nameKey = "relic.special_curator",
 		obtainable = false,
 	},
+	-- Récompense de la Fouille CLASSIQUE (Digs.reward) : Épique spéciale, donnée quand l'équipe a trouvé les 3 morceaux du tableau (1 par jour et par joueur), jamais sur le tapis ni en caisse.
+	{
+		id = "special_painting",
+		wing = "Special",
+		rarity = "Epic",
+		nameKey = "relic.special_painting",
+		obtainable = false,
+	},
 } :: { Item }
 
 return Relics
