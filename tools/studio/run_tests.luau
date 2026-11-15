@@ -672,7 +672,7 @@ check("joueur : 140 PV", require(Config.Combat).Player.maxHealth, 140)
 local CombatV = require(Config.Combat)
 check("scarabée : annonce 0,5 s (esquivable)", CombatV.Enemies[1].windup, 0.5)
 check("esquive : recharge 1,0 s", CombatV.Player.dodgeCooldown, 1.0)
-check("boss solo : 1 000 PV", CombatV.Boss.health, 1000)
+check("boss solo : 600 PV", CombatV.Boss.health, 600)
 check("soin entre salles : 40 % des PV max", CombatV.Player.roomClearHealFraction, 0.4)
 local CratesV = require(Config.Crates)
 local wsum = 0

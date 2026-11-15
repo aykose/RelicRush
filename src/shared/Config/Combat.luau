@@ -118,12 +118,12 @@ Combat.Boss = {
 	nameKey = "combat.boss.anubis",
 	summonType = "scarab",
 	summonCount = 3,
-	health = 1000, -- pour UN joueur (1 500 : 96 s de frappe sans erreur en solo)
+	health = 600, -- pour UN joueur. 2026-11-15 : 1000 -> 600 (combat trop long et trop facile) ; les coups font plus mal en échange
 	speed = 7,
 	phases = { 1, 0.5 }, -- fractions de vie qui déclenchent la phase suivante (la musique de tension monte)
 	attacks = {
-		{ id = "slam", telegraph = 1.2, damage = 25, radius = 9, cooldown = 5 },
-		{ id = "sweep", telegraph = 1.0, damage = 18, radius = 14, cooldown = 7 },
+		{ id = "slam", telegraph = 1.2, damage = 40, radius = 9, cooldown = 5 },
+		{ id = "sweep", telegraph = 1.0, damage = 28, radius = 14, cooldown = 7 },
 		{ id = "summon", telegraph = 1.5, damage = 0, radius = 0, cooldown = 14 }, -- fait apparaître des scarabées
 	} :: { BossAttack },
 }
@@ -133,12 +133,12 @@ Combat.Boss = {
 local curator: BossDef = {
 	id = "curator",
 	nameKey = "combat.boss.curator",
-	health = 800,
+	health = 480, -- 2026-11-15 : 800 -> 480 (même raison qu'Anubis)
 	speed = 7,
 	phases = { 1, 0.5 },
 	attacks = {
-		{ id = "slam", telegraph = 1.3, damage = 20, radius = 8, cooldown = 5 }, -- coup de canne
-		{ id = "sweep", telegraph = 1.1, damage = 15, radius = 13, cooldown = 7 }, -- grand cadre balayé
+		{ id = "slam", telegraph = 1.3, damage = 32, radius = 8, cooldown = 5 }, -- coup de canne
+		{ id = "sweep", telegraph = 1.1, damage = 24, radius = 13, cooldown = 7 }, -- grand cadre balayé
 		{ id = "summon", telegraph = 1.5, damage = 0, radius = 0, cooldown = 14 }, -- réveille des bustes
 	},
 	summonType = "bust",
