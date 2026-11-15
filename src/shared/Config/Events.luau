@@ -3,7 +3,7 @@
 -- Événements de serveur (brief : « toutes les 30 min ») : DONNÉES seulement. Un événement s'applique à TOUS les joueurs du serveur (aucun avantage de concurrence), dure quelques minutes et
 -- est annoncé par une bannière (client/EventUI). Ajouter un événement = ajouter une ligne ; la logique (server/EventService) ne change pas.
 --   * Heure Dorée : revenu x2 (versé au tick de revenu, jamais au revenu hors ligne ni dans la valeur des packs/récompenses) ;
---   * Pluie de météorites : chance de rareté du tapis x2 (additive avec les potions : x2 + x2 = x3, plafond de Config/Boosts) ;
+--   * Pluie de météorites : chance de rareté du tapis x3 (additive avec les potions : x3 + x2 = x4, plafond de Config/Boosts) ; habillage client : client/MeteorView ;
 --   * Cambriolage général (vols sans délai de protection) : PAS activé, il change les règles anti-grief du vol : décision à prendre avant (enabled = false).
 
 export type EventDef = {
@@ -39,7 +39,7 @@ Events.List = {
 		nameKey = "event.meteorShower",
 		descKey = "event.meteorShower.desc",
 		durationSeconds = 300,
-		luckMultiplier = 2,
+		luckMultiplier = 3, -- x2 sur les poids ne faisait passer Rare+ que de 21 % à 35 % (décision du 2026-11-15 : x3, environ 45 %)
 		weight = 50,
 		enabled = true,
 		color = Color3.fromRGB(120, 150, 255),

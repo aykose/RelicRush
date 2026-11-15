@@ -979,3 +979,6 @@ Position de l'utilisateur : le vol n'est PAS une mécanique centrale (interactio
 
 ### Cambriolage général et prime de capture : abandonnés (2026-11-15, décision de l'utilisateur)
 « Oublie les 2 idées » : le Cambriolage général reste désactivé (`enabled = false` dans `Config/Events`, il retirerait la protection anti-grief) et la prime de capture n'est pas faite. Le vol n'est pas une mécanique centrale ; ces deux idées l'auraient durci. À ne rouvrir que si la bêta montre un manque.
+
+### Pluie de météorites : x3 et habillage (2026-11-15, choix de l'utilisateur)
+`Events.meteorShower.luckMultiplier` passe de 2 à 3 : x2 sur les POIDS ne faisait passer les raretés Rare+ que de 21 % à 35 % des tirages du tapis ; x3 donne environ 45 % (environ 12 reliques Rare+ de plus en 5 min au lieu de 7). Cumul avec une potion x2 : x4, sous le plafond de x5 (`Config/Boosts`). Textes EN/FR mis à jour. **Habillage** (`client/MeteorView`, affichage local, aucun effet sur le jeu) : pendant l'événement des étoiles filantes (jusqu'à 10 pièces neon avec traînée, détruites en fin de course) traversent la Rotonde, sous la voûte lumineuse, devant les murs rouges ; rien n'est créé hors de l'événement. Testé en Play avec un attribut local simulé ; à voir sur téléphone bas de gamme.
