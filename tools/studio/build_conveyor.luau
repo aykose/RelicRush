@@ -56,7 +56,12 @@ for i = 0, segments - 1 do
 	for _, side in { -1, 1 } do
 		-- Rail intérieur (side = -1) ou extérieur (side = 1) : décalé sur la normale du cercle.
 		local normal = (pointAt(mid, ring.radius + side * (BELT_WIDTH / 2 + 0.5)) - position)
-		part("Rail", Vector3.new(1, 2, chord), CFrame.lookAt(position + normal, position + normal + tangent) * CFrame.new(0, 1, 0), railProps)
+		part(
+			"Rail",
+			Vector3.new(1, 2, chord),
+			CFrame.lookAt(position + normal, position + normal + tangent) * CFrame.new(0, 1, 0),
+			railProps
+		)
 	end
 end
 
@@ -67,18 +72,7 @@ local endPoint = pointAt(ring.startAngleDeg + ring.arcDegrees, ring.radius)
 part("ConveyorStart", Vector3.new(4, 0.2, 1), CFrame.new(startPoint + Vector3.new(0, ring.height, 0)), marker)
 part("ConveyorEnd", Vector3.new(4, 0.2, 1), CFrame.new(endPoint + Vector3.new(0, ring.height, 0)), marker)
 
--- Balises lumineuses au départ et à l'arrivée, visibles depuis tous les musées pour trouver le tapis.
-for _, info in { { "BeaconStart", startPoint }, { "BeaconEnd", endPoint } } do
-	part(info[1], Vector3.new(3, 90, 3), CFrame.new(info[2] + Vector3.new(0, 45, 0)), {
-		Color = Color3.fromRGB(255, 215, 90),
-		Material = Enum.Material.Neon,
-		Transparency = 0.6,
-		CanCollide = false,
-		CanQuery = false,
-		CanTouch = false,
-		CastShadow = false,
-	})
-end
+-- (Les colonnes de lumière BeaconStart/BeaconEnd ont été retirées le 2026-11-15 à la demande de l'utilisateur.)
 
 model.PrimaryPart = model:FindFirstChild("ConveyorStart") :: BasePart
 model.Parent = workspace
