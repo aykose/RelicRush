@@ -780,7 +780,19 @@ local CombatCfg = require(RS.Shared.Config.Combat)
 check("boss Conservateur déclaré", CombatCfg.Bosses.curator ~= nil and CombatCfg.Bosses.curator.summonType == "bust", true)
 check("Anubis garde ses scarabées", CombatCfg.Bosses.anubis.summonType, "scarab")
 check("Fouille Classique : jouable dès le Rebirth 0", DigRules.isUnlocked("Classic", 0), true)
-check("Fouille Classique : ne sert pas encore de Faille d'entraînement", DigRules.get("Classic").tutorial, false)
+check("Faille d'entraînement : c'est la Fouille Classique", DigRules.get("Classic").tutorial and not DigRules.get("Egypt").tutorial, true)
+do
+	local LabyrinthRules = require(RS.Shared.LabyrinthRules)
+	local TV = require(RS.Shared.Config.Labyrinth).Variants[DigRules.get("Classic").tutorialVariant]
+	local tl = LabyrinthRules.generate(7, TV)
+	local tok, twhy = LabyrinthRules.validate(tl, TV)
+	check("Faille Classique : plan valide" .. (twhy and (" : " .. twhy) or ""), tok, true)
+	local tc = 0
+	for _, room in tl.rooms do if room.kind == "combat" then tc += 1 end end
+	check("Faille Classique : une seule salle de combat", tc, 1)
+	check("Faille Classique : aucun morceau du tableau", TV.pieces, nil)
+	check("Faille Classique : le tableau ferme le passage du boss", tl.bossDoor ~= nil, true)
+end
 for _, dig in Digs.List do
 	local ok, why = DigRules.validate(dig)
 	check("Fouille " .. dig.id .. " valide" .. (why and (" : " .. why) or ""), ok, true)

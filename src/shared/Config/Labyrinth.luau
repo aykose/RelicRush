@@ -96,6 +96,33 @@ Labyrinth.ClassicPlan = {
 	bossDoor = { { 1, 1 }, { 2, 1 } },
 } :: Plan
 
+-- Faille d'ENTRAÎNEMENT Classique : les MÊMES arènes et les mêmes passages (donc le même décor préconstruit), mais UNE seule salle de combat, aucune salle à fouiller ni
+-- morceau du tableau : départ -> combat -> salle vide -> tableau -> boss. Les cellules inutilisées sont de simples salles de passage (« hall »).
+Labyrinth.ClassicTutorialMaze = {
+	cols = Labyrinth.ClassicMaze.cols,
+	rows = Labyrinth.ClassicMaze.rows,
+	minSolutionLength = 4,
+	combatRooms = 1,
+	combatPositions = {} :: { number },
+	extraLoops = 0,
+	maxAttempts = 1,
+}
+
+Labyrinth.ClassicTutorialPlan = {
+	rooms = {
+		{ col = 0, row = 0, kind = "start" },
+		{ col = 1, row = 0, kind = "combat", combatIndex = 1 },
+		{ col = 2, row = 0, kind = "hall" },
+		{ col = 0, row = 1, kind = "hall" },
+		{ col = 1, row = 1, kind = "hall" },
+		{ col = 2, row = 1, kind = "boss" },
+	},
+	doors = Labyrinth.ClassicPlan.doors,
+	start = Labyrinth.ClassicPlan.start,
+	boss = Labyrinth.ClassicPlan.boss,
+	bossDoor = Labyrinth.ClassicPlan.bossDoor,
+} :: Plan
+
 -- Salles plus grandes que celles d'Égypte et passages très larges ; aucun pilier (les obstacles viennent du décor, pas de la logique).
 Labyrinth.ClassicGeometry = {
 	roomSize = Vector3.new(80, 18, 70),
@@ -124,6 +151,13 @@ Labyrinth.Variants = {
 		geometry = Labyrinth.ClassicGeometry,
 		openRooms = true,
 		pieces = 3,
+	},
+	classicTutorial = {
+		maze = Labyrinth.ClassicTutorialMaze,
+		optional = {} :: { string },
+		plan = Labyrinth.ClassicTutorialPlan,
+		geometry = Labyrinth.ClassicGeometry,
+		openRooms = true,
 	},
 } :: { [string]: Variant }
 

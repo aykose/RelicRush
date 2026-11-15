@@ -33,13 +33,13 @@ Digs.List = {
 		nameKey = "dig.classic",
 		enabled = true,
 		variant = "classic",
-		tutorialVariant = "classic", -- provisoire : la Faille d'entraînement Classique n'existe pas encore (tutorial = false ci-dessous)
+		tutorialVariant = "classicTutorial",
 		arenaPrefix = "LabyrinthClassic_",
 		arenas = 3,
 		bossId = "curator",
 		waves = Combat.ClassicWaves,
 		tutorialWaves = Combat.ClassicTutorialWaves,
-		tutorial = false, -- passera à true quand la Faille d'entraînement Classique sera construite (étape suivante)
+		tutorial = true, -- la Faille d'entraînement du tutoriel est la Faille Classique (1 salle de combat, voir Labyrinth.ClassicTutorialPlan)
 	},
 	{
 		id = "Egypt",
@@ -53,7 +53,7 @@ Digs.List = {
 		bossId = Combat.Boss.id,
 		waves = Combat.Waves,
 		tutorialWaves = Combat.TutorialWaves,
-		tutorial = true, -- jusqu'à ce que la Classique soit prête
+		tutorial = false, -- la Faille d'entraînement n'est plus égyptienne (l'Égypte se débloque au Rebirth 10)
 	},
 } :: { Dig }
 
