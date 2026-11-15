@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local ProfileStore = require(script.Parent.Parent.Libs.ProfileStore)
+local DefenseRules = require(ReplicatedStorage.Shared.DefenseRules)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local CodexRules = require(ReplicatedStorage.Shared.CodexRules)
@@ -80,6 +81,7 @@ export type PlayerData = {
 	relics: { [string]: RelicRecord }, -- clé = GUID unique
 	playTime: number, -- secondes jouées cumulées
 	lastSeen: number, -- os.time() de la dernière sauvegarde
+	defense: { net: number, alarm: number }, -- niveaux de sécurité (0 à Defense.maxLevel) : filet renforcé, alarme à recharge rapide
 	alarmFreeAt: number, -- os.time() à partir duquel l'alarme gratuite est de nouveau disponible (0 = tout de suite)
 	alarmReadyAt: number, -- os.time() à partir duquel on peut réactiver l'alarme (délai après un bouclier) : persisté pour qu'un changement de serveur ne le contourne pas
 	antiGrief: AntiGriefData, -- limites anti-grief qui doivent survivre à un changement de serveur
@@ -119,6 +121,7 @@ local TEMPLATE: PlayerData = {
 	relics = {},
 	playTime = 0,
 	lastSeen = 0,
+	defense = { net = 0, alarm = 0 },
 	alarmFreeAt = 0,
 	alarmReadyAt = 0,
 	antiGrief = { stealTimes = {}, protectedUntil = 0 },
@@ -431,6 +434,8 @@ local function sanitize(data: PlayerData)
 	data.extraVaults = cleanNumber(data.extraVaults, 0, Settings.Vault.maxVaults)
 	data.playTime = cleanNumber(data.playTime, 0, maxInt)
 	data.lastSeen = cleanNumber(data.lastSeen, 0, maxInt)
+	local defense: any = if type(data.defense) == "table" then data.defense else {}
+	data.defense = { net = DefenseRules.clampLevel(defense.net), alarm = DefenseRules.clampLevel(defense.alarm) }
 	data.alarmFreeAt = cleanNumber(data.alarmFreeAt, 0, maxInt)
 	data.alarmReadyAt = cleanNumber(data.alarmReadyAt, 0, maxInt)
 	local antiGrief: any = if type(data.antiGrief) == "table" then data.antiGrief else {}

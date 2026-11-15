@@ -17,6 +17,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local AlarmRules = require(ReplicatedStorage.Shared.AlarmRules)
+local DefenseRules = require(ReplicatedStorage.Shared.DefenseRules)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local DataService = require(script.Parent.DataService)
@@ -105,7 +106,7 @@ local function handleActivate(player: Player)
 	-- Gratuite si rechargée, sinon payée sur le revenu réel. Vérification et débit sans yield : pas de double dépense.
 	local usedFree = false
 	if AlarmRules.isFreeReady(data.alarmFreeAt, now) then
-		data.alarmFreeAt = now + Settings.Alarm.freeRechargeSeconds
+		data.alarmFreeAt = now + DefenseRules.alarmRecharge(data.defense.alarm)
 		usedFree = true
 	else
 		local price = AlarmRules.getPrice(EconomyService.getEffectiveIncome(player))

@@ -15,6 +15,7 @@ local RunService = game:GetService("RunService")
 
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
+local DefenseRules = require(ReplicatedStorage.Shared.DefenseRules)
 local VaultRules = require(ReplicatedStorage.Shared.VaultRules)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
@@ -491,14 +492,16 @@ local function handleNet(victim: Player)
 		return
 	end
 	-- Écrit en positif : une distance NaN fait échouer la comparaison, donc le refus est le comportement par défaut.
-	if not ((thiefRoot.Position - victimRoot.Position).Magnitude <= Settings.Net.range) then
+	local victimData = DataService.get(victim)
+	local netLevel = if victimData ~= nil then victimData.defense.net else 0
+	if not ((thiefRoot.Position - victimRoot.Position).Magnitude <= DefenseRules.netRange(netLevel)) then
 		notify(victim, "err.net.tooFar")
 		return
 	end
 
 	local thief = carry.thief
 	endCarry(carry, "err.steal.netted")
-	MovementService.stun(thief, Settings.Net.stunSeconds)
+	MovementService.stun(thief, DefenseRules.netStun(netLevel))
 	notify(victim, "ok.netted")
 end
 

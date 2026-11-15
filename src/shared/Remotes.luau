@@ -20,6 +20,7 @@ Remotes.Names = {
 	StealCancel = "StealCancel", -- () maintien relâché avant la fin
 	UseNet = "UseNet", -- () la victime lance son filet sur le voleur (le serveur contrôle distance et cadence)
 	ActivateAlarm = "ActivateAlarm", -- () active l'alarme (gratuite si rechargée, sinon payante)
+	UpgradeDefense = "UpgradeDefense", -- (track: "net" | "alarm") améliore la sécurité d'un niveau, payé en pièces (le serveur décide du niveau, du prix, de la cadence)
 	SellRelic = "SellRelic", -- (slot: number, itemId: string) vendre la relique posée dans cette vitrine (le serveur décide de tout)
 	MoveRelic = "MoveRelic", -- (slot: number, itemId: string) déplacer la relique de ce socle vers un coffre (ou l'en sortir) ; le serveur choisit la destination
 	RequestRebirth = "RequestRebirth", -- () demande de Rebirth (le serveur vérifie le seuil, l'état du joueur et applique le reset)
