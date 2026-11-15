@@ -43,10 +43,10 @@ local function grantDigRelic(player: Player, data: DataService.PlayerData, digId
 	if data.loot.paintingDay == today then
 		return nil -- déjà reçu aujourd'hui
 	end
-	data.loot.paintingDay = today
 	local mutation = RelicFactory.rollMutationOnly(reward.mutationWing, reward.mutationLuck)
 	CodexRules.discover(data.codex, reward.item)
 	local placed = CrateService.grantRelic(player, data, reward.item, mutation)
+	data.loot.paintingDay = today -- écrit JUSTE après le versement (aucun yield entre les deux) : une erreur avant ne consomme pas la relique du jour
 	if placed then
 		EconomyService.refreshIncome(player)
 	end
@@ -90,7 +90,12 @@ function RewardService.grant(
 		summaryRemote:FireClient(player, { outcome = outcome, base = 0, bonus = 0, converted = 0, crate = false })
 		return true
 	end
-	local paintingResult = grantDigRelic(player, data, paintingDigId)
+	-- Dans son propre pcall : une erreur de la relique ne doit jamais empêcher les Fragments et la caisse de l'expédition.
+	local paintingOk, paintingResult = pcall(grantDigRelic, player, data, paintingDigId)
+	if not paintingOk then
+		warn(`[RewardService] relique de Fouille pour {player.Name} échouée : {paintingResult}`)
+		paintingResult = nil
+	end
 	AnalyticsHub.event(player, if outcome == "victory" then "ExpeditionVictory" else "ExpeditionDefeat", 1)
 	SeasonService.onExpedition(player, outcome)
 	QuestService.onExpedition(player)

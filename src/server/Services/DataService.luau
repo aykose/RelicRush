@@ -263,7 +263,7 @@ local function sanitize(data: PlayerData)
 	local reserve: { { item: string, mutation: string? } } = {}
 	if type(loot.reserve) == "table" then
 		for _, entry in loot.reserve do
-			if type(entry) == "table" and type(entry.item) == "string" and #reserve < 200 then
+			if type(entry) == "table" and type(entry.item) == "string" and #reserve < 1000 then
 				table.insert(
 					reserve,
 					{ item = entry.item, mutation = if type(entry.mutation) == "string" then entry.mutation else nil }
