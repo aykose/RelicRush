@@ -453,6 +453,11 @@ local function matchStep()
 	for player, entry in waiting do
 		if player.Parent ~= Players then
 			waiting[player] = nil
+		elseif not DigRules.isUnlocked(entry.digId, 99) and not entry.tutorial then
+			-- Fouille devenue inconnue ou désactivée pendant l'attente : l'entrée est retirée (jamais bloquée en file).
+			waiting[player] = nil
+			publish(player)
+			notify(player, "err.expedition.locked")
 		else
 			local target = if entry.solo then solos else queues
 			local list = target[entry.digId]
