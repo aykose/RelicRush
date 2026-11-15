@@ -25,6 +25,7 @@ RelicModels.Textures = {
 	CLA3 = "rbxassetid://109147401021863", -- palette v3 (2026-11-09) des 14 objets classiques « chunky » (tools/blender/relics3_cla.py) ; CLA (ci-dessous) reste l'atlas des cadres de tableaux
 	EGY = "rbxassetid://99541292392943",
 	CLA = "rbxassetid://109002814199274",
+	CLA_DIG = "rbxassetid://120495450099021", -- palette Classique importée avec les modèles de la Fouille Classique (tools/blender/monsters_cla.py et decor_cla.py)
 }
 -- Halo doux (dégradé radial blanc) posé derrière chaque relique, teinté par la rareté : l'aura très légère qui remplace la teinte du modèle.
 RelicModels.auraImage = "rbxassetid://106228008021591"

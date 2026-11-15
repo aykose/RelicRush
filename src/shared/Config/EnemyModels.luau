@@ -104,6 +104,86 @@ local EnemyModels: { [string]: EnemyModel } = {
 		raise = 2.6,
 		stride = 0.22,
 	},
+
+	-- Fouille CLASSIQUE (2026-11-15, style « chunky et assumé »). Source : tools/blender/monsters_cla.py, un seul FBX (Model Roblox 99864100042861) lu avec LoadAsset.
+	-- Les bras pendent le long du corps : un angle positif les lève vers l'avant (-Z), comme l'annonce d'un coup.
+	bust = {
+		scale = 2.15,
+		body = { mesh = "rbxassetid://96957593522998", size = Vector3.new(0.700, 1.210, 0.580) },
+		arms = {},
+		texture = RelicModels.Textures.CLA_DIG,
+		raise = 0,
+		stride = 0,
+	},
+	armor = {
+		scale = 4.34,
+		body = { mesh = "rbxassetid://138669428355342", size = Vector3.new(0.800, 1.290, 0.430) },
+		arms = {
+			{
+				mesh = "rbxassetid://81746136138836",
+				size = Vector3.new(0.150, 0.670, 0.370),
+				rel = Vector3.new(0.310, -0.190, -0.170),
+				pivot = Vector3.new(0, 0.325, 0.135),
+				side = 1,
+			},
+			{
+				mesh = "rbxassetid://89554475013954",
+				size = Vector3.new(0.220, 1.160, 0.185),
+				rel = Vector3.new(-0.310, -0.435, -0.077),
+				pivot = Vector3.new(0, 0.570, 0.042),
+				side = -1,
+			},
+		},
+		texture = RelicModels.Textures.CLA_DIG,
+		raise = 1.4,
+		stride = 0.35,
+	},
+	statue = {
+		scale = 5.62,
+		body = { mesh = "rbxassetid://106975972432098", size = Vector3.new(1.040, 1.245, 0.450) },
+		arms = {
+			{
+				mesh = "rbxassetid://71890883222262",
+				size = Vector3.new(0.170, 0.650, 0.225),
+				rel = Vector3.new(0.440, -0.098, -0.052),
+				pivot = Vector3.new(0, 0.315, 0.047),
+				side = 1,
+			},
+			{
+				mesh = "rbxassetid://117429277183324",
+				size = Vector3.new(0.170, 0.650, 0.225),
+				rel = Vector3.new(-0.440, -0.098, -0.052),
+				pivot = Vector3.new(0, 0.315, 0.047),
+				side = -1,
+			},
+		},
+		texture = RelicModels.Textures.CLA_DIG,
+		raise = 1.3,
+		stride = 0.25,
+	},
+	curator = {
+		scale = 7.0,
+		body = { mesh = "rbxassetid://125240613761606", size = Vector3.new(0.680, 1.570, 0.540) },
+		arms = {
+			{
+				mesh = "rbxassetid://137922739335584",
+				size = Vector3.new(0.120, 0.850, 0.540),
+				rel = Vector3.new(0.420, -0.230, -0.180),
+				pivot = Vector3.new(0, 0.415, 0.140),
+				side = 1,
+			},
+			{
+				mesh = "rbxassetid://92588490926547",
+				size = Vector3.new(0.140, 1.290, 0.250),
+				rel = Vector3.new(-0.380, -0.090, -0.105),
+				pivot = Vector3.new(0, 0.275, 0.065),
+				side = -1,
+			},
+		},
+		texture = RelicModels.Textures.CLA_DIG,
+		raise = 1.2,
+		stride = 0.22,
+	},
 }
 
 return EnemyModels
