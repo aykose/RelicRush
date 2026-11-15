@@ -986,3 +986,6 @@ Position de l'utilisateur : le vol n'est PAS une mécanique centrale (interactio
 
 ### Événements de serveur : un par heure, en alternance (2026-11-15, décision de l'utilisateur)
 `Events.intervalSeconds` passe de 1800 à 3600 : un événement par HEURE (le premier 10 min après le démarrage du serveur). Avec deux événements activés (Heure Dorée, pluie de météorites) et la règle « jamais le même deux fois de suite » (`EventService.pickId`), ils alternent : chacun revient toutes les 2 heures. Le brief disait « toutes les 30 min ».
+
+### Tapis : retour au départ fixe (2026-11-15, « bug du tapis » signalé par l'utilisateur)
+Le départ au hasard (`Settings.Conveyor.randomStart`, analyse du 14/11) est **désactivé** : chaque relique apparaissait et disparaissait à un angle quelconque, en plein milieu de l'anneau, loin du vide du décor (départ et arrivée avec leurs poteaux) ; l'utilisateur l'a vécu comme un défaut d'apparition et de disparition. Mesuré en Play : toutes les reliques apparaissent maintenant à -90° (le vide du nord) et disparaissent à 250° (juste avant le vide). L'inconvénient n° 7 de l'analyse (avantage au point de départ) revient ouvert ; si on veut le traiter, ce sera autrement (par exemple deux ou trois départs fixes marqués dans le décor). Le code du départ aléatoire reste, il suffit de remettre `randomStart = true`.

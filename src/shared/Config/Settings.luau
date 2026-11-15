@@ -12,9 +12,10 @@ Settings.Conveyor = {
 	buyCooldown = 0.25, -- secondes minimum entre deux demandes d'achat d'un même joueur
 	-- Le tapis est un ANNEAU (décision de l'utilisateur, 2026-11-05) : les reliques en font presque le tour (arcDegrees) en travelTime secondes. Le décor (tools/studio/build_conveyor.luau)
 	-- et la formule de position (ConveyorPath) lisent les mêmes valeurs. Rayon 55 : arc de ~326 studs (le tapis droit faisait 104) ; la Faille des Fouilles est posée AU CENTRE de l'anneau.
-	-- Départ au HASARD (analyse du 2026-11-14, inconvénient n° 7 : les joueurs s'agglutinaient au point de départ pour avoir le premier choix) : chaque relique apparaît à un angle tiré
-	-- par le SERVEUR sur l'anneau et fait le même trajet (arcDegrees) en travelTime secondes. Mettre false pour revenir au départ fixe.
-	randomStart = true,
+	-- Départ au HASARD (analyse du 2026-11-14, inconvénient n° 7) : chaque relique apparaît à un angle tiré par le SERVEUR. DÉSACTIVÉ le 2026-11-15 (« bug du tapis », signalé par l'utilisateur) : les
+	-- reliques surgissaient et disparaissaient en plein milieu de l'anneau, loin du vide du décor (départ et arrivée, avec leurs poteaux), ce qui se lisait comme un défaut. Départ FIXE : elles
+	-- apparaissent au vide du nord et disparaissent au même endroit après le tour (arcDegrees). Mettre true pour rétablir le départ au hasard.
+	randomStart = false,
 	speedPassBeltMargin = 10, -- le pass Vitesse est coupé jusqu'à buyRange + cette marge (studs) autour de l'anneau du tapis : aucun avantage de vitesse pour atteindre les reliques
 	newestWingShare = 0.7, -- le tapis tire l'Aile la plus récente à 70 % (les autres se partagent 30 %) : une relique précise de la dernière Aile n'a plus ses chances divisées par deux
 	ring = {
