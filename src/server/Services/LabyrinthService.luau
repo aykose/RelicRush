@@ -9,6 +9,7 @@ local AssetService = game:GetService("AssetService")
 local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local ClassicDecor = require(ReplicatedStorage.Shared.Config.ClassicDecor)
 local Digs = require(ReplicatedStorage.Shared.Config.Digs)
 local ExpeditionDecor = require(ReplicatedStorage.Shared.Config.ExpeditionDecor)
 local Labyrinth = require(ReplicatedStorage.Shared.Config.Labyrinth)
@@ -231,6 +232,29 @@ local function dressChest(part: BasePart)
 	part.Transparency = 1
 end
 
+-- Habille un morceau du tableau de son modèle 3D (le Part reste le support : position, lueur, invite à maintenir) ; en cas d'échec de chargement, le Part doré simple reste visible.
+-- Le modèle est un enfant « PieceSkin » du support : ExpeditionService le détruit quand le morceau est ramassé.
+local function dressPiece(part: BasePart)
+	local piece = ClassicDecor.Pieces.painting_piece
+	local ok, mesh = pcall(function()
+		return AssetService:CreateMeshPartAsync(Content.fromUri(piece.mesh))
+	end)
+	if not ok or mesh == nil then
+		return
+	end
+	local skin = mesh :: MeshPart
+	skin.Name = "PieceSkin"
+	skin.Anchored = true
+	skin.CanCollide = false
+	skin.CanQuery = false
+	skin.CanTouch = false
+	skin.TextureID = ClassicDecor.texture
+	skin.Size = piece.size
+	skin.CFrame = part.CFrame
+	skin.Parent = part
+	part.Transparency = 1
+end
+
 -- Pose les accessoires de l'expédition dans les salles cachées : un coffre (avec son invite à maintenir) dans chaque salle cachée qui en a un, et les dalles
 -- de la salle piégée. Créés au départ, détruits à la libération (release) : le décor de base ne change pas.
 function LabyrinthService.populate(
@@ -326,6 +350,7 @@ function LabyrinthService.populate(
 			glow.Brightness = 0.8
 			glow.Shadows = false
 			glow.Parent = part
+			dressPiece(part)
 			local prompt = Instance.new("ProximityPrompt")
 			prompt.HoldDuration = config.holdSeconds
 			prompt.MaxActivationDistance = 10

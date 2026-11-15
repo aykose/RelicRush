@@ -111,7 +111,7 @@ for index = 1, count do
 
 	local originPart = part(model, "Origin", Vector3.new(2, 0.4, 2), origin + Vector3.new(0, FLOOR_TOP, 0), Color3.fromRGB(255, 215, 90), Enum.Material.Neon)
 	originPart.CanCollide = false
-	originPart.Transparency = 0.6
+	originPart.Transparency = 1 -- repère seulement (le serveur lit sa position) : invisible en jeu
 
 	local kindAt = {}
 	for _, entry in plan.rooms do

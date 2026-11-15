@@ -490,6 +490,10 @@ openChest = function(run: Run, chest: LabyrinthService.Chest, player: Player)
 	run.bonus += config.fragments
 	local isPiece = chest.kind == "piece"
 	if isPiece then
+		local skin = chest.part:FindFirstChild("PieceSkin")
+		if skin ~= nil then
+			skin:Destroy() -- le morceau a été ramassé : il disparaît de la salle
+		end
 		run.piecesFound += 1
 		for _, member in run.players do
 			member:SetAttribute("ExpeditionPiecesFound", run.piecesFound)
