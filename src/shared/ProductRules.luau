@@ -6,6 +6,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Products = require(ReplicatedStorage.Shared.Config.Products)
+local RebirthRules = require(ReplicatedStorage.Shared.RebirthRules)
 
 local ProductRules = {}
 
@@ -110,15 +111,21 @@ function ProductRules.owns(passes: Passes?, id: string): boolean
 	return passes ~= nil and passes[id] == true and passById[id] ~= nil
 end
 
--- Multiplicateur de revenu des passes possédés (ils se multiplient : x2 puis VIP x1,5 = x3).
-function ProductRules.incomeMultiplier(passes: Passes?): number
-	local multiplier = 1
+-- Bonus de revenu des passes possédés (le VIP : +0,5). Les bonus s'ADDITIONNENT entre eux.
+function ProductRules.incomeBonus(passes: Passes?): number
+	local bonus = 0
 	for _, pass in Products.Passes do
-		if pass.incomeMultiplier ~= nil and ProductRules.owns(passes, pass.id) then
-			multiplier *= pass.incomeMultiplier
+		if pass.incomeBonus ~= nil and ProductRules.owns(passes, pass.id) then
+			bonus += pass.incomeBonus
 		end
 	end
-	return multiplier
+	return bonus
+end
+
+-- Multiplicateur de revenu PERMANENT : bonus de Rebirth (+8 % par niveau) PLUS bonus des passes, en ADDITION (1 + 0,08 x niveau + bonus des passes). Le VIP (+50 %) vaut donc x1,5 au Rebirth 0,
+-- x2,3 au Rebirth 10 contre x1,8 sans lui, x3,1 au Rebirth 20 contre x2,6 : l'écart se tasse avec la progression au lieu de rester constant (décision du 2026-11-15).
+function ProductRules.totalIncomeMultiplier(rebirthLevel: number, passes: Passes?): number
+	return RebirthRules.incomeMultiplier(rebirthLevel) + ProductRules.incomeBonus(passes)
 end
 
 -- Vitrines en plus données par les passes possédés.

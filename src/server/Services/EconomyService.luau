@@ -9,7 +9,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local ProductRules = require(ReplicatedStorage.Shared.ProductRules)
-local RebirthRules = require(ReplicatedStorage.Shared.RebirthRules)
 local DataService = require(script.Parent.DataService)
 local EventService = require(script.Parent.EventService)
 local FriendService = require(script.Parent.FriendService)
@@ -28,7 +27,7 @@ function EconomyService.isValidAmount(amount: any): boolean
 		and amount == math.floor(amount)
 end
 
--- Multiplicateur de revenu du joueur : Rebirth (+8 % par niveau) x passes de la boutique (Revenu x2, VIP x1,25). Le bonus de set du Catalogue est appliqué par relique (MuseumService.getIncomeData), seulement aux reliques de son Aile. Amis et événements viendront ici.
+-- Multiplicateur de revenu du joueur : Rebirth (+8 % par niveau) PLUS le bonus des passes de la boutique (VIP : +50 %), en addition. Le bonus de set du Catalogue est appliqué par relique (MuseumService.getIncomeData), seulement aux reliques de son Aile. Amis et événements viendront ici.
 -- Multiplicateur PERMANENT du revenu : Rebirth et passes. C'est le seul qui compte pour le revenu HORS LIGNE (le bonus d'amis dépend de qui est connecté, résolu en arrière-plan : le mettre dans
 -- le crédit hors ligne donnerait un résultat dépendant d'une course au chargement).
 local function permanentMultiplier(player: Player): number
@@ -36,7 +35,7 @@ local function permanentMultiplier(player: Player): number
 	if data == nil then
 		return 1
 	end
-	return RebirthRules.incomeMultiplier(data.rebirths) * ProductRules.incomeMultiplier(data.passes)
+	return ProductRules.totalIncomeMultiplier(data.rebirths, data.passes)
 end
 
 -- Multiplicateur du revenu EN LIGNE : permanent x bonus d'amis (+10 % par ami présent, max +50 %). L'événement Heure Dorée (x2) n'y est PAS : il ne s'applique qu'au tick de revenu

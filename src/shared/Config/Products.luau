@@ -16,7 +16,7 @@ export type Pass = {
 	nameKey: string,
 	descKey: string,
 	badge: string, -- texte court du médaillon de la carte
-	incomeMultiplier: number?, -- multiplie le revenu (les passes se multiplient entre eux)
+	incomeBonus: number?, -- revenu en plus, AJOUTÉ au bonus de Rebirth (0,5 = +50 %) ; les bonus de passes s'additionnent
 	extraSlots: number?, -- vitrines en plus
 	offlineCapHours: number?, -- plafond du revenu hors ligne (remplace celui de Settings s'il est plus grand)
 	speedMultiplier: number?, -- vitesse de marche (appliquée par le serveur, SANS effet pendant le port d'une relique volée)
@@ -39,16 +39,6 @@ export type CoinPack = {
 local Products = {}
 
 Products.Passes = {
-	{
-		id = "income2",
-		order = 1,
-		gamePassId = 2089772469,
-		priceRobux = 499,
-		nameKey = "shop.pass.income2",
-		descKey = "shop.pass.income2.desc",
-		badge = "x2",
-		incomeMultiplier = 2,
-	},
 	{
 		id = "slots6",
 		order = 2,
@@ -77,7 +67,7 @@ Products.Passes = {
 		nameKey = "shop.pass.vip",
 		descKey = "shop.pass.vip.desc",
 		badge = "VIP",
-		incomeMultiplier = 1.5, -- audit 2026-11-05 : x1,25 pour 799 R$ face au x2 à 499 R$ ne se justifiait pas (jamais d'avantage de défense : une alarme gratuite en plus serait une immunité)
+		incomeBonus = 0.5, -- +50 % de revenu, AJOUTÉ au bonus de Rebirth (pas multiplié : l'avantage s'efface avec la progression). Décision du 2026-11-15 : le passe « Revenus doublés » (x2) est SUPPRIMÉ, le VIP reste seul. Jamais d'avantage de défense.
 	},
 	{
 		id = "speed20",

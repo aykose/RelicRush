@@ -36,16 +36,15 @@ Roblox garde environ 30 % de chaque vente.
 
 | id interne | Nom EN | Nom FR | Prix R$ | Description EN | Description FR |
 |---|---|---|---|---|---|
-| `income2` | Double income | Revenus doublés | **499** | Every relic earns twice as much. | Chaque relique rapporte deux fois plus. |
 | `slots6` | +6 display cases | +6 vitrines | **299** | Six more display cases in your museum. | Six vitrines de plus dans ton musée. |
 | `offline8` | 8 h offline | Hors ligne 8 h | **349** | Earn coins for up to 8 hours while away. | Gagne des pièces jusqu'à 8 h d'absence. |
-| `vip` | VIP Curator | Conservateur VIP | **799** | Income x1.5 and the golden title. | Revenu x1,5 et le titre doré. |
+| `vip` | VIP Curator | Conservateur VIP | **799** | Income +50% and a golden title above your head. | Revenu +50 % et un titre doré au-dessus de ta tête. |
 | `speed20` | Swift feet | Pas rapides | **149** | Walk 20 % faster (not while carrying a stolen relic). | Marche 20 % plus vite (pas en portant une relique volée). |
 | `vaults3` | +3 vaults | +3 coffres | **249** | Three more vaults in your vault room (half income, never stolen). | Trois coffres de plus dans ta salle de coffres (revenu 50 %, jamais volés). |
 | `digsPlus` | More Digs | Fouilles Plus | **349** | Half the wait between two digs (15 min instead of 30). No extra free dig. | Moitié moins d'attente entre deux fouilles (15 min au lieu de 30). Pas de fouille gratuite en plus. |
 | Pass de Saison (premium) | Season 1 Premium Pass | Pass de Saison 1 : Premium | **399** | Unlocks the premium reward track for the whole 8-week season: exclusive cosmetics, dig tickets and coins. Also unlocks the tiers you already reached. | Débloque la piste de récompenses premium pendant les 8 semaines de la saison : cosmétiques exclusifs, tickets de fouille et pièces. Débloque aussi les paliers déjà atteints. |
 
-Détail utile (ne pas le cacher dans la description si tu veux être transparent) : les passes de revenu **se multiplient entre eux** (x2 puis VIP x1,5 donnent x3). Le « Conservateur VIP » n'offre **aucune protection** contre le vol : ne jamais en vendre.
+**Passe « Revenus doublés » (`income2`, 499 R$) SUPPRIMÉ le 2026-11-15** (décision de l'utilisateur : le x2 était beaucoup trop fort). Il n'existe plus dans le code ni dans la boutique du jeu : **il faut le retirer de la vente (ou le supprimer) dans le Creator Hub** (game pass 2089772469), sinon un joueur pourrait encore l'acheter depuis la page du jeu et ne rien recevoir. Le **VIP** est seul : revenu **+50 %**, AJOUTÉ au bonus de Rebirth (revenu total = 1 + 0,08 x niveau + 0,5 : x1,5 au Rebirth 0, x2,3 au Rebirth 10, x3,1 au Rebirth 20), plus un **titre doré** visible au-dessus de la tête (`client/VipTagView`). Le « Conservateur VIP » n'offre **aucune protection** contre le vol : ne jamais en vendre.
 
 ### Produits répétables
 

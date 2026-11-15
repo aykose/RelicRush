@@ -87,7 +87,6 @@ function ShopUI.start()
 
 	-- Image et couleur de chaque article (l'image parle avant le texte).
 	local PASS_STYLE: { [string]: { icon: string, color: Color3 } } = {
-		income2 = { icon = "coin", color = C.YELLOW },
 		slots6 = { icon = "frame", color = C.BLUE },
 		offline8 = { icon = "star", color = C.ORANGE },
 		vip = { icon = "crown", color = C.BORDEAUX },
