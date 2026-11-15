@@ -12,6 +12,8 @@ local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Combat = require(ReplicatedStorage.Shared.Config.Combat)
+local DigRules = require(ReplicatedStorage.Shared.DigRules)
+local Digs = require(ReplicatedStorage.Shared.Config.Digs)
 local ExpeditionRules = require(ReplicatedStorage.Shared.ExpeditionRules)
 local ProductRules = require(ReplicatedStorage.Shared.ProductRules)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -22,8 +24,9 @@ local MuseumService = require(script.Parent.MuseumService)
 local StealService = require(script.Parent.StealService)
 local TutorialService = require(script.Parent.TutorialService)
 
-type Entry = { id: number, player: Player, joinedAt: number, solo: boolean, tutorial: boolean }
+type Entry = { id: number, player: Player, joinedAt: number, solo: boolean, tutorial: boolean, digId: string }
 type Active = {
+	digId: string, -- la Fouille de ce groupe (tous les membres la jouent)
 	players: { Player },
 	kinds: { [Player]: string },
 	startedAt: number,
@@ -92,17 +95,30 @@ local function publish(player: Player)
 	publishQueueCount()
 end
 
-local function countActive(): number
+-- Groupes en cours dans les arènes de CETTE Fouille (chaque Fouille a son propre pool d'arènes).
+local function countActive(digId: string): number
 	local count = 0
-	for _ in active do
-		count += 1
+	for _, group in active do
+		if group.digId == digId then
+			count += 1
+		end
 	end
 	return count
 end
 
+-- Fouille de la Faille d'entraînement : décidée par le serveur (la première Fouille activée qui sert au tutoriel), jamais par le client.
+local function tutorialDigId(): string?
+	for _, dig in Digs.List do
+		if dig.enabled and dig.tutorial then
+			return dig.id
+		end
+	end
+	return nil
+end
+
 -- Le joueur peut-il partir maintenant ? Rend (ok, kind, clé de refus).
 -- `tutorial` : départ de la Faille d'ENTRAÎNEMENT (étape du tutoriel) : ni gratuite du jour, ni délai, ni ticket (kind "tutorial").
-local function eligibility(player: Player, tutorial: boolean?): (boolean, string?, string?)
+local function eligibility(player: Player, tutorial: boolean?, digId: string?): (boolean, string?, string?)
 	if not Settings.Features.expeditions then
 		return false, nil, "err.expedition.disabled"
 	end
@@ -124,6 +140,10 @@ local function eligibility(player: Player, tutorial: boolean?): (boolean, string
 		end
 		return true, "tutorial", nil
 	end
+	-- La Fouille doit exister, être activée et son Aile débloquée par le niveau de Rebirth DU SERVEUR (revérifié aussi au lancement du groupe).
+	if not DigRules.isUnlocked(digId, data.rebirths) then
+		return false, nil, "err.expedition.locked"
+	end
 	local check = ExpeditionRules.check(data.digs, os.time())
 	if not check.ok then
 		return false, nil, "err.expedition.cooldown"
@@ -132,13 +152,13 @@ local function eligibility(player: Player, tutorial: boolean?): (boolean, string
 end
 
 -- Lance un groupe : revérifie chaque membre, réserve (sans rien consommer), prévient les écouteurs. Aucun yield avant la réservation.
-local function startGroup(candidates: { Player })
+local function startGroup(candidates: { Player }, digId: string)
 	local members: { Player } = {}
 	local kinds: { [Player]: string } = {}
 	for _, player in candidates do
 		local entry = waiting[player]
 		waiting[player] = nil
-		local ok, kind, refusal = eligibility(player, entry ~= nil and entry.tutorial)
+		local ok, kind, refusal = eligibility(player, entry ~= nil and entry.tutorial, digId)
 		if ok and kind ~= nil and player.Parent == Players then
 			table.insert(members, player)
 			kinds[player] = kind
@@ -153,6 +173,7 @@ local function startGroup(candidates: { Player })
 	local groupId = "exp" .. nextGroupId
 	nextGroupId += 1
 	active[groupId] = {
+		digId = digId,
 		players = members,
 		kinds = kinds,
 		startedAt = os.time(),
@@ -180,7 +201,7 @@ local function startGroup(candidates: { Player })
 end
 
 -- Mode « solo » (départ immédiat si une arène est libre), « queue » (file anonyme) ou « tutorial » (Faille d'entraînement, étape du tutoriel).
-local function handleJoin(player: Player, mode: any)
+local function handleJoin(player: Player, mode: any, requestedDig: any)
 	local now = os.clock()
 	if now - (lastJoin[player] or -math.huge) < JOIN_THROTTLE then
 		return
@@ -189,7 +210,15 @@ local function handleJoin(player: Player, mode: any)
 	if mode ~= "solo" and mode ~= "queue" and mode ~= "tutorial" then
 		return
 	end
-	local ok, _, refusal = eligibility(player, mode == "tutorial")
+	-- Le tutoriel impose sa Fouille ; sinon l'identifiant du client doit être un texte connu (le reste est refusé par eligibility).
+	local digId: string? = if mode == "tutorial"
+		then tutorialDigId()
+		else (if type(requestedDig) == "string" then requestedDig else nil)
+	if digId == nil then
+		notify(player, "err.expedition.locked")
+		return
+	end
+	local ok, _, refusal = eligibility(player, mode == "tutorial", digId)
 	if not ok then
 		notify(player, refusal or "err.tryAgain")
 		return
@@ -200,6 +229,7 @@ local function handleJoin(player: Player, mode: any)
 		joinedAt = now,
 		solo = mode ~= "queue", -- la Faille d'entraînement part seul, comme « solo »
 		tutorial = mode == "tutorial",
+		digId = digId,
 	}
 	nextEntryId += 1
 	publish(player)
@@ -356,6 +386,12 @@ function ExpeditionLobbyService.getGroupId(player: Player): string?
 	return playerGroup[player]
 end
 
+-- Fouille jouée par ce groupe (décidée à la création du groupe par le serveur).
+function ExpeditionLobbyService.getDigId(groupId: string): string?
+	local group = active[groupId]
+	return if group ~= nil then group.digId else nil
+end
+
 -- Libère les groupes fantômes : plus aucun joueur présent, ou plus vieux que la durée d'une expédition plus une marge (annulation sans coût).
 local function sweepGroups()
 	local now = os.clock()
@@ -376,36 +412,24 @@ local function sweepGroups()
 	end
 end
 
-local function matchStep()
-	sweepGroups()
-	local freeArenas = Combat.Expedition.arenas - countActive()
-	if freeArenas <= 0 then
-		return
-	end
-	local solos: { Entry } = {}
-	local queue: { Entry } = {}
-	for player, entry in waiting do
-		if player.Parent ~= Players then
-			waiting[player] = nil
-		elseif entry.solo then
-			table.insert(solos, entry)
-		else
-			table.insert(queue, entry)
-		end
-	end
+-- Un tour de mise en relation pour UNE Fouille : ses départs en solo d'abord (une arène chacun), puis sa file anonyme. Les files des Fouilles ne se mélangent jamais.
+local function matchDig(dig: Digs.Dig, solos: { Entry }, queue: { Entry })
+	local freeArenas = dig.arenas - countActive(dig.id)
 	table.sort(solos, function(a, b)
 		return a.joinedAt < b.joinedAt
 	end)
 	table.sort(queue, function(a, b)
 		return a.joinedAt < b.joinedAt
 	end)
-	-- Les départs en solo passent d'abord (une arène chacun), puis la file anonyme.
 	for _, entry in solos do
 		if freeArenas <= 0 then
 			return
 		end
 		freeArenas -= 1
-		startGroup({ entry.player })
+		startGroup({ entry.player }, dig.id)
+	end
+	if freeArenas <= 0 then
+		return
 	end
 	local byId: { [number]: Player } = {}
 	local list: { ExpeditionRules.Waiting } = {}
@@ -418,7 +442,31 @@ local function matchStep()
 		for _, id in ids do
 			table.insert(candidates, byId[id])
 		end
-		startGroup(candidates)
+		startGroup(candidates, dig.id)
+	end
+end
+
+local function matchStep()
+	sweepGroups()
+	local solos: { [string]: { Entry } } = {}
+	local queues: { [string]: { Entry } } = {}
+	for player, entry in waiting do
+		if player.Parent ~= Players then
+			waiting[player] = nil
+		else
+			local target = if entry.solo then solos else queues
+			local list = target[entry.digId]
+			if list == nil then
+				list = {}
+				target[entry.digId] = list
+			end
+			table.insert(list, entry)
+		end
+	end
+	for _, dig in Digs.List do
+		if dig.enabled and (solos[dig.id] ~= nil or queues[dig.id] ~= nil) then
+			matchDig(dig, solos[dig.id] or {}, queues[dig.id] or {})
+		end
 	end
 end
 

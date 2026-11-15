@@ -8,7 +8,7 @@
 local AssetService = game:GetService("AssetService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Combat = require(ReplicatedStorage.Shared.Config.Combat)
+local Digs = require(ReplicatedStorage.Shared.Config.Digs)
 local ExpeditionDecor = require(ReplicatedStorage.Shared.Config.ExpeditionDecor)
 local Labyrinth = require(ReplicatedStorage.Shared.Config.Labyrinth)
 local LabyrinthRules = require(ReplicatedStorage.Shared.LabyrinthRules)
@@ -33,7 +33,7 @@ local TILE_COLORS = {
 
 local LabyrinthService = {}
 
-local used: { [number]: boolean } = {}
+local used: { [string]: boolean } = {} -- clé = nom du modèle d'arène (« Labyrinth_1 », « LabyrinthClassic_2 »...)
 
 local function folder(): Instance?
 	return workspace:FindFirstChild("Labyrinths")
@@ -64,29 +64,30 @@ local function setDoorState(door: BasePart, open: boolean)
 	setSkin(door, door.Transparency) -- la plaque décorée de la porte s'estompe avec elle
 end
 
--- Réserve un labyrinthe libre. Rend (modèle, index), ou (nil, 0) s'il n'y en a plus ou si le décor est absent.
-function LabyrinthService.claim(): (Model?, number)
+-- Réserve une arène libre du pool de cette Fouille (modèles « <arenaPrefix><n> »). Rend (modèle, clé), ou (nil, "") s'il n'y en a plus ou si le décor est absent.
+function LabyrinthService.claim(dig: Digs.Dig): (Model?, string)
 	local root = folder()
 	if root == nil then
-		return nil, 0
+		return nil, ""
 	end
-	for index = 1, Combat.Expedition.arenas do
-		local model = root:FindFirstChild("Labyrinth_" .. index)
-		if model ~= nil and model:IsA("Model") and not used[index] then
-			used[index] = true
-			return model, index
+	for index = 1, dig.arenas do
+		local key = dig.arenaPrefix .. index
+		local model = root:FindFirstChild(key)
+		if model ~= nil and model:IsA("Model") and not used[key] then
+			used[key] = true
+			return model, key
 		end
 	end
-	return nil, 0
+	return nil, ""
 end
 
 -- Remet le labyrinthe dans son état de repos (toutes les portes fermées, plus de sceau, plus de type de salle, plus de coffres ni de dalles) et le libère.
-function LabyrinthService.release(model: Model, index: number)
+function LabyrinthService.release(model: Model, key: string)
 	local props = model:FindFirstChild("Props")
 	if props ~= nil then
 		props:Destroy() -- coffres et dalles de l'expédition
 	end
-	used[index] = nil -- libéré d'abord : prepare() remet de toute façon toutes les portes à zéro, une erreur ci-dessous ne bloque donc jamais le pool
+	used[key] = nil -- libéré d'abord : prepare() remet de toute façon toutes les portes à zéro, une erreur ci-dessous ne bloque donc jamais le pool
 	for _, descendant in model:GetDescendants() do
 		if descendant.Name == "Door" and descendant:IsA("BasePart") then
 			setDoorState(descendant, false)

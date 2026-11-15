@@ -12,6 +12,7 @@ local RunService = game:GetService("RunService")
 local BaseUI = require(script.Parent.BaseUI)
 local CrateUI = require(script.Parent.CrateUI)
 local EgyptUI = require(script.Parent.EgyptUI)
+local DigRules = require(ReplicatedStorage.Shared.DigRules)
 local ExpeditionRules = require(ReplicatedStorage.Shared.ExpeditionRules)
 local Icons = require(ReplicatedStorage.Shared.Config.Icons)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
@@ -234,14 +235,20 @@ function ExpeditionUI.start()
 		panel.Visible = true
 		BaseUI.notifyPanelOpened("rift") -- le tutoriel attend l'ouverture de l'écran de la Faille
 	end
+	-- Fouille proposée : celle de l'Aile la plus avancée du joueur (le choix à la main viendra avec l'écran de sélection). Le serveur revérifie tout.
+	local function chosenDig(): string
+		local rebirths = player:GetAttribute("Rebirths")
+		local dig = DigRules.defaultFor(if type(rebirths) == "number" then rebirths else 0)
+		return if dig ~= nil then dig.id else ""
+	end
 	tutorialButton.Activated:Connect(function()
-		Remotes.get(Remotes.Names.ExpeditionJoin):FireServer("tutorial")
+		Remotes.get(Remotes.Names.ExpeditionJoin):FireServer("tutorial", chosenDig())
 	end)
 	soloButton.Activated:Connect(function()
-		Remotes.get(Remotes.Names.ExpeditionJoin):FireServer("solo")
+		Remotes.get(Remotes.Names.ExpeditionJoin):FireServer("solo", chosenDig())
 	end)
 	queueButton.Activated:Connect(function()
-		Remotes.get(Remotes.Names.ExpeditionJoin):FireServer("queue")
+		Remotes.get(Remotes.Names.ExpeditionJoin):FireServer("queue", chosenDig())
 	end)
 	leaveButton.Activated:Connect(function()
 		Remotes.get(Remotes.Names.ExpeditionLeave):FireServer()

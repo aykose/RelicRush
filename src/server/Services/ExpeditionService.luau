@@ -13,6 +13,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Combat = require(ReplicatedStorage.Shared.Config.Combat)
+local DigRules = require(ReplicatedStorage.Shared.DigRules)
 local Labyrinth = require(ReplicatedStorage.Shared.Config.Labyrinth)
 local LabyrinthRules = require(ReplicatedStorage.Shared.LabyrinthRules)
 local CombatRules = require(ReplicatedStorage.Shared.CombatRules)
@@ -27,7 +28,8 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 type Run = {
 	groupId: string,
 	labyrinth: Model,
-	labyrinthIndex: number,
+	labyrinthIndex: string, -- clé de l'arène réservée (nom du modèle)
+	bossId: string, -- ennemi qui ferme CETTE Fouille (Digs.bossId)
 	layout: LabyrinthRules.Layout, -- plan tiré par la graine
 	origin: Vector3, -- centre de la salle de départ (dessus du sol)
 	roomState: { [string]: string }, -- "idle" | "active" | "cleared" (salles de combat et du boss)
@@ -49,7 +51,7 @@ type Run = {
 	trap: { roomId: string, active: boolean, nextAt: number, hurt: { [Player]: boolean } }?, -- salle piégée (nil s'il n'y en a pas)
 	rng: Random, -- tirages du serveur (dalles)
 	tutorial: boolean, -- Faille d'ENTRAÎNEMENT : labyrinthe simplifié, vagues et vie réduites, messages d'aide (attribut TutorialRiftHint)
-	waves: { { { type: string, count: number } } }, -- vagues de CETTE expédition (Combat.Waves, ou Combat.TutorialWaves)
+	waves: { { { type: string, count: number } } }, -- vagues de CETTE expédition (Digs.waves, ou Digs.tutorialWaves)
 	bossKilled: boolean, -- un coup du joueur a VRAIMENT tué Anubis (signal d'EnemyService) : seule condition de victoire
 	ended: boolean,
 }
@@ -302,8 +304,13 @@ end
 local function startRun(groupId: string, players: { Player })
 	local tutorial = ExpeditionLobbyService.isTutorial(groupId)
 	local variant = if tutorial then Labyrinth.Variants.tutorial else Labyrinth.Variants.normal
-	local waves = if tutorial then Combat.TutorialWaves else Combat.Waves
-	local model, index = LabyrinthService.claim()
+	local dig = DigRules.get(ExpeditionLobbyService.getDigId(groupId))
+	if dig == nil or not dig.enabled then
+		ExpeditionLobbyService.finish(groupId, false) -- Fouille inconnue ou désactivée : annulée sans aucun coût
+		return
+	end
+	local waves = if tutorial then dig.tutorialWaves else dig.waves
+	local model, index = LabyrinthService.claim(dig)
 	local origin = if model ~= nil then LabyrinthService.origin(model) else nil
 	if model == nil or origin == nil then
 		if model ~= nil then
@@ -351,6 +358,7 @@ local function startRun(groupId: string, players: { Player })
 		groupId = groupId,
 		labyrinth = model,
 		labyrinthIndex = index,
+		bossId = dig.bossId,
 		layout = layout,
 		origin = origin,
 		roomState = roomState,
@@ -540,7 +548,7 @@ local function engageRoom(run: Run, roomId: string, now: number): boolean
 	-- Salle du boss : Anubis apparaît dans sa moitié nord. S'il ne peut pas apparaître, l'expédition est annulée sans coût (jamais une fausse victoire).
 	local center = LabyrinthRules.roomCenter(run.layout, roomId, run.origin)
 	local point = center + Vector3.new(0, 0, -Labyrinth.Layout.roomSize.Z * 0.25)
-	if EnemyService.spawn(run.groupId, Combat.Boss.id, point) == nil then
+	if EnemyService.spawn(run.groupId, run.bossId, point) == nil then
 		return false
 	end
 	run.bossSpawned = true
@@ -703,7 +711,7 @@ function ExpeditionService.init()
 	ExpeditionLobbyService.onGroupReady(startRun)
 	EnemyService.onKilled(function(groupId, enemyTypeId)
 		local run = runs[groupId]
-		if run ~= nil and run.bossSpawned and enemyTypeId == Combat.Boss.id then
+		if run ~= nil and run.bossSpawned and enemyTypeId == run.bossId then
 			run.bossKilled = true
 		end
 	end)
