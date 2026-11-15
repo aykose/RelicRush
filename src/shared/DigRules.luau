@@ -1,0 +1,86 @@
+--!strict
+
+-- Règles pures des Fouilles par Aile, partagées serveur (qui décide) et client (qui affiche le cadenas). Aucune lecture de sauvegarde ici.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Combat = require(ReplicatedStorage.Shared.Config.Combat)
+local Digs = require(ReplicatedStorage.Shared.Config.Digs)
+local Labyrinth = require(ReplicatedStorage.Shared.Config.Labyrinth)
+local WingRules = require(ReplicatedStorage.Shared.WingRules)
+
+local DigRules = {}
+
+local byId: { [string]: Digs.Dig } = {}
+for _, dig in Digs.List do
+	byId[dig.id] = dig
+end
+
+function DigRules.get(digId: any): Digs.Dig?
+	if type(digId) ~= "string" then
+		return nil
+	end
+	return byId[digId]
+end
+
+-- Le joueur peut partir dans cette Fouille : elle existe, elle est activée, et son Aile est débloquée par son niveau de Rebirth. Un identifiant inconnu,
+-- d'un autre type que du texte, ou désactivé est refusé (le client n'est jamais cru).
+function DigRules.isUnlocked(digId: any, rebirths: number): boolean
+	local dig = DigRules.get(digId)
+	return dig ~= nil and dig.enabled and WingRules.isUnlocked(dig.wing, rebirths)
+end
+
+-- Fouilles que ce joueur peut lancer, dans l'ordre de la config.
+function DigRules.listFor(rebirths: number): { Digs.Dig }
+	local out: { Digs.Dig } = {}
+	for _, dig in Digs.List do
+		if DigRules.isUnlocked(dig.id, rebirths) then
+			table.insert(out, dig)
+		end
+	end
+	return out
+end
+
+-- Fouille proposée par défaut : celle de l'Aile la plus avancée que le joueur a débloquée (la dernière de la liste).
+function DigRules.defaultFor(rebirths: number): Digs.Dig?
+	local list = DigRules.listFor(rebirths)
+	return list[#list]
+end
+
+-- Une Fouille activée est-elle complète ? Rend (ok, raison). Sert aux tests et au démarrage : une Fouille cassée ne doit jamais partir.
+function DigRules.validate(dig: Digs.Dig): (boolean, string?)
+	if WingRules.get(dig.wing) == nil then
+		return false, "wing inconnue"
+	end
+	if not dig.enabled then
+		return true, nil
+	end
+	local known: { [string]: boolean } = {}
+	for _, enemy in Combat.Enemies do
+		known[enemy.id] = true
+	end
+	if not known[dig.bossId] then
+		return false, "boss inconnu"
+	end
+	if dig.arenas < 1 or dig.arenaPrefix == "" then
+		return false, "arènes manquantes"
+	end
+	if #dig.waves < Labyrinth.Maze.combatRooms then
+		return false, "pas assez de vagues"
+	end
+	if #dig.tutorialWaves < Labyrinth.TutorialMaze.combatRooms then
+		return false, "pas assez de vagues d'entraînement"
+	end
+	for _, list in { dig.waves, dig.tutorialWaves } do
+		for _, wave in list do
+			for _, group in wave do
+				if not known[group.type] or group.count < 1 then
+					return false, "ennemi inconnu dans une vague"
+				end
+			end
+		end
+	end
+	return true, nil
+end
+
+return DigRules

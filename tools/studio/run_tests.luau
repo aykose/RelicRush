@@ -765,6 +765,21 @@ near("vitesse phase 2 +25 %", CombatRules.bossSpeedFactor(2), 1.25, 1e-9)
 local bossFound = false
 for _, e in CombatCfg.Enemies do if e.id == CombatCfg.Boss.id and e.boss == true then bossFound = true end end
 check("le boss est dans la liste des ennemis", bossFound, true)
+section("Fouilles par Aile (DigRules)")
+local DigRules = require(RS.Shared.DigRules)
+local Digs = require(RS.Shared.Config.Digs)
+check("Fouille d'Égypte : refusée au Rebirth 0", DigRules.isUnlocked("Egypt", 0), false)
+check("Fouille d'Égypte : refusée au Rebirth 9", DigRules.isUnlocked("Egypt", 9), false)
+check("Fouille d'Égypte : permise au Rebirth 10", DigRules.isUnlocked("Egypt", 10), true)
+check("Fouille inconnue : refusée", DigRules.isUnlocked("Atlantis", 99), false)
+check("identifiant non texte : refusé", DigRules.isUnlocked(42, 99), false)
+check("identifiant nil : refusé", DigRules.isUnlocked(nil, 99), false)
+check("Fouille désactivée : refusée même au Rebirth 99", DigRules.isUnlocked("Classic", 99), Digs.List[1].enabled)
+check("liste au Rebirth 0 sans Égypte", #DigRules.listFor(0) <= 1 and DigRules.get("Egypt") ~= nil, true)
+for _, dig in Digs.List do
+	local ok, why = DigRules.validate(dig)
+	check("Fouille " .. dig.id .. " valide" .. (why and (" : " .. why) or ""), ok, true)
+end
 section("Caisses : règles pures (CrateRules)")
 local CrateRules = require(RS.Shared.CrateRules)
 local CratesCfg = require(Config.Crates)

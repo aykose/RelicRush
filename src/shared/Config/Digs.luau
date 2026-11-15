@@ -1,0 +1,54 @@
+--!strict
+
+-- Les FOUILLES (expéditions) par Aile : données seulement. Une Fouille = une Aile (Config/Wings) + son pool d'arènes préconstruites, ses vagues de combat et son boss.
+-- Le niveau de Rebirth requis n'est PAS répété ici : il vient de l'Aile (Wings.requiredRebirth), donc une seule source de vérité (voir DigRules.isUnlocked).
+-- Ajouter la Fouille d'une nouvelle Aile = ajouter une ligne ici, construire ses arènes (tools/studio) et ajouter ses ennemis à Config/Combat.Enemies.
+-- `enabled = false` : la Fouille est listée mais jamais jouable (contenu pas encore prêt).
+
+local Combat = require(script.Parent.Combat)
+
+export type Wave = { { type: string, count: number } }
+
+export type Dig = {
+	id: string,
+	wing: string, -- id d'une Aile de Config/Wings
+	nameKey: string, -- nom affiché (traduit)
+	enabled: boolean,
+	arenaPrefix: string, -- les arènes sont les modèles « <arenaPrefix><n> » de Workspace.Labyrinths (n = 1 .. arenas)
+	arenas: number, -- taille du pool d'arènes de cette Fouille
+	bossId: string, -- id d'un ennemi de Combat.Enemies (celui qui ferme l'expédition)
+	waves: { Wave }, -- une vague par salle de combat (Labyrinth.Maze.combatRooms)
+	tutorialWaves: { Wave }, -- Faille d'entraînement : version courte (utilisée seulement si `tutorial` est vrai)
+	tutorial: boolean, -- cette Fouille sert de Faille d'entraînement du tutoriel
+}
+
+local Digs = {}
+
+Digs.List = {
+	{
+		id = "Classic",
+		wing = "Classic",
+		nameKey = "dig.classic",
+		enabled = false, -- activée quand ses arènes, ses ennemis et son boss existent (étape B)
+		arenaPrefix = "LabyrinthClassic_",
+		arenas = 3,
+		bossId = "",
+		waves = {},
+		tutorialWaves = {},
+		tutorial = true,
+	},
+	{
+		id = "Egypt",
+		wing = "Egypt",
+		nameKey = "dig.egypt",
+		enabled = true,
+		arenaPrefix = "Labyrinth_",
+		arenas = Combat.Expedition.arenas,
+		bossId = Combat.Boss.id,
+		waves = Combat.Waves,
+		tutorialWaves = Combat.TutorialWaves,
+		tutorial = true, -- jusqu'à ce que la Classique soit prête
+	},
+} :: { Dig }
+
+return Digs

@@ -935,3 +935,10 @@ Un étage = 6 socles (`Settings.Museum.slotsPerFloor`), 6 étages au maximum, do
 
 ## Écran de chargement (2026-11-14)
 `client/LoadingScreen.client.luau` : à chaque lancement, un écran (nom du jeu, barre, astuce) couvre le jeu pendant que `ContentProvider:PreloadAsync` charge les images, maillages, textures et sons du monde, des interfaces et des configurations. Minimum 2,5 s, maximum 25 s, fondu de sortie. Pour qu'il démarre encore plus tôt, il pourrait aller dans ReplicatedFirst (dossier à ajouter au projet Rojo).
+
+
+## Une Fouille par Aile (décidé le 2026-11-15, après /conseil : option A choisie par l'utilisateur)
+Contexte : une seule Fouille existait, entièrement égyptienne, jouable dès le Rebirth 0 ; l'Égypte se débloque au Rebirth 10. Le Rebirth 20 est la porte de fin de l'Aile Égypte : sa difficulté est voulue (point 1 de la liste, aucun changement).
+Choix : A (complète) malgré l'avis majoritaire pour B (légère) : Config/Digs, verrou serveur, file par Aile, Fouille Classique neuve (3 nouvelles arènes, décor Blender palette CLA, ennemis et boss propres), Faille d'entraînement en Classique, puis du contenu Égypte en plus. Thème de la Classique : à réfléchir avant l'étape B.
+Points d'attention du conseil : constantes égyptiennes en dur à chercher (ExpeditionService, LabyrinthService, Combat.Boss, BossAI) ; Rebirth requis revérifié à l'entrée de la file ET au lancement du groupe ; cooldowns et Fouille gratuite restent PARTAGÉS (profil inchangé) ; file séparée par Fouille seulement quand le joueur a le choix ; recoloration par couleur/attribut, pas de seconde texture lourde ; vérifier StreamingEnabled avant 3 labyrinthes de plus ; tutoriel : Faille raccourcie.
+Étapes : A1 `Config/Digs` + `DigRules` (fait) ; A2 branchement serveur (digId dans ExpeditionJoin, file et arènes par Fouille, boss par Fouille) ; A3 interface (choix de la Fouille, cadenas) ; B contenu Classique ; C tutoriel ; D tests.
