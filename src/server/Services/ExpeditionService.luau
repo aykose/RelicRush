@@ -49,6 +49,8 @@ type Run = {
 	lastCell: { [Player]: string }, -- dernière cellule connue de chaque joueur (dans un couloir, on garde la précédente)
 	props: LabyrinthService.Props?, -- coffres et dalles de cette expédition
 	bonus: number, -- Fragments de coffres trouvés, versés à la fin VALIDÉE avec les autres récompenses
+	piecesFound: number, -- morceaux du tableau trouvés (Fouille Classique) ; affichage seulement, le bonus est déjà dans `bonus`
+	piecesTotal: number, -- morceaux cachés dans cette expédition (0 en Égypte)
 	trap: { roomId: string, active: boolean, nextAt: number, hurt: { [Player]: boolean } }?, -- salle piégée (nil s'il n'y en a pas)
 	rng: Random, -- tirages du serveur (dalles)
 	tutorial: boolean, -- Faille d'ENTRAÎNEMENT : labyrinthe simplifié, vagues et vie réduites, messages d'aide (attribut TutorialRiftHint)
@@ -110,6 +112,8 @@ local function clearRunAttributes(player: Player)
 			"ExpeditionBossHealth",
 			"ExpeditionBossPhase",
 			"ExpeditionBossId",
+			"ExpeditionPiecesFound",
+			"ExpeditionPiecesTotal",
 			"ExpeditionHint",
 			"TutorialRiftHint",
 		}
@@ -388,6 +392,8 @@ local function startRun(groupId: string, players: { Player })
 		bossKilled = false,
 		props = nil,
 		bonus = 0,
+		piecesFound = 0,
+		piecesTotal = 0,
 		trap = nil,
 		rng = Random.new(),
 		tutorial = tutorial,
@@ -410,8 +416,13 @@ local function startRun(groupId: string, players: { Player })
 			teleport(player, CFrame.new(startCenter + Vector3.new(offset, 3, layout.roomSize.Z / 4)))
 		end
 		-- Coffres et dalles des salles cachées : posés ici, détruits avec le labyrinthe à la fin ; chaque coffre s'ouvre par une invite que le SERVEUR contrôle.
-		local props = LabyrinthService.populate(model, layout, origin)
+		local props = LabyrinthService.populate(model, layout, origin, run.rng, variant.pieces or 0)
 		run.props = props
+		for _, chest in props.chests do
+			if chest.kind == "piece" then
+				run.piecesTotal += 1
+			end
+		end
 		for _, chest in props.chests do
 			chest.prompt.Triggered:Connect(function(who: Player)
 				openChest(run, chest, who)
@@ -419,6 +430,10 @@ local function startRun(groupId: string, players: { Player })
 		end
 		if #props.tiles > 0 then
 			run.trap = { roomId = props.tiles[1].roomId, active = false, nextAt = 0, hurt = {} }
+		end
+		for _, member in present do
+			member:SetAttribute("ExpeditionPiecesFound", 0)
+			member:SetAttribute("ExpeditionPiecesTotal", run.piecesTotal)
 		end
 		refreshDoors(run) -- tous les passages du plan s'ouvrent, sauf ceux du boss
 		publishRun(run)
@@ -473,10 +488,18 @@ openChest = function(run: Run, chest: LabyrinthService.Chest, player: Player)
 	chest.prompt.Enabled = false
 	chest.part.Transparency = 0.5
 	run.bonus += config.fragments
-	run.roomState[chest.roomId] = "cleared" -- la carte l'affiche en vert
-	run.mapDirty = true
+	local isPiece = chest.kind == "piece"
+	if isPiece then
+		run.piecesFound += 1
+		for _, member in run.players do
+			member:SetAttribute("ExpeditionPiecesFound", run.piecesFound)
+		end
+	else
+		run.roomState[chest.roomId] = "cleared" -- la carte l'affiche en vert
+		run.mapDirty = true
+	end
 	for _, member in run.players do
-		notify(member, "run.treasure")
+		notify(member, if isPiece then "run.piece" else "run.treasure")
 	end
 end
 

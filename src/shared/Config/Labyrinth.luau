@@ -112,6 +112,7 @@ export type Variant = {
 	plan: Plan?,
 	geometry: Geometry?,
 	openRooms: boolean?,
+	pieces: number?, -- morceaux du tableau cachés par expédition (tirés au hasard parmi les emplacements « PieceSpot » des salles à fouiller) ; nil = aucun
 }
 Labyrinth.Variants = {
 	normal = { maze = Labyrinth.Maze, optional = Labyrinth.Optional },
@@ -122,6 +123,7 @@ Labyrinth.Variants = {
 		plan = Labyrinth.ClassicPlan,
 		geometry = Labyrinth.ClassicGeometry,
 		openRooms = true,
+		pieces = 3,
 	},
 } :: { [string]: Variant }
 
@@ -130,6 +132,8 @@ Labyrinth.Variants = {
 Labyrinth.Chests = {
 	treasure = { fragments = 10, holdSeconds = 1.2 },
 	trap = { fragments = 5, holdSeconds = 1.2 }, -- petite récompense : la salle piégée est un risque, pas un jackpot (0 pour ne rien donner)
+	-- Morceau du TABLEAU (Fouille Classique) : même mécanique qu'un coffre (invite maintenue, vérifié par le serveur, Fragments versés à la fin VALIDÉE seulement).
+	piece = { fragments = 5, holdSeconds = 1.2 },
 }
 
 -- Salle piégée : une grille de dalles autour du coffre central. Toutes les `intervalSeconds`, `tilesPerWave` dalles clignotent (avertissement `warnSeconds`), puis

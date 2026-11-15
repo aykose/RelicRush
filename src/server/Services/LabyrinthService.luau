@@ -233,7 +233,13 @@ end
 
 -- Pose les accessoires de l'expédition dans les salles cachées : un coffre (avec son invite à maintenir) dans chaque salle cachée qui en a un, et les dalles
 -- de la salle piégée. Créés au départ, détruits à la libération (release) : le décor de base ne change pas.
-function LabyrinthService.populate(model: Model, layout: LabyrinthRules.Layout, origin: Vector3): Props
+function LabyrinthService.populate(
+	model: Model,
+	layout: LabyrinthRules.Layout,
+	origin: Vector3,
+	rng: Random,
+	pieceCount: number
+): Props
 	local container = Instance.new("Folder")
 	container.Name = "Props"
 	local props: Props = { chests = {}, tiles = {} }
@@ -278,6 +284,59 @@ function LabyrinthService.populate(model: Model, layout: LabyrinthRules.Layout, 
 				LabyrinthService.setTileLook(tile, "idle")
 				table.insert(props.tiles, tile)
 			end
+		end
+	end
+	-- Morceaux du tableau (Fouille Classique) : `pieceCount` emplacements tirés AU HASARD (graine du serveur) parmi tous les « PieceSpot » des salles à fouiller ; chacun est un
+	-- coffre de kind « piece » (même invite maintenue, même vérification serveur, mêmes Fragments versés à la fin validée).
+	if pieceCount > 0 then
+		local spots: { { roomId: string, spot: BasePart } } = {}
+		for _, room in layout.rooms do
+			if room.kind == "start" or room.kind == "search" then
+				local roomModel = model:FindFirstChild("Room_" .. LabyrinthRules.cellId(room))
+				local spotFolder = if roomModel ~= nil then roomModel:FindFirstChild("PieceSpots") else nil
+				if spotFolder ~= nil then
+					for _, spot in spotFolder:GetChildren() do
+						if spot:IsA("BasePart") then
+							table.insert(spots, { roomId = room.id, spot = spot })
+						end
+					end
+				end
+			end
+		end
+		for index = #spots, 2, -1 do
+			local other = rng:NextInteger(1, index)
+			spots[index], spots[other] = spots[other], spots[index]
+		end
+		local config = Labyrinth.Chests.piece
+		for index = 1, math.min(pieceCount, #spots) do
+			local entry = spots[index]
+			local part = Instance.new("Part")
+			part.Name = "PaintingPiece"
+			part.Anchored = true
+			part.CanCollide = false
+			part.Size = Vector3.new(3, 2.4, 0.5)
+			part.Color = Color3.fromRGB(214, 168, 74)
+			part.Material = Enum.Material.Metal
+			part.CFrame = CFrame.new(entry.spot.Position)
+				* CFrame.Angles(0, rng:NextNumber() * math.pi * 2, math.rad(rng:NextInteger(-12, 12)))
+			part.Parent = container
+			local glow = Instance.new("PointLight")
+			glow.Color = Color3.fromRGB(255, 214, 120)
+			glow.Range = 7
+			glow.Brightness = 0.8
+			glow.Shadows = false
+			glow.Parent = part
+			local prompt = Instance.new("ProximityPrompt")
+			prompt.HoldDuration = config.holdSeconds
+			prompt.MaxActivationDistance = 10
+			prompt.RequiresLineOfSight = false
+			prompt.KeyboardKeyCode = Enum.KeyCode.E
+			prompt:SetAttribute("Chest", true)
+			prompt.Parent = part
+			table.insert(
+				props.chests,
+				{ roomId = entry.roomId, kind = "piece", part = part, prompt = prompt, opened = false }
+			)
 		end
 	end
 	container.Parent = model
