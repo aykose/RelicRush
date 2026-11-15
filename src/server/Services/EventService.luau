@@ -123,7 +123,12 @@ function EventService.run()
 	started = true
 	-- TEST (Studio seulement, jamais dans le vrai jeu) : Settings.Dev.startEvent lance cet événement tout de suite, pour le voir sans attendre 10 minutes.
 	if RunService:IsStudio() and Settings.Dev.startEvent ~= "" then
-		task.defer(EventService.start, Settings.Dev.startEvent, Settings.Dev.startEventSeconds)
+		task.delay(
+			Settings.Dev.startEventDelay,
+			EventService.start,
+			Settings.Dev.startEvent,
+			Settings.Dev.startEventSeconds
+		)
 	end
 	task.spawn(function()
 		task.wait(Events.firstDelaySeconds)
