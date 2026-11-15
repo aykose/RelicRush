@@ -16,6 +16,7 @@ local DigRules = require(ReplicatedStorage.Shared.DigRules)
 local Digs = require(ReplicatedStorage.Shared.Config.Digs)
 local ExpeditionRules = require(ReplicatedStorage.Shared.ExpeditionRules)
 local ProductRules = require(ReplicatedStorage.Shared.ProductRules)
+local RebirthRules = require(ReplicatedStorage.Shared.RebirthRules)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local DataService = require(script.Parent.DataService)
@@ -511,6 +512,12 @@ function ExpeditionLobbyService.init()
 			if data ~= nil and data.rebirths < Settings.Dev.studioRebirths then
 				data.rebirths = Settings.Dev.studioRebirths -- Studio seulement : débloque les Ailes pour les voir
 				player:SetAttribute("Rebirths", data.rebirths) -- l'interface lit cet attribut (RebirthService l'a déjà posé à l'ancienne valeur)
+				-- Les vitrines du Rebirth viennent de data.slots (écrit seulement par un vrai Rebirth) : on les donne aussi, puis on construit les socles et les étages.
+				data.slots = math.max(data.slots, RebirthRules.slotsFor(data.rebirths))
+				task.defer(function()
+					MuseumService.ensurePedestals(player)
+					MuseumService.refreshDisplay(player)
+				end)
 			end
 			if data ~= nil and data.loot.fragments < Settings.Dev.studioFragments then
 				FragmentService.add(player, Settings.Dev.studioFragments - data.loot.fragments) -- seul FragmentService écrit les Fragments
