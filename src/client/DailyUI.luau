@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local BaseUI = require(script.Parent.BaseUI)
+local ClassicUI = require(script.Parent.ClassicUI)
 local DailyReward = require(ReplicatedStorage.Shared.Config.DailyReward)
 local DailyRules = require(ReplicatedStorage.Shared.DailyRules)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
@@ -24,13 +25,14 @@ local DailyUI = {}
 
 local player = Players.LocalPlayer
 
-local WIDTH = 620
-local GRID_TOP = 22 -- marge au-dessus des tuiles, égale à celle du dessous
-local HEIGHT = 56 + GRID_TOP + 130 * 2 + 8 + GRID_TOP + 8 -- bandeau (56) + marge + deux rangées + marge : la grille est centrée dans la fenêtre
+local WIDTH = 660
+local GRID_TOP = 20 -- marge au-dessus des tuiles, égale à celle du dessous
+local HEIGHT = 34 + GRID_TOP + 130 * 2 + 8 + 34 -- sous le bandeau (34) + marge + deux rangées + marge basse (place du bandeau « Bon retour ») ; la grille est centrée en largeur
 local GAP = 8
 local SMALL_W = 136
 local TALL_W = 156
 local ROW_H = 130
+local GRID_LEFT = (WIDTH - (3 * SMALL_W + 2 * GAP + GAP + TALL_W)) / 2 -- grille exactement centrée
 
 -- Couleur d'une tuile et icône selon le type de récompense.
 local KIND_STYLE: { [string]: { color: Color3, icon: string } } = {
@@ -41,12 +43,13 @@ local KIND_STYLE: { [string]: { color: Color3, icon: string } } = {
 	crate = { color = C.BORDEAUX, icon = "chest" },
 }
 
-local NORMAL_COLOR = C.BLUE -- fond de tous les jours ordinaires
-local SPECIAL_COLOR = Color3.fromRGB(104, 58, 190) -- fond des jours mis en valeur (2 et 7)
+local T = ClassicUI.Theme
+local NORMAL_COLOR = T.card -- fond de tous les jours ordinaires (bleu lapis rayé)
+local SPECIAL_COLOR = T.special -- fond des jours mis en valeur (2 et 7) : velours violet, filet d'or, rayons, étincelles
 local SHINE_SECONDS = 2.4 -- durée d'un passage du reflet sur un jour spécial
 
 -- Caisse « Aile au choix » : icône et couleur à part (le joueur doit la distinguer de la caisse basique sur la même tuile).
-local CHOICE_CRATE_STYLE = { color = C.PURPLE, icon = "question" }
+local CHOICE_CRATE_STYLE = { color = C.PURPLE, icon = "chest_choice" }
 
 local function styleFor(part: DailyReward.Part): { color: Color3, icon: string }?
 	if part.kind == "crate" and part.crateId == "choice" then
@@ -140,12 +143,11 @@ function DailyUI.start()
 		Text = "",
 		Visible = false,
 	}, gui)
-	local _, content, closeButton = BaseUI.window(dim, {
+	local _, content, closeButton = ClassicUI.window(dim, {
 		width = WIDTH,
 		height = HEIGHT,
 		title = text("daily.caption"),
-		icon = "ticket",
-		color = C.BLUE,
+		icon = "gift",
 	})
 
 	-- Sept tuiles : 3 x 2 petites à gauche (jours 1 à 6), une grande à droite (jour 7).
@@ -155,7 +157,7 @@ function DailyUI.start()
 		local column = if isLast then 3 else (day - 1) % 3
 		local row = if isLast then 0 else (day - 1) // 3
 		local tile = new("Frame", {
-			Position = UDim2.fromOffset(16 + column * (SMALL_W + GAP), GRID_TOP + row * (ROW_H + GAP)),
+			Position = UDim2.fromOffset(GRID_LEFT + column * (SMALL_W + GAP), GRID_TOP + row * (ROW_H + GAP)),
 			ClipsDescendants = true, -- le reflet des jours spéciaux ne déborde pas des coins
 			Size = UDim2.fromOffset(if isLast then TALL_W else SMALL_W, if isLast then ROW_H * 2 + GAP else ROW_H),
 			BackgroundColor3 = C.WHITE,
@@ -211,18 +213,27 @@ function DailyUI.start()
 			end
 			local isToday = canClaim and day == nextDay
 			local isNext = not canClaim and day == nextDay and not done
-			-- Fond : couleur du premier élément (éteinte si déjà faite), dégradé clair en haut.
-			local special = DailyReward.highlightDays[day] == true -- jours 2 et 7 : fond violet profond et filet doré, pour ressortir
-			local base = if special then SPECIAL_COLOR else NORMAL_COLOR -- même couleur pour tous les jours, sauf les jours spéciaux
+			-- Fond : lapis rayé (jours ordinaires) ou velours violet à filet d'or, rayons et étincelles (jours 2 et 7) ; éteint une fois le jour fait.
+			local special = DailyReward.highlightDays[day] == true
+			local base = if special then SPECIAL_COLOR else NORMAL_COLOR
+			local top = if special then T.specialLight else T.cardLight
 			if done then
 				base = base:Lerp(C.DISABLED, 0.55)
+				top = top:Lerp(C.DISABLED, 0.55)
 			end
-			new("UIGradient", { Color = ColorSequence.new(base:Lerp(C.WHITE, 0.35), base), Rotation = 90 }, tile)
-			BaseUI.brass(
+			new("UIGradient", { Color = ColorSequence.new(top, base), Rotation = 90 }, tile)
+			ClassicUI.pattern(
 				tile,
-				if isToday then 2.5 elseif special then 3 else 1.5,
-				if special and not done then C.GOLD_LIGHT else nil
+				if special then "diamond" else "stripe",
+				C.WHITE,
+				if special then 0.86 else 0.92,
+				if special then 28 else 36
 			)
+			if special and not done then
+				BaseUI.brass(tile, 3, C.GOLD_LIGHT)
+			else
+				BaseUI.brass(tile, if isToday then 2.5 else 1.5)
+			end
 			local tall = day == DailyReward.cycleLength
 			-- Surbrillance des jours spéciaux : une bande claire en diagonale qui balaie la tuile en boucle (arrêtée une fois le jour fait).
 			if special and not done then
@@ -243,17 +254,36 @@ function DailyUI.start()
 					{ Position = UDim2.fromScale(1.4, 0.5) }
 				):Play()
 			end
-			new("TextLabel", {
-				Position = UDim2.fromOffset(0, 6),
-				Size = UDim2.new(1, 0, 0, 22),
-				BackgroundTransparency = 1,
-				Font = Enum.Font.GothamBold,
-				TextSize = if tall then 22 else 17,
-				TextColor3 = C.WHITE,
-				TextStrokeColor3 = C.OUTLINE,
-				TextStrokeTransparency = 0.2,
-				Text = string.upper(text("daily.day", day)),
+			-- Plaque du jour (centrée en haut) : or pour les jours spéciaux, bleu nuit sinon.
+			local plaque = new("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.new(0.5, 0, 0, 5),
+				Size = UDim2.new(if tall then 0.62 else 0.66, 0, 0, if tall then 26 else 20),
+				BackgroundColor3 = if special and not done then T.frame else T.body,
+				ZIndex = 5,
 			}, tile)
+			new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, plaque)
+			new("UIStroke", { Color = C.OUTLINE, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, plaque)
+			new("TextLabel", {
+				Size = UDim2.fromScale(1, 1),
+				BackgroundTransparency = 1,
+				FontFace = ClassicUI.FontHeavy,
+				TextSize = if tall then 16 else 13,
+				TextColor3 = if special and not done then Color3.fromRGB(46, 28, 6) else C.WHITE,
+				Text = string.upper(text("daily.day", day)),
+				ZIndex = 6,
+			}, plaque)
+			if special and not done then
+				ClassicUI.rays(
+					tile,
+					UDim2.fromScale(0.5, if tall then 0.4 else 0.47),
+					if tall then 170 else 70,
+					C.GOLD_LIGHT,
+					0.82
+				)
+				ClassicUI.sparkle(tile, UDim2.fromOffset(14, if tall then 52 else 44), if tall then 22 else 16, 0)
+				ClassicUI.sparkle(tile, UDim2.new(1, -14, 0, if tall then 96 else 54), if tall then 18 else 13, 0.5)
+			end
 			-- Un élément : icône centrée. Deux éléments ou plus : côte à côte sur une tuile étroite, empilés sur la grande tuile du jour 7.
 			if reward ~= nil then
 				local count = #reward.parts
@@ -324,8 +354,8 @@ function DailyUI.start()
 			local status = new("TextButton", {
 				AnchorPoint = Vector2.new(0.5, 1),
 				Position = UDim2.new(0.5, 0, 1, -6),
-				Size = UDim2.new(1, -14, 0, if tall then 34 else 26),
-				TextSize = if tall then 16 else 13,
+				Size = UDim2.new(1, -14, 0, if tall then 36 else 30),
+				TextSize = if tall then 18 else 15,
 				Text = "",
 			}, tile)
 			if isToday then

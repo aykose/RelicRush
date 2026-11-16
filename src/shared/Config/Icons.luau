@@ -33,6 +33,9 @@ Icons.Ids = {
 	amphora = "rbxassetid://119723336563869",
 	home = "rbxassetid://113557408634141",
 	net = "rbxassetid://113377391200616",
+	chest_choice = "rbxassetid://109078119156846", -- caisse « Aile au choix » (violette, étoile)
+	tile_stripe = "rbxassetid://107468568447000", -- rayures diagonales 64 x 64 (assets/ui/tiles/stripe.png), motif du thème Classique
+	tile_diamond = "rbxassetid://129904715666100", -- losanges 64 x 64 (diamond.png), motif des éléments mis en valeur
 	stud_tile = "rbxassetid://119250364881458", -- motif de studs 56 x 56 (assets/ui/tiles/stud.png), filigrane des boutons et bandeaux Stud
 } :: { [string]: string }
 

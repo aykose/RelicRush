@@ -204,6 +204,17 @@ def i_chest():
     return [base, lid, band1, band2, lock]
 
 
+def i_chest_choice():
+    """Caisse « Aile au choix » : coffre violet à bandes dorées et grosse étoile sur le devant."""
+    base = box((1.7, 1.1, 0.8), (0, 0, -0.25), 'purple', bevel=0.06)
+    lid = cyl(0.55, 1.7, (0, 0, 0.2), 'purple', v=24, rot=(0, math.radians(90), 0), bevel=0.02)
+    b1 = box((0.18, 1.18, 0.9), (-0.55, 0, -0.25), 'gold', bevel=0.03, metal=0.3)
+    b2 = box((0.18, 1.18, 0.9), (0.55, 0, -0.25), 'gold', bevel=0.03, metal=0.3)
+    star = poly_prism([(math.sin(i * math.pi / 5) * (0.34 if i % 2 == 0 else 0.15), math.cos(i * math.pi / 5) * (0.34 if i % 2 == 0 else 0.15)) for i in range(10)], 0.1, 'gold_l', bevel=0.02)
+    star.location = (0, -0.6, 0.0)
+    return [base, lid, b1, b2, star]
+
+
 def i_gift():
     b = box((1.4, 1.4, 1.0), (0, 0, -0.2), 'red', bevel=0.07)
     lid = box((1.55, 1.55, 0.3), (0, 0, 0.45), 'red', bevel=0.06)
@@ -302,10 +313,10 @@ def i_question():
     return [t]
 
 
-ICONS = {'coin': i_coin, 'gem': i_gem, 'chest': i_chest, 'gift': i_gift, 'ticket': i_ticket, 'flask': i_flask, 'star': i_star,
+ICONS = {'coin': i_coin, 'gem': i_gem, 'chest': i_chest, 'chest_choice': i_chest_choice, 'gift': i_gift, 'ticket': i_ticket, 'flask': i_flask, 'star': i_star,
          'crown': i_crown, 'bag': i_bag, 'lock': i_lock, 'check': i_check, 'question': i_question}
 # rotation de présentation (trois quarts)
-POSE = {'coin': (0, 0, math.radians(-25)), 'gem': (0, 0, math.radians(15)), 'chest': (math.radians(-8), 0, math.radians(-28)), 'gift': (0, 0, math.radians(-25)),
+POSE = {'coin': (0, 0, math.radians(-25)), 'gem': (0, 0, math.radians(15)), 'chest': (math.radians(-8), 0, math.radians(-28)), 'chest_choice': (math.radians(-8), 0, math.radians(-28)), 'gift': (0, 0, math.radians(-25)),
         'ticket': (0, 0, math.radians(-18)), 'flask': (0, 0, math.radians(0)), 'star': (0, 0, math.radians(-20)), 'crown': (0, 0, 0),
         'bag': (0, 0, math.radians(-20)), 'lock': (0, 0, math.radians(-20)), 'check': (0, 0, math.radians(-12)), 'question': (0, 0, math.radians(-15))}
 
