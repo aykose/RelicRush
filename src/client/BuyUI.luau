@@ -213,7 +213,15 @@ function BuyUI.start()
 	}, gui)
 	new("UIScale", { Scale = 0.62 }, button)
 	BaseUI.skinButton(button, "bois")
-	-- Message temporaire (erreurs d'achat, bienvenue hors ligne), en haut au centre.
+	-- Message temporaire (erreurs d'achat, bienvenue hors ligne), en haut au centre. Il vit dans son PROPRE écran, tout au-dessus des fenêtres (DisplayOrder 500) : une erreur
+	-- (« pas assez de tickets »...) ne doit jamais être cachée par une fenêtre ouverte.
+	local toastGui = new("ScreenGui", {
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+		Name = "ToastGui",
+		ResetOnSpawn = false,
+		DisplayOrder = 500,
+		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
+	}, playerGui)
 	local toast = new("TextLabel", {
 		Name = "Toast",
 		AnchorPoint = Vector2.new(0.5, 0),
@@ -226,7 +234,7 @@ function BuyUI.start()
 		TextSize = 17,
 		TextColor3 = COLOR_TEXT_LIGHT,
 		TextWrapped = true,
-	}, gui)
+	}, toastGui)
 	rounded(toast, 6)
 	new("UISizeConstraint", { MaxSize = Vector2.new(440, 56) }, toast)
 	local toastToken = 0

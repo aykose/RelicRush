@@ -62,7 +62,7 @@ Combat.Player = {
 	reviveSeconds = 3, -- temps de maintien d'un coéquipier à côté d'un joueur KO
 	reviveRange = 7, -- studs
 	reviveHealthFraction = 0.5, -- santé rendue à la réanimation
-	roomClearHealFraction = 0.4, -- part des PV max rendue à chaque joueur debout quand une salle de combat est vaincue (il n'y a pas de régénération passive)
+	roomClearHealFraction = 0, -- part des PV max rendue quand une salle de combat est vaincue : 0 = AUCUN soin (décision de l'utilisateur, 2026-11-16) ; les PV ne reviennent que par réanimation
 	downedSeconds = 30, -- au bout de ce temps, un joueur KO non relevé est retiré de l'expédition (sans perte)
 }
 

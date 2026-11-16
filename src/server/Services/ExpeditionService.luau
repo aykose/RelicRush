@@ -714,8 +714,10 @@ local function tickRun(run: Run)
 			EnemyService.setBounds(run.groupId, nil)
 			for _, player in run.players do
 				notify(player, "run.roomCleared")
-				-- Pas de régénération passive : chaque salle vaincue rend une part des PV max (un joueur KO ne se soigne pas, il faut le relever).
-				HealthService.heal(player, Combat.Player.maxHealth * Combat.Player.roomClearHealFraction)
+				-- Aucune régénération : les PV ne reviennent pas à la fin d'une salle (Combat.Player.roomClearHealFraction = 0 ; remettre une part ici pour soigner de nouveau).
+				if Combat.Player.roomClearHealFraction > 0 then
+					HealthService.heal(player, Combat.Player.maxHealth * Combat.Player.roomClearHealFraction)
+				end
 			end
 		end
 	end
@@ -784,15 +786,38 @@ function ExpeditionService.init()
 		end
 	end)
 	-- Un joueur éliminé (KO non relevé, personnage réinitialisé) rentre chez lui sans perte ; il reste dans le groupe jusqu'à la fin.
+	local abandoning: { [Player]: boolean } = {}
 	HealthService.onEliminated(function(player)
 		clearRunAttributes(player)
 		MuseumService.teleportHome(player)
-		notify(player, "err.expedition.eliminated")
+		notify(player, if abandoning[player] then "ok.expedition.abandoned" else "err.expedition.eliminated")
+		abandoning[player] = nil
 		-- Il a joué : l'expédition compte pour lui (gratuite du jour, délai, ticket) et il quitte le groupe, donc « Maison » et la file lui sont rendus.
 		local groupId = ExpeditionLobbyService.getGroupId(player)
 		if groupId ~= nil then
 			ExpeditionLobbyService.releasePlayer(groupId, player)
 		end
+	end)
+	-- ABANDON : le joueur peut quitter une Fouille en cours (bouton du HUD de combat, avec confirmation côté client). Le serveur vérifie qu'il est vraiment en expédition ; l'abandon suit la
+	-- règle d'un KO non relevé (l'expédition compte pour lui : gratuite du jour, délai ou ticket), donc on ne peut pas enchaîner les Fouilles gratuitement en abandonnant. Un message par seconde au plus.
+	local lastAbandon: { [Player]: number } = {}
+	Remotes.get(Remotes.Names.ExpeditionAbandon).OnServerEvent:Connect(function(player: Player)
+		local now = os.clock()
+		if now - (lastAbandon[player] or -math.huge) < 1 then
+			return
+		end
+		lastAbandon[player] = now
+		if not HealthService.isActive(player) then
+			return
+		end
+		abandoning[player] = true
+		if not HealthService.eliminate(player) then
+			abandoning[player] = nil
+		end
+	end)
+	Players.PlayerRemoving:Connect(function(player)
+		lastAbandon[player] = nil
+		abandoning[player] = nil
 	end)
 	-- « Maison » est refusé pendant une expédition (sinon on la quitterait sans en subir la règle de départ).
 	MuseumService.addHomeBlocker(function(player)

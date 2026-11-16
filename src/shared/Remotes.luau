@@ -32,6 +32,7 @@ Remotes.Names = {
 	CombatDodge = "CombatDodge", -- () esquiver (le serveur choisit la direction, la distance, applique le délai et fait le déplacement)
 	ExpeditionJoin = "ExpeditionJoin", -- (mode: "solo" | "queue" | "tutorial", digId: string) demande à partir en expédition (le serveur vérifie la Fouille et son Aile, le droit, le délai, le ticket)
 	ExpeditionLeave = "ExpeditionLeave", -- () quitte la file d'attente
+	ExpeditionAbandon = "ExpeditionAbandon", -- () abandonne la Fouille EN COURS : le joueur rentre chez lui, l'expédition compte pour lui (ticket / délai), comme un KO non relevé
 	CrateBuy = "CrateBuy", -- (crateId: string, count: number) acheter des caisses avec des Fragments (le serveur vérifie le prix, le stock, le plafond)
 	CrateOpen = "CrateOpen", -- (crateId: string, count: number, wingId: string?) ouvrir des caisses du stock (le serveur tire, pose les reliques, met en réserve si besoin) ; wingId ne sert qu'à la caisse « Aile au choix » : le serveur vérifie que l'Aile est activée et débloquée
 	CrateResult = "CrateResult", -- (crateId, { {itemId, mutationId, rarityId, placed} }) résultat d'une ouverture, au joueur concerné

@@ -222,6 +222,50 @@ function CombatUI.start()
 		BorderSizePixel = 0,
 	}, downedLabel)
 
+	-- ABANDON : petit bouton en bas au centre. Deux appuis (le premier demande « Sûr ? » pendant 3 s) pour ne pas quitter par accident ; le serveur vérifie tout et applique
+	-- la règle d'un KO non relevé (l'expédition compte pour le joueur).
+	local abandonFace = new("Frame", {
+		Name = "AbandonButton",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -12), -- bas centre : libre (joystick à gauche, saut à droite), loin des compteurs du haut
+		Size = UDim2.fromOffset(104, 30),
+		BackgroundColor3 = C.NIGHT,
+		BackgroundTransparency = 0.1,
+	}, gui)
+	new("UICorner", { CornerRadius = UDim.new(0, 10) }, abandonFace)
+	new("UIStroke", { Color = C.GOLD, Thickness = 2 }, abandonFace)
+	local abandonButton = new("TextButton", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBold,
+		TextSize = 14,
+		TextColor3 = C.TEXT,
+		Text = text("ui.abandon"),
+	}, abandonFace)
+	local abandonToken = 0
+	abandonButton.Activated:Connect(function()
+		BaseUI.playClick()
+		if abandonFace:GetAttribute("Confirming") == true then
+			abandonFace:SetAttribute("Confirming", false)
+			abandonToken += 1
+			abandonButton.Text = text("ui.abandon")
+			Remotes.get(Remotes.Names.ExpeditionAbandon):FireServer()
+			return
+		end
+		abandonFace:SetAttribute("Confirming", true)
+		abandonToken += 1
+		local token = abandonToken
+		abandonButton.Text = text("ui.abandon.confirm")
+		abandonButton.TextColor3 = Color3.fromRGB(255, 120, 100)
+		task.delay(3, function()
+			if token == abandonToken then
+				abandonFace:SetAttribute("Confirming", false)
+				abandonButton.Text = text("ui.abandon")
+				abandonButton.TextColor3 = C.TEXT
+			end
+		end)
+	end)
+
 	-- Boutons : pouvoir (grand) et esquive, côté droit, au-dessus de la zone du bouton de saut.
 	local powerButton, powerVeil =
 		makeButton(gui, "PowerButton", text("combat.power"), true, 104, UDim2.new(1, -24, 1, -190))

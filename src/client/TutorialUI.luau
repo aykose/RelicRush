@@ -705,14 +705,35 @@ function TutorialUI.start()
 		local message = text(textKey)
 		hintLabel.Text = message
 		hintBubble.Visible = true
-		-- Le temps de lecture grandit avec le texte (un enfant lit lentement) : au moins 8 s.
-		task.delay(math.max(8, 4 + #message * 0.1), function()
+		-- Durée d'affichage : 6 s au moins, +0,05 s par lettre, 11 s au plus (avant : 8 à 20 s, trop long). On peut aussi TOUCHER l'astuce pour la fermer tout de suite.
+		local duration = math.clamp(3 + #message * 0.05, 6, 11)
+		local closed = false
+		local function close()
+			if closed then
+				return
+			end
+			closed = true
 			hintBubble.Visible = false
 			seen[id] = true
 			Remotes.get(Remotes.Names.TutorialHintSeen):FireServer(id)
-			task.delay(4, function()
+			task.delay(2, function() -- pause avant l'astuce suivante (avant : 4 s)
 				activeHint = nil
 			end)
+		end
+		hintBubble.Active = true
+		local connection: RBXScriptConnection
+		connection = hintBubble.InputBegan:Connect(function(input: InputObject)
+			if
+				input.UserInputType == Enum.UserInputType.MouseButton1
+				or input.UserInputType == Enum.UserInputType.Touch
+			then
+				connection:Disconnect()
+				close()
+			end
+		end)
+		task.delay(duration, function()
+			connection:Disconnect()
+			close()
 		end)
 	end
 	player:GetAttributeChangedSignal("TutorialSeen"):Connect(function()

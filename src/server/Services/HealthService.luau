@@ -167,6 +167,16 @@ function HealthService.heal(player: Player, amount: number)
 end
 
 -- Écouteurs : un joueur vient de tomber KO / vient d'être retiré de l'expédition faute de réanimation.
+-- Sort le joueur de l'expédition comme un KO non relevé (abandon volontaire) : mêmes écouteurs que l'élimination, donc même règle de coût. Rend false s'il n'est pas en expédition.
+function HealthService.eliminate(player: Player): boolean
+	if entries[player] == nil then
+		return false
+	end
+	HealthService.leave(player)
+	notifyAll(eliminatedListeners, player)
+	return true
+end
+
 function HealthService.onDowned(listener: Listener)
 	table.insert(downedListeners, listener)
 end

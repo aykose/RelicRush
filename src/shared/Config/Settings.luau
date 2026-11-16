@@ -178,12 +178,12 @@ Settings.Features = {
 Settings.Dev = {
 	freshStudioProfile = true, -- Studio SEULEMENT : chaque Play repart d'un profil vierge (avancée remise à zéro pour tester) ; mettre false pour garder la progression entre deux Play. Sans effet en production.
 	studioFragments = 0, -- Fragments garantis au chargement du profil de test (Studio seulement ; mettre par exemple 2000 pour tester les caisses et la pitié sans jouer des expéditions)
-	studioRebirths = 0, -- niveau de Rebirth garanti au chargement du profil de test (Studio seulement) : 0 = vrai début de partie ; mettre 10 pour débloquer l'Aile Égypte et la voir en jeu
+	studioRebirths = 10, -- niveau de Rebirth garanti au chargement du profil de test (Studio seulement) : 0 = vrai début de partie ; mettre 10 pour débloquer l'Aile Égypte et la voir en jeu
 	studioAbsentDays = 0, -- Studio SEULEMENT : simule une absence de N jours au chargement du profil (dernière récompense quotidienne réclamée il y a N + 1 jours), pour tester le « Bon retour » ; 0 = aucune
 	startEvent = "", -- Studio SEULEMENT : id d'un événement de serveur à lancer dès le démarrage (« meteorShower », « goldenHour »), pour le voir sans attendre ; "" = aucun
 	startEventSeconds = 900, -- durée de cet événement de test (secondes)
 	startEventDelay = 0, -- attente avant son démarrage (secondes) : le temps de voir la scène AVANT le début
-	studioTickets = 0, -- tickets de fouille garantis au chargement du profil de test (0 = vrai début de partie ; 9999 = le plafond de DataService, pour enchaîner les Fouilles)
+	studioTickets = 9999, -- tickets de fouille garantis au chargement du profil de test (0 = vrai début de partie ; 9999 = le plafond de DataService, pour enchaîner les Fouilles)
 }
 
 -- Matchmaking par niveau de Rebirth (MatchmakingService) : un serveur = un palier (nombre d'Ailes débloquées).
