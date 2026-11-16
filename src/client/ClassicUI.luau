@@ -140,8 +140,11 @@ function ClassicUI.window(
 	local gui = dim:FindFirstAncestorOfClass("ScreenGui")
 	local function fit()
 		local size = if gui ~= nil then gui.AbsoluteSize else Vector2.new(800, 400)
-		-- marge haute pour l'icône et le bandeau qui débordent (~40 px)
-		scale.Scale = math.clamp(math.min(size.X * 0.94 / options.width, size.Y * 0.8 / (options.height + 40)), 0.4, 2)
+		-- L'icône et le bandeau débordent d'environ 70 px au-dessus du panneau : on les compte dans la hauteur et on descend le panneau de la moitié pour que l'ensemble soit centré et jamais coupé.
+		local overhang = 70
+		scale.Scale =
+			math.clamp(math.min(size.X * 0.94 / options.width, size.Y * 0.94 / (options.height + overhang)), 0.4, 2)
+		panel.Position = UDim2.new(0.5, 0, 0.5, overhang / 2 * scale.Scale)
 	end
 	fit()
 	if gui ~= nil then
@@ -315,14 +318,10 @@ end
 -- Décor d'une carte déjà créée par un écran (appelé par BaseUI.new pour les cadres « carte ») : dégradé lapis, rayures fines, contour sombre ; les coins sont ceux que l'écran ajoute (10 par défaut sur le motif).
 function ClassicUI.skinCard(card: GuiObject)
 	card.BackgroundColor3 = Color3.new(1, 1, 1)
-	new(
-		"UIGradient",
-		{
-			Color = ColorSequence.new(T.card:Lerp(Color3.new(1, 1, 1), 0.12), T.card:Lerp(Color3.new(0, 0, 0), 0.25)),
-			Rotation = 90,
-		},
-		card
-	)
+	new("UIGradient", {
+		Color = ColorSequence.new(T.card:Lerp(Color3.new(1, 1, 1), 0.12), T.card:Lerp(Color3.new(0, 0, 0), 0.25)),
+		Rotation = 90,
+	}, card)
 	local pattern = ClassicUI.pattern(card, "stripe", Color3.new(1, 1, 1), 0.93, 36)
 	new("UICorner", { CornerRadius = UDim.new(0, 10) }, pattern)
 	new("UIStroke", { Color = T.outline, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, card)
