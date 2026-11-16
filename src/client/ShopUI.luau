@@ -8,6 +8,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BaseUI = require(script.Parent.BaseUI)
+local ClassicUI = require(script.Parent.ClassicUI)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local PriceCache = require(script.Parent.PriceCache)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
@@ -68,12 +69,11 @@ function ShopUI.start()
 		Text = "",
 		Visible = false,
 	}, gui)
-	local panel, content, closeButton = BaseUI.window(dim, {
-		width = 620,
-		height = 372,
+	local panel, content, closeButton = ClassicUI.window(dim, {
+		width = 700,
+		height = 430,
 		title = text("ui.shop"),
 		icon = "bag",
-		color = C.BORDEAUX,
 	})
 	_ = panel
 
@@ -94,6 +94,8 @@ function ShopUI.start()
 		vaults3 = { icon = "chest", color = C.PURPLE },
 		digsPlus = { icon = "clover", color = C.ORANGE },
 	}
+	local PACK_ICON: { [string]: string } = { coinsS = "coins_s", coinsM = "coins_m", coinsL = "coins_l" } -- une image par taille de pack
+	local SPECIAL_PASSES: { [string]: boolean } = { vip = true } -- carte mise en valeur (losanges, filet d'or, étincelles)
 	local ENTRY_STYLE: { [string]: { icon: string, color: Color3 } } = {
 		pack = { icon = "coin", color = C.YELLOW },
 		potion = { icon = "flask", color = C.PURPLE },
@@ -120,8 +122,8 @@ function ShopUI.start()
 		local button = new("TextButton", {
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.new(0.5, 0, 1, -8),
-			Size = UDim2.new(1, -16, 0, 32),
-			TextSize = 16,
+			Size = UDim2.new(1, -16, 0, 34),
+			TextSize = 17,
 			TextWrapped = true,
 			Text = if available
 				then text("shop.buy", shownPrice(priceKind, robloxId, fallbackPrice))
@@ -141,32 +143,6 @@ function ShopUI.start()
 		end)
 		return button
 	end
-
-	-- Cartes de couleur : fond en dégradé, grosse icône, nom, petite description sur cartouche crème, bouton vert.
-	local function tint(frame: GuiObject, color: Color3)
-		frame.BackgroundColor3 = C.WHITE
-		new("UIGradient", { Color = ColorSequence.new(color:Lerp(C.WHITE, 0.35), color), Rotation = 90 }, frame)
-	end
-
-	-- Défilement VERTICAL de toute la boutique (on descend pour voir le reste) : l'OFFRE DE DÉPART tout en haut (mise en avant), puis les passes, puis les packs et objets.
-	local scroll = new("ScrollingFrame", {
-		Name = "Scroll",
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-		CanvasSize = UDim2.new(),
-		AutomaticCanvasSize = Enum.AutomaticSize.Y,
-		ScrollingDirection = Enum.ScrollingDirection.Y,
-		ScrollBarThickness = 5,
-		ScrollBarImageColor3 = C.OUTLINE,
-	}, content)
-	new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, scroll)
-	new("UIPadding", {
-		PaddingLeft = UDim.new(0, 16),
-		PaddingRight = UDim.new(0, 12),
-		PaddingTop = UDim.new(0, 8),
-		PaddingBottom = UDim.new(0, 12),
-	}, scroll)
 
 	-- Bouton d'achat d'un produit répétable ou de l'offre unique : « R$ 99 », « Possédé » (offre unique prise) ou « Bientôt ».
 	local function productButton(parent: Instance, entry: Entry, props: { [string]: any }): TextButton
@@ -200,7 +176,158 @@ function ShopUI.start()
 		return button
 	end
 
-	-- 1. OFFRE DE DÉPART : grande bannière dorée, la première chose qu'on voit. Elle disparaît une fois l'offre prise.
+	-- ONGLETS : Passes, Pièces, Objets, Caisses. Chaque onglet = un cadre défilant vertical dont le contenu est CENTRÉ (bannière éventuelle, puis une grille de cartes identiques). Un seul visible à la fois.
+	local TABS = {
+		{ id = "passes", icon = "crown", textKey = "shop.tab.passes" },
+		{ id = "coins", icon = "coin", textKey = "shop.tab.coins" },
+		{ id = "items", icon = "ticket", textKey = "shop.tab.items" },
+		{ id = "crates", icon = "chest", textKey = "shop.tab.crates" },
+	}
+	local tabBar = new("Frame", {
+		Name = "Tabs",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 8),
+		Size = UDim2.new(1, -48, 0, 42),
+		BackgroundTransparency = 1,
+	}, content)
+	new("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+		Padding = UDim.new(0, 8),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}, tabBar)
+	local tabButtons: { [string]: TextButton } = {}
+	local tabScrolls: { [string]: ScrollingFrame } = {}
+	local tabGrids: { [string]: Frame } = {}
+	local selectedTab = "passes"
+
+	for index, tab in TABS do
+		local button = new("TextButton", {
+			Name = "Tab_" .. tab.id,
+			LayoutOrder = index,
+			Size = UDim2.fromOffset(140, 40),
+			TextSize = 17,
+			Text = "      " .. text(tab.textKey), -- la place de l'icône à gauche
+		}, tabBar)
+		BaseUI.skinButton(button, "bois")
+		BaseUI.icon(button, tab.icon, {
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, 8, 0.5, 0),
+			Size = UDim2.fromOffset(28, 28),
+			ZIndex = 8,
+		})
+		tabButtons[tab.id] = button
+		local scroll = new("ScrollingFrame", {
+			Name = "Scroll_" .. tab.id,
+			Position = UDim2.fromOffset(0, 56),
+			Size = UDim2.new(1, 0, 1, -56),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			CanvasSize = UDim2.new(),
+			AutomaticCanvasSize = Enum.AutomaticSize.Y,
+			ScrollingDirection = Enum.ScrollingDirection.Y,
+			ScrollBarThickness = 5,
+			ScrollBarImageColor3 = C.OUTLINE,
+			Visible = false,
+		}, content)
+		new("UIListLayout", {
+			Padding = UDim.new(0, 10),
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}, scroll)
+		new("UIPadding", { PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 18) }, scroll)
+		tabScrolls[tab.id] = scroll
+		local grid = new("Frame", {
+			Name = "Grid",
+			LayoutOrder = 2,
+			Size = UDim2.new(1, -40, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			BackgroundTransparency = 1,
+		}, scroll)
+		-- Liste qui retourne à la ligne ET centre chaque ligne (une grille laisserait la dernière ligne à gauche).
+		new("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			Wraps = true,
+			Padding = UDim.new(0, 10),
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}, grid)
+		tabGrids[tab.id] = grid
+	end
+
+	local function selectTab(id: string)
+		selectedTab = id
+		for _, tab in TABS do
+			local on = tab.id == id
+			tabScrolls[tab.id].Visible = on
+			BaseUI.skinButton(tabButtons[tab.id], if on then "laiton" else "bois")
+		end
+	end
+
+	-- Une carte d'article (passe, pack, objet, caisse) : icône centrée, nom, description courte, bouton d'achat en bas. `extra` ajoute des éléments (étiquette, bouton « % »).
+	local function itemCard(
+		grid: Frame,
+		order: number,
+		style: { icon: string, color: Color3 },
+		special: boolean,
+		nameText: string,
+		descText: string
+	): Frame
+		local card = ClassicUI.card(grid, style.color, special)
+		card.LayoutOrder = order
+		card.Size = UDim2.fromOffset(150, 196)
+		if special then
+			ClassicUI.rays(card, UDim2.fromScale(0.5, 0.3), 120, C.GOLD_LIGHT, 0.82)
+			ClassicUI.sparkle(card, UDim2.fromOffset(18, 24), 18, 0)
+			ClassicUI.sparkle(card, UDim2.new(1, -20, 0, 84), 14, 0.6)
+		end
+		BaseUI.icon(card, style.icon, {
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, 12),
+			Size = UDim2.fromOffset(78, 78),
+			ZIndex = 5,
+		})
+		local name = label(card, {
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, 96),
+			Size = UDim2.new(1, -10, 0, 24),
+			TextSize = 17,
+			TextColor3 = C.WHITE,
+			TextStrokeColor3 = C.OUTLINE,
+			TextStrokeTransparency = 0.2,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			Text = nameText,
+			ZIndex = 5,
+		})
+		BaseUI.fit(name, 10)
+		label(card, {
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, 122),
+			Size = UDim2.new(1, -14, 0, 32),
+			TextSize = 12,
+			TextColor3 = C.WHITE,
+			TextStrokeColor3 = C.OUTLINE,
+			TextStrokeTransparency = 0.5,
+			TextWrapped = true,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			Text = descText,
+			ZIndex = 5,
+		})
+		return card
+	end
+
+	-- 1. PASSES.
+	for index, pass in Products.Passes do
+		local style = PASS_STYLE[pass.id] or { icon = "star", color = C.YELLOW }
+		local special = SPECIAL_PASSES[pass.id] == true
+		local card = itemCard(tabGrids.passes, index, style, special, text(pass.nameKey), text(pass.descKey))
+		ClassicUI.tag(card, pass.badge, if special then nil else C.GOLD_LIGHT)
+		passButtons[pass.id] = buyButton(card, "pass", pass.id, pass.gamePassId, pass.priceRobux)
+	end
+
+	-- 2. PIÈCES : l'OFFRE DE DÉPART en bannière dorée centrée (elle disparaît une fois prise), puis les packs.
 	local starter: Products.CoinPack? = nil
 	for _, pack in Products.CoinPacks do
 		if pack.oneTime then
@@ -209,42 +336,46 @@ function ShopUI.start()
 	end
 	if starter ~= nil then
 		local offer = starter :: Products.CoinPack
-		local banner = new("Frame", {
-			Name = "StarterBanner",
-			LayoutOrder = 1,
-			Size = UDim2.new(1, -6, 0, 112),
-		}, scroll)
-		tint(banner, C.ORANGE)
-		new("UICorner", { CornerRadius = UDim.new(0, 12) }, banner)
-		new("UIStroke", { Color = C.GOLD_LIGHT, Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, banner)
+		local banner = ClassicUI.card(tabScrolls.coins, C.ORANGE, true)
+		banner.Name = "StarterBanner"
+		banner.LayoutOrder = 1
+		banner.Size = UDim2.new(1, -40, 0, 112)
+		ClassicUI.rays(banner, UDim2.new(0, 70, 0.5, 0), 120, C.GOLD_LIGHT, 0.8)
+		ClassicUI.sparkle(banner, UDim2.fromOffset(20, 20), 18, 0)
+		ClassicUI.sparkle(banner, UDim2.fromOffset(122, 94), 14, 0.6)
 		BaseUI.icon(banner, "coin", {
 			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(0, 12, 0.5, 0),
+			Position = UDim2.new(0, 18, 0.5, 0),
 			Size = UDim2.fromOffset(84, 84),
+			ZIndex = 5,
 		})
-		BaseUI.pill(banner, {
-			Position = UDim2.fromOffset(110, 8),
-			Size = UDim2.fromOffset(120, 22),
-			TextSize = 13,
-		}, C.BORDEAUX, text("shop.featured"))
+		local pill = ClassicUI.tag(banner, text("shop.featured"), C.BORDEAUX)
+		pill.AnchorPoint = Vector2.new(0, 0)
+		pill.Position = UDim2.fromOffset(122, 10)
+		pill.Size = UDim2.fromOffset(130, 22)
+		pill.TextColor3 = C.WHITE
 		local title = label(banner, {
-			Position = UDim2.fromOffset(110, 34),
-			Size = UDim2.new(1, -290, 0, 30),
+			Position = UDim2.fromOffset(122, 38),
+			Size = UDim2.new(1, -310, 0, 30),
 			TextSize = 22,
 			TextColor3 = C.WHITE,
 			TextStrokeColor3 = C.OUTLINE,
 			TextStrokeTransparency = 0.2,
 			Text = text(offer.nameKey),
+			ZIndex = 5,
 		})
 		BaseUI.fit(title, 12)
 		label(banner, {
-			Position = UDim2.fromOffset(110, 66),
-			Size = UDim2.new(1, -290, 0, 38),
+			Position = UDim2.fromOffset(122, 70),
+			Size = UDim2.new(1, -310, 0, 34),
 			TextSize = 14,
-			TextColor3 = C.INK,
+			TextColor3 = C.WHITE,
+			TextStrokeColor3 = C.OUTLINE,
+			TextStrokeTransparency = 0.5,
 			TextWrapped = true,
 			TextYAlignment = Enum.TextYAlignment.Top,
 			Text = text("shop.starter.desc", offer.minutes),
+			ZIndex = 5,
 		})
 		productButton(banner, {
 			kind = "pack",
@@ -254,9 +385,10 @@ function ShopUI.start()
 			oneTime = true,
 		}, {
 			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, -12, 0.5, 0),
+			Position = UDim2.new(1, -14, 0.5, 0),
 			Size = UDim2.fromOffset(150, 60),
-			TextSize = 20,
+			TextSize = 22,
+			ZIndex = 5,
 		})
 		local function hideIfBought()
 			banner.Visible = player:GetAttribute("StarterBought") ~= true
@@ -265,69 +397,11 @@ function ShopUI.start()
 		hideIfBought()
 	end
 
-	-- 2. Passes : une carte par passe (la rangée défile au doigt).
-	label(scroll, {
-		LayoutOrder = 2,
-		Size = UDim2.new(1, -6, 0, 18),
-		TextSize = 15,
-		TextColor3 = C.SEPIA,
-		Text = text("shop.passes"),
-	})
-	-- Passes : une grille qui retourne à la ligne (jamais de défilement sur le côté).
-	local passGrid = new("Frame", {
-		LayoutOrder = 3,
-		Size = UDim2.new(1, -6, 0, 0),
-		AutomaticSize = Enum.AutomaticSize.Y,
-		BackgroundTransparency = 1,
-	}, scroll)
-	new("UIGridLayout", {
-		CellSize = UDim2.fromOffset(136, 176),
-		CellPadding = UDim2.fromOffset(9, 9),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-	}, passGrid)
-	for index, pass in Products.Passes do
-		local style = PASS_STYLE[pass.id] or { icon = "star", color = C.YELLOW }
-		local card = new("Frame", { LayoutOrder = index }, passGrid)
-		tint(card, style.color)
-		new("UICorner", { CornerRadius = UDim.new(0, 10) }, card)
-		BaseUI.brass(card, 1.5)
-		BaseUI.icon(card, style.icon, {
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, 14),
-			Size = UDim2.fromOffset(78, 78),
-		})
-		BaseUI.pill(card, {
-			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, -6, 0, 6),
-			Size = UDim2.fromOffset(40, 20),
-			TextSize = 13,
-		}, C.BRASS_LIGHT, pass.badge).TextColor3 =
-			C.INK -- pastille or à texte encre (l'ancienne, sombre sur sombre, se lisait mal)
-		local passName = label(card, {
-			Position = UDim2.fromOffset(4, 100),
-			Size = UDim2.new(1, -8, 0, 24),
-			TextSize = 17,
-			TextColor3 = C.WHITE,
-			TextStrokeColor3 = C.OUTLINE,
-			TextStrokeTransparency = 0.2,
-			TextXAlignment = Enum.TextXAlignment.Center,
-			Text = text(pass.nameKey),
-		})
-		-- Le nom rétrécit pour tenir sur une ligne (« Conservateur Plus » était coupé) sans dépasser 17.
-		BaseUI.fit(passName, 10)
-		passButtons[pass.id] = buyButton(card, "pass", pass.id, pass.gamePassId, pass.priceRobux)
-	end
-
-	-- 3. Packs, tickets, potions et caisses : TRIÉS PAR TYPE, chaque type dans sa section (titre, puis une ligne par article : icône, nom, description, bouton), bien séparés.
-	local sections: { { titleKey: string, entries: { Entry }, random: boolean } } = {
-		{ titleKey = "shop.sec.coins", entries = {}, random = false },
-		{ titleKey = "shop.sec.tickets", entries = {}, random = false },
-		{ titleKey = "shop.sec.potions", entries = {}, random = false },
-		{ titleKey = "shop.sec.crates", entries = {}, random = true },
-	}
+	-- Packs, tickets, potions et caisses : triés par onglet (pièces / objets / caisses).
+	local tabEntries: { [string]: { Entry } } = { coins = {}, items = {}, crates = {} }
 	for _, pack in Products.CoinPacks do
 		if not pack.oneTime then
-			table.insert(sections[1].entries, {
+			table.insert(tabEntries.coins, {
 				kind = "pack",
 				id = pack.id,
 				nameKey = pack.nameKey,
@@ -351,10 +425,10 @@ function ShopUI.start()
 			style = item.kind,
 			random = item.random,
 		}
-		table.insert(if item.kind == "crates" then sections[4].entries else sections[2].entries, entry)
+		table.insert(if item.kind == "crates" then tabEntries.crates else tabEntries.items, entry)
 	end
 	for _, potion in Products.Potions do
-		table.insert(sections[3].entries, {
+		table.insert(tabEntries.items, {
 			kind = "potion",
 			id = potion.id,
 			nameKey = potion.nameKey,
@@ -365,105 +439,61 @@ function ShopUI.start()
 			style = "potion",
 		})
 	end
-	local randomParts: { GuiObject } = {} -- titre, espace et grille des sections à contenu aléatoire payant (masquées si PolicyService le demande)
-	for sectionIndex, section in sections do
-		if #section.entries > 0 then
-			local base = 10 + (sectionIndex - 1) * 3
-			local spacer =
-				new("Frame", { LayoutOrder = base, Size = UDim2.new(1, -6, 0, 12), BackgroundTransparency = 1 }, scroll)
-			local title = label(scroll, {
-				LayoutOrder = base + 1,
-				Size = UDim2.new(1, -6, 0, 22),
-				TextSize = 16,
-				TextColor3 = C.SEPIA,
-				Text = text(section.titleKey),
-			})
-			local grid = new("Frame", {
-				LayoutOrder = base + 2,
-				Size = UDim2.new(1, -6, 0, 0),
-				AutomaticSize = Enum.AutomaticSize.Y,
-				BackgroundTransparency = 1,
-			}, scroll)
-			new("UIGridLayout", {
-				CellSize = UDim2.new(1, -4, 0, 72), -- une colonne : les noms longs (« 5 tickets de fouille ») tiennent sur une ligne
-				CellPadding = UDim2.fromOffset(8, 10),
-				SortOrder = Enum.SortOrder.LayoutOrder,
-			}, grid)
-			if section.random then
-				table.insert(randomParts, spacer)
-				table.insert(randomParts, title)
-				table.insert(randomParts, grid)
-			end
-			for index, entry in section.entries do
-				local style = ENTRY_STYLE[entry.style or "pack"] or ENTRY_STYLE.pack
-				local row = new("Frame", { LayoutOrder = index }, grid)
-				tint(row, style.color)
-				new("UICorner", { CornerRadius = UDim.new(0, 10) }, row)
-				BaseUI.brass(row, 1.5)
-				BaseUI.icon(row, style.icon, {
-					AnchorPoint = Vector2.new(0, 0.5),
-					Position = UDim2.new(0, 8, 0.5, 0),
-					Size = UDim2.fromOffset(48, 48),
-				})
-				local packName = label(row, {
-					Position = UDim2.fromOffset(64, 8),
-					Size = UDim2.new(1, -240, 0, 24),
-					TextSize = 17,
-					TextColor3 = C.WHITE,
-					TextStrokeColor3 = C.OUTLINE,
-					TextStrokeTransparency = 0.2,
-					Text = text(entry.nameKey or ""),
-				})
-				BaseUI.fit(packName, 10)
-				label(row, {
-					Position = UDim2.fromOffset(64, 34),
-					Size = UDim2.new(1, -240, 0, 34),
-					TextSize = 12,
-					TextColor3 = C.INK,
-					TextWrapped = true,
-					TextYAlignment = Enum.TextYAlignment.Top,
-					Text = text(entry.descKey or "", entry.descArg or 0),
-				})
-				productButton(row, entry, {
-					AnchorPoint = Vector2.new(1, 0.5),
-					Position = UDim2.new(1, -8, 0.5, 0),
-					Size = UDim2.fromOffset(92, 44),
+	for tabId, entries in tabEntries do
+		for index, entry in entries do
+			local base = ENTRY_STYLE[entry.style or "pack"] or ENTRY_STYLE.pack
+			local style = { icon = PACK_ICON[entry.id] or base.icon, color = base.color }
+			local card = itemCard(
+				tabGrids[tabId],
+				index,
+				style,
+				false,
+				text(entry.nameKey or ""),
+				text(entry.descKey or "", entry.descArg or 0)
+			)
+			if entry.random then
+				-- Contenu ALÉATOIRE payant : le bouton « % » ouvre l'écran des caisses, qui montre TOUTES les chances (somme 100 %) avant l'achat.
+				local odds = new("TextButton", {
+					AnchorPoint = Vector2.new(1, 0),
+					Position = UDim2.new(1, -6, 0, 6),
+					Size = UDim2.fromOffset(40, 28),
 					TextSize = 15,
-				})
-				if entry.random then
-					-- Contenu ALÉATOIRE payant : le bouton « % » ouvre l'écran des caisses, qui montre TOUTES les chances (somme 100 %) avant l'achat.
-					local odds = new("TextButton", {
-						AnchorPoint = Vector2.new(1, 0.5),
-						Position = UDim2.new(1, -108, 0.5, 0),
-						Size = UDim2.fromOffset(44, 44),
-						TextSize = 15,
-						Text = "%",
-					}, row)
-					BaseUI.skinButton(odds, "laiton")
-					odds.Activated:Connect(function()
-						dim.Visible = false
-						CrateUI.open()
-					end)
-				end
+					Text = "%",
+					ZIndex = 8,
+				}, card)
+				BaseUI.skinButton(odds, "laiton")
+				odds.Activated:Connect(function()
+					dim.Visible = false
+					CrateUI.open()
+				end)
 			end
+			productButton(card, entry, {
+				AnchorPoint = Vector2.new(0.5, 1),
+				Position = UDim2.new(0.5, 0, 1, -8),
+				Size = UDim2.new(1, -16, 0, 34),
+				TextSize = 17,
+			})
 		end
 	end
-	-- Régions où les objets aléatoires payants sont restreints (PolicyService) : la section des caisses est masquée, une note l'explique ; les caisses gratuites (Fouilles, quêtes) restent.
-	local restrictedNote = label(scroll, {
-		LayoutOrder = 100,
-		Size = UDim2.new(1, -6, 0, 34),
-		TextSize = 13,
+
+	-- Régions où les objets aléatoires payants sont restreints (PolicyService) : l'onglet des caisses est masqué, une note l'explique ; les caisses gratuites (Fouilles, quêtes) restent.
+	local restrictedNote = label(tabScrolls.crates, {
+		LayoutOrder = 1,
+		Size = UDim2.new(1, -60, 0, 50),
+		TextSize = 14,
 		TextColor3 = C.SEPIA,
 		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Center,
 		Text = text("shop.restricted"),
 		Visible = false,
 	})
 	local function applyPolicy()
 		local allowed = player:GetAttribute("PaidRandomRestricted") == false
-		for _, part in randomParts do
-			part.Visible = allowed
+		tabGrids.crates.Visible = allowed
+		restrictedNote.Visible = not allowed
+		if #tabEntries.crates == 0 then
+			tabButtons.crates.Visible = false
 		end
-		restrictedNote.Visible = not allowed and #randomParts > 0
 	end
 	player:GetAttributeChangedSignal("PaidRandomRestricted"):Connect(applyPolicy)
 	applyPolicy()
@@ -482,6 +512,12 @@ function ShopUI.start()
 		player:GetAttributeChangedSignal("Pass_" .. pass.id):Connect(refresh)
 	end
 	refresh()
+	selectTab(selectedTab)
+	for _, tab in TABS do
+		tabButtons[tab.id].Activated:Connect(function()
+			selectTab(tab.id)
+		end)
+	end
 
 	local function open()
 		refresh()

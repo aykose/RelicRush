@@ -272,4 +272,45 @@ function ClassicUI.rays(parent: GuiObject, center: UDim2, size: number, color: C
 	return holder
 end
 
+-- Carte du thème (boutique, passes, packs) : dégradé de `color`, motif (rayures, ou losanges + filet d'or pour une carte `special`), contour franc. Le contenu est ajouté par l'écran.
+function ClassicUI.card(parent: GuiObject, color: Color3, special: boolean?): Frame
+	local card = new("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), ClipsDescendants = true }, parent)
+	new("UICorner", { CornerRadius = UDim.new(0, 12) }, card)
+	new(
+		"UIGradient",
+		{
+			Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), 0.3), color:Lerp(Color3.new(0, 0, 0), 0.15)),
+			Rotation = 90,
+		},
+		card
+	)
+	ClassicUI.pattern(
+		card,
+		if special then "diamond" else "stripe",
+		Color3.new(1, 1, 1),
+		if special then 0.84 else 0.92,
+		if special then 28 else 36
+	)
+	BaseUI.brass(card, if special then 3 else 1.5, if special then T.frameLight else nil)
+	return card
+end
+
+-- Pastille ronde ou ovale (étiquette courte : « -20 % », « NEW », nombre) sur fond doré ou coloré.
+function ClassicUI.tag(parent: GuiObject, text: string, color: Color3?): TextLabel
+	local label = new("TextLabel", {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -6, 0, 6),
+		Size = UDim2.fromOffset(44, 22),
+		BackgroundColor3 = color or T.frame,
+		FontFace = FONT_HEAVY,
+		TextSize = 13,
+		TextColor3 = Color3.fromRGB(46, 28, 6),
+		Text = text,
+		ZIndex = 6,
+	}, parent)
+	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, label)
+	new("UIStroke", { Color = C.OUTLINE, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, label)
+	return label
+end
+
 return ClassicUI

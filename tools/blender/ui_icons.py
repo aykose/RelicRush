@@ -215,6 +215,46 @@ def i_chest_choice():
     return [base, lid, b1, b2, star]
 
 
+def _disk(x, y, z, r=0.5, tilt=0.0):
+    a = cyl(r, 0.14, (x, y, z), 'gold', v=32, rot=(math.radians(90) + tilt, 0, 0), metal=0.3, rough=0.35)
+    b = tor(r * 0.72, 0.035, (x, y - 0.08, z), 'gold_d', rot=(math.radians(90) + tilt, 0, 0))
+    return [a, b]
+
+
+def i_coins_s():
+    """Petite pile : 3 pièces empilées en quinconce."""
+    out = []
+    for k, (x, z) in enumerate([(-0.45, -0.55), (0.35, -0.5), (-0.05, -0.05)]):
+        a = cyl(0.62, 0.22, (x, 0, z), 'gold', v=32, metal=0.3, rough=0.35)
+        b = tor(0.46, 0.04, (x, 0, z + 0.12), 'gold_d')
+        out += [a, b]
+    return out
+
+
+def i_coins_m():
+    """Sac de pièces : sac rebondi, col ficelé, pièce collée devant."""
+    body = sph(0.95, (0, 0, -0.25), 'wood', scale=(1, 0.85, 0.95), rough=0.7)
+    neck = cyl(0.34, 0.35, (0, 0, 0.62), 'wood', v=24, bevel=0.03, rough=0.7)
+    tie = tor(0.36, 0.07, (0, 0, 0.5), 'gold', metal=0.3)
+    top = cone(0.5, 0.3, 0.35, (0, 0, 0.95), 'wood', v=24, bevel=0.03, rough=0.7)
+    front = cyl(0.42, 0.12, (0, -0.72, -0.25), 'gold', v=32, rot=(math.radians(90), 0, 0), metal=0.3)
+    star = poly_prism([(math.sin(i * math.pi / 5) * (0.26 if i % 2 == 0 else 0.11), math.cos(i * math.pi / 5) * (0.26 if i % 2 == 0 else 0.11)) for i in range(10)], 0.05, 'gold_d', bevel=0.01)
+    star.location = (0, -0.82, -0.25)
+    return [body, neck, tie, top, front, star]
+
+
+def i_coins_l():
+    """Grand pack : coffre ouvert qui déborde de pièces."""
+    base = box((1.9, 1.2, 0.9), (0, 0, -0.55), 'wood', bevel=0.06)
+    b1 = box((0.2, 1.28, 1.0), (-0.65, 0, -0.55), 'gold', bevel=0.03, metal=0.3)
+    b2 = box((0.2, 1.28, 1.0), (0.65, 0, -0.55), 'gold', bevel=0.03, metal=0.3)
+    fill = box((1.7, 1.0, 0.2), (0, 0, -0.08), 'gold_d', bevel=0.04, metal=0.3)
+    out = [base, b1, b2, fill]
+    for x, y, z, t in [(-0.55, -0.1, 0.25, 0.3), (0.0, -0.15, 0.4, -0.2), (0.55, -0.1, 0.25, 0.25), (-0.25, 0.1, 0.65, 0.1), (0.3, 0.05, 0.7, -0.1)]:
+        out += _disk(x, y, z, 0.42, t)
+    return out
+
+
 def i_gift():
     b = box((1.4, 1.4, 1.0), (0, 0, -0.2), 'red', bevel=0.07)
     lid = box((1.55, 1.55, 0.3), (0, 0, 0.45), 'red', bevel=0.06)
@@ -313,10 +353,10 @@ def i_question():
     return [t]
 
 
-ICONS = {'coin': i_coin, 'gem': i_gem, 'chest': i_chest, 'chest_choice': i_chest_choice, 'gift': i_gift, 'ticket': i_ticket, 'flask': i_flask, 'star': i_star,
+ICONS = {'coin': i_coin, 'gem': i_gem, 'chest': i_chest, 'coins_s': i_coins_s, 'coins_m': i_coins_m, 'coins_l': i_coins_l, 'chest_choice': i_chest_choice, 'gift': i_gift, 'ticket': i_ticket, 'flask': i_flask, 'star': i_star,
          'crown': i_crown, 'bag': i_bag, 'lock': i_lock, 'check': i_check, 'question': i_question}
 # rotation de présentation (trois quarts)
-POSE = {'coin': (0, 0, math.radians(-25)), 'gem': (0, 0, math.radians(15)), 'chest': (math.radians(-8), 0, math.radians(-28)), 'chest_choice': (math.radians(-8), 0, math.radians(-28)), 'gift': (0, 0, math.radians(-25)),
+POSE = {'coin': (0, 0, math.radians(-25)), 'gem': (0, 0, math.radians(15)), 'chest': (math.radians(-8), 0, math.radians(-28)), 'coins_s': (math.radians(-6), 0, math.radians(-15)), 'coins_m': (0, 0, math.radians(-12)), 'coins_l': (math.radians(-6), 0, math.radians(-22)), 'chest_choice': (math.radians(-8), 0, math.radians(-28)), 'gift': (0, 0, math.radians(-25)),
         'ticket': (0, 0, math.radians(-18)), 'flask': (0, 0, math.radians(0)), 'star': (0, 0, math.radians(-20)), 'crown': (0, 0, 0),
         'bag': (0, 0, math.radians(-20)), 'lock': (0, 0, math.radians(-20)), 'check': (0, 0, math.radians(-12)), 'question': (0, 0, math.radians(-15))}
 
