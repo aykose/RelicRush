@@ -106,7 +106,7 @@ function RewardService.grant(
 	local overCap = outcome == "victory" and loot.dayCount >= Crates.Rewards.maxGuaranteedPerDay
 	local base = if overCap then Crates.Rewards.overCapFragments else CrateRules.fragmentsFor(outcome, data.rebirths)
 	local fragments = base + bonus
-	local gotFragments = FragmentService.add(player, fragments)
+	local gotFragments = FragmentService.addCapped(player, fragments) > 0
 
 	local gotCrate = false
 	local convertedFragments = 0

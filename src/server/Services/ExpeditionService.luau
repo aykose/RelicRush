@@ -425,7 +425,29 @@ local function startRun(groupId: string, players: { Player })
 			end
 		end
 		for _, chest in props.chests do
+			-- Le serveur mesure lui-même le maintien (début du maintien reçu, durée minimale à 80 % de la config pour la latence) et la distance : un déclenchement forcé est refusé.
+			local holdStart: { [Player]: number } = {}
+			chest.prompt.PromptButtonHoldBegan:Connect(function(who: Player)
+				holdStart[who] = os.clock()
+			end)
+			chest.prompt.PromptButtonHoldEnded:Connect(function(who: Player)
+				holdStart[who] = nil
+			end)
 			chest.prompt.Triggered:Connect(function(who: Player)
+				local started = holdStart[who]
+				holdStart[who] = nil
+				local needed = chest.prompt.HoldDuration * 0.8
+				if needed > 0 and (started == nil or os.clock() - started < needed) then
+					return
+				end
+				local character = who.Character
+				local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+				if root == nil or not root:IsA("BasePart") then
+					return
+				end
+				if (root.Position - chest.part.Position).Magnitude > chest.prompt.MaxActivationDistance + 3 then
+					return
+				end
 				openChest(run, chest, who)
 			end)
 		end

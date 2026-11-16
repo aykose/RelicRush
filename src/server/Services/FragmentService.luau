@@ -46,6 +46,21 @@ function FragmentService.add(player: Player, amount: number): boolean
 	return true
 end
 
+-- Crédite jusqu'au plafond : une récompense due n'est jamais perdue en bloc. Rend le montant réellement versé (0 si invalide ou déjà au plafond).
+function FragmentService.addCapped(player: Player, amount: number): number
+	local data = DataService.get(player)
+	if data == nil or not validAmount(amount) then
+		return 0
+	end
+	local granted = math.min(amount, MAX_FRAGMENTS - data.loot.fragments)
+	if granted <= 0 then
+		return 0
+	end
+	data.loot.fragments += granted
+	publish(player, data.loot.fragments)
+	return granted
+end
+
 -- Débite le joueur. Rend false (rien n'est changé) s'il n'a pas assez ou si le montant est invalide. Aucun yield : vérification et débit sont atomiques.
 function FragmentService.spend(player: Player, amount: number): boolean
 	local data = DataService.get(player)
