@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local EgyptUI = require(script.Parent.EgyptUI)
+local Icons = require(ReplicatedStorage.Shared.Config.Icons)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
@@ -46,7 +47,27 @@ function RunBannerUI.start()
 	new("UIStroke", { Color = C.GOLD, Thickness = 2.5 }, banner)
 	new("UISizeConstraint", { MinSize = Vector2.new(260, 54), MaxSize = Vector2.new(460, 54) }, banner)
 	EgyptUI.vertical(banner, C.SAND_LIGHT, C.SAND_DARK)
-	EgyptUI.gem(banner, 24, UDim2.new(0, 12, 0.5, 0))
+	-- Scarabée 3D à gauche et frise de hiéroglyphes en bas du cartouche.
+	new("ImageLabel", {
+		Name = "Scarab",
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 8, 0.5, 0),
+		Size = UDim2.fromOffset(34, 34),
+		BackgroundTransparency = 1,
+		Image = Icons.get("eg_scarab"),
+	}, banner)
+	new("ImageLabel", {
+		Name = "Frieze",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 8, 1, -3),
+		Size = UDim2.new(1, -70, 0, 7),
+		BackgroundTransparency = 1,
+		Image = Icons.get("tile_hiero"),
+		ImageColor3 = C.GOLD_DARK,
+		ImageTransparency = 0.35,
+		ScaleType = Enum.ScaleType.Tile,
+		TileSize = UDim2.fromOffset(28, 7),
+	}, banner)
 	local label = new("TextLabel", {
 		Position = UDim2.fromOffset(44, 0),
 		Size = UDim2.new(1, -56, 1, 0),
@@ -66,6 +87,8 @@ function RunBannerUI.start()
 		for _, descendant in banner:GetDescendants() do
 			if descendant:IsA("UIStroke") then
 				TweenService:Create(descendant, TweenInfo.new(seconds), { Transparency = transparency }):Play()
+			elseif descendant:IsA("ImageLabel") then
+				TweenService:Create(descendant, TweenInfo.new(seconds), { ImageTransparency = transparency }):Play()
 			elseif descendant:IsA("Frame") then
 				TweenService:Create(descendant, TweenInfo.new(seconds), { BackgroundTransparency = transparency })
 					:Play()

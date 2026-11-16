@@ -13,6 +13,7 @@ local UserInputService = game:GetService("UserInputService")
 local BaseUI = require(script.Parent.BaseUI)
 local EgyptUI = require(script.Parent.EgyptUI)
 local Combat = require(ReplicatedStorage.Shared.Config.Combat)
+local Icons = require(ReplicatedStorage.Shared.Config.Icons)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
@@ -78,10 +79,22 @@ local function makeButton(
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamBlack,
-		TextSize = if size >= 96 then 20 else 17,
+		TextSize = if size >= 96 then 19 else 15,
 		TextColor3 = if primary then C.INK else C.SAND,
 		Text = label,
 		TextWrapped = true,
+		TextYAlignment = Enum.TextYAlignment.Bottom,
+	}, face)
+	new("UIPadding", { PaddingBottom = UDim.new(0, math.floor(size * 0.12)) }, button)
+	-- Emblème 3D : scarabée (pouvoir) ou ankh (esquive), au-dessus du texte.
+	new("ImageLabel", {
+		Name = "Emblem",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0.1),
+		Size = UDim2.fromOffset(math.floor(size * 0.46), math.floor(size * 0.46)),
+		BackgroundTransparency = 1,
+		Image = Icons.get(if primary then "eg_scarab" else "eg_ankh"),
+		Active = false,
 	}, face)
 	local veil = new("Frame", {
 		Size = UDim2.fromScale(1, 1),
@@ -121,6 +134,15 @@ function CombatUI.start()
 	}, bar)
 	new("UICorner", { CornerRadius = UDim.new(0, 8) }, fill)
 	EgyptUI.vertical(fill, Color3.new(1, 1, 1), Color3.fromRGB(165, 165, 165)) -- gradient blanc : il multiplie la couleur de base, qui change avec la vie
+	new("ImageLabel", {
+		Name = "Ankh",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0, 0, 0.5, 0),
+		Size = UDim2.fromOffset(36, 36),
+		BackgroundTransparency = 1,
+		Image = Icons.get("eg_ankh"),
+		ZIndex = 5,
+	}, bar)
 	local healthLabel = new("TextLabel", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
@@ -149,6 +171,15 @@ function CombatUI.start()
 	}, bossBar)
 	new("UICorner", { CornerRadius = UDim.new(0, 6) }, bossFill)
 	EgyptUI.vertical(bossFill, Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 150))
+	new("ImageLabel", {
+		Name = "Eye",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0, 0, 0.5, 0),
+		Size = UDim2.fromOffset(38, 38),
+		BackgroundTransparency = 1,
+		Image = Icons.get("eg_eye"),
+		ZIndex = 5,
+	}, bossBar)
 	local bossName = new("TextLabel", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,

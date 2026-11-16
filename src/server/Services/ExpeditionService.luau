@@ -114,6 +114,7 @@ local function clearRunAttributes(player: Player)
 			"ExpeditionBossId",
 			"ExpeditionPiecesFound",
 			"ExpeditionPiecesTotal",
+			"ExpeditionDig",
 			"ExpeditionHint",
 			"TutorialRiftHint",
 		}
@@ -457,6 +458,7 @@ local function startRun(groupId: string, players: { Player })
 		for _, member in present do
 			member:SetAttribute("ExpeditionPiecesFound", 0)
 			member:SetAttribute("ExpeditionPiecesTotal", run.piecesTotal)
+			member:SetAttribute("ExpeditionDig", dig.id) -- pour que l'interface prenne le thème de la Fouille (Égypte ou Classique) ; affichage seulement
 		end
 		refreshDoors(run) -- tous les passages du plan s'ouvrent, sauf ceux du boss
 		publishRun(run)

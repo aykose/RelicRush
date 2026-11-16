@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local EgyptUI = require(script.Parent.EgyptUI)
+local Icons = require(ReplicatedStorage.Shared.Config.Icons)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
@@ -21,18 +22,18 @@ local CELL = 20 -- côté d'une cellule (pixels), recalculé à chaque dessin
 local GAP = 5 -- espace entre deux cellules (là où passe un passage)
 local PADDING = 6
 local C = EgyptUI.Colors
--- UNE COULEUR PAR TYPE DE CELLULE, sans icône (décision de l'utilisateur : plus lisible sur mobile). Teintes bien écartées les unes des autres : départ = sable clair, couloir = bleu nuit,
--- combat = rouge, boss = violet, trésor = jaune vif, piège = magenta, salle vaincue = vert, inconnu = presque noir.
+-- UNE COULEUR PAR TYPE DE CELLULE, sans icône (décision de l'utilisateur : plus lisible sur mobile). Palette ÉGYPTIENNE chaude (2026-11-16), teintes bien écartées : départ = calcaire clair,
+-- couloir = grès, combat = rouge ocre, boss = indigo (Anubis), trésor = or vif, piège = rose scarabée, salle vaincue = turquoise, inconnu = brun très sombre.
 local COLORS: { [string]: Color3 } = {
-	start = Color3.fromRGB(236, 226, 196),
-	hall = Color3.fromRGB(62, 82, 140),
-	combat = Color3.fromRGB(212, 48, 48),
-	boss = Color3.fromRGB(140, 68, 224),
-	treasure = Color3.fromRGB(255, 204, 32),
-	trap = Color3.fromRGB(214, 62, 168),
+	start = Color3.fromRGB(238, 228, 198),
+	hall = Color3.fromRGB(190, 142, 84),
+	combat = Color3.fromRGB(205, 52, 38),
+	boss = Color3.fromRGB(96, 56, 176),
+	treasure = Color3.fromRGB(255, 208, 40),
+	trap = Color3.fromRGB(222, 70, 132),
 }
-local COLOR_UNKNOWN = Color3.fromRGB(28, 34, 60)
-local COLOR_CLEARED = Color3.fromRGB(46, 160, 92)
+local COLOR_UNKNOWN = Color3.fromRGB(44, 26, 16)
+local COLOR_CLEARED = Color3.fromRGB(48, 176, 150)
 
 local MazeMapUI = {}
 
@@ -76,54 +77,96 @@ function MazeMapUI.start()
 
 	local frame = new("Frame", {
 		AnchorPoint = Vector2.new(0, 0),
-		Position = UDim2.fromOffset(12, 62), -- sous les boutons Roblox (menu, chat) en haut à gauche
+		Position = UDim2.fromOffset(12, 76), -- sous les boutons Roblox (menu, chat) en haut à gauche, et sous la frise
 		BackgroundColor3 = C.NIGHT,
-		BackgroundTransparency = 0.15,
+		BackgroundTransparency = 0.08,
 		Visible = false,
 	}, gui)
 	new("UICorner", { CornerRadius = UDim.new(0, 10) }, frame)
-	new("UIStroke", { Color = C.GOLD, Thickness = 2 }, frame)
+	new("UIStroke", { Color = C.GOLD, Thickness = 2.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, frame)
+	new("UIGradient", { Color = ColorSequence.new(C.LAPIS, C.NIGHT), Rotation = 90 }, frame)
+	-- Frise de hiéroglyphes au-dessus de la carte (bande dorée, comme sur les cartes modales) et grès en fond.
+	new("ImageLabel", {
+		Name = "Sandstone",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Image = Icons.get("tile_sandstone"),
+		ImageColor3 = C.SAND_DARK,
+		ImageTransparency = 0.9,
+		ScaleType = Enum.ScaleType.Tile,
+		TileSize = UDim2.fromOffset(48, 48),
+		Active = false,
+	}, frame)
+	new("ImageLabel", {
+		Name = "Frieze",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 0, 0, -3),
+		Size = UDim2.new(1, 0, 0, 12),
+		BackgroundTransparency = 1,
+		Image = Icons.get("tile_hiero"),
+		ImageColor3 = C.GOLD,
+		ImageTransparency = 0.25,
+		ScaleType = Enum.ScaleType.Tile,
+		TileSize = UDim2.fromOffset(48, 12),
+		Active = false,
+	}, frame)
 	local canvas = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, frame)
 	local marker = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Size = UDim2.fromOffset(12, 12),
-		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundColor3 = C.GOLD_LIGHT, -- disque solaire doré : le joueur
 		ZIndex = 10,
 		Visible = false,
 	}, frame)
 	new("UICorner", { CornerRadius = UDim.new(1, 0) }, marker)
-	new("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 2 }, marker)
+	new("UIStroke", { Color = C.INK, Thickness = 2.5 }, marker)
 
 	-- Flèche vers le boss : un triangle (texte) au centre-haut, avec le mot « Boss ».
 	local arrowHolder = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 46),
-		Size = UDim2.fromOffset(84, 64),
+		Size = UDim2.fromOffset(96, 74),
 		BackgroundTransparency = 1,
 		Visible = false,
 	}, gui)
-	local arrow = new("TextLabel", {
+	-- Médaillon doré (disque à double contour) qui porte la flèche ; seule la flèche tourne.
+	local medallion = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.fromScale(0.5, 0),
-		Size = UDim2.fromOffset(46, 40),
+		Size = UDim2.fromOffset(46, 46),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+	}, arrowHolder)
+	new("UICorner", { CornerRadius = UDim.new(1, 0) }, medallion)
+	new("UIStroke", { Color = C.INK, Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, medallion)
+	new("UIGradient", { Color = ColorSequence.new(C.GOLD_LIGHT, C.GOLD_DARK), Rotation = 90 }, medallion)
+	local arrow = new("TextLabel", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(40, 40),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamBlack,
-		TextSize = 44,
-		TextColor3 = C.GOLD_LIGHT,
+		TextSize = 34,
+		TextColor3 = C.INK,
 		Text = "▲",
-	}, arrowHolder)
-	new("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 2 }, arrow)
-	local arrowText = new("TextLabel", {
+	}, medallion)
+	-- Cartouche sable avec le mot « Boss ».
+	local pill = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.fromScale(0.5, 1),
-		Size = UDim2.fromOffset(84, 20),
+		Size = UDim2.fromOffset(84, 22),
+		BackgroundColor3 = C.SAND,
+	}, arrowHolder)
+	new("UICorner", { CornerRadius = UDim.new(1, 0) }, pill)
+	new("UIStroke", { Color = C.GOLD_DARK, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, pill)
+	new("UIGradient", { Color = ColorSequence.new(C.SAND_LIGHT, C.SAND_DARK), Rotation = 90 }, pill)
+	new("TextLabel", {
+		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.Antique,
 		TextSize = 17,
-		TextColor3 = C.SAND,
+		TextColor3 = C.INK,
 		Text = Locale.get(player.LocaleId, "labyrinth.hint.boss"),
-	}, arrowHolder)
-	new("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 2 }, arrowText)
+	}, pill)
 
 	local data: MapData? = nil
 
@@ -157,7 +200,7 @@ function MazeMapUI.start()
 			}, canvas)
 			new("UICorner", { CornerRadius = UDim.new(0, math.max(3, math.floor(CELL / 5))) }, box)
 			new("UIStroke", {
-				Color = if unknown then C.GOLD_DARK else C.GOLD,
+				Color = if unknown then C.GOLD_DARK else C.GOLD_LIGHT,
 				Thickness = 1.5,
 				Transparency = if unknown then 0.5 else 0,
 			}, box)
