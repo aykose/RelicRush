@@ -75,34 +75,29 @@ local function makeButton(
 		{ Color = if primary then C.GOLD_DARK else C.GOLD_LIGHT, Thickness = 1.5, Transparency = 0.45 },
 		ring
 	)
+	-- Plus de texte : une grande icône 3D CENTRÉE (scarabée / ankh dans la Fouille Égypte, éclair / flèche dans la Fouille Classique). L'étiquette `label` reste le nom accessible du bouton.
 	local button = new("TextButton", {
+		Name = label,
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBlack,
-		TextSize = if size >= 96 then 19 else 15,
-		TextColor3 = if primary then C.INK else C.SAND,
-		Text = label,
-		TextWrapped = true,
+		Text = "",
 	}, face)
-	-- Thème Égypte : le texte passe sous l'emblème (en bas) ; thème Classique : centré, sans emblème.
-	local padding = new("UIPadding", {}, button)
-	local function placeText(theme: string)
-		local egypt = theme == "egypt"
-		button.TextYAlignment = if egypt then Enum.TextYAlignment.Bottom else Enum.TextYAlignment.Center
-		padding.PaddingBottom = UDim.new(0, if egypt then math.floor(size * 0.12) else 0)
+	local function emblem(iconName: string, classic: boolean)
+		EgyptUI.decor(
+			new("ImageLabel", {
+				Name = "Emblem",
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromOffset(math.floor(size * 0.6), math.floor(size * 0.6)),
+				BackgroundTransparency = 1,
+				Image = Icons.get(iconName),
+				Active = false,
+			}, face),
+			classic
+		)
 	end
-	placeText(EgyptUI.Theme)
-	EgyptUI.onTheme(placeText)
-	-- Emblème 3D : scarabée (pouvoir) ou ankh (esquive), au-dessus du texte.
-	EgyptUI.decor(new("ImageLabel", {
-		Name = "Emblem",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0.1),
-		Size = UDim2.fromOffset(math.floor(size * 0.46), math.floor(size * 0.46)),
-		BackgroundTransparency = 1,
-		Image = Icons.get(if primary then "eg_scarab" else "eg_ankh"),
-		Active = false,
-	}, face))
+	emblem(if primary then "eg_scarab" else "eg_ankh", false)
+	emblem(if primary then "bolt" else "arrow_white", true)
 	local veil = new("Frame", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = Color3.new(0, 0, 0),
@@ -222,46 +217,64 @@ function CombatUI.start()
 		BorderSizePixel = 0,
 	}, downedLabel)
 
-	-- ABANDON : petit bouton en bas au centre. Deux appuis (le premier demande « Sûr ? » pendant 3 s) pour ne pas quitter par accident ; le serveur vérifie tout et applique
+	-- ABANDON : petit bouton en bas au centre. Deux appuis (le premier passe le bouton au rouge pendant 3 s) pour ne pas quitter par accident ; le serveur vérifie tout et applique
 	-- la règle d'un KO non relevé (l'expédition compte pour le joueur).
 	local abandonFace = new("Frame", {
 		Name = "AbandonButton",
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -12), -- bas centre : libre (joystick à gauche, saut à droite), loin des compteurs du haut
-		Size = UDim2.fromOffset(104, 30),
+		Size = UDim2.fromOffset(46, 46),
 		BackgroundColor3 = C.NIGHT,
 		BackgroundTransparency = 0.1,
 	}, gui)
-	new("UICorner", { CornerRadius = UDim.new(0, 10) }, abandonFace)
-	new("UIStroke", { Color = C.GOLD, Thickness = 2 }, abandonFace)
+	new("UICorner", { CornerRadius = UDim.new(1, 0) }, abandonFace)
+	local abandonStroke = new("UIStroke", { Color = C.GOLD, Thickness = 2.5 }, abandonFace)
+	-- Icône seule (porte de sortie) : au premier appui elle devient rouge et le cercle aussi pendant 3 s (confirmation), au second le serveur est prévenu.
+	local abandonIcon = new("TextLabel", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0.5, -1),
+		Size = UDim2.fromOffset(34, 34),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBlack,
+		TextSize = 28,
+		TextColor3 = Color3.new(1, 1, 1),
+		Text = "✕", -- une croix : sortir
+		Active = false,
+	}, abandonFace)
 	local abandonButton = new("TextButton", {
+		Name = "Abandon",
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBold,
-		TextSize = 14,
-		TextColor3 = C.TEXT,
-		Text = text("ui.abandon"),
+		Text = "",
 	}, abandonFace)
+	local function abandonRest()
+		abandonStroke.Color = C.GOLD
+		abandonFace.BackgroundColor3 = C.NIGHT
+		abandonIcon.TextColor3 = Color3.new(1, 1, 1)
+	end
+	local function abandonAsk()
+		abandonStroke.Color = Color3.fromRGB(255, 90, 70)
+		abandonFace.BackgroundColor3 = Color3.fromRGB(120, 24, 20)
+		abandonIcon.TextColor3 = Color3.fromRGB(255, 150, 130)
+	end
 	local abandonToken = 0
 	abandonButton.Activated:Connect(function()
 		BaseUI.playClick()
 		if abandonFace:GetAttribute("Confirming") == true then
 			abandonFace:SetAttribute("Confirming", false)
 			abandonToken += 1
-			abandonButton.Text = text("ui.abandon")
+			abandonRest()
 			Remotes.get(Remotes.Names.ExpeditionAbandon):FireServer()
 			return
 		end
 		abandonFace:SetAttribute("Confirming", true)
 		abandonToken += 1
 		local token = abandonToken
-		abandonButton.Text = text("ui.abandon.confirm")
-		abandonButton.TextColor3 = Color3.fromRGB(255, 120, 100)
+		abandonAsk()
 		task.delay(3, function()
 			if token == abandonToken then
 				abandonFace:SetAttribute("Confirming", false)
-				abandonButton.Text = text("ui.abandon")
-				abandonButton.TextColor3 = C.TEXT
+				abandonRest()
 			end
 		end)
 	end)
