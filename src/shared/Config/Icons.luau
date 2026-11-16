@@ -1,5 +1,6 @@
 --!strict
 
+-- 2026-11-16 : coin, gem, chest, gift, ticket, flask, star, crown, bag, lock, check, question = rendus 3D Blender (tools/blender/ui_icons.py, assets/ui/icons3d, 256 px) ; les autres viennent encore de Stud-UI.
 -- Icônes de l'interface. 2026-11-09 : la plupart viennent de la bibliothèque Stud-UI (1022 icônes cartoon « 1st Outline », MIT, hébergées sur Roblox ; catalogue dans
 -- .claude/skills/stud-ui-clean-roblox/references/icon-catalog.md). Restent nos propres images (tools/icons/make_icons.py) pour ce que Stud-UI n'a pas : amphora, net, arrow_white. frame = trophée (vitrines), bell = bouclier (alarme).
 -- Pour changer une icône : régénérer le PNG, le téléverser (outil upload_image), remplacer l'identifiant ici. Aucun identifiant en dur dans les écrans : toujours `Icons.get(nom)`.
@@ -7,28 +8,28 @@
 local Icons = {}
 
 Icons.Ids = {
-	coin = "rbxassetid://81781760189273",
-	gem = "rbxassetid://78816608245900",
+	coin = "rbxassetid://73161515070603",
+	gem = "rbxassetid://79934619407971",
 	bell = "rbxassetid://116965577082727",
-	bag = "rbxassetid://81391800986893",
-	chest = "rbxassetid://96112047202196",
+	bag = "rbxassetid://99081642754573",
+	chest = "rbxassetid://99593145813770",
 	book = "rbxassetid://116366045684496",
-	gift = "rbxassetid://112283631133933",
+	gift = "rbxassetid://89298908319613",
 	rebirth = "rbxassetid://79642633995767",
 	bolt = "rbxassetid://127328968787687",
-	crown = "rbxassetid://99075977473111",
-	ticket = "rbxassetid://121825811165728",
-	star = "rbxassetid://105103627769338",
+	crown = "rbxassetid://107014998202575",
+	ticket = "rbxassetid://119677353545516",
+	star = "rbxassetid://92462471064031",
 	frame = "rbxassetid://85191169051998",
-	flask = "rbxassetid://118252360438374",
+	flask = "rbxassetid://82517038324101",
 	clover = "rbxassetid://83040598127035",
 	arrow_up = "rbxassetid://120868141819368",
 	arrow_white = "rbxassetid://70582126899993",
-	check = "rbxassetid://75340450258025",
-	lock = "rbxassetid://99673707827333",
+	check = "rbxassetid://137552447285878",
+	lock = "rbxassetid://79323728564380",
 	person = "rbxassetid://84565274576236",
 	friends = "rbxassetid://104726247016522",
-	question = "rbxassetid://108603309206651",
+	question = "rbxassetid://117087127581301",
 	amphora = "rbxassetid://119723336563869",
 	home = "rbxassetid://113557408634141",
 	net = "rbxassetid://113377391200616",
