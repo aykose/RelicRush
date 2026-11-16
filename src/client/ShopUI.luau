@@ -219,7 +219,7 @@ function ShopUI.start()
 		local scroll = new("ScrollingFrame", {
 			Name = "Scroll_" .. tab.id,
 			Position = UDim2.fromOffset(0, 56),
-			Size = UDim2.new(1, 0, 1, -56),
+			Size = UDim2.new(1, 0, 1, -72), -- s'arrête avant le filet doré du bas
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 			CanvasSize = UDim2.new(),
