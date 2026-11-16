@@ -83,11 +83,18 @@ local function makeButton(
 		TextColor3 = if primary then C.INK else C.SAND,
 		Text = label,
 		TextWrapped = true,
-		TextYAlignment = Enum.TextYAlignment.Bottom,
 	}, face)
-	new("UIPadding", { PaddingBottom = UDim.new(0, math.floor(size * 0.12)) }, button)
+	-- Thème Égypte : le texte passe sous l'emblème (en bas) ; thème Classique : centré, sans emblème.
+	local padding = new("UIPadding", {}, button)
+	local function placeText(theme: string)
+		local egypt = theme == "egypt"
+		button.TextYAlignment = if egypt then Enum.TextYAlignment.Bottom else Enum.TextYAlignment.Center
+		padding.PaddingBottom = UDim.new(0, if egypt then math.floor(size * 0.12) else 0)
+	end
+	placeText(EgyptUI.Theme)
+	EgyptUI.onTheme(placeText)
 	-- Emblème 3D : scarabée (pouvoir) ou ankh (esquive), au-dessus du texte.
-	new("ImageLabel", {
+	EgyptUI.decor(new("ImageLabel", {
 		Name = "Emblem",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.fromScale(0.5, 0.1),
@@ -95,7 +102,7 @@ local function makeButton(
 		BackgroundTransparency = 1,
 		Image = Icons.get(if primary then "eg_scarab" else "eg_ankh"),
 		Active = false,
-	}, face)
+	}, face))
 	local veil = new("Frame", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = Color3.new(0, 0, 0),
@@ -116,6 +123,7 @@ function CombatUI.start()
 		Enabled = false,
 	}, player:WaitForChild("PlayerGui"))
 
+	EgyptUI.registerGui(gui)
 	-- Barre de santé, en haut au centre : cadre doré, fond de nuit, remplissage en dégradé, gemme à gauche, chiffres au centre.
 	local bar = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0),
@@ -134,7 +142,7 @@ function CombatUI.start()
 	}, bar)
 	new("UICorner", { CornerRadius = UDim.new(0, 8) }, fill)
 	EgyptUI.vertical(fill, Color3.new(1, 1, 1), Color3.fromRGB(165, 165, 165)) -- gradient blanc : il multiplie la couleur de base, qui change avec la vie
-	new("ImageLabel", {
+	EgyptUI.decor(new("ImageLabel", {
 		Name = "Ankh",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0, 0, 0.5, 0),
@@ -142,7 +150,7 @@ function CombatUI.start()
 		BackgroundTransparency = 1,
 		Image = Icons.get("eg_ankh"),
 		ZIndex = 5,
-	}, bar)
+	}, bar))
 	local healthLabel = new("TextLabel", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
@@ -171,7 +179,7 @@ function CombatUI.start()
 	}, bossBar)
 	new("UICorner", { CornerRadius = UDim.new(0, 6) }, bossFill)
 	EgyptUI.vertical(bossFill, Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 150))
-	new("ImageLabel", {
+	EgyptUI.decor(new("ImageLabel", {
 		Name = "Eye",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0, 0, 0.5, 0),
@@ -179,7 +187,7 @@ function CombatUI.start()
 		BackgroundTransparency = 1,
 		Image = Icons.get("eg_eye"),
 		ZIndex = 5,
-	}, bossBar)
+	}, bossBar))
 	local bossName = new("TextLabel", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,

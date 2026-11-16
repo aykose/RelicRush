@@ -24,7 +24,7 @@ local PADDING = 6
 local C = EgyptUI.Colors
 -- UNE COULEUR PAR TYPE DE CELLULE, sans icône (décision de l'utilisateur : plus lisible sur mobile). Palette ÉGYPTIENNE chaude (2026-11-16), teintes bien écartées : départ = calcaire clair,
 -- couloir = grès, combat = rouge ocre, boss = indigo (Anubis), trésor = or vif, piège = rose scarabée, salle vaincue = turquoise, inconnu = brun très sombre.
-local COLORS: { [string]: Color3 } = {
+local COLORS_EGYPT: { [string]: Color3 } = {
 	start = Color3.fromRGB(238, 228, 198),
 	hall = Color3.fromRGB(190, 142, 84),
 	combat = Color3.fromRGB(205, 52, 38),
@@ -32,8 +32,18 @@ local COLORS: { [string]: Color3 } = {
 	treasure = Color3.fromRGB(255, 208, 40),
 	trap = Color3.fromRGB(222, 70, 132),
 }
-local COLOR_UNKNOWN = Color3.fromRGB(44, 26, 16)
-local COLOR_CLEARED = Color3.fromRGB(48, 176, 150)
+-- Thème CLASSIQUE (Fouille Classique) : les teintes d'origine, bleu nuit et rouge.
+local COLORS_CLASSIC: { [string]: Color3 } = {
+	start = Color3.fromRGB(236, 226, 196),
+	hall = Color3.fromRGB(62, 82, 140),
+	combat = Color3.fromRGB(212, 48, 48),
+	boss = Color3.fromRGB(140, 68, 224),
+	treasure = Color3.fromRGB(255, 204, 32),
+	trap = Color3.fromRGB(214, 62, 168),
+}
+local COLORS = COLORS_CLASSIC
+local COLOR_UNKNOWN = Color3.fromRGB(28, 34, 60)
+local COLOR_CLEARED = Color3.fromRGB(46, 160, 92)
 
 local MazeMapUI = {}
 
@@ -75,6 +85,7 @@ function MazeMapUI.start()
 		Enabled = false,
 	}, player:WaitForChild("PlayerGui"))
 
+	EgyptUI.registerGui(gui)
 	local frame = new("Frame", {
 		AnchorPoint = Vector2.new(0, 0),
 		Position = UDim2.fromOffset(12, 76), -- sous les boutons Roblox (menu, chat) en haut à gauche, et sous la frise
@@ -86,7 +97,7 @@ function MazeMapUI.start()
 	new("UIStroke", { Color = C.GOLD, Thickness = 2.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, frame)
 	new("UIGradient", { Color = ColorSequence.new(C.LAPIS, C.NIGHT), Rotation = 90 }, frame)
 	-- Frise de hiéroglyphes au-dessus de la carte (bande dorée, comme sur les cartes modales) et grès en fond.
-	new("ImageLabel", {
+	EgyptUI.decor(new("ImageLabel", {
 		Name = "Sandstone",
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
@@ -96,8 +107,8 @@ function MazeMapUI.start()
 		ScaleType = Enum.ScaleType.Tile,
 		TileSize = UDim2.fromOffset(48, 48),
 		Active = false,
-	}, frame)
-	new("ImageLabel", {
+	}, frame))
+	EgyptUI.decor(new("ImageLabel", {
 		Name = "Frieze",
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 0, 0, -3),
@@ -109,7 +120,7 @@ function MazeMapUI.start()
 		ScaleType = Enum.ScaleType.Tile,
 		TileSize = UDim2.fromOffset(48, 12),
 		Active = false,
-	}, frame)
+	}, frame))
 	local canvas = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, frame)
 	local marker = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -172,6 +183,10 @@ function MazeMapUI.start()
 
 	local function redraw()
 		canvas:ClearAllChildren()
+		local egypt = EgyptUI.Theme == "egypt"
+		COLORS = if egypt then COLORS_EGYPT else COLORS_CLASSIC
+		COLOR_UNKNOWN = if egypt then Color3.fromRGB(44, 26, 16) else Color3.fromRGB(28, 34, 60)
+		COLOR_CLEARED = if egypt then Color3.fromRGB(48, 176, 150) else Color3.fromRGB(46, 160, 92)
 		local map = data
 		if map == nil then
 			frame.Visible = false

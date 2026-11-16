@@ -35,6 +35,7 @@ function RunBannerUI.start()
 		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
 	}, player:WaitForChild("PlayerGui"))
 
+	EgyptUI.registerGui(gui)
 	local banner = new("Frame", {
 		Name = "Banner",
 		AnchorPoint = Vector2.new(0.5, 0),
@@ -48,15 +49,16 @@ function RunBannerUI.start()
 	new("UISizeConstraint", { MinSize = Vector2.new(260, 54), MaxSize = Vector2.new(460, 54) }, banner)
 	EgyptUI.vertical(banner, C.SAND_LIGHT, C.SAND_DARK)
 	-- Scarabée 3D à gauche et frise de hiéroglyphes en bas du cartouche.
-	new("ImageLabel", {
+	EgyptUI.decor(new("ImageLabel", {
 		Name = "Scarab",
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0, 8, 0.5, 0),
 		Size = UDim2.fromOffset(34, 34),
 		BackgroundTransparency = 1,
 		Image = Icons.get("eg_scarab"),
-	}, banner)
-	new("ImageLabel", {
+	}, banner))
+	EgyptUI.decor(EgyptUI.gem(banner, 24, UDim2.new(0, 12, 0.5, 0)), true) -- thème Classique : la gemme d'origine
+	EgyptUI.decor(new("ImageLabel", {
 		Name = "Frieze",
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 8, 1, -3),
@@ -67,7 +69,7 @@ function RunBannerUI.start()
 		ImageTransparency = 0.35,
 		ScaleType = Enum.ScaleType.Tile,
 		TileSize = UDim2.fromOffset(28, 7),
-	}, banner)
+	}, banner))
 	local label = new("TextLabel", {
 		Position = UDim2.fromOffset(44, 0),
 		Size = UDim2.new(1, -56, 1, 0),

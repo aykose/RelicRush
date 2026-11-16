@@ -14,24 +14,48 @@ local Icons = require(ReplicatedStorage.Shared.Config.Icons)
 
 local EgyptUI = {}
 
--- PALETTE CHAUDE (2026-11-16, demande de l'utilisateur) : grès, ocre, terre cuite, or et turquoise. Les NOMS (NIGHT, LAPIS...) sont gardés pour que tous les écrans égyptiens suivent : NIGHT = brun
--- profond (ombre du tombeau), LAPIS = terre cuite (fond des cartes), LAPIS_LIGHT = terre cuite claire ; le turquoise reste l'accent froid (gemmes, bords d'icônes).
-EgyptUI.Colors = {
-	NIGHT = Color3.fromRGB(48, 22, 12),
-	LAPIS = Color3.fromRGB(120, 54, 26),
-	LAPIS_LIGHT = Color3.fromRGB(172, 90, 44),
-	GOLD = Color3.fromRGB(236, 190, 78),
-	GOLD_LIGHT = Color3.fromRGB(255, 232, 150),
-	GOLD_DARK = Color3.fromRGB(146, 100, 28),
-	SAND = Color3.fromRGB(238, 216, 164),
-	SAND_LIGHT = Color3.fromRGB(250, 236, 196),
-	SAND_DARK = Color3.fromRGB(205, 175, 112),
-	TURQUOISE = Color3.fromRGB(70, 200, 190),
-	SILVER = Color3.fromRGB(214, 196, 170), -- défaite : pierre poussiéreuse
-	SILVER_LIGHT = Color3.fromRGB(240, 228, 208),
-	INK = Color3.fromRGB(38, 26, 12), -- texte foncé sur le sable et l'or
-	TEXT = Color3.fromRGB(250, 240, 220),
-}
+-- DEUX THÈMES SELON LA FOUILLE (2026-11-16, demande de l'utilisateur : « le thème Égypte est seulement pour la Fouille Égypte ») :
+--   * "egypt" : PALETTE CHAUDE (grès, ocre, terre cuite, or, turquoise), frises de hiéroglyphes, ankh, scarabée, pyramide ;
+--   * "classic" : bleu nuit, lapis et or (la direction artistique Classique), sans motifs égyptiens.
+-- Les NOMS de couleur (NIGHT, LAPIS...) sont les mêmes dans les deux : EgyptUI.Colors est MODIFIÉ SUR PLACE par setTheme, donc les écrans construits plus tard prennent la bonne palette, et
+-- les écrans déjà construits (combat, carte, bandeau) sont reteintés par `registerGui`. Le thème suit l'attribut ExpeditionDig du joueur (écrit par le serveur) et reste celui de la dernière
+-- Fouille jouée (l'écran de fin arrive après la fin de la Fouille). Au départ : Classique.
+EgyptUI.Themes = {
+	egypt = {
+		NIGHT = Color3.fromRGB(48, 22, 12),
+		LAPIS = Color3.fromRGB(120, 54, 26),
+		LAPIS_LIGHT = Color3.fromRGB(172, 90, 44),
+		GOLD = Color3.fromRGB(236, 190, 78),
+		GOLD_LIGHT = Color3.fromRGB(255, 232, 150),
+		GOLD_DARK = Color3.fromRGB(146, 100, 28),
+		SAND = Color3.fromRGB(238, 216, 164),
+		SAND_LIGHT = Color3.fromRGB(250, 236, 196),
+		SAND_DARK = Color3.fromRGB(205, 175, 112),
+		TURQUOISE = Color3.fromRGB(70, 200, 190),
+		SILVER = Color3.fromRGB(214, 196, 170), -- défaite : pierre poussiéreuse
+		SILVER_LIGHT = Color3.fromRGB(240, 228, 208),
+		INK = Color3.fromRGB(38, 26, 12), -- texte foncé sur le sable et l'or
+		TEXT = Color3.fromRGB(250, 240, 220),
+	},
+	classic = {
+		NIGHT = Color3.fromRGB(12, 19, 42),
+		LAPIS = Color3.fromRGB(28, 54, 112),
+		LAPIS_LIGHT = Color3.fromRGB(46, 78, 150),
+		GOLD = Color3.fromRGB(232, 188, 78),
+		GOLD_LIGHT = Color3.fromRGB(255, 232, 150),
+		GOLD_DARK = Color3.fromRGB(146, 100, 28),
+		SAND = Color3.fromRGB(238, 216, 164),
+		SAND_LIGHT = Color3.fromRGB(250, 236, 196),
+		SAND_DARK = Color3.fromRGB(205, 175, 112),
+		TURQUOISE = Color3.fromRGB(70, 200, 190),
+		SILVER = Color3.fromRGB(200, 214, 236),
+		SILVER_LIGHT = Color3.fromRGB(235, 242, 255),
+		INK = Color3.fromRGB(38, 26, 12),
+		TEXT = Color3.fromRGB(246, 240, 224),
+	},
+} :: { [string]: { [string]: Color3 } }
+EgyptUI.Theme = "classic"
+EgyptUI.Colors = table.clone(EgyptUI.Themes.classic)
 local C = EgyptUI.Colors
 
 function EgyptUI.new(className: string, props: { [string]: any }, parent: Instance?): any
@@ -43,6 +67,102 @@ function EgyptUI.new(className: string, props: { [string]: any }, parent: Instan
 	return instance
 end
 local new = EgyptUI.new
+
+-- Écrans déjà construits (thème d'origine = celui de leur création) : retintés quand le thème change.
+local registered: { [ScreenGui]: string } = {}
+
+-- Un élément de décor propre au thème Égypte (frise, ankh, scarabée...) : visible seulement dans ce thème. `classicOnly` = l'inverse (décor du thème Classique).
+function EgyptUI.decor(instance: GuiObject, classicOnly: boolean?)
+	instance:SetAttribute(if classicOnly == true then "ClassicDecor" else "EgyptDecor", true)
+	instance.Visible = (EgyptUI.Theme == "egypt") ~= (classicOnly == true)
+end
+
+local function retintInstance(instance: Instance, map: { [string]: Color3 })
+	local function swap(color: Color3): Color3
+		return map[color:ToHex()] or color
+	end
+	if instance:IsA("GuiObject") then
+		instance.BackgroundColor3 = swap(instance.BackgroundColor3)
+		if instance:IsA("TextLabel") or instance:IsA("TextButton") then
+			instance.TextColor3 = swap(instance.TextColor3)
+		end
+		if instance:IsA("ImageLabel") then
+			instance.ImageColor3 = swap(instance.ImageColor3)
+		end
+	elseif instance:IsA("UIStroke") then
+		instance.Color = swap(instance.Color)
+	elseif instance:IsA("UIGradient") then
+		local points = {}
+		for _, keypoint in instance.Color.Keypoints do
+			table.insert(points, ColorSequenceKeypoint.new(keypoint.Time, swap(keypoint.Value)))
+		end
+		instance.Color = ColorSequence.new(points)
+	end
+end
+
+local function retintGui(gui: ScreenGui, from: string, to: string)
+	local map: { [string]: Color3 } = {}
+	for name, color in EgyptUI.Themes[from] do
+		map[color:ToHex()] = EgyptUI.Themes[to][name]
+	end
+	retintInstance(gui, map)
+	for _, descendant in gui:GetDescendants() do
+		retintInstance(descendant, map)
+		if descendant:IsA("GuiObject") then
+			if descendant:GetAttribute("EgyptDecor") == true then
+				descendant.Visible = to == "egypt"
+			elseif descendant:GetAttribute("ClassicDecor") == true then
+				descendant.Visible = to ~= "egypt"
+			end
+		end
+	end
+	registered[gui] = to
+end
+
+-- Enregistre un écran construit une fois pour toutes : il suivra les changements de thème.
+function EgyptUI.registerGui(gui: ScreenGui)
+	registered[gui] = EgyptUI.Theme
+	gui.Destroying:Connect(function()
+		registered[gui] = nil
+	end)
+end
+
+local themeListeners: { (string) -> () } = {}
+-- Pour ce que les couleurs et la visibilité ne suffisent pas à changer (mise en page d'un bouton...) : rappelé à chaque changement de thème.
+function EgyptUI.onTheme(listener: (string) -> ())
+	table.insert(themeListeners, listener)
+end
+
+function EgyptUI.setTheme(name: string)
+	if EgyptUI.Themes[name] == nil or name == EgyptUI.Theme then
+		return
+	end
+	EgyptUI.Theme = name
+	for key, color in EgyptUI.Themes[name] do
+		EgyptUI.Colors[key] = color -- sur place : les modules qui ont gardé `EgyptUI.Colors` voient la nouvelle palette
+	end
+	for gui, from in registered do
+		if from ~= name then
+			retintGui(gui, from, name)
+		end
+	end
+	for _, listener in themeListeners do
+		listener(name)
+	end
+end
+
+-- Le thème suit la Fouille en cours (attribut ExpeditionDig écrit par le serveur).
+task.spawn(function()
+	local player = game:GetService("Players").LocalPlayer
+	local function sync()
+		local dig = player:GetAttribute("ExpeditionDig")
+		if type(dig) == "string" then
+			EgyptUI.setTheme(if dig == "Egypt" then "egypt" else "classic")
+		end
+	end
+	player:GetAttributeChangedSignal("ExpeditionDig"):Connect(sync)
+	sync()
+end)
 
 -- Couleur LISIBLE sur fond sombre : une couleur presque noire (la rareté Secrète) est éclaircie, les autres ne changent pas.
 function EgyptUI.readable(color: Color3): Color3
@@ -346,7 +466,7 @@ function EgyptUI.modal(
 	new("TextButton", {
 		Name = "Dim",
 		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Color3.fromRGB(26, 10, 4),
+		BackgroundColor3 = if EgyptUI.Theme == "egypt" then Color3.fromRGB(26, 10, 4) else Color3.fromRGB(5, 8, 20),
 		BackgroundTransparency = 0.3,
 		AutoButtonColor = false,
 		Text = "",
@@ -407,6 +527,9 @@ function EgyptUI.modal(
 	}, cartouche)
 	-- DÉCOR ÉGYPTIEN (ligne directrice commune avec le thème Classique : double filet d'or, bandeau-cartouche centré, icône au-dessus) : joints de grès en fond, frises de hiéroglyphes dorées
 	-- en haut et en bas, ankh de part et d'autre du cartouche, deux pyramides en silhouette au pied de la carte.
+	if EgyptUI.Theme ~= "egypt" then
+		return gui, card, fit -- thème Classique : pas de motifs égyptiens
+	end
 	local sandstone = new("ImageLabel", {
 		Name = "Sandstone",
 		Size = UDim2.fromScale(1, 1),
