@@ -208,15 +208,13 @@ function ShopUI.start()
 			LayoutOrder = index,
 			Size = UDim2.fromOffset(140, 40),
 			TextSize = 17,
-			Text = "      " .. text(tab.textKey), -- la place de l'icône à gauche
+			Text = text(tab.textKey),
 		}, tabBar)
 		BaseUI.skinButton(button, "bois")
-		BaseUI.icon(button, tab.icon, {
-			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(0, 8, 0.5, 0),
-			Size = UDim2.fromOffset(28, 28),
-			ZIndex = 8,
-		})
+		BaseUI.insetText(button, 30) -- place de l'icône à gauche, texte centré dans le reste
+		local tabIcon = BaseUI.buttonIcon(button, tab.icon, 28)
+		tabIcon.AnchorPoint = Vector2.new(0, 0.5)
+		tabIcon.Position = UDim2.new(0, 8, 0.5, -3)
 		tabButtons[tab.id] = button
 		local scroll = new("ScrollingFrame", {
 			Name = "Scroll_" .. tab.id,

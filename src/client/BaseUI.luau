@@ -470,24 +470,6 @@ function BaseUI.skinButton(button: GuiButton, kind: string)
 	new("UIGradient", { Color = theme.fond, Rotation = 90 }, fond)
 	addReflection(face, STUD_WIDE, Color3.new(1, 1, 1), 5)
 	addReflection(face, STUD_THIN_DARK, theme.reflet, 5)
-	local studs = new("ImageLabel", {
-		Name = "Studs",
-		BackgroundTransparency = 1,
-		Image = Icons.get("stud_tile"),
-		ScaleType = Enum.ScaleType.Tile,
-		TileSize = UDim2.fromOffset(56, 56),
-		Size = UDim2.fromScale(1, 1),
-		ZIndex = 6,
-		Active = false,
-	}, face)
-	new("UIGradient", {
-		Rotation = 55,
-		Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 1),
-			NumberSequenceKeypoint.new(0.55, 0.9),
-			NumberSequenceKeypoint.new(1, 0.45),
-		}),
-	}, studs)
 	innerLine(face, "LisereInterne1", 2, 0.3)
 	innerLine(face, "LisereInterne2", 4, 0.72)
 	new("Frame", {
@@ -549,6 +531,27 @@ function BaseUI.skinButton(button: GuiButton, kind: string)
 	face.GroupTransparency = if kind == "bois" then 0.45 else 0 -- indisponible : la face s'estompe
 end
 
+-- Icône posée sur un bouton, CENTRÉE sur sa face (la face est remontée de 3 px par le biseau du bas : un centre à 0,5 pur la ferait paraître trop basse). `dx` décale à l'horizontale.
+function BaseUI.buttonIcon(button: GuiObject, name: string, size: number, dx: number?): ImageLabel
+	return BaseUI.icon(button, name, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, dx or 0, 0.5, -3),
+		Size = UDim2.fromOffset(size, size),
+		ZIndex = 8,
+	})
+end
+
+-- Décale le texte d'un bouton skinné (pour laisser la place d'une icône à gauche) : `left` px de marge à gauche, texte centré dans le reste.
+function BaseUI.insetText(button: GuiObject, left: number)
+	for _, name in { "Texte", "Ombre" } do
+		local label = button:FindFirstChild(name)
+		if label ~= nil and label:IsA("TextLabel") then
+			label.Size = UDim2.new(1, -4 - left, 1, -10)
+			label.Position = UDim2.new(0.5, left / 2, label.Position.Y.Scale, label.Position.Y.Offset)
+		end
+	end
+end
+
 -- Une icône (image) : ImageLabel carré. `name` vient de Config/Icons.
 function BaseUI.icon(parent: Instance, name: string, props: { [string]: any }?): ImageLabel
 	local options = props or {}
@@ -561,6 +564,18 @@ end
 -- Fenêtre cartoon complète : panneau crème centré (mis à l'échelle de l'écran), bandeau de titre COLORÉ, pastille ronde d'icône qui déborde à gauche, bouton X rouge. Rend (panneau,
 -- contenu, bouton X) ; le contenu commence sous le bandeau (y = 56). `dim` est le fond assombri cliquable déjà créé par l'écran (le panneau est posé dedans).
 function BaseUI.window(
+	dim: GuiObject,
+	options: { width: number, height: number, title: string, icon: string, color: Color3 }
+): (Frame, Frame, TextButton)
+	-- Thème Classique (2026-11-16) : toutes les fenêtres du jeu passent par le kit ClassicUI (cadre or, bandeau-cartel, icône 3D centrée). Chargé ici seulement : ClassicUI dépend de BaseUI.
+	local ClassicUI = require(script.Parent.ClassicUI)
+	return ClassicUI.window(
+		dim,
+		{ width = options.width, height = options.height, title = options.title, icon = options.icon, top = 46 }
+	)
+end
+
+function BaseUI.legacyWindow(
 	dim: GuiObject,
 	options: { width: number, height: number, title: string, icon: string, color: Color3 }
 ): (Frame, Frame, TextButton)

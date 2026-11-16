@@ -353,7 +353,141 @@ def i_question():
     return [t]
 
 
-ICONS = {'coin': i_coin, 'gem': i_gem, 'chest': i_chest, 'coins_s': i_coins_s, 'coins_m': i_coins_m, 'coins_l': i_coins_l, 'chest_choice': i_chest_choice, 'gift': i_gift, 'ticket': i_ticket, 'flask': i_flask, 'star': i_star,
+
+def _star_pts(r1, r2, n=5):
+    return [(math.sin(i * math.pi / n) * (r1 if i % 2 == 0 else r2), math.cos(i * math.pi / n) * (r1 if i % 2 == 0 else r2)) for i in range(2 * n)]
+
+
+def i_bell():
+    """Bouclier (alarme) : écu bleu à bord doré, étoile sur le devant."""
+    pts = [(-0.85, 0.85), (0.85, 0.85), (0.85, 0.0), (0.7, -0.5), (0.0, -1.05), (-0.7, -0.5), (-0.85, 0.0)]
+    rim = poly_prism(pts, 0.3, 'gold', bevel=0.06, metal=0.3)
+    inner = poly_prism([(x * 0.78, z * 0.78 + 0.02) for x, z in pts], 0.12, 'blue', bevel=0.03)
+    inner.location = (0, -0.18, 0)
+    st = poly_prism(_star_pts(0.34, 0.15), 0.06, 'gold_l', bevel=0.01)
+    st.location = (0, -0.28, 0.05)
+    return [rim, inner, st]
+
+
+def i_book():
+    cover = box((1.5, 0.5, 1.9), (0, 0, 0), 'red', bevel=0.07)
+    pages = box((1.38, 0.38, 1.72), (0.07, -0.04, 0), 'cream', bevel=0.03)
+    spine = box((0.2, 0.56, 1.95), (-0.72, 0, 0), 'red_d', bevel=0.04)
+    st = poly_prism(_star_pts(0.3, 0.13), 0.06, 'gold', bevel=0.01)
+    st.location = (0.08, -0.27, 0.15)
+    band = box((1.0, 0.07, 0.12), (0.08, -0.27, -0.45), 'gold', bevel=0.01)
+    return [cover, pages, spine, st, band]
+
+
+def _arc(r_in, r_out, a0, a1, n=18):
+    outer = [(math.cos(a0 + (a1 - a0) * i / n) * r_out, math.sin(a0 + (a1 - a0) * i / n) * r_out) for i in range(n + 1)]
+    inner = [(math.cos(a1 - (a1 - a0) * i / n) * r_in, math.sin(a1 - (a1 - a0) * i / n) * r_in) for i in range(n + 1)]
+    return outer + inner
+
+
+def _head(angle, r_mid, w, l):
+    """Pointe de flèche tangente au cercle, au bout d'un arc tournant dans le sens horaire."""
+    cx, cy = math.cos(angle) * r_mid, math.sin(angle) * r_mid
+    tx, ty = math.sin(angle), -math.cos(angle)
+    nx, ny = math.cos(angle), math.sin(angle)
+    return [(cx + nx * w, cy + ny * w), (cx + tx * l, cy + ty * l), (cx - nx * w, cy - ny * w)]
+
+
+def i_rebirth():
+    out = []
+    for k, color in enumerate(['green', 'orange']):
+        a0 = math.radians(25 + 180 * k)
+        a1 = math.radians(135 + 180 * k)
+        arc = poly_prism(_arc(0.55, 0.85, a0, a1), 0.3, color, bevel=0.05)
+        # sens horaire : l'arc va de a1 vers a0 ; la pointe est en a0
+        head = poly_prism(_head(a0, 0.7, 0.34, 0.5), 0.3, color, bevel=0.05)
+        out += [arc, head]
+    return out
+
+
+def i_bolt():
+    pts = [(0.15, 1.1), (-0.65, -0.1), (-0.05, -0.1), (-0.3, -1.1), (0.7, 0.2), (0.08, 0.2), (0.5, 1.1)]
+    b = poly_prism(pts, 0.35, 'orange', bevel=0.07)
+    c = poly_prism([(x * 0.55, z * 0.55) for x, z in pts], 0.12, 'gold_l', bevel=0.03)
+    c.location = (0.02, -0.2, 0)
+    return [b, c]
+
+
+def i_arrow_up():
+    pts = [(0, 1.1), (0.85, 0.1), (0.35, 0.1), (0.35, -1.0), (-0.35, -1.0), (-0.35, 0.1), (-0.85, 0.1)]
+    return [poly_prism(pts, 0.35, 'green', bevel=0.07)]
+
+
+def i_arrow_white():
+    pts = [(1.1, 0), (0.1, 0.85), (0.1, 0.35), (-1.0, 0.35), (-1.0, -0.35), (0.1, -0.35), (0.1, -0.85)]
+    return [poly_prism(pts, 0.35, 'cream', bevel=0.07)]
+
+
+def i_frame():
+    """Trophée (vitrines)."""
+    cup = cone(0.9, 0.6, 1.2, (0, 0, 0.45), 'gold', v=32, bevel=0.03, metal=0.3)
+    cup.rotation_euler = (math.radians(180), 0, 0)
+    rim = tor(0.9, 0.07, (0, 0, 1.05), 'gold_l', metal=0.3)
+    h1 = tor(0.38, 0.08, (-0.95, 0, 0.5), 'gold', rot=(math.radians(90), 0, 0), metal=0.3)
+    h2 = tor(0.38, 0.08, (0.95, 0, 0.5), 'gold', rot=(math.radians(90), 0, 0), metal=0.3)
+    stem = cyl(0.14, 0.5, (0, 0, -0.35), 'gold', bevel=0.02, metal=0.3)
+    base = box((1.1, 0.8, 0.28), (0, 0, -0.75), 'wood', bevel=0.05)
+    plate = box((0.5, 0.06, 0.14), (0, -0.42, -0.75), 'gold_l', bevel=0.01)
+    return [cup, rim, h1, h2, stem, base, plate]
+
+
+def i_clover():
+    out = []
+    for x, z in [(-0.42, 0.42), (0.42, 0.42), (-0.42, -0.2), (0.42, -0.2)]:
+        out.append(sph(0.52, (x, 0, z), 'green', scale=(1, 0.5, 1)))
+    out.append(sph(0.3, (0, 0, 0.1), 'green_d', scale=(1, 0.5, 1)))
+    out.append(cyl(0.07, 0.9, (0.12, 0, -0.85), 'green_d', rot=(0, math.radians(15), 0), bevel=0.01))
+    return out
+
+
+def i_person():
+    head = sph(0.45, (0, 0, 0.7), 'cream')
+    body = sph(0.8, (0, 0, -0.55), 'blue', scale=(1, 0.7, 0.85))
+    return [head, body]
+
+
+def i_friends():
+    out = []
+    for x, c in [(-0.5, 'orange'), (0.5, 'blue')]:
+        out.append(sph(0.38, (x, 0, 0.6), 'cream'))
+        out.append(sph(0.65, (x, 0, -0.5), c, scale=(1, 0.7, 0.85)))
+    return out
+
+
+def i_home():
+    body = box((1.4, 1.1, 0.95), (0, 0, -0.45), 'cream', bevel=0.05)
+    roof = poly_prism([(-1.0, 0.0), (1.0, 0.0), (0.0, 0.85)], 1.3, 'red', bevel=0.05)
+    roof.location = (0, 0, 0.0)
+    door = box((0.34, 0.1, 0.55), (0, -0.55, -0.7), 'wood', bevel=0.02)
+    win = box((0.3, 0.08, 0.3), (-0.45, -0.55, -0.3), 'blue_l', bevel=0.02)
+    return [body, roof, door, win]
+
+
+def i_net():
+    """Filet : cercle de bois, poche conique bleu clair, long manche."""
+    pouch = cone(0.15, 0.85, 1.2, (0, 0, -0.1), 'blue_l', v=24, bevel=0.0)
+    ring = tor(0.85, 0.1, (0, 0, 0.5), 'wood_d')
+    handle = cyl(0.1, 1.5, (1.46, 0, 0.07), 'wood', bevel=0.01)
+    handle.rotation_euler = (0, math.radians(125), 0)
+    return [pouch, ring, handle]
+
+
+def i_amphora():
+    body = sph(0.75, (0, 0, -0.15), 'orange', scale=(1, 1, 1.15))
+    neck = cyl(0.25, 0.6, (0, 0, 0.8), 'orange', v=24, bevel=0.02)
+    lip = tor(0.3, 0.07, (0, 0, 1.12), 'wood_d')
+    band = tor(0.76, 0.06, (0, 0, 0.0), 'wood_d')
+    h1 = tor(0.32, 0.07, (-0.38, 0, 0.7), 'orange', rot=(math.radians(90), 0, 0))
+    h2 = tor(0.32, 0.07, (0.38, 0, 0.7), 'orange', rot=(math.radians(90), 0, 0))
+    return [body, neck, lip, band, h1, h2]
+
+
+ICONS = {'bell': i_bell, 'book': i_book, 'rebirth': i_rebirth, 'bolt': i_bolt, 'arrow_up': i_arrow_up, 'arrow_white': i_arrow_white, 'frame': i_frame, 'clover': i_clover, 'person': i_person, 'friends': i_friends, 'home': i_home, 'net': i_net, 'amphora': i_amphora, 'coin': i_coin, 'gem': i_gem, 'chest': i_chest, 'coins_s': i_coins_s, 'coins_m': i_coins_m, 'coins_l': i_coins_l, 'chest_choice': i_chest_choice, 'gift': i_gift, 'ticket': i_ticket, 'flask': i_flask, 'star': i_star,
          'crown': i_crown, 'bag': i_bag, 'lock': i_lock, 'check': i_check, 'question': i_question}
 # rotation de présentation (trois quarts)
 POSE = {'coin': (0, 0, math.radians(-25)), 'gem': (0, 0, math.radians(15)), 'chest': (math.radians(-8), 0, math.radians(-28)), 'coins_s': (math.radians(-6), 0, math.radians(-15)), 'coins_m': (0, 0, math.radians(-12)), 'coins_l': (math.radians(-6), 0, math.radians(-22)), 'chest_choice': (math.radians(-8), 0, math.radians(-28)), 'gift': (0, 0, math.radians(-25)),

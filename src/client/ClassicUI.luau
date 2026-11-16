@@ -123,7 +123,7 @@ end
 -- Le contenu commence sous le bandeau (y = 44) et occupe toute la largeur ; `dim` est le fond assombri déjà créé par l'écran.
 function ClassicUI.window(
 	dim: GuiObject,
-	options: { width: number, height: number, title: string, icon: string }
+	options: { width: number, height: number, title: string, icon: string, top: number? }
 ): (Frame, Frame, TextButton)
 	local panel = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -189,16 +189,19 @@ function ClassicUI.window(
 		new("UICorner", { CornerRadius = UDim.new(0, 6) }, tail)
 		new("UIStroke", { Color = T.outline, Thickness = 2.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, tail)
 	end
+	-- Le titre est un enfant du PANNEAU (nom « Title ») : certains écrans (Rebirth, Caisses) changent son texte ; posé par-dessus le bandeau.
 	local title = new("TextLabel", {
 		Name = "Title",
-		Size = UDim2.fromScale(1, 1),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0, 6),
+		Size = UDim2.fromOffset(ribbonW - 24, 40),
 		BackgroundTransparency = 1,
 		FontFace = FONT_HEAVY,
 		TextSize = 22,
 		TextColor3 = Color3.fromRGB(46, 28, 6),
 		Text = string.upper(options.title),
 		ZIndex = 7,
-	}, ribbon)
+	}, panel)
 	BaseUI.fit(title, 12)
 	-- Icône 3D centrée, qui chevauche le haut du bandeau.
 	BaseUI.icon(panel, options.icon, {
@@ -221,8 +224,8 @@ function ClassicUI.window(
 	BaseUI.skinButton(close, "velours")
 	local content = new("Frame", {
 		Name = "Content",
-		Position = UDim2.fromOffset(0, 34),
-		Size = UDim2.new(1, 0, 1, -34),
+		Position = UDim2.fromOffset(0, options.top or 34),
+		Size = UDim2.new(1, 0, 1, -(options.top or 34)),
 		BackgroundTransparency = 1,
 		ZIndex = 3,
 	}, panel)
@@ -276,14 +279,10 @@ end
 function ClassicUI.card(parent: GuiObject, color: Color3, special: boolean?): Frame
 	local card = new("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), ClipsDescendants = true }, parent)
 	new("UICorner", { CornerRadius = UDim.new(0, 12) }, card)
-	new(
-		"UIGradient",
-		{
-			Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), 0.3), color:Lerp(Color3.new(0, 0, 0), 0.15)),
-			Rotation = 90,
-		},
-		card
-	)
+	new("UIGradient", {
+		Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), 0.3), color:Lerp(Color3.new(0, 0, 0), 0.15)),
+		Rotation = 90,
+	}, card)
 	ClassicUI.pattern(
 		card,
 		if special then "diamond" else "stripe",
