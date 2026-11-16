@@ -39,71 +39,54 @@ local function text(key: string, ...: any): string
 	return Locale.get(player.LocaleId, key, ...)
 end
 
--- Un bouton rond égyptien avec une jauge de recharge : un disque (dégradé or pour le pouvoir, lapis pour l'esquive) cerclé d'or, avec un second filet intérieur ; le texte est
--- porté par un bouton TRANSPARENT par-dessus (un dégradé ou un contour posé sur le bouton lui-même abîmerait son texte) et un voile noir circulaire s'éclaircit pendant la recharge.
+-- Habille un bouton ROND avec le style du jeu : la face du bouton skinné est arrondie à fond et son biseau du bas (une barre droite) est retiré.
+local function roundSkin(button: TextButton, kind: string)
+	BaseUI.skinButton(button, kind)
+	local face = button:FindFirstChild("Face")
+	local corner = if face ~= nil then face:FindFirstChildOfClass("UICorner") else nil
+	if corner ~= nil then
+		corner.CornerRadius = UDim.new(1, 0)
+	end
+	local lip = button:FindFirstChild("Biseau")
+	if lip ~= nil then
+		lip:Destroy()
+	end
+	if face ~= nil and face:IsA("GuiObject") then
+		face.Size = UDim2.fromScale(1, 1)
+		face.Position = UDim2.fromScale(0, 0)
+	end
+end
+
+-- Bouton rond du thème Classique (le même style « bonbon » 3D que tous les boutons du jeu : BaseUI.skinButton), avec UNE icône Stud-UI centrée sur sa face et aucun texte. Un voile noir
+-- circulaire par-dessus s'éclaircit pendant la recharge. `kind` = couleur du bouton (« laiton » pouvoir, « bleu » esquive, « velours » quitter).
 local function makeButton(
 	parent: Instance,
 	name: string,
 	label: string,
-	primary: boolean,
+	iconName: string,
+	kind: string,
 	size: number,
 	position: UDim2
 ): (TextButton, Frame)
-	local face = new("Frame", {
+	local button = new("TextButton", {
 		Name = name,
 		AnchorPoint = Vector2.new(1, 1),
 		Position = position,
 		Size = UDim2.fromOffset(size, size),
-		BackgroundColor3 = if primary then C.GOLD else C.LAPIS,
-	}, parent)
-	new("UICorner", { CornerRadius = UDim.new(1, 0) }, face)
-	new("UIStroke", { Color = if primary then C.GOLD_DARK else C.GOLD, Thickness = 3 }, face)
-	if primary then
-		EgyptUI.vertical(face, C.GOLD_LIGHT, C.GOLD)
-	else
-		EgyptUI.vertical(face, C.LAPIS_LIGHT, C.NIGHT)
-	end
-	local ring = new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.new(1, -12, 1, -12),
-		BackgroundTransparency = 1,
-	}, face)
-	new("UICorner", { CornerRadius = UDim.new(1, 0) }, ring)
-	new(
-		"UIStroke",
-		{ Color = if primary then C.GOLD_DARK else C.GOLD_LIGHT, Thickness = 1.5, Transparency = 0.45 },
-		ring
-	)
-	-- Plus de texte : une grande icône 3D CENTRÉE (scarabée / ankh dans la Fouille Égypte, éclair / flèche dans la Fouille Classique). L'étiquette `label` reste le nom accessible du bouton.
-	local button = new("TextButton", {
-		Name = label,
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1,
 		Text = "",
-	}, face)
-	local function emblem(iconName: string, classic: boolean)
-		EgyptUI.decor(
-			new("ImageLabel", {
-				Name = "Emblem",
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(0.5, 0.5),
-				Size = UDim2.fromOffset(math.floor(size * 0.6), math.floor(size * 0.6)),
-				BackgroundTransparency = 1,
-				Image = Icons.get(iconName),
-				Active = false,
-			}, face),
-			classic
-		)
-	end
-	emblem(if primary then "eg_scarab" else "eg_ankh", false)
-	emblem(if primary then "bolt" else "arrow_white", true)
+	}, parent)
+	new("UICorner", { CornerRadius = UDim.new(1, 0) }, button) -- avant skinButton : il garde ce coin rond
+	roundSkin(button, kind)
+	button:SetAttribute("Label", label) -- nom accessible du bouton (aucun texte affiché)
+	BaseUI.buttonIcon(button, iconName, math.floor(size * 0.58))
 	local veil = new("Frame", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = Color3.new(0, 0, 0),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
-	}, face)
+		ZIndex = 20,
+		Active = false,
+	}, button)
 	new("UICorner", { CornerRadius = UDim.new(1, 0) }, veil)
 	return button, veil
 end
@@ -219,44 +202,24 @@ function CombatUI.start()
 
 	-- ABANDON : petit bouton en bas au centre. Deux appuis (le premier passe le bouton au rouge pendant 3 s) pour ne pas quitter par accident ; le serveur vérifie tout et applique
 	-- la règle d'un KO non relevé (l'expédition compte pour le joueur).
-	local abandonFace = new("Frame", {
+	local abandonButton = new("TextButton", {
 		Name = "AbandonButton",
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -12), -- bas centre : libre (joystick à gauche, saut à droite), loin des compteurs du haut
-		Size = UDim2.fromOffset(46, 46),
-		BackgroundColor3 = C.NIGHT,
-		BackgroundTransparency = 0.1,
-	}, gui)
-	new("UICorner", { CornerRadius = UDim.new(1, 0) }, abandonFace)
-	local abandonStroke = new("UIStroke", { Color = C.GOLD, Thickness = 2.5 }, abandonFace)
-	-- Icône seule (porte de sortie) : au premier appui elle devient rouge et le cercle aussi pendant 3 s (confirmation), au second le serveur est prévenu.
-	local abandonIcon = new("TextLabel", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 0.5, -1),
-		Size = UDim2.fromOffset(34, 34),
-		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBlack,
-		TextSize = 28,
-		TextColor3 = Color3.new(1, 1, 1),
-		Text = "✕", -- une croix : sortir
-		Active = false,
-	}, abandonFace)
-	local abandonButton = new("TextButton", {
-		Name = "Abandon",
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1,
+		Size = UDim2.fromOffset(48, 48),
 		Text = "",
-	}, abandonFace)
+	}, gui)
+	new("UICorner", { CornerRadius = UDim.new(1, 0) }, abandonButton)
+	-- Icône seule (téléporteur = sortir). Au premier appui le bouton passe au rouge (« velours ») pendant 3 s ; au second le serveur est prévenu.
 	local function abandonRest()
-		abandonStroke.Color = C.GOLD
-		abandonFace.BackgroundColor3 = C.NIGHT
-		abandonIcon.TextColor3 = Color3.new(1, 1, 1)
+		roundSkin(abandonButton, "violet")
 	end
 	local function abandonAsk()
-		abandonStroke.Color = Color3.fromRGB(255, 90, 70)
-		abandonFace.BackgroundColor3 = Color3.fromRGB(120, 24, 20)
-		abandonIcon.TextColor3 = Color3.fromRGB(255, 150, 130)
+		roundSkin(abandonButton, "velours")
 	end
+	abandonRest()
+	BaseUI.buttonIcon(abandonButton, "home", 32) -- la maison : rentrer chez soi
+	local abandonFace = abandonButton
 	local abandonToken = 0
 	abandonButton.Activated:Connect(function()
 		BaseUI.playClick()
@@ -281,9 +244,9 @@ function CombatUI.start()
 
 	-- Boutons : pouvoir (grand) et esquive, côté droit, au-dessus de la zone du bouton de saut.
 	local powerButton, powerVeil =
-		makeButton(gui, "PowerButton", text("combat.power"), true, 104, UDim2.new(1, -24, 1, -190))
+		makeButton(gui, "PowerButton", text("combat.power"), "sword", "laiton", 104, UDim2.new(1, -24, 1, -190))
 	local dodgeButton, dodgeVeil =
-		makeButton(gui, "DodgeButton", text("combat.dodge"), false, 84, UDim2.new(1, -140, 1, -150))
+		makeButton(gui, "DodgeButton", text("combat.dodge"), "shoe", "bleu", 84, UDim2.new(1, -140, 1, -150))
 
 	local powerReadyAt, dodgeReadyAt = 0, 0
 	local lastPress = -math.huge
