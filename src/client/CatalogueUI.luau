@@ -135,7 +135,7 @@ function CatalogueUI.start()
 			TextSize = 14,
 			Text = if wing.enabled then text(wing.nameKey) else text("catalogue.wingTab", wing.order),
 		}, tabsRow)
-		BaseUI.skinButton(tab, "violet")
+		BaseUI.skinButton(tab, "bois")
 		tabs[wing.id] = tab
 	end
 
@@ -170,8 +170,8 @@ function CatalogueUI.start()
 		SortOrder = Enum.SortOrder.LayoutOrder,
 	}, grid)
 	new("UIPadding", {
-		PaddingLeft = UDim.new(0, 6),
-		PaddingRight = UDim.new(0, 8),
+		PaddingLeft = UDim.new(0, 18),
+		PaddingRight = UDim.new(0, 18),
 		PaddingTop = UDim.new(0, 4),
 		PaddingBottom = UDim.new(0, 4),
 	}, grid)
@@ -234,7 +234,7 @@ function CatalogueUI.start()
 			end
 		end
 		for id, tab in tabs do
-			BaseUI.skinButton(tab, if id == selectedWing then "laiton" else "violet")
+			BaseUI.skinButton(tab, if id == selectedWing then "laiton" else "bois")
 		end
 		local items = if wing ~= nil and wing.enabled then itemsOfWing(selectedWing) else {}
 		soonLabel.Visible = wing ~= nil and not wing.enabled

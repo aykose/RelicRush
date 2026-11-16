@@ -159,7 +159,14 @@ function QuestUI.start()
 
 	local function clear(parent: Instance)
 		for _, child in parent:GetChildren() do
-			if not child:IsA("UICorner") then
+			if
+				not (
+					child:IsA("UICorner")
+					or child:IsA("UIGradient")
+					or child:IsA("UIStroke")
+					or child.Name == "Pattern"
+				)
+			then
 				child:Destroy()
 			end
 		end
@@ -186,11 +193,7 @@ function QuestUI.start()
 			button.Active = false
 		else
 			BaseUI.skinButton(button, "bois")
-			BaseUI.icon(button, "lock", {
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(0.5, 0.5),
-				Size = UDim2.fromOffset(22, 22),
-			})
+			BaseUI.buttonIcon(button, "lock", 26)
 			button.Active = false
 		end
 	end

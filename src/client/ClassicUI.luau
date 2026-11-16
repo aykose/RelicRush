@@ -312,4 +312,20 @@ function ClassicUI.tag(parent: GuiObject, text: string, color: Color3?): TextLab
 	return label
 end
 
+-- Décor d'une carte déjà créée par un écran (appelé par BaseUI.new pour les cadres « carte ») : dégradé lapis, rayures fines, contour sombre ; les coins sont ceux que l'écran ajoute (10 par défaut sur le motif).
+function ClassicUI.skinCard(card: GuiObject)
+	card.BackgroundColor3 = Color3.new(1, 1, 1)
+	new(
+		"UIGradient",
+		{
+			Color = ColorSequence.new(T.card:Lerp(Color3.new(1, 1, 1), 0.12), T.card:Lerp(Color3.new(0, 0, 0), 0.25)),
+			Rotation = 90,
+		},
+		card
+	)
+	local pattern = ClassicUI.pattern(card, "stripe", Color3.new(1, 1, 1), 0.93, 36)
+	new("UICorner", { CornerRadius = UDim.new(0, 10) }, pattern)
+	new("UIStroke", { Color = T.outline, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, card)
+end
+
 return ClassicUI

@@ -160,15 +160,15 @@ function RebirthUI.start()
 
 	-- Chapitre : petit texte blanc à droite du bandeau.
 	local captionLabel = label({
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -52, 0, 0),
-		Size = UDim2.fromOffset(190, 50),
-		TextSize = 13,
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 28), -- sous le bandeau, centrée
+		Size = UDim2.fromOffset(420, 20),
+		TextSize = 14,
 		TextColor3 = C.WHITE,
 		TextStrokeColor3 = C.OUTLINE,
 		TextStrokeTransparency = 0.3,
 		TextWrapped = true,
-		TextXAlignment = Enum.TextXAlignment.Right,
+		TextXAlignment = Enum.TextXAlignment.Center,
 	})
 
 	-- Deux lignes « avant -> après » : revenu (jaune) et vitrines (violet). Une icône, un nombre, une flèche : pas de phrase.

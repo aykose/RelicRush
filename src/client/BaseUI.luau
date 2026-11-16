@@ -75,7 +75,15 @@ BaseUI.Colors = {
 local C = BaseUI.Colors
 local new = EgyptUI.new
 
-BaseUI.new = EgyptUI.new
+-- `new` des écrans : identique à EgyptUI.new, sauf que tout cadre posé sur la couleur « carte » (PARCH_LIGHT) reçoit le décor du thème Classique (dégradé lapis, rayures fines, contour franc) :
+-- les cartes de tous les écrans suivent la même DA sans que chaque écran appelle le kit. (ClassicUI est chargé à l'appel : il dépend de BaseUI.)
+BaseUI.new = function(className: string, props: { [string]: any }, parent: Instance?): any
+	local instance = EgyptUI.new(className, props, parent)
+	if className == "Frame" and props.BackgroundColor3 == C.PARCH_LIGHT and (props.BackgroundTransparency or 0) < 1 then
+		require(script.Parent.ClassicUI).skinCard(instance)
+	end
+	return instance
+end
 BaseUI.vertical = EgyptUI.vertical
 BaseUI.readable = EgyptUI.readable
 BaseUI.gem = EgyptUI.gem

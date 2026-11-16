@@ -263,11 +263,7 @@ function SeasonUI.start()
 			status.Active = false
 		else
 			BaseUI.skinButton(status, "bois")
-			BaseUI.icon(status, "lock", {
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(0.5, 0.5),
-				Size = UDim2.fromOffset(16, 16),
-			})
+			BaseUI.buttonIcon(status, "lock", 20)
 			status.Active = false
 		end
 	end
