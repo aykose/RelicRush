@@ -112,9 +112,9 @@ Sounds.ByNotify = {
 	["run.bossOpen"] = "boss",
 	["run.piece"] = "piece",
 	["run.treasure"] = "chest",
-}
+} :: { [string]: string }
 
 -- Tout message d'erreur du serveur (clé commençant par « err. ») joue ce son s'il n'a pas de son à lui.
-Sounds.ErrorSound = "error" :: { [string]: string }
+Sounds.ErrorSound = "error"
 
 return Sounds
