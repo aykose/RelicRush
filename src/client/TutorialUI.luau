@@ -330,7 +330,7 @@ function TutorialUI.start()
 	welcomeLabel(76, 26, {
 		Font = Enum.Font.GothamBold,
 		TextSize = 20,
-		TextColor3 = BaseUI.Colors.BORDEAUX,
+		TextColor3 = BaseUI.Colors.GOLD_LIGHT,
 		Text = text("tutorial.welcome.hello"),
 	})
 	-- Trois points clés : une pastille ronde avec l'IMAGE (pièce, cloche, Rebirth) puis la phrase.

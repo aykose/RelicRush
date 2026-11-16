@@ -712,26 +712,17 @@ end
 
 -- Panneau « verre sombre » du style Stud : noir à 35 % de transparence, contour franc et un second cadre fin clair à l'intérieur ; le monde reste visible derrière.
 function BaseUI.parchment(panel: GuiObject)
-	panel.BackgroundColor3 = Color3.new(0, 0, 0)
-	panel.BackgroundTransparency = 0.28
+	-- Thème Classique : fond nuit rayé et cadre or à double filet (même cadre que les fenêtres).
+	local ClassicUI = require(script.Parent.ClassicUI)
+	local T = ClassicUI.Theme
+	panel.BackgroundColor3 = T.body
+	panel.BackgroundTransparency = 0.04
 	if panel:FindFirstChildOfClass("UICorner") == nil then
-		new("UICorner", { CornerRadius = UDim.new(0, 8) }, panel)
+		new("UICorner", { CornerRadius = UDim.new(0, 16) }, panel)
 	end
-	BaseUI.brass(panel, 2)
-	local filet = new("Frame", {
-		Name = "Filet",
-		Position = UDim2.fromOffset(4, 4),
-		Size = UDim2.new(1, -8, 1, -8),
-		BackgroundTransparency = 1,
-		Active = false,
-	}, panel)
-	new("UICorner", { CornerRadius = UDim.new(0, 6) }, filet)
-	new("UIStroke", {
-		Color = Color3.new(1, 1, 1),
-		Thickness = 1,
-		Transparency = 0.7,
-		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-	}, filet)
+	new("UIGradient", { Color = ColorSequence.new(T.bodyLight, T.body), Rotation = 90 }, panel)
+	ClassicUI.pattern(panel, "stripe", T.cardLight, 0.93, 36)
+	ClassicUI.frame(panel)
 end
 
 -- Texte qui RÉTRÉCIT pour tenir dans son cadre au lieu d'être coupé par « … » (noms longs en français, petits écrans). La taille actuelle du texte devient la taille maximale ; on ne

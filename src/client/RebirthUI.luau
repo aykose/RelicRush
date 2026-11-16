@@ -20,6 +20,7 @@ local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local HOLD_SECONDS = 1.5 -- maintien du bouton de confirmation
 
 local BaseUI = require(script.Parent.BaseUI)
+local ClassicUI = require(script.Parent.ClassicUI)
 
 local COLOR_TEXT = BaseUI.Colors.TEXT
 local COLOR_GOOD_TEXT = BaseUI.Colors.FOREST
@@ -181,6 +182,7 @@ function RebirthUI.start()
 			}, panel)
 			new("UIGradient", { Color = ColorSequence.new(color:Lerp(C.WHITE, 0.35), color), Rotation = 90 }, frame)
 			rounded(frame, 9)
+			ClassicUI.pattern(frame, if x > 100 then "diamond" else "stripe", C.WHITE, 0.88, 30)
 			BaseUI.brass(frame, 1.5)
 			BaseUI.icon(frame, iconName, {
 				AnchorPoint = Vector2.new(0, 0.5),
