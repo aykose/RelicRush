@@ -790,12 +790,13 @@ function ExpeditionService.init()
 	HealthService.onEliminated(function(player)
 		clearRunAttributes(player)
 		MuseumService.teleportHome(player)
-		notify(player, if abandoning[player] then "ok.expedition.abandoned" else "err.expedition.eliminated")
+		local abandoned = abandoning[player] == true
+		notify(player, if abandoned then "ok.expedition.abandoned" else "err.expedition.eliminated")
 		abandoning[player] = nil
 		-- Il a joué : l'expédition compte pour lui (gratuite du jour, délai, ticket) et il quitte le groupe, donc « Maison » et la file lui sont rendus.
 		local groupId = ExpeditionLobbyService.getGroupId(player)
 		if groupId ~= nil then
-			ExpeditionLobbyService.releasePlayer(groupId, player)
+			ExpeditionLobbyService.releasePlayer(groupId, player, abandoned)
 		end
 	end)
 	-- ABANDON : le joueur peut quitter une Fouille en cours (bouton du HUD de combat, avec confirmation côté client). Le serveur vérifie qu'il est vraiment en expédition ; l'abandon suit la

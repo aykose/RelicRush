@@ -334,7 +334,8 @@ end
 
 -- Un joueur sort du groupe AVANT la fin (éliminé) : l'expédition est comptée comme terminée POUR LUI (il a joué), puis il peut de nouveau naviguer. Les
 -- autres membres continuent ; finish ne le comptera pas une seconde fois.
-function ExpeditionLobbyService.releasePlayer(groupId: string, player: Player)
+-- `abandoned` = abandon volontaire : le coût (gratuite du jour, délai, ticket) s'applique mais RIEN n'est versé (ni Fragments, ni progression de quêtes ou de saison).
+function ExpeditionLobbyService.releasePlayer(groupId: string, player: Player, abandoned: boolean?)
 	local group = active[groupId]
 	if group == nil then
 		return
@@ -359,6 +360,9 @@ function ExpeditionLobbyService.releasePlayer(groupId: string, player: Player)
 			data.digs.reserved = false
 		end
 		publish(player)
+	end
+	if abandoned == true then
+		return
 	end
 	for _, listener in releasedListeners do
 		task.spawn(listener, group.runId, player)
