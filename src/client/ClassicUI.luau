@@ -152,6 +152,7 @@ function ClassicUI.window(
 	end
 	dim:GetPropertyChangedSignal("Visible"):Connect(function()
 		if dim.Visible then
+			BaseUI.play("open")
 			local target = scale.Scale
 			scale.Scale = target * 0.85
 			TweenService

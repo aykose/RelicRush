@@ -487,7 +487,51 @@ def i_amphora():
     return [body, neck, lip, band, h1, h2]
 
 
-ICONS = {'bell': i_bell, 'book': i_book, 'rebirth': i_rebirth, 'bolt': i_bolt, 'arrow_up': i_arrow_up, 'arrow_white': i_arrow_white, 'frame': i_frame, 'clover': i_clover, 'person': i_person, 'friends': i_friends, 'home': i_home, 'net': i_net, 'amphora': i_amphora, 'coin': i_coin, 'gem': i_gem, 'chest': i_chest, 'coins_s': i_coins_s, 'coins_m': i_coins_m, 'coins_l': i_coins_l, 'chest_choice': i_chest_choice, 'gift': i_gift, 'ticket': i_ticket, 'flask': i_flask, 'star': i_star,
+
+# ---------------------------------------------------------------- icônes du thème Égypte
+def i_eg_ankh():
+    loop = tor(0.42, 0.13, (0, 0, 0.62), 'gold', metal=0.3, rot=(math.radians(90), 0, 0))
+    loop.scale = (0.85, 1, 1.1)
+    stem = box((0.26, 0.26, 1.2), (0, 0, -0.35), 'gold', bevel=0.05, metal=0.3)
+    arm = box((1.15, 0.26, 0.26), (0, 0, 0.02), 'gold', bevel=0.05, metal=0.3)
+    jewel = sph(0.1, (0, -0.15, 0.62), 'blue_l', scale=(1, 0.5, 1))
+    return [loop, stem, arm, jewel]
+
+
+def i_eg_eye():
+    """Oeil d'Horus : amande dorée, iris turquoise, sourcil et larme."""
+    almond = poly_prism([(-1.1, 0.0), (-0.55, 0.38), (0.1, 0.5), (0.7, 0.32), (1.1, 0.0), (0.7, -0.3), (0.1, -0.42), (-0.55, -0.34)], 0.28, 'cream', bevel=0.05)
+    iris = cyl(0.36, 0.12, (0.0, -0.18, 0.02), 'blue', v=24, rot=(math.radians(90), 0, 0), bevel=0.02)
+    pupil = cyl(0.17, 0.08, (0.0, -0.26, 0.02), 'ink', v=20, rot=(math.radians(90), 0, 0), bevel=0.0)
+    brow = poly_prism([(-1.15, 0.62), (-0.4, 0.82), (0.5, 0.82), (1.15, 0.62), (0.5, 0.62), (-0.4, 0.62)], 0.24, 'gold', bevel=0.04, metal=0.3)
+    tear = poly_prism([(0.3, -0.45), (0.75, -0.45), (0.85, -0.95), (0.45, -1.05), (0.05, -0.8)], 0.24, 'gold', bevel=0.04, metal=0.3)
+    rim = poly_prism([(-1.2, 0.0), (-0.55, 0.45), (0.1, 0.57), (0.75, 0.38), (1.2, 0.0), (0.75, -0.36), (0.1, -0.5), (-0.55, -0.4)], 0.2, 'gold_d', bevel=0.03)
+    rim.location = (0, 0.08, 0)
+    return [rim, almond, iris, pupil, brow, tear]
+
+
+def i_eg_scarab():
+    body = sph(0.8, (0, 0, 0), 'blue', scale=(1, 0.85, 1.15), rough=0.25)
+    head = sph(0.38, (0, -0.1, 0.95), 'blue', scale=(1.2, 0.8, 0.8))
+    sun = cyl(0.3, 0.1, (0, -0.55, 1.35), 'gold', v=24, rot=(math.radians(90), 0, 0), metal=0.3)
+    line = box((0.06, 0.1, 1.4), (0, -0.7, 0), 'gold', bevel=0.01, metal=0.3)
+    wl = poly_prism([(-0.7, 0.3), (-1.55, 0.7), (-1.45, 0.1), (-0.7, -0.2)], 0.2, 'gold', bevel=0.03, metal=0.3)
+    wr = poly_prism([(0.7, 0.3), (1.55, 0.7), (1.45, 0.1), (0.7, -0.2)], 0.2, 'gold', bevel=0.03, metal=0.3)
+    legs = [box((0.22, 0.22, 0.5), (x, 0, -0.95), 'ink', bevel=0.02) for x in (-0.5, 0.5)]
+    return [body, head, sun, line, wl, wr] + legs
+
+
+def i_eg_pyramid():
+    p = cone(1.15, 0.0, 1.5, (0, 0, -0.05), 'orange', v=4, bevel=0.0)
+    p.rotation_euler = (0, 0, math.radians(45))
+    cap = cone(0.3, 0.0, 0.4, (0, 0, 0.6), 'gold', v=4, bevel=0.0, metal=0.3)
+    cap.rotation_euler = (0, 0, math.radians(45))
+    base = box((2.4, 2.4, 0.18), (0, 0, -0.85), 'gold_d', bevel=0.03)
+    sun = cyl(0.38, 0.08, (0, -0.8, 0.9), 'red', v=24, rot=(math.radians(90), 0, 0))
+    return [base, p, cap, sun]
+
+
+ICONS = {'eg_ankh': i_eg_ankh, 'eg_eye': i_eg_eye, 'eg_scarab': i_eg_scarab, 'eg_pyramid': i_eg_pyramid, 'bell': i_bell, 'book': i_book, 'rebirth': i_rebirth, 'bolt': i_bolt, 'arrow_up': i_arrow_up, 'arrow_white': i_arrow_white, 'frame': i_frame, 'clover': i_clover, 'person': i_person, 'friends': i_friends, 'home': i_home, 'net': i_net, 'amphora': i_amphora, 'coin': i_coin, 'gem': i_gem, 'chest': i_chest, 'coins_s': i_coins_s, 'coins_m': i_coins_m, 'coins_l': i_coins_l, 'chest_choice': i_chest_choice, 'gift': i_gift, 'ticket': i_ticket, 'flask': i_flask, 'star': i_star,
          'crown': i_crown, 'bag': i_bag, 'lock': i_lock, 'check': i_check, 'question': i_question}
 # rotation de présentation (trois quarts)
 POSE = {'coin': (0, 0, math.radians(-25)), 'gem': (0, 0, math.radians(15)), 'chest': (math.radians(-8), 0, math.radians(-28)), 'coins_s': (math.radians(-6), 0, math.radians(-15)), 'coins_m': (0, 0, math.radians(-12)), 'coins_l': (math.radians(-6), 0, math.radians(-22)), 'chest_choice': (math.radians(-8), 0, math.radians(-28)), 'gift': (0, 0, math.radians(-25)),

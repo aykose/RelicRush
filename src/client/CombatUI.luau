@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local BaseUI = require(script.Parent.BaseUI)
 local EgyptUI = require(script.Parent.EgyptUI)
 local Combat = require(ReplicatedStorage.Shared.Config.Combat)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
@@ -216,6 +217,9 @@ function CombatUI.start()
 	-- vitesse pour rejoindre la position visée (démarrage vif, freinage doux) : la distance accordée est atteinte malgré le frottement ; les murs arrêtent le
 	-- personnage par la physique. Le serveur vérifie le déplacement à la fin et ramène le joueur s'il a triché sur la distance.
 	local dashConnection: RBXScriptConnection? = nil
+	Remotes.get(Remotes.Names.DodgeStart).OnClientEvent:Connect(function()
+		BaseUI.play("hit") -- élan de l'esquive
+	end)
 	Remotes.get(Remotes.Names.DodgeStart).OnClientEvent
 		:Connect(function(dirX: any, dirZ: any, distance: any, duration: any)
 			-- Valeurs numériques FINIES seulement (NaN ou infini ne doivent jamais projeter le personnage).

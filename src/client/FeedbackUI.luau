@@ -271,6 +271,9 @@ function FeedbackUI.start()
 			return
 		end
 		local soundName = (Sounds.ByNotify :: { [string]: string })[key]
+		if soundName == nil and string.sub(key, 1, 4) == "err." then
+			soundName = Sounds.ErrorSound
+		end
 		if soundName ~= nil then
 			BaseUI.play(soundName)
 		end

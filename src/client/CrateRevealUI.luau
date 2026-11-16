@@ -57,6 +57,7 @@ end
 
 function CrateRevealUI.show(crateId: string, reveal: Reveal)
 	CrateRevealUI.close()
+	BaseUI.play(if reveal.order >= 5 then "epic" elseif reveal.order >= 3 then "rare" else "buy") -- révélation : plus la rareté est haute, plus le son est fort
 	local accent = reveal.color
 	local crateName = ""
 	for _, crate in Crates.List do

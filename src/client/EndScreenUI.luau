@@ -9,6 +9,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local BaseUI = require(script.Parent.BaseUI)
 local CrateUI = require(script.Parent.CrateUI)
 local CrateRules = require(ReplicatedStorage.Shared.CrateRules)
 local Crates = require(ReplicatedStorage.Shared.Config.Crates)
@@ -93,6 +94,7 @@ function EndScreenUI.show(payload: any)
 		title = title,
 	}, if victory then 0.12 else 0.05)
 	current = gui
+	BaseUI.play(if victory then "victory" else "defeat")
 
 	-- Boutons en bas (hors du défilement : toujours atteignables).
 	local buttons = EgyptUI.buttonBar(card, BUTTON_HEIGHT)

@@ -389,6 +389,7 @@ function BuyUI.start()
 			mutationId = if type(payload.mutationId) == "string" then payload.mutationId else nil,
 		})
 		if description ~= nil then
+			BaseUI.play("epic") -- Divine ou Secrète sur le tapis
 			showToast(text("ui.announce", description.rarityName, description.name), description.color)
 		end
 	end)

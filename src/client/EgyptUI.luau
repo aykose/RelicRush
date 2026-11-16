@@ -7,25 +7,30 @@
 -- RÈGLES DE RENDU (apprises à la dure, voir docs/DECISIONS.md) : jamais de ZIndex plus haut sur un parent que sur ses enfants ; un UIStroke sur un TextButton contourne son TEXTE
 -- (utiliser ApplyStrokeMode = Border) ; un UIGradient sur un bouton teinte aussi son texte (bouton = cadre décoré + bouton transparent par-dessus).
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+
+local Icons = require(ReplicatedStorage.Shared.Config.Icons)
 
 local EgyptUI = {}
 
+-- PALETTE CHAUDE (2026-11-16, demande de l'utilisateur) : grès, ocre, terre cuite, or et turquoise. Les NOMS (NIGHT, LAPIS...) sont gardés pour que tous les écrans égyptiens suivent : NIGHT = brun
+-- profond (ombre du tombeau), LAPIS = terre cuite (fond des cartes), LAPIS_LIGHT = terre cuite claire ; le turquoise reste l'accent froid (gemmes, bords d'icônes).
 EgyptUI.Colors = {
-	NIGHT = Color3.fromRGB(12, 19, 42),
-	LAPIS = Color3.fromRGB(28, 54, 112),
-	LAPIS_LIGHT = Color3.fromRGB(46, 78, 150),
-	GOLD = Color3.fromRGB(232, 188, 78),
+	NIGHT = Color3.fromRGB(48, 22, 12),
+	LAPIS = Color3.fromRGB(120, 54, 26),
+	LAPIS_LIGHT = Color3.fromRGB(172, 90, 44),
+	GOLD = Color3.fromRGB(236, 190, 78),
 	GOLD_LIGHT = Color3.fromRGB(255, 232, 150),
 	GOLD_DARK = Color3.fromRGB(146, 100, 28),
 	SAND = Color3.fromRGB(238, 216, 164),
 	SAND_LIGHT = Color3.fromRGB(250, 236, 196),
 	SAND_DARK = Color3.fromRGB(205, 175, 112),
 	TURQUOISE = Color3.fromRGB(70, 200, 190),
-	SILVER = Color3.fromRGB(200, 214, 236),
-	SILVER_LIGHT = Color3.fromRGB(235, 242, 255),
+	SILVER = Color3.fromRGB(214, 196, 170), -- défaite : pierre poussiéreuse
+	SILVER_LIGHT = Color3.fromRGB(240, 228, 208),
 	INK = Color3.fromRGB(38, 26, 12), -- texte foncé sur le sable et l'or
-	TEXT = Color3.fromRGB(246, 240, 224),
+	TEXT = Color3.fromRGB(250, 240, 220),
 }
 local C = EgyptUI.Colors
 
@@ -341,7 +346,7 @@ function EgyptUI.modal(
 	new("TextButton", {
 		Name = "Dim",
 		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Color3.fromRGB(5, 8, 20),
+		BackgroundColor3 = Color3.fromRGB(26, 10, 4),
 		BackgroundTransparency = 0.3,
 		AutoButtonColor = false,
 		Text = "",
@@ -400,6 +405,47 @@ function EgyptUI.modal(
 		TextColor3 = C.INK,
 		Text = options.title,
 	}, cartouche)
+	-- DÉCOR ÉGYPTIEN (ligne directrice commune avec le thème Classique : double filet d'or, bandeau-cartouche centré, icône au-dessus) : joints de grès en fond, frises de hiéroglyphes dorées
+	-- en haut et en bas, ankh de part et d'autre du cartouche, deux pyramides en silhouette au pied de la carte.
+	local sandstone = new("ImageLabel", {
+		Name = "Sandstone",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Image = Icons.get("tile_sandstone"),
+		ImageColor3 = C.SAND_DARK,
+		ImageTransparency = 0.92,
+		ScaleType = Enum.ScaleType.Tile,
+		TileSize = UDim2.fromOffset(64, 64),
+		Active = false,
+		ZIndex = 0,
+	}, card)
+	new("UICorner", { CornerRadius = UDim.new(0, 16) }, sandstone)
+	for _, bottom in { false, true } do
+		new("ImageLabel", {
+			Name = if bottom then "FriezeBottom" else "FriezeTop",
+			AnchorPoint = Vector2.new(0.5, if bottom then 1 else 0),
+			Position = UDim2.new(0.5, 0, if bottom then 1 else 0, if bottom then -11 else 11),
+			Size = UDim2.new(1, -64, 0, 12),
+			BackgroundTransparency = 1,
+			Image = Icons.get("tile_hiero"),
+			ImageColor3 = C.GOLD,
+			ImageTransparency = 0.45,
+			ScaleType = Enum.ScaleType.Tile,
+			TileSize = UDim2.fromOffset(48, 12),
+			Active = false,
+		}, card)
+	end
+	for _, side in { -1, 1 } do
+		new("ImageLabel", {
+			Name = "Ankh",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.5, side * 150, 0, 59),
+			Size = UDim2.fromOffset(34, 34),
+			BackgroundTransparency = 1,
+			Image = Icons.get("eg_ankh"),
+			Rotation = side * 8,
+		}, card)
+	end
 	return gui, card, fit
 end
 

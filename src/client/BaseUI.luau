@@ -315,6 +315,7 @@ function BaseUI.play(name: string)
 	end
 	local ready = sound :: Sound
 	ready.TimePosition = 0
+	ready.PlaybackSpeed = (Sounds.Speed :: { [string]: number })[name] or 1
 	ready:Play()
 	local limit = (Sounds.MaxSeconds :: { [string]: number })[name]
 	if limit ~= nil then
