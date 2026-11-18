@@ -383,6 +383,15 @@ function CombatUI.start()
 			return
 		end
 		local now = os.clock()
+		-- Rien à écrire quand les deux pouvoirs sont prêts (cas courant) : on évite une écriture de propriété par image.
+		if
+			powerReadyAt <= now
+			and dodgeReadyAt <= now
+			and powerVeil.BackgroundTransparency == 1
+			and dodgeVeil.BackgroundTransparency == 1
+		then
+			return
+		end
 		powerVeil.BackgroundTransparency = 1 - 0.55 * math.clamp((powerReadyAt - now) / Combat.Powers[1].cooldown, 0, 1)
 		dodgeVeil.BackgroundTransparency = 1
 			- 0.55 * math.clamp((dodgeReadyAt - now) / Combat.Player.dodgeCooldown, 0, 1)
