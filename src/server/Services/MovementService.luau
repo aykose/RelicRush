@@ -47,11 +47,21 @@ local function apply(player: Player)
 	if humanoid == nil then
 		return
 	end
-	humanoid.WalkSpeed = MovementService.computeSpeed(StarterPlayer.CharacterWalkSpeed, factors[player] or {})
+	-- Réécrit seulement ce qui diffère (appelé toutes les 0,25 s pour chaque joueur par le garde de mouvement).
+	local speed = MovementService.computeSpeed(StarterPlayer.CharacterWalkSpeed, factors[player] or {})
+	if humanoid.WalkSpeed ~= speed then
+		humanoid.WalkSpeed = speed
+	end
 	-- Étourdi : plus de saut non plus (sinon on pourrait le franchir en sautant sur place).
 	local stunned = MovementService.isStunned(player)
-	humanoid.JumpPower = if stunned then 0 else StarterPlayer.CharacterJumpPower
-	humanoid.JumpHeight = if stunned then 0 else StarterPlayer.CharacterJumpHeight
+	local jumpPower = if stunned then 0 else StarterPlayer.CharacterJumpPower
+	local jumpHeight = if stunned then 0 else StarterPlayer.CharacterJumpHeight
+	if humanoid.JumpPower ~= jumpPower then
+		humanoid.JumpPower = jumpPower
+	end
+	if humanoid.JumpHeight ~= jumpHeight then
+		humanoid.JumpHeight = jumpHeight
+	end
 	-- Étourdi : racine ANCRÉE par le serveur. Une pièce ancrée n'a plus de propriétaire réseau : le client ne peut plus la
 	-- déplacer, même s'il ignore la correction de position.
 	-- On n'agit qu'aux TRANSITIONS (ancrage au début, libération à la fin, ou nouvelle racine après un respawn) : un autre

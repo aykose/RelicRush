@@ -181,7 +181,7 @@ local function handleBuy(player: Player, relicId: any, replaceSlot: any, replace
 	end
 	-- La position du joueur vient de son client : on ne s'y fie que si le garde de mouvement la juge plausible. Sans cela, un
 	-- téléport suffirait à atteindre une relique rare avant tout le monde.
-	if not MovementGuard.checkNow(player) then
+	if not MovementGuard.checkNow(player, true) then
 		notify(player, "err.tooFar")
 		return
 	end

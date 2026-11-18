@@ -13,7 +13,8 @@
 --   * dépassement modéré (vitesse truquée, ou simple retard réseau) : un premier dépassement est un avertissement, le deuxième
 --     en moins de 10 s est une violation. UN SEUL événement compte UN avertissement (la fenêtre est vidée après chaque
 --     détection, sinon un même pic compterait deux fois).
---   * dans les deux cas le joueur est ramené à sa dernière position valide, pour que la position du serveur ne soit jamais
+--   * HORS VOL (joueur ni voleur, ni victime, ni étourdi), un dépassement modéré est ignoré (retard réseau : pas d'effet élastique).
+--   * sinon le joueur est ramené à sa dernière position valide, pour que la position du serveur ne soit jamais
 --     celle d'un saut non validé. Une violation (pas un simple avertissement) interdit aussi vol, filet et achat pendant
 --     suspiciousSeconds et, pour un joueur concerné par un vol, annule le vol.
 --
@@ -341,6 +342,18 @@ local function sample(player: Player): (number, boolean)
 		return 0, false
 	end
 
+	-- Dépassement MODÉRÉ d'un joueur hors vol (ni voleur, ni victime, ni étourdi) : c'est presque toujours un retard réseau (rafale de
+	-- paquets après un à-coup). On ne le ramène PAS en arrière (effet élastique) et il ne compte ni avertissement ni violation : un
+	-- vrai téléport (saut net, niveau 2) est toujours puni, et un voleur est « enforced », donc toujours jugé. Un achat est de toute
+	-- façon borné par la distance mesurée par le serveur (ConveyorService).
+	if level == 1 and not enforced[player] then
+		state.samples = {}
+		if longEvent then
+			state.longSamples = {}
+		end
+		return 1, false
+	end
+
 	-- Dépassement. Un saut net est toujours une violation ; un modéré ne l'est qu'au deuxième avertissement en 10 s. Dans tous les
 	-- cas le joueur est ramené à la référence serveur : une position obtenue par un saut non validé n'est jamais adoptée.
 	local isViolationNow = level == 2 or recordStrike(player, now)
@@ -365,13 +378,17 @@ end
 
 -- Échantillonne le joueur TOUT DE SUITE et rend true si sa position est digne de confiance : aucun dépassement à cet instant,
 -- aucune violation récente, et une référence serveur à comparer.
-function MovementGuard.checkNow(player: Player): boolean
+-- `lenient` : tolère un simple dépassement modéré (retard réseau) ; un saut net ou une violation récente restent refusés.
+function MovementGuard.checkNow(player: Player, lenient: boolean?): boolean
 	local ok, level, created = pcall(sample, player)
 	if not ok then
 		warn(`[MovementGuard] échantillon immédiat échoué pour {player.Name} : {level}`)
 		return false
 	end
-	return level == 0 and not created and not MovementGuard.recentViolation(player, Settings.Guard.suspiciousSeconds)
+	local maxLevel = if lenient == true then 1 else 0
+	return level <= maxLevel
+		and not created
+		and not MovementGuard.recentViolation(player, Settings.Guard.suspiciousSeconds)
 end
 
 local function step()
