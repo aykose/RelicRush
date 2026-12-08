@@ -9,3 +9,14 @@ sourcemap.json
 roblox.yml
 __pycache__/
 *.pyc
+
+# Blender backups and superseded model versions (kept on disk, not in git)
+*.blend1
+assets/EGY/REL3/Canope_v4*
+assets/EGY/REL3/Canope_v5*
+assets/EGY/REL3/tex/Canope_v4_*
+assets/EGY/REL3/tex/Canope_v5_*
+
+# Generic web-design skills, not used by the Roblox project (reinstall via SETUP_SKILLS.md if needed)
+.claude/skills/ui-ux-pro-max/
+.claude/skills/unslop/
