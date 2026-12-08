@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Pre-commit : format, lint et invariants anti-triche. Activer une fois : git config core.hooksPath tools/hooks
+exec bash "$(git rev-parse --show-toplevel)/tools/check.sh"

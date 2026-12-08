@@ -31,7 +31,8 @@ Le décor (tapis en anneau, Faille au centre, 12 musées dont 1 pour les Service
 
 ## Vérifier avant un commit
 
-`bash tools/check.sh` : format (StyLua), lint (selene) et la règle « seul EconomyService écrit les pièces ».
+`bash tools/check.sh` : format (StyLua), lint (selene) et les règles « seul EconomyService écrit les pièces, FragmentService les Fragments, CrateService les caisses ».
+Pour qu'il tourne à chaque commit : `git config core.hooksPath tools/hooks` (une fois par clone).
 
 Tests : `tools/studio/run_tests.luau` (plus de 600 vérifications : cohérence des configs, traductions, formules, tirages, économie, carte, Rebirth, tutoriel, matchmaking, boutique).
 À exécuter pendant une session Play, côté serveur (par exemple avec l'outil execute_luau en mode Server) : le mode édition garde
