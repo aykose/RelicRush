@@ -2,14 +2,20 @@
 
 Jeu Roblox (titre de travail) : tycoon passif, PvP léger et collection. Le brief complet est dans `CLAUDE.md`.
 
-## État
+## État (2026-12-08)
 
-L'étape 1 du MVP est en place : tapis partagé, achat validé par le serveur, musées visibles, revenu par seconde, sauvegarde
-(ProfileStore), revenu hors ligne, annonces Divine et Secrète, vente de reliques, bouton Maison, FR et EN.
-Pas encore testé avec plusieurs joueurs ni sur un vrai téléphone.
+Le jeu est jouable de bout en bout en Studio ; pas encore testé à 11 joueurs ni sur un vrai téléphone.
+
+En place : tapis partagé et achat validé par le serveur, musées à étages (jusqu'à 36 vitrines), revenu par seconde et hors ligne,
+vente et remplacement de reliques, vol avec filet, alarme et améliorations de sécurité, salle de coffres, Rebirth (table par
+niveau, reliques exigées), Catalogue, tutoriel, quêtes quotidiennes, récompense de connexion, Pass de Saison, événements de
+serveur, Fouilles (une par Aile : Classique et Égypte, avec ennemis et boss), caisses avec pitié et contrôles `PolicyService`,
+boutique Robux (passes, packs, produits), matchmaking par niveau de Rebirth, sauvegarde ProfileStore, EN et FR.
+
+Reste à faire : bêta fermée et mesures (rétention, durée du Rebirth 1, performance mobile), Aile 3, Échange et Guildes.
 
 À lire : `docs/ARCHITECTURE.md` (modules, flux d'achat, invariants de sécurité) et `docs/DECISIONS.md` (chaque décision,
-les avis du conseil, ce qui ferait changer d'avis, et les décisions à relire).
+les avis du conseil, ce qui ferait changer d'avis). Écarts assumés par rapport au brief : section « Écarts » de `CLAUDE.md`.
 
 ## Lancer
 
@@ -27,7 +33,7 @@ Le décor (tapis en anneau, Faille au centre, 12 musées dont 1 pour les Service
 
 `bash tools/check.sh` : format (StyLua), lint (selene) et la règle « seul EconomyService écrit les pièces ».
 
-Tests : `tools/studio/run_tests.luau` (≈610 vérifications : cohérence des configs, traductions, formules, tirages, économie, carte, Rebirth, tutoriel, matchmaking, boutique).
+Tests : `tools/studio/run_tests.luau` (plus de 600 vérifications : cohérence des configs, traductions, formules, tirages, économie, carte, Rebirth, tutoriel, matchmaking, boutique).
 À exécuter pendant une session Play, côté serveur (par exemple avec l'outil execute_luau en mode Server) : le mode édition garde
 les modules en cache et donnerait des résultats périmés.
 

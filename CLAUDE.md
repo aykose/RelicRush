@@ -97,3 +97,12 @@ Crée l'arborescence du projet (ServerScriptService, ReplicatedStorage/Config, S
 
 ## Décisions
 Avant toute décision structurante (nouveau système, changement d'économie ou de prix, choix d'architecture, nouvel achat Robux), lance le skill /conseil et attends mon choix. Pas pour les détails mineurs.
+
+## Écarts assumés par rapport au brief (détail et raisons dans docs/DECISIONS.md)
+- Vitrines : 36 au maximum (musée à étages), pas 30.
+- Passes de revenu : « Revenus doublés » supprimé ; le VIP (799) donne +50 % de revenu, ajouté au bonus de Rebirth (pas ×1,25).
+- Événements de serveur : un par heure en alternance (Heure Dorée, pluie de météorites ×3), pas toutes les 30 min. Cambriolage général abandonné, prime de capture non faite.
+- Revenu hors ligne : 1,5 h au Rebirth 0, +0,05 h par Rebirth jusqu'à 2 h ; 8 h avec le pass.
+- Le pass Vitesse est coupé près du tapis (aucun avantage sur l'achat disputé).
+- Fouilles : une par Aile (Classique, Égypte), déjà en place malgré « MAJ 2 ».
+- Dépôt GitHub privé (aykose/RelicRush) tant que le jeu n'est pas sorti ; le décor de la carte vit dans la place Studio, à sauvegarder à part (.rbxl).
