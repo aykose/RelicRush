@@ -435,10 +435,10 @@ local function startRun(groupId: string, players: { Player })
 				holdStart[who] = nil
 			end)
 			chest.prompt.Triggered:Connect(function(who: Player)
-				local started = holdStart[who]
+				local holdBegan = holdStart[who]
 				holdStart[who] = nil
 				local needed = chest.prompt.HoldDuration * 0.8
-				if needed > 0 and (started == nil or os.clock() - started < needed) then
+				if needed > 0 and (holdBegan == nil or os.clock() - holdBegan < needed) then
 					return
 				end
 				local character = who.Character

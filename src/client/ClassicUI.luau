@@ -211,7 +211,7 @@ function ClassicUI.window(
 	BaseUI.icon(panel, options.icon, {
 		Name = "Badge",
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 0, 0),
+		Position = UDim2.fromScale(0.5, 0),
 		Size = UDim2.fromOffset(62, 62),
 		ZIndex = 8,
 	})

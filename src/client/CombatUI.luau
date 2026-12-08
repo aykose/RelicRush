@@ -123,7 +123,7 @@ function CombatUI.start()
 	EgyptUI.decor(new("ImageLabel", {
 		Name = "Ankh",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0, 0, 0.5, 0),
+		Position = UDim2.fromScale(0, 0.5),
 		Size = UDim2.fromOffset(36, 36),
 		BackgroundTransparency = 1,
 		Image = Icons.get("eg_ankh"),
@@ -160,7 +160,7 @@ function CombatUI.start()
 	EgyptUI.decor(new("ImageLabel", {
 		Name = "Eye",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0, 0, 0.5, 0),
+		Position = UDim2.fromScale(0, 0.5),
 		Size = UDim2.fromOffset(38, 38),
 		BackgroundTransparency = 1,
 		Image = Icons.get("eg_eye"),

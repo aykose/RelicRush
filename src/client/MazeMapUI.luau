@@ -111,7 +111,7 @@ function MazeMapUI.start()
 	EgyptUI.decor(new("ImageLabel", {
 		Name = "Frieze",
 		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 0, 0, -3),
+		Position = UDim2.fromOffset(0, -3),
 		Size = UDim2.new(1, 0, 0, 12),
 		BackgroundTransparency = 1,
 		Image = Icons.get("tile_hiero"),
