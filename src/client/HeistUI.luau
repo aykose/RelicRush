@@ -97,13 +97,13 @@ function HeistUI.start()
 			local phase = HeistRules.phase(Workspace:GetServerTimeNow())
 			if phase.active then
 				banner.Visible = true
-				banner.Size = UDim2.fromOffset(460, 44)
+				banner.Size = UDim2.fromOffset(500, 60) -- deux lignes lisibles sur téléphone (vu en Play : 44 px rendait le texte minuscule)
 				banner.BackgroundColor3 = C.BORDEAUX
 				stroke.Color = C.OUTLINE
 				banner.Text = text("heist.active", clock(phase.endsIn))
 			elseif phase.warning then
 				banner.Visible = true
-				banner.Size = UDim2.fromOffset(460, 40)
+				banner.Size = UDim2.fromOffset(500, 60)
 				banner.BackgroundColor3 = C.VELVET
 				banner.Text = text("heist.warning", clock(phase.startsIn))
 			elseif phase.startsIn <= NEXT_SHOWN_BELOW then
