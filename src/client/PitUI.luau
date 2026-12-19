@@ -427,6 +427,9 @@ function PitUI.start()
 			rays.Rotation = (rays.Rotation + dt * 40) % 360
 		end)
 		local height = if mutation ~= nil then 400 else 370
+		-- Petit écran (téléphone en paysage, ~380 px de haut) : la carte se réduit pour tenir entière.
+		local screen = gui.AbsoluteSize
+		new("UIScale", { Scale = math.clamp(math.min(screen.Y * 0.8 / height, screen.X * 0.8 / 360), 0.5, 1) }, holder)
 		TweenService:Create(holder, TweenInfo.new(0.4, Enum.EasingStyle.Back), { Size = UDim2.fromOffset(360, height) })
 			:Play()
 		local closed = false
