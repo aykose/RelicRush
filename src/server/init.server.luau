@@ -106,6 +106,9 @@ if game:GetService("RunService"):IsStudio() then
 		grantTombGangue = function(player: Player)
 			return PitService.grantTombGangue(player)
 		end,
+		finishRestore = function(player: Player)
+			return PitService.finishLongestRestore(player)
+		end,
 		workshop = function(player: Player)
 			local data = DataService.get(player)
 			if data == nil then

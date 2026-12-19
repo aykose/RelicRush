@@ -155,6 +155,10 @@ return {
 		["pit.ui.friend"] = "Friend nearby: +10% luck",
 		["restore.income"] = "+{0} coins / s",
 		["ok.tomb.run"] = "Tomb run: free! Win it for a Legendary or better Gangue.",
+		["workshop.sign"] = "RESTORATION WORKSHOP",
+		["workshop.waiting"] = "{0} waiting",
+		["workshop.locked"] = "Locked table",
+		["workshop.done"] = "Restored!",
 	},
 	fr = {
 		["err.steal.notNight"] = "Le vol n'est permis que pendant la Nuit des Voleurs.",
@@ -307,5 +311,9 @@ return {
 		["pit.ui.friend"] = "Ami à côté : +10 % de chance",
 		["restore.income"] = "+{0} pièces / s",
 		["ok.tomb.run"] = "Tombeau : gratuit ! Gagne pour une Gangue Légendaire ou mieux.",
+		["workshop.sign"] = "ATELIER DE RESTAURATION",
+		["workshop.waiting"] = "{0} en attente",
+		["workshop.locked"] = "Table verrouillée",
+		["workshop.done"] = "Restaurée !",
 	},
 } :: { [string]: { [string]: string } }

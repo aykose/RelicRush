@@ -199,6 +199,9 @@ local function release(player: Player)
 	end
 	assigned[player] = nil
 	local ok, err = pcall(function()
+		-- Atelier visible (PitService) : le musée suivant repart sans tables occupées.
+		model:SetAttribute("Workshop", nil)
+		model:SetAttribute("WorkshopReveal", nil)
 		for _, pedestal in getPedestals(model) do
 			pedestal:SetAttribute("OwnerUserId", 0)
 			pedestal:SetAttribute("ItemId", nil)

@@ -102,11 +102,44 @@ local function playerSite(rebirths: number): Pit.Site
 	return own
 end
 
+-- Atelier VISIBLE dans le musée (client WorkshopView) : état PUBLIC écrit sur le modèle du musée, lu par tous les clients (les visiteurs
+-- voient aussi restaurer). Aucune rareté ni relique avant la fin : la taille (indice déjà public), l'heure de début et la durée.
+local function publishWorkshop(player: Player, data: DataService.PlayerData)
+	local floor = MuseumService.getFloor(player)
+	local museum = floor and floor.Parent
+	if museum == nil then
+		return
+	end
+	local jobs = {}
+	local waiting = 0
+	for id, g in data.pit.gangues do
+		if g.state == "restoring" and g.table ~= nil and g.startedAt ~= nil and g.duration ~= nil then
+			table.insert(jobs, { id = id, k = g.table, s = g.size, a = g.startedAt, d = g.duration })
+		elseif g.state == "queued" or g.state == "ready" then
+			waiting += 1
+		end
+	end
+	museum:SetAttribute("Workshop", HttpService:JSONEncode({ t = data.pit.tables, w = waiting, jobs = jobs }))
+end
+
+-- Restaurations finies : écrites AVANT le nouvel état de l'Atelier, pour que le client sache quelle relique sort de quelle Gangue.
+local revealSerial = 0
+local function publishReveals(player: Player, list: { { id: string, i: string, m: string? } })
+	local floor = MuseumService.getFloor(player)
+	local museum = floor and floor.Parent
+	if museum == nil or #list == 0 then
+		return
+	end
+	revealSerial += 1
+	museum:SetAttribute("WorkshopReveal", HttpService:JSONEncode({ n = revealSerial, list = list }))
+end
+
 local function publishMine(player: Player)
 	local data = DataService.get(player)
 	if data == nil then
 		return
 	end
+	publishWorkshop(player, data)
 	mineRemote:FireClient(player, {
 		pickaxe = data.pit.pickaxe,
 		backpack = data.pit.backpack,
@@ -476,11 +509,13 @@ local function tickRestores()
 				deposit(player, data)
 			end
 			local changed = #PitData.finishJobs(data.pit, now) > 0
+			local reveals: { { id: string, i: string, m: string? } } = {}
 			for id, gangue in data.pit.gangues do
 				if gangue.state == "ready" then
 					local relicId, err = MuseumService.addRelic(player, gangue.item, gangue.mutation)
 					if relicId ~= nil then
 						PitData.consume(data.pit, id)
+						table.insert(reveals, { id = id, i = gangue.item, m = gangue.mutation })
 						QuestService.onGangueRestored(player)
 						TutorialService.complete(player, "pit_reveal")
 						local rarity = RelicInfo.getRarity(gangue.rarity)
@@ -499,9 +534,16 @@ local function tickRestores()
 			if #PitData.startJobs(data.pit, now, durationFor(data)) > 0 then
 				changed = true
 			end
+			publishReveals(player, reveals)
 			if changed then
 				EconomyService.refreshIncome(player)
 				publishMine(player)
+			else
+				-- Musée attribué après le premier envoi : l'Atelier visible ne doit jamais rester vide.
+				local floor = MuseumService.getFloor(player)
+				if floor ~= nil and floor.Parent ~= nil and floor.Parent:GetAttribute("Workshop") == nil then
+					publishWorkshop(player, data)
+				end
 			end
 		end
 	end

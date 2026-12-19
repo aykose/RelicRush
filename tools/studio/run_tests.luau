@@ -2364,5 +2364,60 @@ do
 	end
 end
 
+section("Atelier visible : état public du musée, sans rareté avant la fin")
+do
+	local HttpService = game:GetService("HttpService")
+	local hooks = game:GetService("ServerStorage"):FindFirstChild("DevHooks")
+	local player = game:GetService("Players"):GetPlayers()[1]
+	if hooks == nil or player == nil then
+		check("DevHooks et un joueur présents (lancer en Play)", false, true)
+	else
+		hooks:Invoke("grantTombGangue", player)
+		task.wait(1.5)
+		local museum = nil
+		for _, m in workspace.Museums:GetChildren() do
+			if m:GetAttribute("OwnerUserId") == player.UserId then
+				museum = m
+			end
+		end
+		check("musée du joueur trouvé", museum ~= nil, true)
+		local raw = museum and museum:GetAttribute("Workshop")
+		check("attribut Workshop écrit", type(raw) == "string", true)
+		local ok, state = pcall(HttpService.JSONDecode, HttpService, raw or "")
+		check("Workshop : JSON lisible", ok and type(state) == "table", true)
+		if ok and type(state) == "table" then
+			check("tables possédées >= 1", (state.t or 0) >= 1, true)
+			local leaks = 0
+			for _, job in state.jobs or {} do
+				for key in job do
+					if key ~= "id" and key ~= "k" and key ~= "s" and key ~= "a" and key ~= "d" then
+						leaks += 1 -- tout autre champ (rareté, relique, mutation) dévoilerait le résultat avant la fin
+					end
+				end
+				check(
+					"travail : taille connue",
+					job.s == "small" or job.s == "medium" or job.s == "large" or job.s == "huge",
+					true
+				)
+			end
+			check("aucune rareté ni relique dans l'état public", leaks, 0)
+			check("au moins un travail en cours", #(state.jobs or {}) >= 1, true)
+		end
+		local finished = hooks:Invoke("finishRestore", player)
+		check("restauration terminée (outil de test)", finished, true)
+		task.wait(1.5)
+		local okReveal, reveal =
+			pcall(HttpService.JSONDecode, HttpService, museum and museum:GetAttribute("WorkshopReveal") or "")
+		check(
+			"WorkshopReveal écrit après la fin",
+			okReveal and type(reveal) == "table" and type(reveal.list) == "table",
+			true
+		)
+		if okReveal and type(reveal) == "table" and type(reveal.list) == "table" and reveal.list[1] ~= nil then
+			check("la relique sortie est nommée", type(reveal.list[1].i) == "string", true)
+		end
+	end
+end
+
 table.insert(out, string.format("=> %d vérifications, %d échec(s)", total, fails))
 return table.concat(out, "\n")

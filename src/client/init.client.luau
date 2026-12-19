@@ -36,6 +36,7 @@ local PlatesView = require(script.PlatesView)
 local LightingMood = require(script.LightingMood)
 local HeistUI = require(script.HeistUI)
 local PitView = require(script.PitView)
+local WorkshopView = require(script.WorkshopView)
 local PitUI = require(script.PitUI)
 local InviteUI = require(script.InviteUI)
 local HomeUI = require(script.HomeUI)
@@ -65,6 +66,7 @@ RunBannerUI.start()
 LightingMood.start()
 HeistUI.start() -- Nuit des Voleurs (refonte 2026-12-19), actif si Settings.Features.heistNight
 PitView.start() -- Gouffre (refonte), inactif tant que Settings.Features.pit est false
+WorkshopView.start() -- Atelier de restauration visible dans les musées (même interrupteur)
 PitUI.start()
 InviteUI.start() -- bouton « Inviter des amis » (refonte), Settings.Features.referral
 HomeUI.start() -- bouton « Maison » (téléportation vers son musée)

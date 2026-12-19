@@ -12,6 +12,7 @@ local Workspace = game:GetService("Workspace")
 
 local BaseUI = require(script.Parent.BaseUI)
 local ModelView = require(script.Parent.ModelView)
+local WorkshopView = require(script.Parent.WorkshopView)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local PitRules = require(ReplicatedStorage.Shared.PitRules)
@@ -326,6 +327,11 @@ function PitUI.start()
 		local mutation = if type(reveal.mutationId) == "string" then RelicInfo.getMutation(reveal.mutationId) else nil
 		if item == nil or rarity == nil then
 			return
+		end
+		-- Devant son Atelier : on laisse d'abord voir la Gangue éclater sur la table (WorkshopView).
+		local wait = WorkshopView.revealDelay()
+		if wait > 0 then
+			task.wait(wait)
 		end
 		-- Carte de révélation (refaite après le test en Play du 2026-12-19 : c'est LE moment fort du jeu) : rayons tournants à la couleur
 		-- de la rareté, la relique en 3D (ou une amphore), son nom, sa rareté, sa mutation et son revenu. Toucher la carte la ferme.
