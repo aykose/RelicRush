@@ -340,7 +340,7 @@ function TutorialUI.start()
 		Text = text("tutorial.welcome.hello"),
 	})
 	-- Trois points clés : une pastille ronde avec l'IMAGE (pièce, cloche, Rebirth) puis la phrase.
-	local pointIcons = { "coin", "bell", "rebirth" }
+	local pointIcons = if Settings.Features.pit then { "chest", "amphora", "coin" } else { "coin", "bell", "rebirth" }
 	local pointColors = { BaseUI.Colors.YELLOW, BaseUI.Colors.BORDEAUX, BaseUI.Colors.BORDEAUX_LIGHT }
 	for index = 1, 3 do
 		local y = 124 + (index - 1) * 58

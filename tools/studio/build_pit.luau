@@ -1,41 +1,48 @@
 -- À coller dans la barre de commande de Studio (mode ÉDITION) : prépare la place pour le Gouffre (refonte 2026-12-19, docs/REFONTE_2026-12-19.md).
--- 1. Pose « PitOrigin » (pièce invisible au centre de la plaza, au niveau du sol) : PitService et PitView y accrochent la grille.
--- 2. Construit l'enveloppe « PitShell » : un mur circulaire et un fond, pour qu'aucun joueur ne sorte de la grille sous la plaza.
--- 3. Perce le sol de la plaza au-dessus du Gouffre (SubtractAsync sur les grandes pièces, suppression des petites) ; le rapport liste ce qui a changé.
--- 4. Pousse la Faille des Fouilles (Workspace.Portal) au bord du Gouffre : elle deviendra l'entrée du Tombeau.
--- Les blocs eux-mêmes ne sont PAS dans la place : chaque client les dessine à partir de la graine du serveur.
--- Idempotent pour 1, 2 et 4 (ne refait rien si c'est déjà là). Ctrl+S ensuite, et garder une copie de la place AVANT (le sol est modifié).
--- ÉCRIT SANS STUDIO : lire le rapport affiché à la fin.
+-- Version vérifiée en Studio le 2026-12-19 (la première, écrite sans Studio, visait le dôme et laissait un trou polygonal).
+--
+-- Ce que fait le script :
+-- 1. Pose « PitOrigin » au centre, au niveau du sol (Baseplate, y = 0). PitService et PitView y accrochent la grille de blocs.
+-- 2. Construit « PitShell » : 32 pans de paroi ÉPAIS (face intérieure ronde à 26,8 studs, dessus au niveau du sol jusqu'à 44,8) et un fond.
+-- 3. Remplace la Baseplate (le vrai sol porteur) par 4 rectangles autour d'un trou carré de 62 x 62 : les parois épaisses remplissent les coins.
+--    (Une découpe CSG ronde donne un polygone grossier qui mordait sur les blocs.)
+-- 4. Perce les disques fins du parquet de la Rotonde (Rotunda.Floor, CanQuery = false, purement visuels) au rayon 27.
+-- 5. Ouvre la corde (Rotunda.Decor.Ropes) au nord, au sud, à l'est et à l'ouest.
+-- 6. Place la Faille (Workspace.Portal) au bord nord, tournée vers le Gouffre, socle réduit pour ne pas mordre sur le tapis.
+-- Rien n'est détruit : toute pièce retirée va dans ServerStorage.PitFloorBackup (attribut OriginalParent). Idempotent.
+-- Les blocs ne sont PAS dans la place : chaque client les dessine à partir de la graine du serveur.
 
-local BLOCK = 4 -- Config/Pit.Grid.blockSize
-local RADIUS_BLOCKS = 6 -- Config/Pit.Grid.radius
+local ServerStorage = game:GetService("ServerStorage")
+
 local DEPTH_BLOCKS = 22 -- PitRules.depth (somme des rangées de Config/Pit.Layers)
-local HOLE_RADIUS = (RADIUS_BLOCKS + 0.75) * BLOCK -- rayon du trou dans le sol (studs), un peu plus large que la grille
-local WALL_RADIUS = (RADIUS_BLOCKS + 1) * BLOCK
-local PORTAL_OFFSET = Vector3.new(0, 0, -(HOLE_RADIUS + 9)) -- la Faille au bord nord du Gouffre, entre le trou et l'anneau du tapis (rayon 55)
+local BLOCK = 4 -- Config/Pit.Grid.blockSize
+local HOLE = 27 -- rayon du trou visible (les blocs vont jusqu'à ~26)
+local WALL_INNER, WALL_THICK, SEGMENTS = 26.8, 18, 32
+local SQUARE = 31 -- demi-côté du trou carré dans la Baseplate
+local PORTAL_Z = -38.5 -- la Faille entre la corde (rayon 30) et le tapis (rayon 47)
 
 local report = {}
 local function say(line)
 	table.insert(report, line)
 end
 
--- Niveau du sol au centre (on ignore la Faille, le tapis et ce que ce script a déjà posé).
-local ignore = {}
-for _, name in { "Portal", "PitShell", "PitOrigin", "PitBlocks", "Rotunda" } do
-	local found = workspace:FindFirstChild(name)
-	if found then
-		table.insert(ignore, found)
-	end
+local backup = ServerStorage:FindFirstChild("PitFloorBackup")
+if backup == nil then
+	backup = Instance.new("Folder")
+	backup.Name = "PitFloorBackup"
+	backup.Parent = ServerStorage
 end
-local params = RaycastParams.new()
-params.FilterType = Enum.RaycastFilterType.Exclude
-params.FilterDescendantsInstances = ignore
--- Le rayon part JUSTE au-dessus du sol : parti de y = 300, il touchait le dôme de la Rotonde (vu en Studio le 2026-12-19).
-local hit = workspace:Raycast(Vector3.new(0, 20, 0), Vector3.new(0, -100, 0), params)
-local groundY = if hit then hit.Position.Y else 0
-say(("sol au centre : y = %.2f (%s)"):format(groundY, if hit then hit.Instance:GetFullName() else "aucune pièce, 0 par défaut"))
+local function stash(part)
+	part:SetAttribute("OriginalParent", part.Parent:GetFullName())
+	part.Parent = backup
+end
 
--- 1. Repère
+-- 1. Repère (sol porteur = Baseplate, dessus à y = 0)
+local base = workspace:FindFirstChild("Baseplate")
+local groundY = 0
+if base and base:IsA("BasePart") then
+	groundY = base.Position.Y + base.Size.Y / 2
+end
 local origin = workspace:FindFirstChild("PitOrigin")
 if origin == nil then
 	origin = Instance.new("Part")
@@ -48,32 +55,30 @@ if origin == nil then
 	origin.Size = Vector3.new(1, 1, 1)
 	origin.Position = Vector3.new(0, groundY, 0)
 	origin.Parent = workspace
-	say("PitOrigin posé")
-else
-	say("PitOrigin existait déjà : " .. tostring(origin.Position))
+	say("PitOrigin posé à y = " .. groundY)
 end
 local top = origin.Position.Y
 local bottom = top - DEPTH_BLOCKS * BLOCK
 
--- 2. Enveloppe : 32 pans de mur + un fond, couleur roche sombre, sans ombre (mobile).
+-- 2. Parois épaisses + fond
 if workspace:FindFirstChild("PitShell") == nil then
 	local shell = Instance.new("Model")
 	shell.Name = "PitShell"
-	local segments = 32
 	local height = DEPTH_BLOCKS * BLOCK + BLOCK
-	local width = 2 * math.pi * WALL_RADIUS / segments + 1
-	for i = 0, segments - 1 do
-		local angle = (i + 0.5) / segments * 2 * math.pi
+	local center = WALL_INNER + WALL_THICK / 2
+	local width = 2 * math.pi * (WALL_INNER + WALL_THICK) / SEGMENTS + 1
+	for i = 0, SEGMENTS - 1 do
+		local angle = (i + 0.5) / SEGMENTS * 2 * math.pi
 		local wall = Instance.new("Part")
 		wall.Name = "Wall" .. i
 		wall.Anchored = true
 		wall.CastShadow = false
-		wall.Material = Enum.Material.Slate
-		wall.Color = Color3.fromRGB(60, 52, 48)
-		wall.Size = Vector3.new(width, height, 2)
-		wall.CFrame = CFrame.new(Vector3.new(0, top - height / 2, 0))
+		wall.Material = Enum.Material.Rock
+		wall.Color = Color3.fromRGB(78, 58, 42)
+		wall.Size = Vector3.new(width, height, WALL_THICK)
+		wall.CFrame = CFrame.new(0, top - height / 2, 0)
 			* CFrame.Angles(0, -angle + math.pi / 2, 0)
-			* CFrame.new(0, 0, -WALL_RADIUS - 1)
+			* CFrame.new(0, 0, -center)
 		wall.Parent = shell
 	end
 	local floor = Instance.new("Part")
@@ -81,84 +86,105 @@ if workspace:FindFirstChild("PitShell") == nil then
 	floor.Shape = Enum.PartType.Cylinder
 	floor.Anchored = true
 	floor.CastShadow = false
-	floor.Material = Enum.Material.Slate
-	floor.Color = Color3.fromRGB(40, 34, 32)
-	floor.Size = Vector3.new(2, WALL_RADIUS * 2 + 4, WALL_RADIUS * 2 + 4)
+	floor.Material = Enum.Material.Rock
+	floor.Color = Color3.fromRGB(45, 34, 28)
+	floor.Size = Vector3.new(2, (WALL_INNER + 2) * 2, (WALL_INNER + 2) * 2)
 	floor.CFrame = CFrame.new(0, bottom - 1, 0) * CFrame.Angles(0, 0, math.pi / 2)
 	floor.Parent = shell
 	shell.Parent = workspace
-	say(("PitShell construit : mur de rayon %d, fond à y = %.1f"):format(WALL_RADIUS, bottom))
+	say(("PitShell construit, fond à y = %.1f"):format(bottom))
 end
 
--- 3. Trou dans le sol : toutes les pièces qui touchent la tranche de sol au-dessus du Gouffre.
-local overlap = OverlapParams.new()
-overlap.FilterType = Enum.RaycastFilterType.Exclude
-overlap.FilterDescendantsInstances = ignore
-local slab = workspace:GetPartBoundsInBox(
-	CFrame.new(0, top - 0.5, 0),
-	Vector3.new(HOLE_RADIUS * 2, 3, HOLE_RADIUS * 2),
-	overlap
-)
--- Les pièces d'origine ne sont jamais détruites : elles vont dans ServerStorage.PitFloorBackup (pour revenir en arrière).
-local backup = game:GetService("ServerStorage"):FindFirstChild("PitFloorBackup")
-if backup == nil then
-	backup = Instance.new("Folder")
-	backup.Name = "PitFloorBackup"
-	backup.Parent = game:GetService("ServerStorage")
+-- 3. Baseplate en 4 rectangles
+if base and base:IsA("Part") then
+	local cf, half, h = base.CFrame, base.Size / 2, base.Size.Y
+	local pieces = {
+		{ "Baseplate_N", -half.X, half.X, -half.Z, -SQUARE },
+		{ "Baseplate_S", -half.X, half.X, SQUARE, half.Z },
+		{ "Baseplate_W", -half.X, -SQUARE, -SQUARE, SQUARE },
+		{ "Baseplate_E", SQUARE, half.X, -SQUARE, SQUARE },
+	}
+	local model = Instance.new("Model")
+	model.Name = "Baseplate"
+	for _, p in pieces do
+		local part = base:Clone()
+		part.Name = p[1]
+		part.Size = Vector3.new(p[3] - p[2], h, p[5] - p[4])
+		part.CFrame = CFrame.new(cf.X + (p[2] + p[3]) / 2, cf.Y, cf.Z + (p[4] + p[5]) / 2)
+		part.Parent = model
+	end
+	stash(base)
+	model.Parent = workspace
+	say("Baseplate remplacée par 4 rectangles (trou carré de " .. SQUARE * 2 .. ")")
 end
-local function stash(part)
-	part:SetAttribute("OriginalParent", part.Parent:GetFullName())
-	part.Parent = backup
-end
-local cutter = Instance.new("Part")
-cutter.Shape = Enum.PartType.Cylinder
-cutter.Anchored = true
-cutter.Size = Vector3.new(40, HOLE_RADIUS * 2, HOLE_RADIUS * 2)
-cutter.CFrame = CFrame.new(0, top, 0) * CFrame.Angles(0, 0, math.pi / 2)
-local removed, cut, kept = 0, 0, 0
-for _, part in slab do
-	if part:IsA("BasePart") and part.Anchored and part.Parent ~= nil then
-		local flat = Vector3.new(part.Position.X, 0, part.Position.Z)
-		local biggest = math.max(part.Size.X, part.Size.Z)
-		if flat.Magnitude + biggest / 2 <= HOLE_RADIUS + 1 then
-			stash(part) -- entièrement au-dessus du trou
-			removed += 1
-		elseif part:IsA("Part") or part:IsA("UnionOperation") or part:IsA("MeshPart") then
+
+-- 4. Parquet de la Rotonde (disques fins centrés)
+local rotunda = workspace:FindFirstChild("Rotunda")
+local rotundaFloor = rotunda and rotunda:FindFirstChild("Floor")
+if rotundaFloor and rotundaFloor:GetAttribute("CutForPit") ~= true then
+	local cutter = Instance.new("Part")
+	cutter.Shape = Enum.PartType.Cylinder
+	cutter.Anchored = true
+	cutter.Size = Vector3.new(20, HOLE * 2, HOLE * 2)
+	cutter.CFrame = CFrame.new(0, top, 0) * CFrame.Angles(0, 0, math.pi / 2)
+	local n = 0
+	for _, part in rotundaFloor:GetChildren() do
+		if part:IsA("Part") and Vector2.new(part.Position.X, part.Position.Z).Magnitude < 1 and part.Size.Y > HOLE * 2 then
 			local ok, result = pcall(function()
-				return part:SubtractAsync({ cutter }, Enum.CollisionFidelity.PreciseConvexDecomposition)
+				return part:SubtractAsync({ cutter }, Enum.CollisionFidelity.Box)
 			end)
 			if ok and result then
 				result.Name = part.Name
 				result.Anchored = true
-				-- Textures et décalques ne suivent pas une découpe : on en met une copie sur la pièce percée.
+				result.CanQuery = part.CanQuery
+				result.CanCollide = part.CanCollide
+				result.CanTouch = part.CanTouch
+				result.CastShadow = part.CastShadow
 				for _, child in part:GetChildren() do
-					if child:IsA("Texture") or child:IsA("Decal") or child:IsA("SurfaceAppearance") then
-						child:Clone().Parent = result
-					end
+					child:Clone().Parent = result
 				end
 				result.Parent = part.Parent
 				stash(part)
-				cut += 1
-			else
-				kept += 1
-				say("NON percé (à faire à la main) : " .. part:GetFullName() .. " : " .. tostring(result))
+				n += 1
+			end
+			task.wait()
+		end
+	end
+	cutter:Destroy()
+	rotundaFloor:SetAttribute("CutForPit", true)
+	say("parquet percé : " .. n .. " disques")
+end
+
+-- 5. Passages dans la corde
+local decor = rotunda and rotunda:FindFirstChild("Decor")
+local ropes = decor and decor:FindFirstChild("Ropes")
+if ropes then
+	local n = 0
+	for _, p in ropes:GetDescendants() do
+		if p:IsA("BasePart") and p.Size.Z > 5 then
+			local x, z = p.Position.X, p.Position.Z
+			if (math.abs(z) > 28 and math.abs(x) < 6) or (math.abs(x) > 28 and math.abs(z) < 6) then
+				stash(p)
+				n += 1
 			end
 		end
 	end
+	say("corde : " .. n .. " segments retirés")
 end
-cutter:Destroy()
-say(("sol : %d pièces retirées, %d percées, %d gardées"):format(removed, cut, kept))
 
--- 4. La Faille au bord du Gouffre.
+-- 6. La Faille au bord nord, tournée vers le Gouffre
 local portal = workspace:FindFirstChild("Portal")
-if portal and portal:IsA("Model") then
-	if portal:GetAttribute("MovedForPit") ~= true then
-		portal:PivotTo(portal:GetPivot() + PORTAL_OFFSET)
-		portal:SetAttribute("MovedForPit", true)
-		say("Faille déplacée au bord nord du Gouffre")
+if portal and portal:IsA("Model") and portal:GetAttribute("PlacedForPit") ~= true then
+	local pivot = portal:GetPivot()
+	portal:PivotTo(CFrame.new(0, pivot.Position.Y, PORTAL_Z) * CFrame.Angles(0, math.rad(90), 0) * pivot.Rotation)
+	local portalBase = portal:FindFirstChild("Base")
+	if portalBase and portalBase:IsA("BasePart") then
+		local cf = portalBase.CFrame
+		portalBase.Size = Vector3.new(10, portalBase.Size.Y, 29)
+		portalBase.CFrame = cf
 	end
-else
-	say("pas de Workspace.Portal (rien à déplacer)")
+	portal:SetAttribute("PlacedForPit", true)
+	say("Faille placée au bord nord")
 end
 
 return table.concat(report, "\n")
