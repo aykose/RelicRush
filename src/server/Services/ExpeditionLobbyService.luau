@@ -22,6 +22,7 @@ local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local DataService = require(script.Parent.DataService)
 local FragmentService = require(script.Parent.FragmentService)
 local MuseumService = require(script.Parent.MuseumService)
+local PitService = require(script.Parent.PitService)
 local StealService = require(script.Parent.StealService)
 local TutorialService = require(script.Parent.TutorialService)
 
@@ -150,6 +151,10 @@ local function eligibility(player: Player, tutorial: boolean?, digId: string?): 
 	-- La Fouille doit exister, être activée et son Aile débloquée par le niveau de Rebirth DU SERVEUR (revérifié aussi au lancement du groupe).
 	if not DigRules.isUnlocked(digId, data.rebirths) then
 		return false, nil, "err.expedition.locked"
+	end
+	-- Refonte (Tombeau) : tant que le fond du Gouffre est ouvert, on part sans rien consommer (ni gratuite du jour, ni délai, ni ticket).
+	if PitService.isTombOpen() then
+		return true, "tomb", nil
 	end
 	local check = ExpeditionRules.check(data.digs, os.time())
 	if not check.ok then
@@ -280,8 +285,8 @@ function ExpeditionLobbyService.finish(
 		local data = DataService.get(player)
 		if data ~= nil and player.Parent == Players then
 			if completed then
-				-- La Faille d'entraînement ne consomme rien (ni gratuite du jour, ni délai, ni ticket).
-				if group.kinds[player] ~= "tutorial" then
+				-- La Faille d'entraînement et le Tombeau ne consomment rien (ni gratuite du jour, ni délai, ni ticket).
+				if group.kinds[player] ~= "tutorial" and group.kinds[player] ~= "tomb" then
 					data.digs = ExpeditionRules.afterCompletion(
 						data.digs,
 						now,
@@ -317,6 +322,14 @@ function ExpeditionLobbyService.finish(
 				end
 			end
 		end
+		-- Tombeau gagné : la Gangue Légendaire ou mieux, en plus des récompenses habituelles.
+		if outcome == "victory" then
+			for _, player in paid do
+				if group.kinds[player] == "tomb" then
+					PitService.grantTombGangue(player)
+				end
+			end
+		end
 		if not (tutorialRun and outcome ~= "victory") then
 			for _, listener in finishedListeners do
 				task.spawn(
@@ -348,7 +361,7 @@ function ExpeditionLobbyService.releasePlayer(groupId: string, player: Player, a
 	playerGroup[player] = nil
 	local data = DataService.get(player)
 	if data ~= nil and player.Parent == Players then
-		if group.kinds[player] ~= "tutorial" then
+		if group.kinds[player] ~= "tutorial" and group.kinds[player] ~= "tomb" then
 			data.digs = ExpeditionRules.afterCompletion(
 				data.digs,
 				os.time(),

@@ -244,6 +244,9 @@ Pit.Sites = {
 Pit.Tomb = {
 	openRatio = 0.35,
 	refillSeconds = 12, -- durée de l'Effondrement (cinématique) avant la nouvelle graine
+	openSeconds = 240, -- le Tombeau reste ouvert 4 minutes : les Fouilles partent sans ticket ni délai (ExpeditionLobbyService), puis le Gouffre se rebouche
+	-- Gangue du Tombeau (victoire seulement) : Légendaire ou mieux, déposée directement dans l'Atelier.
+	rewardWeights = { Legendary = 80, Mythic = 17, Divine = 2.7, Secret = 0.3 } :: { [string]: number },
 }
 
 -- Taille visible d'une Gangue selon sa rareté (un indice, pas la réponse) et durée de restauration associée (Config/Restore).

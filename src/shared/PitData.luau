@@ -183,6 +183,18 @@ function PitData.addToBag(state: PitState, id: string, gangue: Gangue, capacity:
 	return true
 end
 
+-- Récompense déposée DIRECTEMENT dans la file de l'Atelier (Tombeau, parrainage...) : ne dépend pas de la place dans le sac.
+function PitData.addToWorkshop(state: PitState, id: string, gangue: Gangue): boolean
+	if PitData.total(state) >= MAX_GANGUES or state.gangues[id] ~= nil then
+		return false
+	end
+	gangue.state = "queued"
+	gangue.order = state.nextOrder
+	state.nextOrder += 1
+	state.gangues[id] = gangue
+	return true
+end
+
 -- Dépôt au musée : tout le sac passe dans la file. Rend le nombre de Gangues déposées.
 function PitData.deposit(state: PitState): number
 	local n = 0

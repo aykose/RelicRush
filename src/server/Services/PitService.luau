@@ -267,9 +267,10 @@ local function checkTomb()
 	for _, player in Players:GetPlayers() do
 		notify(player, "pit.tombOpen")
 	end
-	-- R2 : ouvrir ici le Tombeau (ExpeditionService). En attendant, le Gouffre se rebouche après un délai.
+	-- Le Tombeau : pendant openSeconds, les Fouilles partent sans ticket ni délai depuis la Faille (au bord du Gouffre, ExpeditionLobbyService),
+	-- et une victoire rapporte une Gangue Légendaire ou mieux (grantTombGangue). Ensuite le Gouffre se rebouche.
 	collapsing = true
-	task.delay(90, function()
+	task.delay(Pit.Tomb.openSeconds, function()
 		if collapsing then
 			task.wait(Pit.Tomb.refillSeconds)
 			reseed()
@@ -468,6 +469,39 @@ function PitService.onRenown(player: Player)
 	data.pit.pickaxe = 1
 	data.pit.backpack = 1
 	publishMine(player)
+end
+
+function PitService.isTombOpen(): boolean
+	return enabled() and tombOpen
+end
+
+-- Victoire dans le Tombeau : une Gangue Légendaire ou mieux, directement dans l'Atelier (jamais perdue, même sac plein).
+function PitService.grantTombGangue(player: Player): boolean
+	local data = DataService.get(player)
+	if data == nil or not enabled() then
+		return false
+	end
+	local weights = Pit.Tomb.rewardWeights
+	local total = 0
+	for _, weight in weights do
+		total += weight
+	end
+	local roll = rng:NextNumber() * total
+	local rarity = "Legendary"
+	for _, id in { "Legendary", "Mythic", "Divine", "Secret" } do
+		roll -= weights[id] or 0
+		if roll < 0 then
+			rarity = id
+			break
+		end
+	end
+	local gangue = rollGangue(player, rarity, BoostService.rarityLuck())
+	if gangue == nil or not PitData.addToWorkshop(data.pit, HttpService:GenerateGUID(false), gangue) then
+		return false
+	end
+	PitData.startJobs(data.pit, os.time(), durationFor(data))
+	publishMine(player)
+	return true
 end
 
 function PitService.hasRestoring(player: Player): boolean
