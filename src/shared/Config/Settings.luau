@@ -6,6 +6,7 @@ local Settings = {}
 
 Settings.Conveyor = {
 	spawnInterval = 6, -- secondes entre deux reliques
+	bazaarSpawnInterval = 20, -- refonte : quand le Gouffre est actif (Features.pit), le tapis devient le Bazar et ne sort plus qu'une offre toutes les 20 s
 	travelTime = 45, -- secondes pour parcourir le tapis (40 avec le tapis droit ; 45 avec l'anneau agrandi pour ne pas aller trop vite)
 	buyRange = 14, -- distance max (studs) joueur - relique pour acheter ; le client ne propose que ce qui est dans cette portée
 	buyTolerance = 2, -- marge de latence ajoutée côté serveur seulement (ping : la relique et le joueur ont bougé)

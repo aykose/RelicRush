@@ -101,6 +101,26 @@ Products.Passes = {
 		badge = "1/2",
 		digCooldownFactor = 0.5,
 	},
+	-- Refonte 2026-12-19 (Gouffre). Lus par identifiant (data.passes.bigBackpack, data.passes.restoreSpeed) : PitService et ToolRules/RestoreRules.
+	-- Du temps gagné, jamais une victoire sur un autre joueur. À créer dans le Creator Hub quand le Gouffre sera activé.
+	{
+		id = "bigBackpack",
+		order = 8,
+		gamePassId = 0,
+		priceRobux = 199,
+		nameKey = "shop.pass.bigBackpack",
+		descKey = "shop.pass.bigBackpack.desc",
+		badge = "x1.5",
+	},
+	{
+		id = "restoreSpeed",
+		order = 9,
+		gamePassId = 0,
+		priceRobux = 299,
+		nameKey = "shop.pass.restoreSpeed",
+		descKey = "shop.pass.restoreSpeed.desc",
+		badge = "x2",
+	},
 } :: { Pass }
 
 Products.CoinPacks = {
@@ -157,7 +177,7 @@ export type Item = {
 	priceRobux: number,
 	nameKey: string,
 	descKey: string,
-	kind: string, -- "tickets" | "alarm" | "crates"
+	kind: string, -- "tickets" | "alarm" | "crates" | "restore"
 	count: number?,
 	maxPerHour: number?,
 	random: boolean?, -- contenu aléatoire payant (soumis à PolicyService)
@@ -173,6 +193,15 @@ Products.Items = {
 		descKey = "shop.item.tickets5.desc",
 		kind = "tickets",
 		count = 5,
+	},
+	{
+		id = "restoreNow", -- refonte : termine la restauration en cours la plus longue (PitService.finishLongestRestore)
+		order = 10,
+		productId = 0,
+		priceRobux = 29,
+		nameKey = "shop.item.restoreNow",
+		descKey = "shop.item.restoreNow.desc",
+		kind = "restore",
 	},
 	{
 		id = "alarmNow",

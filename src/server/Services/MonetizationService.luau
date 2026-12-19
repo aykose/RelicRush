@@ -25,6 +25,7 @@ local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
 local MovementService = require(script.Parent.MovementService)
 local MuseumService = require(script.Parent.MuseumService)
+local PitService = require(script.Parent.PitService)
 local SeasonService = require(script.Parent.SeasonService)
 
 local PROMPT_COOLDOWN = 1.5 -- secondes entre deux demandes d'achat d'un même joueur
@@ -230,6 +231,8 @@ local function grantItem(player: Player, data: DataService.PlayerData, item: Pro
 		return true
 	elseif item.kind == "crates" then
 		return CrateService.addCrates(player, "basic", item.count or 0)
+	elseif item.kind == "restore" then
+		return PitService.finishLongestRestore(player) -- rien en restauration : rien versé, le reçu reste à traiter
 	end
 	return false
 end
@@ -375,6 +378,8 @@ local function handleBuy(player: Player, kind: any, id: any)
 			or (item.kind == "crates" and not CrateService.canAddCrates(player, item.count or 0))
 		then
 			notify(player, "err.shop.full") -- plafond atteint : on ne laisse pas payer ce qui ne pourrait pas être versé
+		elseif item.kind == "restore" and not PitService.hasRestoring(player) then
+			notify(player, "err.shop.nothing") -- aucune restauration en cours : on ne laisse pas payer pour rien
 		elseif item.kind == "alarm" and AlarmRules.isFreeReady(data.alarmFreeAt, os.time()) then
 			notify(player, "err.shop.alarmReady") -- la gratuite est déjà disponible : rien à acheter
 		elseif item.kind == "alarm" and recentAlarmBuys(player.UserId) >= (item.maxPerHour or 3) then

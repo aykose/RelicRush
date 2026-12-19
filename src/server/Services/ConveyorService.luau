@@ -368,7 +368,9 @@ function ConveyorService.start()
 			if not ok then
 				warn(`[ConveyorService] génération d'une relique échouée : {err}`)
 			end
-			task.wait(Settings.Conveyor.spawnInterval)
+			task.wait(
+				if Settings.Features.pit then Settings.Conveyor.bazaarSpawnInterval else Settings.Conveyor.spawnInterval
+			)
 		end
 	end)
 end

@@ -470,6 +470,11 @@ function PitService.onRenown(player: Player)
 	publishMine(player)
 end
 
+function PitService.hasRestoring(player: Player): boolean
+	local data = DataService.get(player)
+	return data ~= nil and PitData.count(data.pit, "restoring") > 0
+end
+
 -- Produit « Restauration instantanée » : termine la restauration en cours la plus longue. Rend false si rien à terminer (le reçu n'est pas consommé).
 function PitService.finishLongestRestore(player: Player): boolean
 	local data = DataService.get(player)
