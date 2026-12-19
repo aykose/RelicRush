@@ -9,6 +9,7 @@
 
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -276,7 +277,7 @@ local function checkTomb()
 	end
 	tombOpen = true
 	for _, player in Players:GetPlayers() do
-		notify(player, "pit.tombOpen")
+		notify(player, "pit.tombOpen", math.floor(Pit.Tomb.openSeconds / 60))
 	end
 	-- Le Tombeau : pendant openSeconds, les Fouilles partent sans ticket ni délai depuis la Faille (au bord du Gouffre, ExpeditionLobbyService),
 	-- et une victoire rapporte une Gangue Légendaire ou mieux (grantTombGangue). Ensuite le Gouffre se rebouche.
@@ -613,6 +614,23 @@ function PitService.start()
 			end
 		end
 	end)
+end
+
+-- Studio SEULEMENT (DevHooks) : marque toutes les colonnes comme creusées jusqu'au fond, pour tester le Tombeau sans vider le Gouffre.
+function PitService.debugOpenTomb(): boolean
+	if not RunService:IsStudio() then
+		return false
+	end
+	local r = Pit.Grid.radius
+	for x = -r, r do
+		for z = -r, r do
+			if x * x + z * z <= r * r then
+				deepestByColumn[columnKey(x, z)] = PitRules.depth
+			end
+		end
+	end
+	checkTomb()
+	return tombOpen
 end
 
 -- Pour les tests en Play (tools/studio/run_tests.luau) : lecture seule de l'état.

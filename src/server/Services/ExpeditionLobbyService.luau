@@ -198,6 +198,9 @@ local function startGroup(candidates: { Player }, digId: string)
 			data.digs.reserved = true
 		end
 		playerGroup[player] = groupId
+		if kinds[player] == "tomb" then
+			notify(player, "ok.tomb.run") -- sans ce message, rien ne distingue le Tombeau d'une Fouille ordinaire (vu en Play)
+		end
 		publish(player)
 	end
 	for _, listener in readyListeners do

@@ -57,7 +57,7 @@ return {
 		["pit.gangue"] = "Gangue found! Bring it to your museum.",
 		["pit.bagFull"] = "Bag full! Go back to your museum.",
 		["pit.tooHard"] = "Too hard! You need pickaxe level {0}.",
-		["pit.tombOpen"] = "The Tomb is open at the bottom of the Pit!",
+		["pit.tombOpen"] = "The Tomb is open! Go through the Rift: free runs for {0} min.",
 		["restore.done"] = "Restored: {0}!",
 		["tool.pickaxe.1"] = "Wooden Pickaxe",
 		["tool.pickaxe.2"] = "Copper Pickaxe",
@@ -154,6 +154,7 @@ return {
 		["market.tax"] = "You get {0} (10% tax)",
 		["pit.ui.friend"] = "Friend nearby: +10% luck",
 		["restore.income"] = "+{0} coins / s",
+		["ok.tomb.run"] = "Tomb run: free! Win it for a Legendary or better Gangue.",
 	},
 	fr = {
 		["err.steal.notNight"] = "Le vol n'est permis que pendant la Nuit des Voleurs.",
@@ -208,7 +209,7 @@ return {
 		["pit.gangue"] = "Gangue trouvée ! Rapporte-la à ton musée.",
 		["pit.bagFull"] = "Sac plein ! Retourne à ton musée.",
 		["pit.tooHard"] = "Trop dur ! Il te faut une pioche de niveau {0}.",
-		["pit.tombOpen"] = "Le Tombeau est ouvert au fond du Gouffre !",
+		["pit.tombOpen"] = "Le Tombeau est ouvert ! Passe la Faille : Fouilles gratuites pendant {0} min.",
 		["restore.done"] = "Restaurée : {0} !",
 		["tool.pickaxe.1"] = "Pioche en bois",
 		["tool.pickaxe.2"] = "Pioche en cuivre",
@@ -305,5 +306,6 @@ return {
 		["market.tax"] = "Tu reçois {0} (taxe 10 %)",
 		["pit.ui.friend"] = "Ami à côté : +10 % de chance",
 		["restore.income"] = "+{0} pièces / s",
+		["ok.tomb.run"] = "Tombeau : gratuit ! Gagne pour une Gangue Légendaire ou mieux.",
 	},
 } :: { [string]: { [string]: string } }

@@ -238,11 +238,13 @@ function BuyUI.start()
 	rounded(toast, 6)
 	new("UISizeConstraint", { MaxSize = Vector2.new(440, 56) }, toast)
 	local toastToken = 0
-	local function showToast(message: string, color: Color3?)
+	-- background : couleur du bandeau. Cornaline (par défaut) pour les erreurs et alertes ; les bonnes nouvelles passent un fond nuit.
+	local function showToast(message: string, color: Color3?, background: Color3?)
 		toastToken += 1
 		local token = toastToken
 		toast.Text = message
 		toast.TextColor3 = color or COLOR_TEXT_LIGHT
+		toast.BackgroundColor3 = background or COLOR_PANEL
 		toast.BackgroundTransparency = 0.05
 		toast.TextTransparency = 0
 		task.delay(TOAST_SECONDS, function()
@@ -384,7 +386,12 @@ function BuyUI.start()
 			return -- le choix de la relique à remplacer s'ouvre : pas de message d'erreur en plus
 		end
 		if type(key) == "string" and string.sub(key, 1, 4) ~= "run." then -- les événements d'expédition (« run. ») ont leur propre bandeau (RunBannerUI)
-			showToast(text(key, ...))
+			-- Une erreur (« err. ») reste sur la cornaline ; tout le reste (succès, annonces) sur fond nuit avec un texte or.
+			if string.sub(key, 1, 4) == "err." then
+				showToast(text(key, ...))
+			else
+				showToast(text(key, ...), BaseUI.Colors.GOLD_LIGHT, BaseUI.Colors.PARCH_LIGHT)
+			end
 		end
 	end)
 

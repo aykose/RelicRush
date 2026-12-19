@@ -90,3 +90,45 @@ PitService.start()
 ReferralService.start()
 MarketService.start()
 EventService.run() -- événements de serveur (Heure Dorée, météorites)
+
+-- Studio SEULEMENT : une porte vers les services qui tournent, pour les tests avec execute_luau (un require depuis l'outil donne une AUTRE copie
+-- des modules, sans état). Usage : game.ServerStorage.DevHooks:Invoke("openTomb"). N'existe jamais sur un vrai serveur.
+if game:GetService("RunService"):IsStudio() then
+	local hooks = Instance.new("BindableFunction")
+	hooks.Name = "DevHooks"
+	local actions: { [string]: (...any) -> any } = {
+		openTomb = function()
+			return PitService.debugOpenTomb()
+		end,
+		pitState = function()
+			return PitService.debugState()
+		end,
+		grantTombGangue = function(player: Player)
+			return PitService.grantTombGangue(player)
+		end,
+		workshop = function(player: Player)
+			local data = DataService.get(player)
+			if data == nil then
+				return nil
+			end
+			local list = {}
+			for _, gangue in data.pit.gangues do
+				table.insert(list, gangue.rarity .. "/" .. gangue.state)
+			end
+			return {
+				tickets = data.digs.tickets,
+				freeDay = data.digs.freeDay,
+				cooldownUntil = data.digs.cooldownUntil,
+				gangues = list,
+			}
+		end,
+	}
+	hooks.OnInvoke = function(name: string, ...: any): any
+		local action = actions[name]
+		if action == nil then
+			return "inconnu : " .. tostring(name)
+		end
+		return action(...)
+	end
+	hooks.Parent = game:GetService("ServerStorage")
+end
