@@ -31,6 +31,8 @@ local EconomyService = require(script.Parent.EconomyService)
 local FragmentService = require(script.Parent.FragmentService)
 local FriendService = require(script.Parent.FriendService)
 local MuseumService = require(script.Parent.MuseumService)
+local AnalyticsHub = require(script.Parent.AnalyticsHub)
+local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local QuestService = require(script.Parent.QuestService)
 local TutorialService = require(script.Parent.TutorialService)
 local RelicFactory = require(script.Parent.RelicFactory)
@@ -253,6 +255,7 @@ local function reward(player: Player, block: PitRules.Block)
 				size = gangue.size
 				publishMine(player)
 				TutorialService.complete(player, "pit_gangue")
+				AnalyticsHub.event(player, "PitGangueFound", PitData.total(data.pit)) -- valeur : Gangues possédées (sac + Atelier)
 			end
 		end
 	end
@@ -450,6 +453,13 @@ local function handleBuy(player: Player, kind: any)
 	else
 		data.pit.speed += 1
 	end
+	-- Une mesure par amélioration (valeur : nouveau niveau) : où les joueurs dépensent leurs premières pièces.
+	local level = if kind == "pickaxe"
+		then data.pit.pickaxe
+		elseif kind == "backpack" then data.pit.backpack
+		elseif kind == "table" then data.pit.tables
+		else data.pit.speed
+	AnalyticsHub.event(player, "PitUpgrade_" .. kind, level)
 	publishMine(player)
 end
 
@@ -473,6 +483,8 @@ local function tickRestores()
 						PitData.consume(data.pit, id)
 						QuestService.onGangueRestored(player)
 						TutorialService.complete(player, "pit_reveal")
+						local rarity = RelicInfo.getRarity(gangue.rarity)
+						AnalyticsHub.event(player, "PitRevealed", if rarity ~= nil then rarity.order else 0)
 						revealRemote:FireClient(
 							player,
 							{ itemId = gangue.item, mutationId = gangue.mutation, rarityId = gangue.rarity }
@@ -536,6 +548,8 @@ function PitService.grantTombGangue(player: Player): boolean
 	end
 	PitData.startJobs(data.pit, os.time(), durationFor(data))
 	publishMine(player)
+	local rarityDef = RelicInfo.getRarity(gangue.rarity)
+	AnalyticsHub.event(player, "TombRewarded", if rarityDef ~= nil then rarityDef.order else 0)
 	return true
 end
 

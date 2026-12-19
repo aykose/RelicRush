@@ -19,6 +19,7 @@ local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local TradeRules = require(ReplicatedStorage.Shared.TradeRules)
 
 local DataService = require(script.Parent.DataService)
+local AnalyticsHub = require(script.Parent.AnalyticsHub)
 local EconomyService = require(script.Parent.EconomyService)
 local MuseumService = require(script.Parent.MuseumService)
 local PolicyService = require(script.Parent.PolicyService)
@@ -261,6 +262,7 @@ local function handleBuy(player: Player, listingId: any)
 		return
 	end
 	EconomyService.add(seller, TradeRules.sellerProceeds(listing.price))
+	AnalyticsHub.event(player, "MarketBought", listing.price) -- valeur : prix payé (pour régler la fourchette et la taxe)
 	listings[listingId] = nil
 	MuseumService.refreshDisplay(player)
 	MuseumService.refreshDisplay(seller)
