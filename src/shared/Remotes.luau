@@ -65,6 +65,14 @@ Remotes.Names = {
 	PitLoot = "PitLoot", -- ({ coins, fragments, size?, bagFull? }) butin d'un bloc, au joueur concerné ; affichage seulement
 	PitMine = "PitMine", -- ({ pickaxe, backpack, tables, speed, gangues = PitData.publicView }) état personnel, au joueur concerné
 	RestoreReveal = "RestoreReveal", -- ({ itemId, mutationId?, rarityId }) une Gangue restaurée vient d'entrer au musée : la révélation
+	-- Échange (refonte 2026-12-19). Le serveur revalide tout au moment de l'échange (atomique, sans yield).
+	TradeRequest = "TradeRequest", -- (targetUserId: number) proposer un échange
+	TradeRespond = "TradeRespond", -- (accept: boolean) répondre à la proposition reçue
+	TradeOffer = "TradeOffer", -- (relicIds: { string }, coins: number) changer son offre (annule les confirmations)
+	TradeConfirm = "TradeConfirm", -- () confirmer (refusé pendant le délai)
+	TradeCancel = "TradeCancel", -- () fermer l'échange
+	TradeIncoming = "TradeIncoming", -- (fromName: string, fromUserId: number) au joueur invité
+	TradeState = "TradeState", -- ({ partner, mine, theirs, myRelics, lockedUntil, confirmed }) aux deux joueurs ; nil = échange fermé
 	Milestone = "Milestone", -- (kind: string, a: any, b: any) palier atteint (ex. "codexSet", ailes, bonus) : message de félicitation ; affichage seulement
 }
 

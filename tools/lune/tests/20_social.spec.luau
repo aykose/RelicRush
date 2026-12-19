@@ -27,7 +27,7 @@ local function owner()
 		playTime = 4000,
 		relics = {
 			a = {},
-			b = { slot = 3 },
+			b = { slot = 3, locked = true },
 			c = { protected = true },
 			d = { paid = true },
 		},
@@ -41,7 +41,11 @@ H.test("Échange : validation de l'offre", function()
 	H.eq(TradeRules.validateOffer({ relics = { "a" }, coins = 1.5 }, owner(), true), "err.trade.invalid", "décimal")
 	H.eq(TradeRules.validateOffer({ relics = { "a", "a" }, coins = 0 }, owner(), true), "err.trade.invalid", "doublon")
 	H.eq(TradeRules.validateOffer({ relics = { "zz" }, coins = 0 }, owner(), true), "err.trade.notOwned", "pas à lui")
-	H.eq(TradeRules.validateOffer({ relics = { "b" }, coins = 0 }, owner(), true), "err.trade.displayed", "exposée")
+	H.eq(
+		TradeRules.validateOffer({ relics = { "b" }, coins = 0 }, owner(), true),
+		"err.trade.locked",
+		"en cours de vol"
+	)
 	H.eq(TradeRules.validateOffer({ relics = { "c" }, coins = 0 }, owner(), true), "err.trade.protected", "exigée")
 	H.eq(
 		TradeRules.validateOffer({ relics = { "d" }, coins = 0 }, owner(), false),
@@ -175,4 +179,48 @@ H.test("Tutoriel du Gouffre : étapes complètes et textes présents", function(
 		events[step.completedBy] = true
 	end
 	H.ok(events.pit_gangue and events.pit_deposit and events.pit_reveal, "les 3 étapes du Gouffre")
+end)
+
+H.test("Échange : remotes et textes EN/FR présents", function()
+	local Locale = H.shared("Config/Locale")
+	-- Remotes n'est pas pur (RunService) : on lit le texte du module.
+	local source = require("@lune/fs").readFile("src/shared/Remotes.luau")
+	for _, name in
+		{ "TradeRequest", "TradeRespond", "TradeOffer", "TradeConfirm", "TradeCancel", "TradeIncoming", "TradeState" }
+	do
+		H.ok(string.find(source, name .. ' = "' .. name .. '"', 1, true) ~= nil, "remote " .. name)
+	end
+	for _, key in
+		{
+			"trade.button",
+			"trade.pick",
+			"trade.incoming",
+			"trade.accept",
+			"trade.decline",
+			"trade.mine",
+			"trade.theirs",
+			"trade.coins",
+			"trade.confirm",
+			"trade.wait",
+			"trade.confirmed",
+			"trade.cancel",
+			"trade.empty",
+			"err.trade.locked",
+			"err.trade.busy",
+			"err.trade.full",
+			"err.trade.declined",
+			"err.trade.cancelled",
+			"ok.trade.done",
+			"err.trade.tooNew",
+			"err.trade.invalid",
+			"err.trade.noCoins",
+			"err.trade.tooMany",
+			"err.trade.notOwned",
+			"err.trade.protected",
+			"err.trade.paidBlocked",
+		}
+	do
+		H.ok(Locale.get("en-us", key) ~= key, "EN " .. key)
+		H.ok(Locale.get("fr-fr", key) ~= key, "FR " .. key)
+	end
 end)

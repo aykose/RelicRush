@@ -180,6 +180,8 @@ Settings.Features = {
 	pit = false,
 	-- Parrainage (refonte, section 8) : bouton « Inviter » et relique Rare pour le parrain et l'invité après 5 min de jeu ensemble (ReferralService).
 	referral = true,
+	-- Échange direct entre deux joueurs du serveur (refonte, section 9 ; TradeService + TradeUI). Écrit sans Studio : laisser false tant qu'il n'est pas testé à deux.
+	trade = false,
 }
 
 -- Outils de TEST, actifs uniquement dans Studio (RunService:IsStudio) : jamais dans le vrai jeu.

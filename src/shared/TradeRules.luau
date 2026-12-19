@@ -15,7 +15,8 @@ export type Offer = {
 
 -- Vue minimale d'une sauvegarde : ce dont les règles ont besoin, rien de plus.
 export type RelicView = {
-	slot: number?, -- exposée dans une vitrine (doit d'abord être rangée)
+	slot: number?, -- vitrine ou coffre où elle est posée (une relique exposée s'échange : elle quitte sa vitrine)
+	locked: boolean?, -- en cours de vol (MuseumService.isLocked) : jamais échangée tant que le vol n'est pas fini
 	paid: boolean?, -- obtenue avec des Robux (caisse payante) : bloquée si la politique du pays l'interdit
 	protected: boolean?, -- exigée pour la prochaine Renommée (gardée, jamais échangée par erreur)
 }
@@ -70,8 +71,8 @@ function TradeRules.validateOffer(offer: any, owner: Owner, paidTradingAllowed: 
 		if relic == nil then
 			return "err.trade.notOwned"
 		end
-		if relic.slot ~= nil then
-			return "err.trade.displayed"
+		if relic.locked then
+			return "err.trade.locked"
 		end
 		if relic.protected then
 			return "err.trade.protected"
