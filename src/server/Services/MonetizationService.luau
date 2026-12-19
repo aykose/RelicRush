@@ -230,7 +230,7 @@ local function grantItem(player: Player, data: DataService.PlayerData, item: Pro
 		AlarmService.refresh(player)
 		return true
 	elseif item.kind == "crates" then
-		return CrateService.addCrates(player, "basic", item.count or 0)
+		return CrateService.addCrates(player, "basic", item.count or 0, true) -- payées : reliques marquées pour PolicyService
 	elseif item.kind == "restore" then
 		return PitService.finishLongestRestore(player) -- rien en restauration : rien versé, le reçu reste à traiter
 	end

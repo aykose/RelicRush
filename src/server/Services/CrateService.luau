@@ -94,7 +94,8 @@ end
 
 -- Ajoute des caisses au stock (récompense d'expédition, achat). Refuse au-delà du plafond de stock. CrateService est le SEUL module qui écrit data.loot.crates
 -- (ajout ici, retrait à l'ouverture) : tools/check.sh le vérifie.
-function CrateService.addCrates(player: Player, crateId: string, count: number): boolean
+-- `paid` : caisses achetées en Robux (comptées dans loot.paidCrates, ouvertes en premier ; leurs reliques sont marquées).
+function CrateService.addCrates(player: Player, crateId: string, count: number, paid: boolean?): boolean
 	local data = DataService.get(player)
 	if data == nil or CrateRules.getCrate(crateId) == nil or count ~= math.floor(count) or count < 1 then
 		return false
@@ -103,6 +104,9 @@ function CrateService.addCrates(player: Player, crateId: string, count: number):
 		return false
 	end
 	data.loot.crates[crateId] = (data.loot.crates[crateId] or 0) + count
+	if paid == true then
+		data.loot.paidCrates[crateId] = (data.loot.paidCrates[crateId] or 0) + count
+	end
 	CrateService.publish(player)
 	return true
 end
@@ -112,13 +116,14 @@ local function placeOrReserve(
 	player: Player,
 	data: DataService.PlayerData,
 	itemId: string,
-	mutationId: string?
+	mutationId: string?,
+	paid: boolean?
 ): boolean
-	local relicId = MuseumService.addRelic(player, itemId, mutationId)
+	local relicId = MuseumService.addRelic(player, itemId, mutationId, paid)
 	if relicId ~= nil then
 		return true
 	end
-	table.insert(data.loot.reserve, { item = itemId, mutation = mutationId })
+	table.insert(data.loot.reserve, { item = itemId, mutation = mutationId, paid = if paid == true then true else nil })
 	return false
 end
 
@@ -148,11 +153,11 @@ function CrateService.flushReserve(player: Player)
 		return
 	end
 	local moved = 0
-	local remaining: { { item: string, mutation: string? } } = {}
+	local remaining: { { item: string, mutation: string?, paid: boolean? } } = {}
 	for _, entry in data.loot.reserve do
 		if
 			MuseumService.findFreeSlot(data) ~= nil
-			and MuseumService.addRelic(player, entry.item, entry.mutation) ~= nil
+			and MuseumService.addRelic(player, entry.item, entry.mutation, entry.paid) ~= nil
 		then
 			moved += 1
 		else
@@ -317,12 +322,16 @@ local function handleOpen(player: Player, crateId: any, count: any, wingId: any)
 		end
 		-- Étape 2 : écrire (stock et pitié d'abord, puis reliques, sans yield). placeOrReserve ne peut pas échouer : sans vitrine, la relique va en réserve.
 		data.loot.crates[crateId] = (data.loot.crates[crateId] or 0) - count
+		-- Les caisses PAYÉES partent en premier : leurs reliques sont marquées (PolicyService peut en interdire l'échange).
+		local paidLeft = math.min(data.loot.paidCrates[crateId] or 0, count)
+		local remainingPaid = (data.loot.paidCrates[crateId] or 0) - paidLeft
+		data.loot.paidCrates[crateId] = if remainingPaid > 0 then remainingPaid else nil
 		data.loot.pity[crateId] = pity
 		data.loot.pity["req"] = { reqCounter }
 		data.loot.pity["reqLevel"] = { data.rebirths, pityGrants }
 		local results = {}
-		for _, roll in rolls do
-			local placed = placeOrReserve(player, data, roll.itemId, roll.mutationId)
+		for index, roll in rolls do
+			local placed = placeOrReserve(player, data, roll.itemId, roll.mutationId, index <= paidLeft)
 			table.insert(
 				results,
 				{ itemId = roll.itemId, mutationId = roll.mutationId, rarityId = roll.rarityId, placed = placed }

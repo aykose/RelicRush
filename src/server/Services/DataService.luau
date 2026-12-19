@@ -29,6 +29,7 @@ export type RelicRecord = {
 	item: string, -- identifiant dans Relics.Items ; la rareté et le revenu sont recalculés depuis la config
 	mutation: string?, -- identifiant dans Mutations.List
 	slot: number?, -- numéro de vitrine, nil = pas posée
+	paid: boolean?, -- sortie d'une caisse PAYÉE en Robux : PolicyService peut en interdire l'échange (TradeService)
 }
 
 export type AntiGriefData = {
@@ -47,7 +48,8 @@ export type LootData = {
 	fragments: number, -- monnaie des Fouilles (FragmentService est le seul à la modifier)
 	crates: { [string]: number }, -- caisses non ouvertes par identifiant de caisse
 	pity: { [string]: { number } }, -- compteurs de pitié par caisse
-	reserve: { { item: string, mutation: string? } }, -- reliques gagnées qui attendent une vitrine libre (jamais perdues)
+	reserve: { { item: string, mutation: string?, paid: boolean? } }, -- reliques gagnées qui attendent une vitrine libre (jamais perdues)
+	paidCrates: { [string]: number }, -- parmi les caisses non ouvertes, combien ont été PAYÉES (ouvertes en premier ; leurs reliques sont marquées paid)
 	log: { string }, -- identifiants des dernières expéditions payées (idempotence)
 	history: { { item: string, mutation: string?, at: number } }, -- dernières ouvertures
 	day: number, -- jour UTC du compteur de caisses garanties
@@ -114,6 +116,7 @@ local TEMPLATE: PlayerData = {
 		crates = {},
 		pity = {},
 		reserve = {},
+		paidCrates = {},
 		log = {},
 		history = {},
 		day = 0,
@@ -209,6 +212,9 @@ local function cleanRelics(data: PlayerData)
 		if valid and record.mutation ~= nil and type(record.mutation) ~= "string" then
 			record.mutation = nil
 		end
+		if valid and record.paid ~= nil and record.paid ~= true then
+			record.paid = nil
+		end
 		if not valid then
 			warn(`[DataService] relique corrompue écartée : {tostring(id)}`)
 			data.relics[id] = nil
@@ -267,14 +273,27 @@ local function sanitize(data: PlayerData)
 			end
 		end
 	end
-	local reserve: { { item: string, mutation: string? } } = {}
+	local reserve: { { item: string, mutation: string?, paid: boolean? } } = {}
 	if type(loot.reserve) == "table" then
 		for _, entry in loot.reserve do
 			if type(entry) == "table" and type(entry.item) == "string" then -- jamais tronquée : une relique en attente ne se perd pas
-				table.insert(
-					reserve,
-					{ item = entry.item, mutation = if type(entry.mutation) == "string" then entry.mutation else nil }
-				)
+				table.insert(reserve, {
+					item = entry.item,
+					mutation = if type(entry.mutation) == "string" then entry.mutation else nil,
+					paid = if entry.paid == true then true else nil,
+				})
+			end
+		end
+	end
+	-- Caisses payées : jamais plus que le stock de cette caisse.
+	local paidCrates: { [string]: number } = {}
+	if type(loot.paidCrates) == "table" then
+		for id, count in loot.paidCrates do
+			if type(id) == "string" and crates[id] ~= nil then
+				local clean = math.min(cleanNumber(count, 0, 5000), crates[id])
+				if clean > 0 then
+					paidCrates[id] = clean
+				end
 			end
 		end
 	end
@@ -303,6 +322,7 @@ local function sanitize(data: PlayerData)
 		crates = crates,
 		pity = pity,
 		reserve = reserve,
+		paidCrates = paidCrates,
 		log = log,
 		history = history,
 		day = cleanNumber(loot.day, 0, maxInt),

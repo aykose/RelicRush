@@ -5,8 +5,8 @@
 -- reliques dans le même pas d'exécution, sans yield : rien ne peut être perdu ni dupliqué. Les pièces passent par EconomyService.
 -- Interrupteur : Settings.Features.trade. ÉCRIT SANS STUDIO (2026-12-19) : à tester à deux avant d'activer.
 --
--- Politique Roblox : si l'un des deux joueurs n'a pas le droit d'échanger des objets payants (PolicyService), aucune relique ne s'échange
--- (on ne sait pas encore quelles reliques viennent d'une caisse payante) ; les pièces, elles, restent échangeables.
+-- Politique Roblox : si l'un des deux joueurs n'a pas le droit d'échanger des objets payants (PolicyService), les reliques sorties d'une caisse
+-- PAYÉE (record.paid, posé par CrateService) ne s'échangent pas ; les autres reliques et les pièces restent échangeables.
 
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
@@ -62,7 +62,7 @@ local function owner(player: Player): TradeRules.Owner?
 			slot = record.slot,
 			locked = MuseumService.isLocked(id),
 			protected = RebirthRules.isRequiredItem(record.item, data.rebirths),
-			paid = true, -- origine pas encore enregistrée : prudence, toute relique compte comme payante pour la politique Roblox
+			paid = record.paid == true, -- sortie d'une caisse payée (CrateService) : bloquée si PolicyService l'interdit
 		}
 	end
 	return { coins = data.coins, playTime = DataService.getPlayTime(player) or data.playTime, relics = relics }
@@ -267,25 +267,26 @@ local function execute(trade: Trade): string?
 		EconomyService.add(a, offerB.coins)
 	end
 	-- Reliques : on retire tout ce qui part, PUIS on pose chez l'autre (les vitrines libérées servent tout de suite).
-	local fromA: { { id: string, item: string, mutation: string? } } = {}
-	local fromB: { { id: string, item: string, mutation: string? } } = {}
+	type Moving = { id: string, item: string, mutation: string?, paid: boolean? }
+	local fromA: { Moving } = {}
+	local fromB: { Moving } = {}
 	for _, id in offerA.relics do
 		local record = dataA.relics[id]
-		table.insert(fromA, { id = id, item = record.item, mutation = record.mutation })
+		table.insert(fromA, { id = id, item = record.item, mutation = record.mutation, paid = record.paid })
 		dataA.relics[id] = nil
 	end
 	for _, id in offerB.relics do
 		local record = dataB.relics[id]
-		table.insert(fromB, { id = id, item = record.item, mutation = record.mutation })
+		table.insert(fromB, { id = id, item = record.item, mutation = record.mutation, paid = record.paid })
 		dataB.relics[id] = nil
 	end
-	local function place(data: DataService.PlayerData, list: { { id: string, item: string, mutation: string? } })
+	local function place(data: DataService.PlayerData, list: { Moving })
 		for _, entry in list do
 			local slot = MuseumService.findFreeSlot(data)
 			if slot ~= nil then
-				data.relics[entry.id] = { item = entry.item, mutation = entry.mutation, slot = slot }
+				data.relics[entry.id] = { item = entry.item, mutation = entry.mutation, slot = slot, paid = entry.paid }
 			else
-				table.insert(data.loot.reserve, { item = entry.item, mutation = entry.mutation }) -- garde-fou : jamais perdue
+				table.insert(data.loot.reserve, { item = entry.item, mutation = entry.mutation, paid = entry.paid }) -- garde-fou : jamais perdue
 			end
 		end
 	end

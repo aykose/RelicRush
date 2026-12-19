@@ -650,7 +650,7 @@ function MuseumService.transferData(
 		return false, "err.museumFull"
 	end
 	fromData.relics[relicId] = nil
-	toData.relics[relicId] = { item = record.item, mutation = record.mutation, slot = slot }
+	toData.relics[relicId] = { item = record.item, mutation = record.mutation, slot = slot, paid = record.paid }
 	CodexRules.discover(toData.codex, record.item)
 	return true, nil
 end
@@ -730,7 +730,8 @@ function MuseumService.isPointInsideOwnMuseum(player: Player, position: Vector3)
 end
 
 -- Pose une nouvelle relique dans la première vitrine libre. Rend son identifiant, ou nil et une clé d'erreur.
-function MuseumService.addRelic(player: Player, itemId: string, mutationId: string?): (string?, string?)
+-- `paid` : la relique sort d'une caisse PAYÉE (marquée pour PolicyService, voir TradeService).
+function MuseumService.addRelic(player: Player, itemId: string, mutationId: string?, paid: boolean?): (string?, string?)
 	local data = DataService.get(player)
 	if data == nil or RelicInfo.getItem(itemId) == nil then
 		return nil, "err.tryAgain"
@@ -743,7 +744,8 @@ function MuseumService.addRelic(player: Player, itemId: string, mutationId: stri
 		return nil, "err.museumFull"
 	end
 	local relicId = HttpService:GenerateGUID(false)
-	data.relics[relicId] = { item = itemId, mutation = mutationId, slot = slot }
+	data.relics[relicId] =
+		{ item = itemId, mutation = mutationId, slot = slot, paid = if paid == true then true else nil }
 	CodexRules.discover(data.codex, itemId)
 	MuseumService.refreshDisplay(player)
 	return relicId, nil
