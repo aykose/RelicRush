@@ -47,6 +47,9 @@ local broken: { [string]: boolean } = {}
 local damageByKey: { [string]: BlockDamage } = {}
 local deepestByColumn: { [string]: number } = {}
 local tombOpen = false
+-- Heures (temps serveur partagé, Workspace:GetServerTimeNow) de fin du Tombeau puis de l'Effondrement : le client affiche le compte à rebours.
+local tombEndsAt = 0
+local refillAt = 0
 -- Joueurs déjà partis dans le Tombeau pendant CETTE ouverture (par UserId : quitter et revenir ne donne pas un 2e essai).
 local tombEntered: { [number]: boolean } = {}
 local collapsing = false
@@ -167,6 +170,9 @@ local function sendState(target: Player?)
 		broken = brokenList(),
 		ratio = PitRules.bottomRatio(deepestByColumn),
 		tombOpen = tombOpen,
+		collapsing = collapsing,
+		tombEndsAt = tombEndsAt,
+		refillAt = refillAt,
 		origin = origin(),
 	}
 	if target ~= nil then
@@ -193,6 +199,7 @@ local function reseed()
 	seed = rng:NextInteger(1, 2 ^ 31 - 1)
 	broken, damageByKey, deepestByColumn = {}, {}, {}
 	tombOpen, collapsing = false, false
+	tombEndsAt, refillAt = 0, 0
 	tombEntered = {}
 	sendState(nil)
 end
@@ -311,7 +318,7 @@ local function breakAt(x: number, y: number, z: number): boolean
 end
 
 local function checkTomb()
-	if tombOpen or not PitRules.isTombOpen(deepestByColumn) then
+	if tombOpen or collapsing or not PitRules.isTombOpen(deepestByColumn) then
 		return
 	end
 	tombOpen = true
@@ -322,8 +329,15 @@ local function checkTomb()
 	-- Le Tombeau : pendant openSeconds, les Fouilles partent sans ticket ni délai depuis la Faille (au bord du Gouffre, ExpeditionLobbyService),
 	-- et une victoire rapporte une Gangue Légendaire ou mieux (grantTombGangue). Ensuite le Gouffre se rebouche.
 	collapsing = true
+	local now = Workspace:GetServerTimeNow()
+	tombEndsAt = now + Pit.Tomb.openSeconds
+	refillAt = tombEndsAt + Pit.Tomb.refillSeconds
+	sendState(nil)
 	task.delay(Pit.Tomb.openSeconds, function()
 		if collapsing then
+			-- Fin des 4 minutes : plus de départ gratuit pendant l'Effondrement (avant, le Tombeau restait ouvert 12 s de trop).
+			tombOpen = false
+			sendState(nil)
 			task.wait(Pit.Tomb.refillSeconds)
 			reseed()
 		end
@@ -709,7 +723,14 @@ function PitService.debugOpenTomb(): boolean
 end
 
 -- Pour les tests en Play (tools/studio/run_tests.luau) : lecture seule de l'état.
-function PitService.debugState(): { site: string, seed: number, broken: number, ratio: number, tombOpen: boolean }
+function PitService.debugState(): {
+	site: string,
+	seed: number,
+	broken: number,
+	ratio: number,
+	tombOpen: boolean,
+	tombEndsAt: number,
+}
 	local count = 0
 	for _ in broken do
 		count += 1
@@ -720,6 +741,7 @@ function PitService.debugState(): { site: string, seed: number, broken: number, 
 		broken = count,
 		ratio = PitRules.bottomRatio(deepestByColumn),
 		tombOpen = tombOpen,
+		tombEndsAt = tombEndsAt,
 	}
 end
 

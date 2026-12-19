@@ -35,6 +35,7 @@ local WelcomeBackUI = require(script.WelcomeBackUI)
 local PlatesView = require(script.PlatesView)
 local LightingMood = require(script.LightingMood)
 local HeistUI = require(script.HeistUI)
+local TombUI = require(script.TombUI)
 local PitView = require(script.PitView)
 local WorkshopView = require(script.WorkshopView)
 local PitUI = require(script.PitUI)
@@ -65,6 +66,7 @@ CrateRouletteUI.start()
 RunBannerUI.start()
 LightingMood.start()
 HeistUI.start() -- Nuit des Voleurs (refonte 2026-12-19), actif si Settings.Features.heistNight
+TombUI.start() -- compte à rebours du Tombeau puis de l'Effondrement, actif si Settings.Features.pit
 PitView.start() -- Gouffre (refonte), inactif tant que Settings.Features.pit est false
 WorkshopView.start() -- Atelier de restauration visible dans les musées (même interrupteur)
 PitUI.start()

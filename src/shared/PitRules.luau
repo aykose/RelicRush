@@ -282,4 +282,19 @@ function PitRules.validate(): (boolean, string?)
 	return true, nil
 end
 
+-- Phase du Tombeau à l'instant `now` (temps serveur partagé), pour le bandeau client (TombUI) : "open" puis "collapse", avec le temps restant.
+-- `state` vient du remote PitState (tombOpen, collapsing, tombEndsAt, refillAt) : rien n'y est cru pour le jeu, seulement affiché.
+function PitRules.tombPhase(state: any, now: number): (string?, number)
+	if type(state) ~= "table" or type(state.tombEndsAt) ~= "number" or state.tombEndsAt <= 0 then
+		return nil, 0
+	end
+	if state.tombOpen == true and now < state.tombEndsAt then
+		return "open", state.tombEndsAt - now
+	end
+	if state.collapsing == true and type(state.refillAt) == "number" and now < state.refillAt then
+		return "collapse", state.refillAt - now
+	end
+	return nil, 0
+end
+
 return PitRules

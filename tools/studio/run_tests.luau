@@ -2434,5 +2434,16 @@ do
 	end
 end
 
+section("Tombeau : heures de fin envoyées au client")
+do
+	local hooks = game:GetService("ServerStorage"):FindFirstChild("DevHooks")
+	local state = hooks and hooks:Invoke("pitState")
+	check(
+		"Tombeau ouvert : heure de fin dans le futur",
+		type(state) == "table" and (state.tombEndsAt or 0) > workspace:GetServerTimeNow(),
+		true
+	)
+end
+
 table.insert(out, string.format("=> %d vérifications, %d échec(s)", total, fails))
 return table.concat(out, "\n")

@@ -201,3 +201,17 @@ H.test("Restauration : durées, instantané, tables", function()
 	H.eq(RestoreRules.freeTable({ [1] = job }, 2), 2, "table libre")
 	H.eq(RestoreRules.freeTable({ [1] = job }, 1), nil, "aucune")
 end)
+
+H.test("Tombeau : phase du bandeau (ouvert, effondrement, fini)", function()
+	local st = { tombOpen = true, collapsing = true, tombEndsAt = 1000, refillAt = 1012 }
+	local p1, left1 = PitRules.tombPhase(st, 900)
+	H.eq(p1, "open", "ouvert")
+	H.eq(left1, 100, "temps restant ouvert")
+	st.tombOpen = false
+	local p2, left2 = PitRules.tombPhase(st, 1005)
+	H.eq(p2, "collapse", "effondrement")
+	H.eq(left2, 7, "temps restant effondrement")
+	H.eq((PitRules.tombPhase(st, 1013)), nil, "rebouché : plus de bandeau")
+	H.eq((PitRules.tombPhase({ tombOpen = false, tombEndsAt = 0 }, 5)), nil, "Gouffre normal")
+	H.eq((PitRules.tombPhase(nil, 5)), nil, "pas encore d'état")
+end)
