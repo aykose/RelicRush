@@ -47,6 +47,8 @@ local broken: { [string]: boolean } = {}
 local damageByKey: { [string]: BlockDamage } = {}
 local deepestByColumn: { [string]: number } = {}
 local tombOpen = false
+-- Joueurs déjà partis dans le Tombeau pendant CETTE ouverture (par UserId : quitter et revenir ne donne pas un 2e essai).
+local tombEntered: { [number]: boolean } = {}
 local collapsing = false
 
 local lastHit: { [Player]: number } = {}
@@ -191,6 +193,7 @@ local function reseed()
 	seed = rng:NextInteger(1, 2 ^ 31 - 1)
 	broken, damageByKey, deepestByColumn = {}, {}, {}
 	tombOpen, collapsing = false, false
+	tombEntered = {}
 	sendState(nil)
 end
 
@@ -312,6 +315,7 @@ local function checkTomb()
 		return
 	end
 	tombOpen = true
+	tombEntered = {}
 	for _, player in Players:GetPlayers() do
 		notify(player, "pit.tombOpen", math.floor(Pit.Tomb.openSeconds / 60))
 	end
@@ -562,6 +566,21 @@ end
 
 function PitService.isTombOpen(): boolean
 	return enabled() and tombOpen
+end
+
+-- Un seul Tombeau par joueur et par ouverture (décision de l'utilisateur, 2026-12-20).
+function PitService.canEnterTomb(player: Player): boolean
+	return PitService.isTombOpen() and not tombEntered[player.UserId]
+end
+
+-- Appelé au DÉPART du groupe (pas à la fin) : c'est le départ qui compte comme l'essai du joueur.
+function PitService.markTombEntry(player: Player)
+	tombEntered[player.UserId] = true
+end
+
+-- Partie annulée sans faute du joueur (arène en panne) : il retrouve son essai.
+function PitService.unmarkTombEntry(player: Player)
+	tombEntered[player.UserId] = nil
 end
 
 -- Victoire dans le Tombeau : une Gangue Légendaire ou mieux, directement dans l'Atelier (jamais perdue, même sac plein).

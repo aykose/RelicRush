@@ -2419,5 +2419,20 @@ do
 	end
 end
 
+section("Tombeau : un seul essai par joueur et par ouverture")
+do
+	local hooks = game:GetService("ServerStorage"):FindFirstChild("DevHooks")
+	local player = game:GetService("Players"):GetPlayers()[1]
+	if hooks == nil or player == nil then
+		check("DevHooks et un joueur présents (lancer en Play)", false, true)
+	else
+		check("Tombeau ouvert (outil de test)", hooks:Invoke("openTomb"), true)
+		hooks:Invoke("tombEntry", player, "unmark") -- part d'un état propre si le Tombeau était déjà ouvert
+		check("avant le départ : le joueur peut entrer", hooks:Invoke("tombEntry", player), true)
+		check("après un départ : plus de 2e essai", hooks:Invoke("tombEntry", player, "mark"), false)
+		check("partie annulée : l'essai est rendu", hooks:Invoke("tombEntry", player, "unmark"), true)
+	end
+end
+
 table.insert(out, string.format("=> %d vérifications, %d échec(s)", total, fails))
 return table.concat(out, "\n")

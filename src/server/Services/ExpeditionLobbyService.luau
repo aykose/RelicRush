@@ -153,7 +153,8 @@ local function eligibility(player: Player, tutorial: boolean?, digId: string?): 
 		return false, nil, "err.expedition.locked"
 	end
 	-- Refonte (Tombeau) : tant que le fond du Gouffre est ouvert, on part sans rien consommer (ni gratuite du jour, ni délai, ni ticket).
-	if PitService.isTombOpen() then
+	-- Un seul Tombeau par joueur et par ouverture : après, c'est une Fouille ordinaire (gratuite du jour, délai ou ticket).
+	if PitService.canEnterTomb(player) then
 		return true, "tomb", nil
 	end
 	local check = ExpeditionRules.check(data.digs, os.time())
@@ -199,6 +200,7 @@ local function startGroup(candidates: { Player }, digId: string)
 		end
 		playerGroup[player] = groupId
 		if kinds[player] == "tomb" then
+			PitService.markTombEntry(player)
 			notify(player, "ok.tomb.run") -- sans ce message, rien ne distingue le Tombeau d'une Fouille ordinaire (vu en Play)
 		end
 		publish(player)
@@ -303,6 +305,9 @@ function ExpeditionLobbyService.finish(
 				notify(player, "ok.expedition.done")
 			else
 				data.digs.reserved = false
+				if group.kinds[player] == "tomb" then
+					PitService.unmarkTombEntry(player) -- annulée : ce n'était pas un vrai essai
+				end
 			end
 			publish(player)
 		end

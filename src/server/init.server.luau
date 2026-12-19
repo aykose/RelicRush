@@ -106,6 +106,14 @@ if game:GetService("RunService"):IsStudio() then
 		grantTombGangue = function(player: Player)
 			return PitService.grantTombGangue(player)
 		end,
+		tombEntry = function(player: Player, action: string?)
+			if action == "mark" then
+				PitService.markTombEntry(player)
+			elseif action == "unmark" then
+				PitService.unmarkTombEntry(player)
+			end
+			return PitService.canEnterTomb(player)
+		end,
 		finishRestore = function(player: Player)
 			return PitService.finishLongestRestore(player)
 		end,
