@@ -219,12 +219,17 @@ function PitUI.start()
 		end
 		bagLabel.Text = text("pit.ui.bag", bag, mine.capacity or ToolRules.capacity(mine.backpack, false))
 		bagLabel.BackgroundColor3 = if bag >= (mine.capacity or 5) then C.BORDEAUX else C.PARCH
-		pickaxeButton.Text = text("pit.ui.pickaxe", mine.pickaxe)
-			.. "  "
-			.. priceText(ToolRules.nextPickaxePrice(mine.pickaxe, currentSite))
-		backpackButton.Text = text("pit.ui.backpack", mine.backpack)
-			.. "  "
-			.. priceText(ToolRules.nextBackpackPrice(mine.backpack, currentSite))
+		-- Le bouton montre ce qu'on ACHÈTE (le niveau suivant et son prix) : « Pioche niv. 1  250 » laissait croire que 250 était le prix du niveau 1.
+		local function upgradeText(key: string, level: number, price: number?): string
+			if price == nil then
+				return text(key, level) .. "  " .. text("pit.ui.max")
+			end
+			return text(key, level + 1) .. " : " .. priceText(price)
+		end
+		pickaxeButton.Text =
+			upgradeText("pit.ui.pickaxe", mine.pickaxe, ToolRules.nextPickaxePrice(mine.pickaxe, currentSite))
+		backpackButton.Text =
+			upgradeText("pit.ui.backpack", mine.backpack, ToolRules.nextBackpackPrice(mine.backpack, currentSite))
 		depositButton.Text = text("pit.ui.deposit")
 		depositButton.Visible = bag > 0
 		tableButton.Text =
