@@ -536,6 +536,10 @@ function ExpeditionLobbyService.init()
 					MuseumService.refreshDisplay(player)
 				end)
 			end
+			-- Temps de jeu déjà écoulé (Échange, Marché : 30 min minimum), pour les tester sans attendre.
+			if data ~= nil and data.playTime < Settings.Dev.studioPlayTime then
+				data.playTime = Settings.Dev.studioPlayTime
+			end
 			if data ~= nil and data.loot.fragments < Settings.Dev.studioFragments then
 				FragmentService.add(player, Settings.Dev.studioFragments - data.loot.fragments) -- seul FragmentService écrit les Fragments
 			end

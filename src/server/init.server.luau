@@ -40,6 +40,7 @@ local MatchmakingService = require(Services.MatchmakingService)
 local PitService = require(Services.PitService)
 local ReferralService = require(Services.ReferralService)
 local TradeService = require(Services.TradeService)
+local MarketService = require(Services.MarketService)
 
 MovementService.init()
 EconomyService.init()
@@ -70,6 +71,7 @@ PolicyService.init()
 MatchmakingService.init()
 ReferralService.init() -- parrainage (refonte 2026-12-19), Settings.Features.referral
 TradeService.init() -- échange direct (refonte 2026-12-19), Settings.Features.trade
+MarketService.init() -- marché du serveur (refonte 2026-12-19), Settings.Features.market
 PitService.init() -- Gouffre (refonte 2026-12-19) : remotes branchés, inactif tant que Settings.Features.pit est false
 
 MuseumService.start() -- avant DataService : le musée est assigné avant l'apparition du personnage
@@ -86,4 +88,5 @@ ExpeditionService.start()
 CrateService.start()
 PitService.start()
 ReferralService.start()
+MarketService.start()
 EventService.run() -- événements de serveur (Heure Dorée, météorites)

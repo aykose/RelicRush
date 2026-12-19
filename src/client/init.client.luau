@@ -40,6 +40,7 @@ local PitUI = require(script.PitUI)
 local InviteUI = require(script.InviteUI)
 local HomeUI = require(script.HomeUI)
 local TradeUI = require(script.TradeUI)
+local MarketUI = require(script.MarketUI)
 
 ConveyorView.start()
 MuseumView.start()
@@ -68,6 +69,7 @@ PitUI.start()
 InviteUI.start() -- bouton « Inviter des amis » (refonte), Settings.Features.referral
 HomeUI.start() -- bouton « Maison » (téléportation vers son musée)
 TradeUI.start() -- échange direct (refonte), Settings.Features.trade
+MarketUI.start() -- marché du serveur (refonte), Settings.Features.market
 CatalogueUI.start()
 ShopUI.start()
 SeasonUI.start()

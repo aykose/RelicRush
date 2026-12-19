@@ -378,12 +378,13 @@ function BuyUI.start()
 		end
 	end)
 
-	Remotes.get(Remotes.Names.Notify).OnClientEvent:Connect(function(key: any)
+	-- Les nombres envoyés avec la clé ({0}, {1} : prime, fourchette de prix...) sont transmis au texte.
+	Remotes.get(Remotes.Names.Notify).OnClientEvent:Connect(function(key: any, ...: any)
 		if key == "err.museumFull" and ReplaceUI.isOpening() then
 			return -- le choix de la relique à remplacer s'ouvre : pas de message d'erreur en plus
 		end
 		if type(key) == "string" and string.sub(key, 1, 4) ~= "run." then -- les événements d'expédition (« run. ») ont leur propre bandeau (RunBannerUI)
-			showToast(text(key))
+			showToast(text(key, ...))
 		end
 	end)
 

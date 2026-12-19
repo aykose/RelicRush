@@ -224,3 +224,42 @@ H.test("Échange : remotes et textes EN/FR présents", function()
 		H.ok(Locale.get("fr-fr", key) ~= key, "FR " .. key)
 	end
 end)
+
+H.test("Marché : textes EN/FR et fourchette de prix", function()
+	local Locale = H.shared("Config/Locale")
+	local TradeRules = H.shared("TradeRules")
+	for _, key in
+		{
+			"market.button",
+			"market.title",
+			"market.tab.buy",
+			"market.tab.sell",
+			"market.buy",
+			"market.remove",
+			"market.by",
+			"market.empty",
+			"market.pick",
+			"market.price",
+			"market.list",
+			"market.tax",
+			"err.market.gone",
+			"ok.market.listed",
+			"ok.market.bought",
+			"ok.market.sold",
+			"err.market.price",
+			"err.market.priceBand",
+			"err.market.full",
+			"home.button",
+			"err.pit.goHome",
+		}
+	do
+		H.ok(Locale.get("en-us", key) ~= key, "EN " .. key)
+		H.ok(Locale.get("fr-fr", key) ~= key, "FR " .. key)
+	end
+	local low, high = TradeRules.priceBand(250)
+	H.eq(low, 125, "bas")
+	H.eq(high, 750, "haut")
+	H.eq(TradeRules.sellerProceeds(300), 270, "taxe 10 %")
+	H.eq(TradeRules.validateListingPrice(9999999, 250), "err.market.priceBand", "hors fourchette")
+	H.eq(TradeRules.validateListingPrice(300, 250), nil, "dans la fourchette")
+end)

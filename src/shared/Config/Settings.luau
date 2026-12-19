@@ -182,6 +182,8 @@ Settings.Features = {
 	referral = true,
 	-- Échange direct entre deux joueurs du serveur (refonte, section 9 ; TradeService + TradeUI). Écrit sans Studio : laisser false tant qu'il n'est pas testé à deux.
 	trade = false,
+	-- Marché du serveur (MarketService + MarketUI). Acheter demande deux joueurs : laisser false tant qu'il n'est pas testé à deux.
+	market = false,
 }
 
 -- Outils de TEST, actifs uniquement dans Studio (RunService:IsStudio) : jamais dans le vrai jeu.
@@ -193,6 +195,7 @@ Settings.Dev = {
 	startEvent = "", -- Studio SEULEMENT : id d'un événement de serveur à lancer dès le démarrage (« meteorShower », « goldenHour »), pour le voir sans attendre ; "" = aucun
 	startEventSeconds = 900, -- durée de cet événement de test (secondes)
 	startEventDelay = 0, -- attente avant son démarrage (secondes) : le temps de voir la scène AVANT le début
+	studioPlayTime = 3600, -- Studio SEULEMENT : temps de jeu cumulé garanti au chargement (secondes), pour tester l'Échange et le Marché (30 min minimum) ; 0 = vrai début
 	studioTickets = 9999, -- tickets de fouille garantis au chargement du profil de test (0 = vrai début de partie ; 9999 = le plafond de DataService, pour enchaîner les Fouilles)
 }
 

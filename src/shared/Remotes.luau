@@ -73,6 +73,12 @@ Remotes.Names = {
 	TradeCancel = "TradeCancel", -- () fermer l'échange
 	TradeIncoming = "TradeIncoming", -- (fromName: string, fromUserId: number) au joueur invité
 	TradeState = "TradeState", -- ({ partner, mine, theirs, myRelics, lockedUntil, confirmed }) aux deux joueurs ; nil = échange fermé
+	-- Marché du serveur (refonte 2026-12-19). Le serveur revalide tout à l'achat.
+	MarketList = "MarketList", -- (slot: number, price: number) mettre en vente la relique de cette vitrine
+	MarketCancel = "MarketCancel", -- (listingId: string) retirer son annonce
+	MarketBuy = "MarketBuy", -- (listingId: string) acheter
+	MarketRequest = "MarketRequest", -- () redemander la liste
+	MarketState = "MarketState", -- ({ { id, seller, sellerUserId, relicId, itemId, mutationId, price } }) à tous les joueurs
 	Milestone = "Milestone", -- (kind: string, a: any, b: any) palier atteint (ex. "codexSet", ailes, bonus) : message de félicitation ; affichage seulement
 }
 
