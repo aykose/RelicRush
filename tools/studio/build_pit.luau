@@ -9,6 +9,7 @@
 -- 4. Perce les disques fins du parquet de la Rotonde (Rotunda.Floor, CanQuery = false, purement visuels) au rayon 27.
 -- 5. Ouvre la corde (Rotunda.Decor.Ropes) au nord, au sud, à l'est et à l'ouest.
 -- 6. Place la Faille (Workspace.Portal) au bord nord, tournée vers le Gouffre, socle réduit pour ne pas mordre sur le tapis.
+-- 7. Habille le bord : lèvre de laiton (cache le bord polygonal du parquet) et 4 lanternes aux diagonales (« PitDecor »).
 -- Rien n'est détruit : toute pièce retirée va dans ServerStorage.PitFloorBackup (attribut OriginalParent). Idempotent.
 -- Les blocs ne sont PAS dans la place : chaque client les dessine à partir de la graine du serveur.
 
@@ -129,7 +130,11 @@ if rotundaFloor and rotundaFloor:GetAttribute("CutForPit") ~= true then
 	cutter.CFrame = CFrame.new(0, top, 0) * CFrame.Angles(0, 0, math.pi / 2)
 	local n = 0
 	for _, part in rotundaFloor:GetChildren() do
-		if part:IsA("Part") and Vector2.new(part.Position.X, part.Position.Z).Magnitude < 1 and part.Size.Y > HOLE * 2 then
+		if
+			part:IsA("Part")
+			and Vector2.new(part.Position.X, part.Position.Z).Magnitude < 1
+			and part.Size.Y > HOLE * 2
+		then
 			local ok, result = pcall(function()
 				return part:SubtractAsync({ cutter }, Enum.CollisionFidelity.Box)
 			end)
@@ -185,6 +190,97 @@ if portal and portal:IsA("Model") and portal:GetAttribute("PlacedForPit") ~= tru
 	end
 	portal:SetAttribute("PlacedForPit", true)
 	say("Faille placée au bord nord")
+end
+
+-- 7. Lèvre de laiton et lanternes (ajoutées le 2026-12-19 après un test en Play : le bord polygonal du parquet se voyait en gris).
+-- La lèvre va de 25,6 à 28,6 et de y 0,02 à 1,52 : elle surplombe un peu les blocs (CanQuery = false, les clics de pioche la traversent).
+if workspace:FindFirstChild("PitDecor") == nil then
+	local decor = Instance.new("Model")
+	decor.Name = "PitDecor"
+	local BRASS = Color3.fromRGB(201, 162, 74)
+	local DARK = Color3.fromRGB(60, 44, 30)
+	local function part(props)
+		local made = Instance.new("Part")
+		made.Anchored = true
+		made.TopSurface = Enum.SurfaceType.Smooth
+		made.BottomSurface = Enum.SurfaceType.Smooth
+		for key, value in props do
+			made[key] = value
+		end
+		made.Parent = decor
+		return made
+	end
+	local inner, outer, count = 25.6, 28.6, 48
+	local middle = (inner + outer) / 2
+	local length = 2 * math.pi * outer / count + 0.1
+	for i = 0, count - 1 do
+		local angle = (i + 0.5) / count * 2 * math.pi
+		local position = Vector3.new(math.cos(angle) * middle, 0.77, math.sin(angle) * middle)
+		part({
+			Name = "Rim",
+			Size = Vector3.new(length, 1.5, outer - inner),
+			CFrame = CFrame.lookAt(position, Vector3.new(0, position.Y, 0)),
+			Material = Enum.Material.SmoothPlastic,
+			Color = BRASS,
+			CanQuery = false,
+		})
+	end
+	local FLOOR = 1.1 -- dessus du parquet visible de la Rotonde
+	for i = 0, 3 do
+		local angle = math.rad(45 + i * 90)
+		local base = Vector3.new(math.cos(angle) * 33, FLOOR, math.sin(angle) * 33)
+		local sideways = CFrame.Angles(0, 0, math.rad(90))
+		part({
+			Name = "LanternFoot",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(0.6, 2.2, 2.2),
+			CFrame = CFrame.new(base + Vector3.new(0, 0.3, 0)) * sideways,
+			Material = Enum.Material.Metal,
+			Color = DARK,
+		})
+		part({
+			Name = "LanternPost",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(7, 0.6, 0.6),
+			CFrame = CFrame.new(base + Vector3.new(0, 3.8, 0)) * sideways,
+			Material = Enum.Material.Metal,
+			Color = DARK,
+		})
+		part({
+			Name = "LanternCage",
+			Size = Vector3.new(1.5, 1.8, 1.5),
+			CFrame = CFrame.new(base + Vector3.new(0, 8.1, 0)),
+			Material = Enum.Material.Metal,
+			Color = BRASS,
+			Transparency = 0.55,
+		})
+		local flame = part({
+			Name = "LanternFlame",
+			Size = Vector3.new(1, 1.3, 1),
+			CFrame = CFrame.new(base + Vector3.new(0, 8.1, 0)),
+			Material = Enum.Material.Neon,
+			Color = Color3.fromRGB(255, 170, 70),
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+		})
+		part({
+			Name = "LanternCap",
+			Size = Vector3.new(1.9, 0.35, 1.9),
+			CFrame = CFrame.new(base + Vector3.new(0, 9.15, 0)),
+			Material = Enum.Material.Metal,
+			Color = DARK,
+		})
+		local light = Instance.new("PointLight")
+		light.Color = Color3.fromRGB(255, 180, 100)
+		light.Range = 20
+		light.Brightness = 1.6
+		light.Shadows = false
+		light.Parent = flame
+	end
+	decor:SetAttribute("PlacedForPit", true)
+	decor.Parent = workspace
+	say("Lèvre de laiton et 4 lanternes posées (PitDecor)")
 end
 
 return table.concat(report, "\n")
