@@ -96,6 +96,26 @@ function PitUI.start()
 	new("UICorner", { CornerRadius = UDim.new(0, 12) }, bagLabel)
 	new("UIStroke", { Color = C.OUTLINE, Thickness = 3 }, bagLabel)
 
+	-- Pastille « ami à côté » : le serveur pose l'attribut PitFriendBonus (un ami Roblox creuse à moins de 30 studs : +10 % de chance de Gangue).
+	local friendChip = new("TextLabel", {
+		Name = "FriendBonus",
+		LayoutOrder = 0,
+		Size = UDim2.new(1, 0, 0, 30),
+		BackgroundColor3 = C.FOREST,
+		Font = Enum.Font.GothamBlack,
+		TextColor3 = C.INK,
+		TextScaled = true,
+		Text = text("pit.ui.friend"),
+		Visible = false,
+	}, column)
+	new("UICorner", { CornerRadius = UDim.new(0, 12) }, friendChip)
+	new("UIStroke", { Color = C.OUTLINE, Thickness = 3 }, friendChip)
+	local function updateFriendChip()
+		friendChip.Visible = player:GetAttribute("PitFriendBonus") == true
+	end
+	player:GetAttributeChangedSignal("PitFriendBonus"):Connect(updateFriendChip)
+	updateFriendChip()
+
 	local pickaxeButton = chunkyButton(column, "Pickaxe", 2, C.GOLD)
 	local backpackButton = chunkyButton(column, "Backpack", 3, C.GOLD_LIGHT)
 	local depositButton = chunkyButton(column, "Deposit", 4, C.FOREST)

@@ -152,6 +152,7 @@ return {
 		["market.price"] = "Price ({0} to {1})",
 		["market.list"] = "Put on sale",
 		["market.tax"] = "You get {0} (10% tax)",
+		["pit.ui.friend"] = "Friend nearby: +10% luck",
 	},
 	fr = {
 		["err.steal.notNight"] = "Le vol n'est permis que pendant la Nuit des Voleurs.",
@@ -301,5 +302,6 @@ return {
 		["market.price"] = "Prix ({0} à {1})",
 		["market.list"] = "Mettre en vente",
 		["market.tax"] = "Tu reçois {0} (taxe 10 %)",
+		["pit.ui.friend"] = "Ami à côté : +10 % de chance",
 	},
 } :: { [string]: { [string]: string } }

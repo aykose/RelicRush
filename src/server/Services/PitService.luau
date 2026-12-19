@@ -158,10 +158,9 @@ local function reseed()
 	sendState(nil)
 end
 
--- Chance de Gangue due à la compagnie : un ami à moins de friendNearbyRadius studs. (Clubs : à brancher quand ClubService existera.)
-local function companyLuck(player: Player): number
+-- Un ami Roblox à moins de friendNearbyRadius studs ?
+local function friendNearby(player: Player): boolean
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	local friendNearby = false
 	if root ~= nil and root:IsA("BasePart") then
 		for _, other in Players:GetPlayers() do
 			local otherRoot = other.Character and other.Character:FindFirstChild("HumanoidRootPart")
@@ -172,12 +171,16 @@ local function companyLuck(player: Player): number
 				and (otherRoot.Position - root.Position).Magnitude <= Social2.Clubs.friendNearbyRadius
 				and FriendService.areFriends(player, other)
 			then
-				friendNearby = true
-				break
+				return true
 			end
 		end
 	end
-	return ClubRules.companyLuck(false, friendNearby)
+	return false
+end
+
+-- Chance de Gangue due à la compagnie (Clubs : à brancher quand ClubService existera).
+local function companyLuck(player: Player): number
+	return ClubRules.companyLuck(false, friendNearby(player))
 end
 
 -- Tire la relique d'une Gangue dont la rareté est déjà tirée (PitRules.rollLoot) : une relique de cette rareté dans l'Aile du joueur.
@@ -454,6 +457,8 @@ local function tickRestores()
 	local now = os.time()
 	for _, player in Players:GetPlayers() do
 		local data = DataService.get(player)
+		-- Bonus d'ami affiché (attribut lu par PitUI) : sans pastille, personne ne découvre qu'on creuse mieux à deux.
+		player:SetAttribute("PitFriendBonus", friendNearby(player))
 		if data ~= nil then
 			-- Dépôt automatique : entrer dans son musée vide le sac (plus simple pour les enfants que de chercher un bouton).
 			if PitData.count(data.pit, "bag") > 0 and MuseumService.isInsideOwnMuseum(player) then
