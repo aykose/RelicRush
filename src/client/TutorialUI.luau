@@ -228,6 +228,12 @@ local function findTarget(stepId: string): BasePart?
 				local rift = portal and portal:FindFirstChild("Rift")
 				return if rift ~= nil and rift:IsA("BasePart") then rift else nil
 			end
+			if step.target == "pit" then
+				local origin = workspace:FindFirstChild("PitOrigin")
+				return if origin ~= nil and origin:IsA("BasePart") then origin else nil
+			elseif step.target == "home" then
+				return findMySpawn()
+			end
 			local hub = workspace:FindFirstChild("MenuHub")
 			local plate = hub and hub:FindFirstChild("Plate_" .. string.gsub(step.target, "^plate_", ""), true)
 			return if plate ~= nil and plate:IsA("BasePart") then plate else nil

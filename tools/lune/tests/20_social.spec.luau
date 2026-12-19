@@ -161,3 +161,18 @@ H.test("Quêtes du Gouffre : jamais tirées si le Gouffre est coupé", function(
 	end
 	Settings.Features.pit = saved
 end)
+
+H.test("Tutoriel du Gouffre : étapes complètes et textes présents", function()
+	local Tutorial = H.shared("Config/Tutorial")
+	local Locale = H.shared("Config/Locale")
+	local events = {}
+	for _, step in Tutorial.PitSteps do
+		H.ok(Locale.get("fr-fr", step.textKey) ~= step.textKey, "texte " .. step.textKey)
+		if step.doneKey then
+			H.ok(Locale.get("en-us", step.doneKey) ~= step.doneKey, "texte " .. step.doneKey)
+		end
+		H.ok(not events[step.completedBy], "événement unique " .. step.completedBy)
+		events[step.completedBy] = true
+	end
+	H.ok(events.pit_gangue and events.pit_deposit and events.pit_reveal, "les 3 étapes du Gouffre")
+end)

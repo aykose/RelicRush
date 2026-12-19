@@ -31,6 +31,7 @@ local FragmentService = require(script.Parent.FragmentService)
 local FriendService = require(script.Parent.FriendService)
 local MuseumService = require(script.Parent.MuseumService)
 local QuestService = require(script.Parent.QuestService)
+local TutorialService = require(script.Parent.TutorialService)
 local RelicFactory = require(script.Parent.RelicFactory)
 
 local PitService = {}
@@ -232,6 +233,10 @@ local function reward(player: Player, block: PitRules.Block)
 	end
 	data.pit.blocks += 1
 	QuestService.onPitBlock(player)
+	-- Tutoriel : la toute première Gangue d'un compte est garantie au premier bloc cassé (premier revenu avant 90 s, refonte section 12).
+	if loot.gangue == nil and data.pit.restored == 0 and PitData.total(data.pit) == 0 then
+		loot.gangue = { rarity = "Common", size = "small" }
+	end
 	local capacity = ToolRules.capacity(data.pit.backpack, data.passes.bigBackpack == true)
 	local size: string? = nil
 	local bagFull = false
@@ -243,6 +248,7 @@ local function reward(player: Player, block: PitRules.Block)
 			if gangue ~= nil and PitData.addToBag(data.pit, HttpService:GenerateGUID(false), gangue, capacity) then
 				size = gangue.size
 				publishMine(player)
+				TutorialService.complete(player, "pit_gangue")
 			end
 		end
 	end
@@ -382,6 +388,7 @@ local function handleDeposit(player: Player)
 	end
 	if PitData.deposit(data.pit) > 0 then
 		PitData.startJobs(data.pit, os.time(), durationFor(data))
+		TutorialService.complete(player, "pit_deposit")
 		warnedFull[player] = nil
 		publishMine(player)
 	end
@@ -441,6 +448,7 @@ local function tickRestores()
 					if relicId ~= nil then
 						PitData.consume(data.pit, id)
 						QuestService.onGangueRestored(player)
+						TutorialService.complete(player, "pit_reveal")
 						revealRemote:FireClient(
 							player,
 							{ itemId = gangue.item, mutationId = gangue.mutation, rarityId = gangue.rarity }

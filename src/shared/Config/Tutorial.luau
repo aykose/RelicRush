@@ -20,6 +20,9 @@ export type Hint = {
 	trigger: string, -- contexte détecté côté client (voir TutorialUI)
 }
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Settings = require(ReplicatedStorage.Shared.Config.Settings)
+
 local Tutorial = {}
 
 Tutorial.Steps = {
@@ -45,6 +48,41 @@ Tutorial.Steps = {
 	},
 	{ id = "end", textKey = "tutorial.end", completedBy = "ack_end", ack = true, doneKey = "tutorial.done.end" },
 } :: { Step }
+
+-- Refonte 2026-12-19 (docs/REFONTE_2026-12-19.md, section 12) : avec le Gouffre, les 90 premières secondes deviennent « creuse, trouve, dépose, découvre ».
+-- Les étapes du tapis (achat) et du vol (la Nuit des Voleurs ne dure que 4 min par heure) disparaissent ; la Faille d'entraînement reste (c'est le Tombeau).
+-- Validées par le SERVEUR (PitService) : première Gangue dans le sac, dépôt au musée, première révélation.
+Tutorial.PitSteps = {
+	{ id = "welcome", textKey = "tutorial.welcome.goal", completedBy = "ack_welcome", ack = true, card = true },
+	{ id = "gift", textKey = "tutorial.gift", completedBy = "gift", doneKey = "tutorial.done.gift" },
+	{ id = "dig", textKey = "tutorial.dig", completedBy = "pit_gangue", target = "pit", doneKey = "tutorial.done.dig" },
+	{
+		id = "deposit",
+		textKey = "tutorial.deposit",
+		completedBy = "pit_deposit",
+		target = "home",
+		doneKey = "tutorial.done.deposit",
+	},
+	{ id = "reveal", textKey = "tutorial.reveal", completedBy = "pit_reveal", doneKey = "tutorial.done.reveal" },
+	{
+		id = "rift",
+		textKey = "tutorial.rift",
+		completedBy = "ui_rift",
+		target = "portal",
+		doneKey = "tutorial.done.rift",
+	},
+	{
+		id = "riftRun",
+		textKey = "tutorial.riftRun",
+		completedBy = "rift_done",
+		target = "portal",
+		doneKey = "tutorial.done.riftRun",
+	},
+	{ id = "end", textKey = "tutorial.end", completedBy = "ack_end", ack = true, doneKey = "tutorial.done.end" },
+} :: { Step }
+if Settings.Features.pit then
+	Tutorial.Steps = Tutorial.PitSteps
+end
 
 Tutorial.Hints = {
 	{ id = "sell", textKey = "hint.sell", trigger = "sellable" },
