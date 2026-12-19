@@ -209,7 +209,7 @@ function PitData.startJobs(state: PitState, now: number, durationOf: (Gangue, bo
 			table.insert(queue, { id = id, g = g })
 		end
 	end
-	table.sort(queue, function(a, b)
+	table.sort(queue, function(a: { id: string, g: Gangue }, b: { id: string, g: Gangue }): boolean
 		return a.g.order < b.g.order
 	end)
 	local started: { string } = {}
@@ -239,7 +239,7 @@ function PitData.finishJobs(state: PitState, now: number): { string }
 			table.insert(done, { id = id, order = g.order })
 		end
 	end
-	table.sort(done, function(a, b)
+	table.sort(done, function(a: { id: string, order: number }, b: { id: string, order: number }): boolean
 		return a.order < b.order
 	end)
 	local ids: { string } = {}
@@ -271,18 +271,18 @@ function PitData.consume(state: PitState, id: string): Gangue?
 	return g
 end
 
--- Vue envoyée au client : AUCUNE rareté, relique ou mutation avant la fin de la restauration.
-function PitData.publicView(state: PitState): {
-	{
-		id: string,
-		size: string,
-		state: string,
-		table: number?,
-		startedAt: number?,
-		duration: number?,
-	}
+export type PublicGangue = {
+	id: string,
+	size: string,
+	state: string,
+	table: number?,
+	startedAt: number?,
+	duration: number?,
 }
-	local out = {}
+
+-- Vue envoyée au client : AUCUNE rareté, relique ou mutation avant la fin de la restauration.
+function PitData.publicView(state: PitState): { PublicGangue }
+	local out: { PublicGangue } = {}
 	for id, g in state.gangues do
 		table.insert(out, {
 			id = id,
@@ -293,7 +293,7 @@ function PitData.publicView(state: PitState): {
 			duration = g.duration,
 		})
 	end
-	table.sort(out, function(a, b)
+	table.sort(out, function(a: PublicGangue, b: PublicGangue): boolean
 		return a.id < b.id
 	end)
 	return out
