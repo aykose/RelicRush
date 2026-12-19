@@ -336,6 +336,19 @@ function ExpeditionUI.start()
 			prompt.ActionText = text("expedition.portal")
 			prompt.ObjectText = text("expedition.title")
 			portalPosition = rift.Position
+			-- L'invite est rattachée au centre du disque (≈ 13 studs de haut) : de près, ce point sort du haut de l'écran et Roblox ne montre
+			-- pas une invite hors écran (vu en Play le 2026-12-19 : impossible d'entrer sans lever la caméra). Ici, côté client seulement,
+			-- elle passe sur un point d'attache à hauteur d'yeux, au pied de la Faille.
+			local anchor = Instance.new("Attachment")
+			anchor.Name = "RiftPromptAnchor"
+			anchor.Parent = rift
+			local params = RaycastParams.new()
+			params.FilterType = Enum.RaycastFilterType.Exclude
+			params.FilterDescendantsInstances = { rift }
+			local ground = workspace:Raycast(rift.Position, Vector3.new(0, -40, 0), params)
+			local groundY = if ground ~= nil then ground.Position.Y else rift.Position.Y - rift.Size.Y / 2
+			anchor.WorldPosition = Vector3.new(rift.Position.X, groundY + 4, rift.Position.Z)
+			prompt.Parent = anchor
 			prompt.Triggered:Connect(openPanel)
 		else
 			local fallback = new("TextButton", {
