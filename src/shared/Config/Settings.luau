@@ -177,6 +177,8 @@ Settings.Features = {
 	heistNight = true,
 	-- Le Gouffre (R1 de la refonte) : services et décor encore à construire en Studio. Laisser false tant que PitService n'est pas branché.
 	pit = false,
+	-- Parrainage (refonte, section 8) : bouton « Inviter » et relique Rare pour le parrain et l'invité après 5 min de jeu ensemble (ReferralService).
+	referral = true,
 }
 
 -- Outils de TEST, actifs uniquement dans Studio (RunService:IsStudio) : jamais dans le vrai jeu.

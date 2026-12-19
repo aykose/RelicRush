@@ -96,6 +96,8 @@ return {
 		["pit.ui.gangueSize.medium"] = "Medium Gangue",
 		["pit.ui.gangueSize.large"] = "Large Gangue!",
 		["pit.ui.gangueSize.huge"] = "HUGE GANGUE!!",
+		["invite.button"] = "Invite friends",
+		["invite.prompt"] = "Dig with me in Relic Rush! We both get a Rare relic.",
 	},
 	fr = {
 		["err.steal.notNight"] = "Le vol n'est permis que pendant la Nuit des Voleurs.",
@@ -189,5 +191,7 @@ return {
 		["pit.ui.gangueSize.medium"] = "Gangue moyenne",
 		["pit.ui.gangueSize.large"] = "Grosse Gangue !",
 		["pit.ui.gangueSize.huge"] = "GANGUE ÉNORME !!",
+		["invite.button"] = "Inviter des amis",
+		["invite.prompt"] = "Viens creuser avec moi dans Relic Rush ! On gagne tous les deux une relique Rare.",
 	},
 } :: { [string]: { [string]: string } }

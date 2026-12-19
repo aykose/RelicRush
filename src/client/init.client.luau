@@ -37,6 +37,7 @@ local LightingMood = require(script.LightingMood)
 local HeistUI = require(script.HeistUI)
 local PitView = require(script.PitView)
 local PitUI = require(script.PitUI)
+local InviteUI = require(script.InviteUI)
 
 ConveyorView.start()
 MuseumView.start()
@@ -62,6 +63,7 @@ LightingMood.start()
 HeistUI.start() -- Nuit des Voleurs (refonte 2026-12-19), actif si Settings.Features.heistNight
 PitView.start() -- Gouffre (refonte), inactif tant que Settings.Features.pit est false
 PitUI.start()
+InviteUI.start() -- bouton « Inviter des amis » (refonte), Settings.Features.referral
 CatalogueUI.start()
 ShopUI.start()
 SeasonUI.start()
