@@ -1,0 +1,285 @@
+--!strict
+
+-- Règles PURES du Gouffre (refonte 2026-12-19). Partagées serveur (qui décide) et client (qui dessine la grille et prévoit les animations).
+-- Aucun accès au jeu ni à la sauvegarde : tout arrive par argument, donc tout se teste hors Studio (tools/lune).
+--
+-- Repère : x et z = colonne (entiers, 0 au centre), y = profondeur (1 = surface, augmente en descendant).
+-- La FORME (couche, bloc spécial) vient de la graine publique (SeededRandom) ; le BUTIN est tiré par le serveur avec un vrai hasard (rollLoot).
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Pit = require(ReplicatedStorage.Shared.Config.Pit)
+local Relics = require(ReplicatedStorage.Shared.Config.Relics)
+local SeededRandom = require(ReplicatedStorage.Shared.SeededRandom)
+
+export type Block = {
+	layerIndex: number,
+	layer: Pit.Layer,
+	special: Pit.Special?,
+	health: number, -- PV réels (échelle du Site et facteur du bloc spécial compris)
+}
+
+export type Loot = {
+	coins: number,
+	fragments: number,
+	gangue: { rarity: string, size: string }?,
+}
+
+local PitRules = {}
+
+local SPECIAL_SALT = 7
+
+local sitesById: { [string]: Pit.Site } = {}
+for _, site in Pit.Sites do
+	sitesById[site.id] = site
+end
+
+local rarityOrder: { [string]: number } = {}
+local raritiesByOrder: { Relics.Rarity } = {}
+for _, rarity in Relics.Rarities do
+	rarityOrder[rarity.id] = rarity.order
+	raritiesByOrder[rarity.order] = rarity
+end
+
+-- Profondeur totale et couche de chaque rangée, calculées une fois.
+local layerOfRow: { number } = {}
+for index, layer in Pit.Layers do
+	for _ = 1, layer.rows do
+		table.insert(layerOfRow, index)
+	end
+end
+PitRules.depth = #layerOfRow
+
+function PitRules.getSite(siteId: any): Pit.Site?
+	if type(siteId) ~= "string" then
+		return nil
+	end
+	local site = sitesById[siteId]
+	if site == nil or not site.enabled then
+		return nil
+	end
+	return site
+end
+
+-- Site du Gouffre pour une Aile (le serveur prend l'Aile la plus avancée débloquée par les joueurs, voir PitService).
+function PitRules.siteForWing(wing: string): Pit.Site?
+	for _, site in Pit.Sites do
+		if site.wing == wing and site.enabled then
+			return site
+		end
+	end
+	return nil
+end
+
+local function isInteger(value: any): boolean
+	return type(value) == "number" and value == value and math.floor(value) == value
+end
+
+-- La case (x, y, z) fait-elle partie du Gouffre ? Rejette tout ce qui n'est pas un entier (le client n'est jamais cru).
+function PitRules.inBounds(x: any, y: any, z: any): boolean
+	if not (isInteger(x) and isInteger(y) and isInteger(z)) then
+		return false
+	end
+	local r = Pit.Grid.radius
+	return y >= 1 and y <= PitRules.depth and x * x + z * z <= r * r
+end
+
+-- Nombre de colonnes du Gouffre (sert à la jauge commune).
+function PitRules.columnCount(): number
+	local r = Pit.Grid.radius
+	local count = 0
+	for x = -r, r do
+		for z = -r, r do
+			if x * x + z * z <= r * r then
+				count += 1
+			end
+		end
+	end
+	return count
+end
+
+function PitRules.layerIndexAt(y: number): number
+	return layerOfRow[math.clamp(y, 1, PitRules.depth)]
+end
+
+-- Bloc à la case (x, y, z) pour cette graine. Même résultat partout (serveur, clients, tests).
+function PitRules.blockAt(site: Pit.Site, seed: number, x: number, y: number, z: number): Block
+	local layerIndex = PitRules.layerIndexAt(y)
+	local layer = Pit.Layers[layerIndex]
+	local roll = SeededRandom.at(seed, x, y, z, SPECIAL_SALT) * 100
+	local special: Pit.Special? = nil
+	local cumulative = 0
+	for _, candidate in Pit.Specials do
+		if layerIndex >= candidate.fromLayer then
+			cumulative += candidate.chance
+			if roll < cumulative then
+				special = candidate
+				break
+			end
+		end
+	end
+	local health = layer.health * site.healthScale
+	if special ~= nil then
+		health = if special.healthFactor <= 0 then 1 else health * special.healthFactor
+	end
+	return { layerIndex = layerIndex, layer = layer, special = special, health = math.max(1, math.floor(health)) }
+end
+
+-- Clé texte d'une case (tables de blocs cassés et de dégâts côté serveur).
+function PitRules.key(x: number, y: number, z: number): string
+	return x .. "," .. y .. "," .. z
+end
+
+local NEIGHBOURS = {
+	{ 1, 0, 0 },
+	{ -1, 0, 0 },
+	{ 0, 0, 1 },
+	{ 0, 0, -1 },
+	{ 0, -1, 0 }, -- au-dessus (y diminue en remontant)
+	{ 0, 1, 0 },
+}
+
+-- Un bloc se frappe seulement s'il est à l'air libre : à la surface, ou à côté d'une case déjà cassée, ou au bord du Gouffre (paroi).
+-- Empêche de creuser à travers la roche pleine (un tricheur qui viserait directement le fond).
+function PitRules.isExposed(broken: { [string]: boolean }, x: number, y: number, z: number): boolean
+	if y == 1 then
+		return true
+	end
+	for _, offset in NEIGHBOURS do
+		local nx, ny, nz = x + offset[1], y + offset[2], z + offset[3]
+		if ny >= 1 and broken[PitRules.key(nx, ny, nz)] then
+			return true
+		end
+	end
+	return false
+end
+
+-- La pioche de ce niveau peut-elle abîmer ce bloc ? (permis de profondeur)
+function PitRules.canMine(pickaxeLevel: number, block: Block): boolean
+	return pickaxeLevel >= block.layer.minPickaxe
+end
+
+-- Le bloc casse-t-il ? `damage` = dégâts cumulés, `hitters` = nombre de joueurs différents qui l'ont frappé.
+function PitRules.isBroken(block: Block, damage: number, hitters: number): boolean
+	local needed = if block.special ~= nil then block.special.minHitters else 1
+	return damage >= block.health and hitters >= needed
+end
+
+-- Rareté d'une Gangue d'après les poids de la couche. `luck` (>= 1) multiplie le poids des raretés Rares et au-delà ; `boost` monte d'autant
+-- de raretés (bloc géant). `random` rend un nombre dans [0, 1) : Random.new():NextNumber côté serveur, un flux fixe dans les tests.
+function PitRules.rollRarity(layer: Pit.Layer, luck: number, boost: number, random: () -> number): string
+	local entries: { { id: string, weight: number } } = {}
+	local total = 0
+	for _, rarity in Relics.Rarities do
+		local weight = layer.rarityWeights[rarity.id]
+		if weight ~= nil and weight > 0 then
+			if rarity.order >= 3 then
+				weight *= math.max(1, luck)
+			end
+			total += weight
+			table.insert(entries, { id = rarity.id, weight = weight })
+		end
+	end
+	local pick = entries[#entries].id
+	local roll = random() * total
+	for _, entry in entries do
+		roll -= entry.weight
+		if roll < 0 then
+			pick = entry.id
+			break
+		end
+	end
+	if boost > 0 then
+		local order = math.min(#raritiesByOrder, rarityOrder[pick] + boost)
+		pick = raritiesByOrder[order].id
+	end
+	return pick
+end
+
+function PitRules.sizeOf(rarityId: string): string
+	return Pit.GangueSizeByRarity[rarityId] or "small"
+end
+
+-- Butin d'un bloc cassé, tiré par le SERVEUR. `luck` : boosts de chance (potion, événement, ami proche), `coinBonus` : multiplicateur de pièces
+-- (Renommée, VIP...). Les monnaies ne sont écrites que par leurs services (EconomyService, FragmentService) : ici on ne fait que calculer.
+function PitRules.rollLoot(site: Pit.Site, block: Block, luck: number, coinBonus: number, random: () -> number): Loot
+	local special = block.special
+	local coinFactor = if special ~= nil then special.coinFactor else 1
+	local coins = math.floor(block.layer.coins * site.coinScale * coinFactor * math.max(1, coinBonus))
+	local fragments = if special ~= nil then special.fragments else 0
+	if random() * 100 < block.layer.fragmentChance then
+		fragments += 1
+	end
+	local gangueChance = block.layer.gangueChance + (if special ~= nil then special.gangueBonus else 0)
+	local gangue = nil
+	if random() * 100 < gangueChance then
+		local rarity = PitRules.rollRarity(block.layer, luck, if special ~= nil then special.rarityBoost else 0, random)
+		gangue = { rarity = rarity, size = PitRules.sizeOf(rarity) }
+	end
+	return { coins = coins, fragments = fragments, gangue = gangue }
+end
+
+-- Cases qui sautent avec une dynamite en (x, y, z) : le cube de rayon `blast`, dans le Gouffre, sauf la dynamite elle-même.
+function PitRules.blastArea(x: number, y: number, z: number, blast: number): { { number } }
+	local out: { { number } } = {}
+	for dx = -blast, blast do
+		for dy = -blast, blast do
+			for dz = -blast, blast do
+				if not (dx == 0 and dy == 0 and dz == 0) and PitRules.inBounds(x + dx, y + dy, z + dz) then
+					table.insert(out, { x + dx, y + dy, z + dz })
+				end
+			end
+		end
+	end
+	return out
+end
+
+-- Part des colonnes qui ont atteint la dernière couche. `deepestByColumn` : clé "x,z" -> rangée la plus profonde cassée.
+function PitRules.bottomRatio(deepestByColumn: { [string]: number }): number
+	local lastLayerStart = PitRules.depth - Pit.Layers[#Pit.Layers].rows + 1
+	local reached = 0
+	for _, deepest in deepestByColumn do
+		if deepest >= lastLayerStart then
+			reached += 1
+		end
+	end
+	return reached / PitRules.columnCount()
+end
+
+function PitRules.isTombOpen(deepestByColumn: { [string]: number }): boolean
+	return PitRules.bottomRatio(deepestByColumn) >= Pit.Tomb.openRatio
+end
+
+-- Position monde (centre du bloc) à partir de l'origine du Gouffre (haut de la surface, au centre).
+function PitRules.worldOffset(x: number, y: number, z: number): (number, number, number)
+	local size = Pit.Grid.blockSize
+	return x * size, -(y - 0.5) * size, z * size
+end
+
+-- Contrôle d'une config : poids positifs, raretés connues, couches croissantes. Rend (ok, raison).
+function PitRules.validate(): (boolean, string?)
+	for index, layer in Pit.Layers do
+		local total = 0
+		for rarityId, weight in layer.rarityWeights do
+			if rarityOrder[rarityId] == nil then
+				return false, "rareté inconnue " .. rarityId .. " (couche " .. index .. ")"
+			end
+			total += weight
+		end
+		if total <= 0 then
+			return false, "couche sans rareté " .. index
+		end
+		local previous = Pit.Layers[index - 1]
+		if previous ~= nil and (layer.health <= previous.health or layer.minPickaxe < previous.minPickaxe) then
+			return false, "couche " .. index .. " pas plus dure que la précédente"
+		end
+	end
+	for _, site in Pit.Sites do
+		if #site.colors ~= #Pit.Layers or #site.nameKeys ~= #Pit.Layers then
+			return false, "Site " .. site.id .. " : une couleur et un nom par couche"
+		end
+	end
+	return true, nil
+end
+
+return PitRules

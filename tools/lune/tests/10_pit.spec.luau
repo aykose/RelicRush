@@ -1,0 +1,203 @@
+--!nocheck
+-- Tests du Gouffre, des outils et de la restauration (refonte 2026-12-19).
+local H = ...
+
+local PitRules = H.shared("PitRules")
+local Pit = H.shared("Config/Pit")
+local SeededRandom = H.shared("SeededRandom")
+local ToolRules = H.shared("ToolRules")
+local RestoreRules = H.shared("RestoreRules")
+
+local classic = PitRules.getSite("Classic")
+
+H.test("SeededRandom : même graine, même valeur ; dans [0, 1)", function()
+	for i = 1, 200 do
+		local a = SeededRandom.at(12345, i, -i, i * 3)
+		local b = SeededRandom.at(12345, i, -i, i * 3)
+		H.eq(a, b, "déterminisme")
+		H.ok(a >= 0 and a < 1, "intervalle")
+	end
+	H.ok(SeededRandom.at(1, 0, 0, 0) ~= SeededRandom.at(2, 0, 0, 0), "deux graines différentes")
+end)
+
+H.test("SeededRandom : répartition à peu près uniforme", function()
+	local buckets = { 0, 0, 0, 0 }
+	local n = 20000
+	for i = 1, n do
+		local v = SeededRandom.at(99, i % 50, i // 50, 0)
+		local b = math.floor(v * 4) + 1
+		buckets[b] += 1
+	end
+	for _, count in buckets do
+		H.near(count / n, 0.25, 0.02, "quart")
+	end
+end)
+
+H.test("Config du Gouffre valide", function()
+	local ok, why = PitRules.validate()
+	H.ok(ok, why)
+	H.eq(PitRules.depth, 22, "profondeur")
+	H.eq(PitRules.columnCount(), 113, "colonnes d'un disque de rayon 6")
+end)
+
+H.test("Sites : Aztèque désactivé, Classique et Égypte actifs", function()
+	H.ok(PitRules.getSite("Classic") ~= nil, "Classique")
+	H.ok(PitRules.getSite("Egypt") ~= nil, "Égypte")
+	H.ok(PitRules.getSite("Aztec") == nil, "Aztèque pas encore")
+	H.ok(PitRules.getSite(42) == nil, "type refusé")
+end)
+
+H.test("inBounds refuse le flou et le hors-grille", function()
+	H.ok(PitRules.inBounds(0, 1, 0), "centre surface")
+	H.ok(not PitRules.inBounds(0, 0, 0), "au-dessus")
+	H.ok(not PitRules.inBounds(0, 23, 0), "sous le fond")
+	H.ok(not PitRules.inBounds(6, 1, 1), "hors du disque")
+	H.ok(not PitRules.inBounds(0.5, 1, 0), "non entier")
+	H.ok(not PitRules.inBounds("0", 1, 0), "texte")
+	H.ok(not PitRules.inBounds(0 / 0, 1, 0), "NaN")
+end)
+
+H.test("blockAt : déterministe, couche correcte, part de blocs spéciaux plausible", function()
+	local specials = 0
+	local total = 0
+	for x = -6, 6 do
+		for z = -6, 6 do
+			for y = 1, PitRules.depth do
+				if PitRules.inBounds(x, y, z) then
+					local a = PitRules.blockAt(classic, 777, x, y, z)
+					local b = PitRules.blockAt(classic, 777, x, y, z)
+					H.eq(a.health, b.health, "même bloc")
+					H.eq(a.layerIndex, PitRules.layerIndexAt(y), "couche")
+					total += 1
+					if a.special then
+						specials += 1
+					end
+				end
+			end
+		end
+	end
+	H.eq(total, 113 * 22, "nombre de blocs")
+	H.near(specials / total, 0.11, 0.025, "part de spéciaux (~11 %)")
+end)
+
+H.test("bloc fêlé : 1 PV ; bloc géant : 2 joueurs", function()
+	local cracked, giant
+	for x = -6, 6 do
+		for z = -6, 6 do
+			for y = 1, PitRules.depth do
+				if PitRules.inBounds(x, y, z) then
+					local block = PitRules.blockAt(classic, 31, x, y, z)
+					if block.special and block.special.id == "cracked" then
+						cracked = block
+					elseif block.special and block.special.id == "giant" then
+						giant = block
+					end
+				end
+			end
+		end
+	end
+	H.ok(cracked and giant, "les deux existent sur la graine 31")
+	H.eq(cracked.health, 1, "fêlé")
+	H.ok(PitRules.isBroken(cracked, 1, 1), "fêlé cassé en un coup")
+	H.ok(not PitRules.isBroken(giant, giant.health * 10, 1), "géant seul : jamais")
+	H.ok(PitRules.isBroken(giant, giant.health, 2), "géant à deux")
+end)
+
+H.test("isExposed : surface, voisin cassé, roche pleine", function()
+	local broken = {}
+	H.ok(PitRules.isExposed(broken, 0, 1, 0), "surface")
+	H.ok(not PitRules.isExposed(broken, 0, 5, 0), "roche pleine")
+	broken[PitRules.key(0, 4, 0)] = true
+	H.ok(PitRules.isExposed(broken, 0, 5, 0), "sous un trou")
+	H.ok(PitRules.isExposed(broken, 1, 4, 0), "à côté d'un trou")
+	H.ok(not PitRules.isExposed(broken, 2, 4, 0), "deux cases plus loin")
+end)
+
+H.test("rollRarity : poids respectés, chance et boost", function()
+	local random = SeededRandom.stream(5)
+	local layer = Pit.Layers[1]
+	local counts = {}
+	local n = 20000
+	for _ = 1, n do
+		local r = PitRules.rollRarity(layer, 1, 0, random)
+		counts[r] = (counts[r] or 0) + 1
+	end
+	H.near(counts.Common / n, 0.80, 0.02, "Commune")
+	H.near((counts.Rare or 0) / n, 0.02, 0.006, "Rare")
+	H.ok(counts.Epic == nil, "jamais d'Épique en surface")
+	local lucky = 0
+	for _ = 1, n do
+		if PitRules.rollRarity(layer, 3, 0, random) == "Rare" then
+			lucky += 1
+		end
+	end
+	H.ok(lucky / n > 0.05, "la chance x3 augmente les Rares")
+	H.eq(PitRules.rollRarity(Pit.Layers[6], 1, 9, random), "Secret", "boost plafonné à la rareté max")
+end)
+
+H.test("rollLoot : pièces à l'échelle, Gangue avec taille", function()
+	local random = SeededRandom.stream(8)
+	local block = PitRules.blockAt(classic, 1, 0, 1, 0)
+	local gangues = 0
+	for _ = 1, 5000 do
+		local loot = PitRules.rollLoot(classic, block, 1, 1, random)
+		H.ok(loot.coins >= 2, "pièces")
+		if loot.gangue then
+			gangues += 1
+			H.ok(loot.gangue.size == PitRules.sizeOf(loot.gangue.rarity), "taille cohérente")
+		end
+	end
+	if not block.special then
+		H.near(gangues / 5000, 0.14, 0.02, "chance de Gangue de surface")
+	end
+	local egypt = PitRules.getSite("Egypt")
+	local eblock = PitRules.blockAt(egypt, 1, 0, 1, 0)
+	H.ok(eblock.health >= block.health * 40 or eblock.special, "Égypte plus dure")
+end)
+
+H.test("blastArea et jauge du Tombeau", function()
+	H.eq(#PitRules.blastArea(0, 5, 0, 1), 26, "cube 3x3x3 sans le centre")
+	H.eq(#PitRules.blastArea(0, 1, 0, 1), 17, "pas au-dessus de la surface")
+	local deepest = {}
+	H.ok(not PitRules.isTombOpen(deepest), "fermé au début")
+	local count = 0
+	for x = -6, 6 do
+		for z = -6, 6 do
+			if x * x + z * z <= 36 and count < 40 then
+				deepest[x .. "," .. z] = PitRules.depth
+				count += 1
+			end
+		end
+	end
+	H.ok(PitRules.isTombOpen(deepest), "ouvert à 40/113 colonnes au fond")
+end)
+
+H.test("Outils : dégâts, prix, cadence", function()
+	H.eq(ToolRules.damage(1, classic, 0), 1, "pioche 1")
+	H.near(ToolRules.damage(5, classic, 2), 12 * 1.3, 1e-9, "bonus de Renommée")
+	H.eq(ToolRules.nextPickaxePrice(1, classic), 250, "prix niveau 2")
+	H.eq(ToolRules.nextPickaxePrice(12, classic), nil, "max")
+	H.eq(ToolRules.nextPickaxePrice(1, PitRules.getSite("Egypt")), 250 * 45, "prix Égypte")
+	H.eq(ToolRules.capacity(1, true), 7, "Sac XL")
+	H.ok(ToolRules.hitAllowed(1, nil, 10), "premier coup")
+	H.ok(not ToolRules.hitAllowed(1, 10, 10.1), "trop vite")
+	H.ok(ToolRules.hitAllowed(1, 10, 10.5), "assez lent")
+end)
+
+H.test("Restauration : durées, instantané, tables", function()
+	H.eq(RestoreRules.duration("small", 1, false), 3, "petite")
+	H.eq(RestoreRules.duration("huge", 1, true), 240, "énorme avec pass")
+	H.eq(RestoreRules.duration("huge", 4, true), 120, "énorme, vitesse max et pass")
+	H.eq(RestoreRules.duration("huge", 1, false, true), 3, "première Gangue")
+	local job = { gangueId = "g", startedAt = 100, duration = 25 }
+	H.eq(RestoreRules.remaining(job, 110), 15, "restant")
+	H.ok(RestoreRules.isDone(job, 125), "fini")
+	H.eq(RestoreRules.instantRobux(0), 0, "rien à vendre")
+	H.eq(RestoreRules.instantRobux(20), 5, "palier 1")
+	H.eq(RestoreRules.instantRobux(480), 49, "palier 4")
+	H.eq(RestoreRules.instantRobux(5000), 99, "plafond")
+	H.eq(RestoreRules.nextTablePrice(1, 1), 2000, "2e table")
+	H.eq(RestoreRules.nextTablePrice(4, 1), nil, "max")
+	H.eq(RestoreRules.freeTable({ [1] = job }, 2), 2, "table libre")
+	H.eq(RestoreRules.freeTable({ [1] = job }, 1), nil, "aucune")
+end)

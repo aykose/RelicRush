@@ -107,7 +107,22 @@ local function requireNode(target)
 		require = requireNode,
 		task = taskLib,
 	}
-	for _, name in { "Vector3", "Vector2", "Color3", "CFrame", "UDim", "UDim2", "Enum", "NumberRange", "NumberSequence", "ColorSequence", "BrickColor", "Rect" } do
+	for _, name in
+		{
+			"Vector3",
+			"Vector2",
+			"Color3",
+			"CFrame",
+			"UDim",
+			"UDim2",
+			"Enum",
+			"NumberRange",
+			"NumberSequence",
+			"ColorSequence",
+			"BrickColor",
+			"Rect",
+		}
+	do
 		env[name] = roblox[name]
 	end
 	local chunk = luau.load(fs.readFile(file), { debugName = file, environment = env })
