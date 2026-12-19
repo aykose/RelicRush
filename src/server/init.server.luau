@@ -37,6 +37,7 @@ local EventService = require(Services.EventService)
 local FriendService = require(Services.FriendService)
 local PolicyService = require(Services.PolicyService)
 local MatchmakingService = require(Services.MatchmakingService)
+local PitService = require(Services.PitService)
 
 MovementService.init()
 EconomyService.init()
@@ -65,6 +66,7 @@ end)
 MonetizationService.init()
 PolicyService.init()
 MatchmakingService.init()
+PitService.init() -- Gouffre (refonte 2026-12-19) : remotes branchés, inactif tant que Settings.Features.pit est false
 
 MuseumService.start() -- avant DataService : le musée est assigné avant l'apparition du personnage
 DataService.start()
@@ -78,4 +80,5 @@ CombatService.start()
 ExpeditionLobbyService.start()
 ExpeditionService.start()
 CrateService.start()
+PitService.start()
 EventService.run() -- événements de serveur (Heure Dorée, météorites)

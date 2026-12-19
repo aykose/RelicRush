@@ -27,6 +27,12 @@ function FriendService.bonus(player: Player): number
 	return SocialRules.friendBonus(count(player))
 end
 
+-- Les deux joueurs sont-ils amis Roblox (paire déjà vérifiée sur ce serveur) ? Sert au bonus de proximité du Gouffre.
+function FriendService.areFriends(a: Player, b: Player): boolean
+	local set = friends[a]
+	return set ~= nil and set[b] == true
+end
+
 -- Écouteur appelé (player) quand le bonus d'un joueur change (EconomyService s'en sert pour réactualiser le revenu affiché).
 function FriendService.onChanged(listener: (Player) -> ())
 	table.insert(changedListeners, listener)

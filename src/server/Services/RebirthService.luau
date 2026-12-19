@@ -20,6 +20,7 @@ local StealService = require(script.Parent.StealService)
 local SeasonService = require(script.Parent.SeasonService)
 local CrateService = require(script.Parent.CrateService)
 local RelicFactory = require(script.Parent.RelicFactory)
+local PitService = require(script.Parent.PitService)
 local CodexRules = require(ReplicatedStorage.Shared.CodexRules)
 
 local RebirthService = {}
@@ -130,6 +131,7 @@ local function handleRequest(player: Player)
 			MuseumService.refreshDisplay(player)
 			EconomyService.refreshIncome(player)
 			SeasonService.onRebirth(player)
+			PitService.onRenown(player) -- refonte : pioche et sac reviennent au niveau 1 (sans effet si le Gouffre est désactivé)
 		end)
 		if not displayOk then
 			warn(

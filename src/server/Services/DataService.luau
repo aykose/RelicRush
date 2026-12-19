@@ -18,6 +18,7 @@ local ProductRules = require(ReplicatedStorage.Shared.ProductRules)
 local Season = require(ReplicatedStorage.Shared.Config.Season)
 local SeasonRules = require(ReplicatedStorage.Shared.SeasonRules)
 local DailyRules = require(ReplicatedStorage.Shared.DailyRules)
+local PitData = require(ReplicatedStorage.Shared.PitData)
 local DailyReward = require(ReplicatedStorage.Shared.Config.DailyReward)
 local QuestRules = require(ReplicatedStorage.Shared.QuestRules)
 local Quests = require(ReplicatedStorage.Shared.Config.Quests)
@@ -85,6 +86,7 @@ export type PlayerData = {
 	alarmFreeAt: number, -- os.time() à partir duquel l'alarme gratuite est de nouveau disponible (0 = tout de suite)
 	alarmReadyAt: number, -- os.time() à partir duquel on peut réactiver l'alarme (délai après un bouclier) : persisté pour qu'un changement de serveur ne le contourne pas
 	antiGrief: AntiGriefData, -- limites anti-grief qui doivent survivre à un changement de serveur
+	pit: PitData.PitState, -- Gouffre (refonte 2026-12-19) : outils, Gangues, parrainage ; nettoyé par PitData.sanitize
 }
 
 type PlayerCallback = (player: Player, data: PlayerData) -> ()
@@ -125,6 +127,7 @@ local TEMPLATE: PlayerData = {
 	alarmFreeAt = 0,
 	alarmReadyAt = 0,
 	antiGrief = { stealTimes = {}, protectedUntil = 0 },
+	pit = PitData.newState(),
 }
 
 -- En Studio on écrit dans un autre DataStore pour ne pas polluer les vraies sauvegardes.
@@ -217,6 +220,7 @@ local function sanitize(data: PlayerData)
 	local maxInt = 2 ^ 53 - 1
 	migrate(data)
 	cleanRelics(data)
+	data.pit = PitData.sanitize((data :: any).pit)
 	data.coins = cleanNumber(data.coins, 0, maxInt)
 	data.slots = math.max(
 		cleanNumber(data.slots, Settings.Museum.startingSlots, Settings.Museum.maxSlots),

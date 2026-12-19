@@ -55,6 +55,16 @@ Remotes.Names = {
 	Notify = "Notify", -- (key: string) clé de traduction, au joueur concerné
 	RelicBought = "RelicBought", -- ({ itemId, mutationId, newCodex, newRarity }) à l'ACHETEUR : retour de l'achat (son, message, première fois) ; affichage seulement
 	RebirthDone = "RebirthDone", -- ({ level, slots, incomeBonus, titleId? }) au joueur qui vient de faire un Rebirth : écran de célébration ; affichage seulement
+	-- Gouffre (refonte 2026-12-19). Le client n'envoie que des intentions ; la forme vient de la graine, le butin du serveur.
+	PitHit = "PitHit", -- (x: number, y: number, z: number) un coup de pioche sur le bloc de cette case (le serveur vérifie case, exposition, portée, cadence, niveau)
+	PitDeposit = "PitDeposit", -- () vider le sac dans l'Atelier (le joueur doit être dans son musée)
+	PitBuy = "PitBuy", -- (kind: "pickaxe" | "backpack" | "table" | "speed") acheter le niveau suivant (le serveur décide du prix)
+	PitRequest = "PitRequest", -- () le client est prêt : demande l'état du Gouffre et de ses Gangues
+	PitState = "PitState", -- ({ site, seed, broken = { "x,y,z" }, ratio, tombOpen }) état du Gouffre, à un joueur (réponse) ou à tous (nouvelle graine)
+	PitBroken = "PitBroken", -- ({ "x,y,z" }, byUserId) blocs cassés, à tous
+	PitLoot = "PitLoot", -- ({ coins, fragments, size?, bagFull? }) butin d'un bloc, au joueur concerné ; affichage seulement
+	PitMine = "PitMine", -- ({ pickaxe, backpack, tables, speed, gangues = PitData.publicView }) état personnel, au joueur concerné
+	RestoreReveal = "RestoreReveal", -- ({ itemId, mutationId?, rarityId }) une Gangue restaurée vient d'entrer au musée : la révélation
 	Milestone = "Milestone", -- (kind: string, a: any, b: any) palier atteint (ex. "codexSet", ailes, bonus) : message de félicitation ; affichage seulement
 }
 

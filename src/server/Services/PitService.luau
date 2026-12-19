@@ -1,0 +1,553 @@
+--!strict
+
+-- Le Gouffre (refonte 2026-12-19, docs/REFONTE_2026-12-19.md, sections 4 et 5) : fouille partagée au centre de la plaza.
+-- Le serveur tient la graine, les blocs cassés et les dégâts ; il valide chaque coup (case, exposition, portée, cadence, niveau de pioche),
+-- tire le butin avec un vrai hasard, crédite par les services propriétaires (EconomyService, FragmentService) et gère l'Atelier de restauration.
+-- Interrupteur : Settings.Features.pit (false tant que le décor et l'interface ne sont pas construits et testés en Studio).
+--
+-- ÉCRIT SANS STUDIO (session du 2026-12-19) : à relire et tester en Play avant d'activer l'interrupteur.
+
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local ClubRules = require(ReplicatedStorage.Shared.ClubRules)
+local Pit = require(ReplicatedStorage.Shared.Config.Pit)
+local PitData = require(ReplicatedStorage.Shared.PitData)
+local PitRules = require(ReplicatedStorage.Shared.PitRules)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local RestoreRules = require(ReplicatedStorage.Shared.RestoreRules)
+local Settings = require(ReplicatedStorage.Shared.Config.Settings)
+local Social2 = require(ReplicatedStorage.Shared.Config.Social2)
+local ToolRules = require(ReplicatedStorage.Shared.ToolRules)
+local Wings = require(ReplicatedStorage.Shared.Config.Wings)
+local WingRules = require(ReplicatedStorage.Shared.WingRules)
+
+local BoostService = require(script.Parent.BoostService)
+local DataService = require(script.Parent.DataService)
+local EconomyService = require(script.Parent.EconomyService)
+local FragmentService = require(script.Parent.FragmentService)
+local FriendService = require(script.Parent.FriendService)
+local MuseumService = require(script.Parent.MuseumService)
+local RelicFactory = require(script.Parent.RelicFactory)
+
+local PitService = {}
+
+type BlockDamage = { damage: number, hitters: { [number]: boolean }, count: number }
+
+local site: Pit.Site = PitRules.getSite("Classic") :: Pit.Site
+local seed = 0
+local broken: { [string]: boolean } = {}
+local damageByKey: { [string]: BlockDamage } = {}
+local deepestByColumn: { [string]: number } = {}
+local tombOpen = false
+local collapsing = false
+
+local lastHit: { [Player]: number } = {}
+local lastAction: { [Player]: number } = {}
+local warnedFull: { [Player]: boolean } = {}
+
+local rng = Random.new()
+
+local notifyRemote: RemoteEvent
+local stateRemote: RemoteEvent
+local brokenRemote: RemoteEvent
+local lootRemote: RemoteEvent
+local mineRemote: RemoteEvent
+local revealRemote: RemoteEvent
+
+local ACTION_COOLDOWN = 0.5 -- secondes entre deux achats ou dépôts d'un même joueur
+local RARITY_FALLBACK = { "Secret", "Divine", "Mythic", "Legendary", "Epic", "Rare", "Uncommon", "Common" }
+
+local function enabled(): boolean
+	return Settings.Features.pit == true
+end
+
+local function notify(player: Player, key: string, ...: any)
+	notifyRemote:FireClient(player, key, ...)
+end
+
+-- Origine du Gouffre : une pièce « PitOrigin » posée dans la place (centre de la surface). Repli : centre de la carte.
+local function origin(): Vector3
+	local marker = Workspace:FindFirstChild("PitOrigin")
+	if marker ~= nil and marker:IsA("BasePart") then
+		return marker.Position
+	end
+	return Vector3.zero
+end
+
+-- Aile la plus avancée débloquée par ce joueur (ordre de Config/Wings).
+local function bestWing(rebirths: number): string
+	local best, bestOrder = "Classic", -math.huge
+	for _, wing in Wings.List do
+		if wing.enabled and wing.order > bestOrder and WingRules.isUnlocked(wing.id, rebirths) then
+			best, bestOrder = wing.id, wing.order
+		end
+	end
+	return best
+end
+
+-- Site du joueur : celui de sa meilleure Aile, mais jamais au-delà du Site du Gouffre (un petit joueur dans un serveur avancé garde ses prix).
+local function playerSite(rebirths: number): Pit.Site
+	local own = PitRules.siteForWing(bestWing(rebirths))
+	if own == nil or own.coinScale > site.coinScale then
+		return site
+	end
+	return own
+end
+
+local function publishMine(player: Player)
+	local data = DataService.get(player)
+	if data == nil then
+		return
+	end
+	mineRemote:FireClient(player, {
+		pickaxe = data.pit.pickaxe,
+		backpack = data.pit.backpack,
+		tables = data.pit.tables,
+		speed = data.pit.speed,
+		capacity = ToolRules.capacity(data.pit.backpack, data.passes.bigBackpack == true),
+		gangues = PitData.publicView(data.pit),
+	})
+end
+
+local function brokenList(): { string }
+	local list: { string } = {}
+	for key in broken do
+		table.insert(list, key)
+	end
+	return list
+end
+
+local function sendState(target: Player?)
+	local payload = {
+		site = site.id,
+		seed = seed,
+		broken = brokenList(),
+		ratio = PitRules.bottomRatio(deepestByColumn),
+		tombOpen = tombOpen,
+		origin = origin(),
+	}
+	if target ~= nil then
+		stateRemote:FireClient(target, payload)
+	else
+		stateRemote:FireAllClients(payload)
+	end
+end
+
+-- Nouvelle graine : le Gouffre est rebouché (Effondrement). Le Site suit l'Aile la plus avancée des joueurs présents.
+local function reseed()
+	local bestOrder, chosen = -math.huge, site
+	for _, player in Players:GetPlayers() do
+		local data = DataService.get(player)
+		if data ~= nil then
+			local candidate = PitRules.siteForWing(bestWing(data.rebirths))
+			local wing = candidate and WingRules.get(candidate.wing)
+			if candidate ~= nil and wing ~= nil and wing.order > bestOrder then
+				bestOrder, chosen = wing.order, candidate
+			end
+		end
+	end
+	site = chosen
+	seed = rng:NextInteger(1, 2 ^ 31 - 1)
+	broken, damageByKey, deepestByColumn = {}, {}, {}
+	tombOpen, collapsing = false, false
+	sendState(nil)
+end
+
+-- Chance de Gangue due à la compagnie : un ami à moins de friendNearbyRadius studs. (Clubs : à brancher quand ClubService existera.)
+local function companyLuck(player: Player): number
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	local friendNearby = false
+	if root ~= nil and root:IsA("BasePart") then
+		for _, other in Players:GetPlayers() do
+			local otherRoot = other.Character and other.Character:FindFirstChild("HumanoidRootPart")
+			if
+				other ~= player
+				and otherRoot ~= nil
+				and otherRoot:IsA("BasePart")
+				and (otherRoot.Position - root.Position).Magnitude <= Social2.Clubs.friendNearbyRadius
+				and FriendService.areFriends(player, other)
+			then
+				friendNearby = true
+				break
+			end
+		end
+	end
+	return ClubRules.companyLuck(false, friendNearby)
+end
+
+-- Tire la relique d'une Gangue dont la rareté est déjà tirée (PitRules.rollLoot) : une relique de cette rareté dans l'Aile du joueur.
+-- S'il n'en existe pas (une Aile sans Secrète, par exemple), on descend d'une rareté : jamais de Gangue vide.
+local function rollGangue(player: Player, rarityId: string, luck: number): PitData.Gangue?
+	local data = DataService.get(player)
+	if data == nil then
+		return nil
+	end
+	local wing = playerSite(data.rebirths).wing
+	local start = table.find(RARITY_FALLBACK, rarityId) or #RARITY_FALLBACK
+	for index = start, #RARITY_FALLBACK do
+		local roll = RelicFactory.rollFixedRarity(wing, RARITY_FALLBACK[index], { wing = wing, rarityLuck = luck })
+		if roll ~= nil then
+			return {
+				item = roll.itemId,
+				mutation = roll.mutationId,
+				rarity = roll.rarityId,
+				size = PitRules.sizeOf(roll.rarityId),
+				state = "bag",
+				foundAt = os.time(),
+				order = 0,
+				table = nil,
+				startedAt = nil,
+				duration = nil,
+			}
+		end
+	end
+	return nil
+end
+
+local function columnKey(x: number, z: number): string
+	return x .. "," .. z
+end
+
+-- Butin d'un bloc cassé pour ce joueur. Pièces et Fragments passent par leurs services : rien n'est écrit ici.
+local function reward(player: Player, block: PitRules.Block)
+	local data = DataService.get(player)
+	if data == nil then
+		return
+	end
+	local mine = playerSite(data.rebirths)
+	local luck = BoostService.rarityLuck() * companyLuck(player)
+	-- Un seul tirage : pièces, Fragments, et la rareté de la Gangue éventuelle (la relique précise est tirée ensuite, si le sac a de la place).
+	local loot = PitRules.rollLoot(mine, block, luck, 1, function()
+		return rng:NextNumber()
+	end)
+	if loot.coins > 0 then
+		EconomyService.add(player, loot.coins)
+	end
+	if loot.fragments > 0 then
+		FragmentService.addCapped(player, loot.fragments)
+	end
+	data.pit.blocks += 1
+	local capacity = ToolRules.capacity(data.pit.backpack, data.passes.bigBackpack == true)
+	local size: string? = nil
+	local bagFull = false
+	if loot.gangue ~= nil then
+		if PitData.count(data.pit, "bag") >= capacity then
+			bagFull = true -- la Gangue reste dans la roche : le joueur est prévenu, il doit d'abord vider son sac
+		else
+			local gangue = rollGangue(player, loot.gangue.rarity, luck)
+			if gangue ~= nil and PitData.addToBag(data.pit, HttpService:GenerateGUID(false), gangue, capacity) then
+				size = gangue.size
+				publishMine(player)
+			end
+		end
+	end
+	lootRemote:FireClient(player, { coins = loot.coins, fragments = loot.fragments, size = size, bagFull = bagFull })
+end
+
+local function breakAt(x: number, y: number, z: number): boolean
+	local key = PitRules.key(x, y, z)
+	if broken[key] then
+		return false
+	end
+	broken[key] = true
+	damageByKey[key] = nil
+	local column = columnKey(x, z)
+	deepestByColumn[column] = math.max(deepestByColumn[column] or 0, y)
+	return true
+end
+
+local function checkTomb()
+	if tombOpen or not PitRules.isTombOpen(deepestByColumn) then
+		return
+	end
+	tombOpen = true
+	for _, player in Players:GetPlayers() do
+		notify(player, "pit.tombOpen")
+	end
+	-- R2 : ouvrir ici le Tombeau (ExpeditionService). En attendant, le Gouffre se rebouche après un délai.
+	collapsing = true
+	task.delay(90, function()
+		if collapsing then
+			task.wait(Pit.Tomb.refillSeconds)
+			reseed()
+		end
+	end)
+end
+
+local function handleHit(player: Player, x: any, y: any, z: any)
+	if not enabled() or collapsing then
+		return
+	end
+	if not PitRules.inBounds(x, y, z) then
+		return -- le client n'est jamais cru : rien de ce qui n'est pas une case entière du Gouffre
+	end
+	local data = DataService.get(player)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if data == nil or root == nil or not root:IsA("BasePart") or humanoid == nil or humanoid.Health <= 0 then
+		return
+	end
+	local now = os.clock()
+	if not ToolRules.hitAllowed(data.pit.pickaxe, lastHit[player], now) then
+		return
+	end
+	local key = PitRules.key(x, y, z)
+	if broken[key] or not PitRules.isExposed(broken, x, y, z) then
+		return
+	end
+	local block = PitRules.blockAt(site, seed, x, y, z)
+	if not PitRules.canMine(data.pit.pickaxe, block) then
+		notify(player, "pit.tooHard", block.layer.minPickaxe)
+		return
+	end
+	local ox, oy, oz = PitRules.worldOffset(x, y, z)
+	local center = origin() + Vector3.new(ox, oy, oz)
+	-- Écrit en positif : une distance NaN fait échouer la comparaison, donc le refus est le comportement par défaut.
+	if not ((root.Position - center).Magnitude <= Pit.Grid.reach + Pit.Grid.reachTolerance) then
+		return
+	end
+	lastHit[player] = now
+
+	local entry = damageByKey[key]
+	if entry == nil then
+		entry = { damage = 0, hitters = {}, count = 0 }
+		damageByKey[key] = entry
+	end
+	local current = entry :: BlockDamage
+	current.damage += ToolRules.damage(data.pit.pickaxe, site, data.rebirths)
+	if not current.hitters[player.UserId] then
+		current.hitters[player.UserId] = true
+		current.count += 1
+	end
+	if not PitRules.isBroken(block, current.damage, current.count) then
+		return
+	end
+
+	-- Bloc cassé. Bloc géant : TOUS ceux qui l'ont frappé gagnent le butin (le coop paie). Sinon : celui qui l'a cassé.
+	local hitters = current.hitters
+	local keys: { string } = { key }
+	breakAt(x, y, z)
+	if block.special ~= nil and block.special.minHitters > 1 then
+		for userId in hitters do
+			local helper = Players:GetPlayerByUserId(userId)
+			if helper ~= nil then
+				reward(helper, block)
+			end
+		end
+	else
+		reward(player, block)
+	end
+	-- Dynamite : les voisins sautent, leur butin va à celui qui l'a fait sauter.
+	if block.special ~= nil and block.special.blast > 0 then
+		for _, cell in PitRules.blastArea(x, y, z, block.special.blast) do
+			if breakAt(cell[1], cell[2], cell[3]) then
+				table.insert(keys, PitRules.key(cell[1], cell[2], cell[3]))
+				reward(player, PitRules.blockAt(site, seed, cell[1], cell[2], cell[3]))
+			end
+		end
+	end
+	brokenRemote:FireAllClients(keys, player.UserId)
+	checkTomb()
+end
+
+local function actionAllowed(player: Player): boolean
+	local now = os.clock()
+	if now - (lastAction[player] or -math.huge) < ACTION_COOLDOWN then
+		return false
+	end
+	lastAction[player] = now
+	return true
+end
+
+local function durationFor(data: DataService.PlayerData): (PitData.Gangue, boolean) -> number
+	return function(gangue: PitData.Gangue, first: boolean): number
+		return RestoreRules.duration(gangue.size, data.pit.speed, data.passes.restoreSpeed == true, first)
+	end
+end
+
+local function handleDeposit(player: Player)
+	if not enabled() or not actionAllowed(player) then
+		return
+	end
+	local data = DataService.get(player)
+	if data == nil or not MuseumService.isInsideOwnMuseum(player) then
+		return
+	end
+	if PitData.deposit(data.pit) > 0 then
+		PitData.startJobs(data.pit, os.time(), durationFor(data))
+		warnedFull[player] = nil
+		publishMine(player)
+	end
+end
+
+local function handleBuy(player: Player, kind: any)
+	if not enabled() or type(kind) ~= "string" or not actionAllowed(player) then
+		return
+	end
+	local data = DataService.get(player)
+	if data == nil then
+		return
+	end
+	local mine = playerSite(data.rebirths)
+	local price: number? = nil
+	if kind == "pickaxe" then
+		price = ToolRules.nextPickaxePrice(data.pit.pickaxe, mine)
+	elseif kind == "backpack" then
+		price = ToolRules.nextBackpackPrice(data.pit.backpack, mine)
+	elseif kind == "table" then
+		price = RestoreRules.nextTablePrice(data.pit.tables, mine.coinScale)
+	elseif kind == "speed" then
+		price = RestoreRules.nextSpeedPrice(data.pit.speed, mine.coinScale)
+	else
+		return
+	end
+	if price == nil then
+		return -- déjà au maximum
+	end
+	if not EconomyService.spend(player, price) then
+		notify(player, "err.notEnoughCoins")
+		return
+	end
+	if kind == "pickaxe" then
+		data.pit.pickaxe += 1
+	elseif kind == "backpack" then
+		data.pit.backpack += 1
+	elseif kind == "table" then
+		data.pit.tables += 1
+		PitData.startJobs(data.pit, os.time(), durationFor(data))
+	else
+		data.pit.speed += 1
+	end
+	publishMine(player)
+end
+
+-- Chaque seconde : restaurations finies -> révélation et vitrine ; tables libres -> Gangue suivante.
+local function tickRestores()
+	local now = os.time()
+	for _, player in Players:GetPlayers() do
+		local data = DataService.get(player)
+		if data ~= nil then
+			local changed = #PitData.finishJobs(data.pit, now) > 0
+			for id, gangue in data.pit.gangues do
+				if gangue.state == "ready" then
+					local relicId, err = MuseumService.addRelic(player, gangue.item, gangue.mutation)
+					if relicId ~= nil then
+						PitData.consume(data.pit, id)
+						revealRemote:FireClient(
+							player,
+							{ itemId = gangue.item, mutationId = gangue.mutation, rarityId = gangue.rarity }
+						)
+						changed = true
+					elseif err == "err.museumFull" and not warnedFull[player] then
+						warnedFull[player] = true -- la Gangue attend sur l'Atelier, jamais perdue
+						notify(player, "err.museumFull")
+					end
+				end
+			end
+			if #PitData.startJobs(data.pit, now, durationFor(data)) > 0 then
+				changed = true
+			end
+			if changed then
+				EconomyService.refreshIncome(player)
+				publishMine(player)
+			end
+		end
+	end
+end
+
+-- Renommée (Rebirth) : pioche et sac reviennent au niveau 1 (refonte, section 10). Les Gangues et l'Atelier sont gardés.
+function PitService.onRenown(player: Player)
+	local data = DataService.get(player)
+	if data == nil or not enabled() then
+		return
+	end
+	data.pit.pickaxe = 1
+	data.pit.backpack = 1
+	publishMine(player)
+end
+
+-- Produit « Restauration instantanée » : termine la restauration en cours la plus longue. Rend false si rien à terminer (le reçu n'est pas consommé).
+function PitService.finishLongestRestore(player: Player): boolean
+	local data = DataService.get(player)
+	if data == nil then
+		return false
+	end
+	local now = os.time()
+	local bestId, bestRemaining = nil, 0
+	for id, gangue in data.pit.gangues do
+		if gangue.state == "restoring" and gangue.startedAt ~= nil and gangue.duration ~= nil then
+			local remaining =
+				RestoreRules.remaining({ gangueId = id, startedAt = gangue.startedAt, duration = gangue.duration }, now)
+			if remaining > bestRemaining then
+				bestId, bestRemaining = id, remaining
+			end
+		end
+	end
+	if bestId == nil then
+		return false
+	end
+	PitData.finishNow(data.pit, bestId)
+	tickRestores()
+	return true
+end
+
+function PitService.init()
+	notifyRemote = Remotes.get(Remotes.Names.Notify)
+	stateRemote = Remotes.get(Remotes.Names.PitState)
+	brokenRemote = Remotes.get(Remotes.Names.PitBroken)
+	lootRemote = Remotes.get(Remotes.Names.PitLoot)
+	mineRemote = Remotes.get(Remotes.Names.PitMine)
+	revealRemote = Remotes.get(Remotes.Names.RestoreReveal)
+
+	Remotes.get(Remotes.Names.PitHit).OnServerEvent:Connect(handleHit)
+	Remotes.get(Remotes.Names.PitDeposit).OnServerEvent:Connect(handleDeposit)
+	Remotes.get(Remotes.Names.PitBuy).OnServerEvent:Connect(handleBuy)
+	Remotes.get(Remotes.Names.PitRequest).OnServerEvent:Connect(function(player: Player)
+		if enabled() then
+			sendState(player)
+			publishMine(player)
+		end
+	end)
+	Players.PlayerRemoving:Connect(function(player)
+		lastHit[player] = nil
+		lastAction[player] = nil
+		warnedFull[player] = nil
+	end)
+end
+
+function PitService.start()
+	if not enabled() then
+		return
+	end
+	reseed()
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			local ok, err = pcall(tickRestores)
+			if not ok then
+				warn("[PitService] restauration : " .. tostring(err))
+			end
+		end
+	end)
+end
+
+-- Pour les tests en Play (tools/studio/run_tests.luau) : lecture seule de l'état.
+function PitService.debugState(): { site: string, seed: number, broken: number, ratio: number, tombOpen: boolean }
+	local count = 0
+	for _ in broken do
+		count += 1
+	end
+	return {
+		site = site.id,
+		seed = seed,
+		broken = count,
+		ratio = PitRules.bottomRatio(deepestByColumn),
+		tombOpen = tombOpen,
+	}
+end
+
+return PitService
