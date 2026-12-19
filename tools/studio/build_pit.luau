@@ -21,7 +21,7 @@ end
 
 -- Niveau du sol au centre (on ignore la Faille, le tapis et ce que ce script a déjà posé).
 local ignore = {}
-for _, name in { "Portal", "PitShell", "PitOrigin", "PitBlocks" } do
+for _, name in { "Portal", "PitShell", "PitOrigin", "PitBlocks", "Rotunda" } do
 	local found = workspace:FindFirstChild(name)
 	if found then
 		table.insert(ignore, found)
@@ -30,7 +30,8 @@ end
 local params = RaycastParams.new()
 params.FilterType = Enum.RaycastFilterType.Exclude
 params.FilterDescendantsInstances = ignore
-local hit = workspace:Raycast(Vector3.new(0, 300, 0), Vector3.new(0, -600, 0), params)
+-- Le rayon part JUSTE au-dessus du sol : parti de y = 300, il touchait le dôme de la Rotonde (vu en Studio le 2026-12-19).
+local hit = workspace:Raycast(Vector3.new(0, 20, 0), Vector3.new(0, -100, 0), params)
 local groundY = if hit then hit.Position.Y else 0
 say(("sol au centre : y = %.2f (%s)"):format(groundY, if hit then hit.Instance:GetFullName() else "aucune pièce, 0 par défaut"))
 
@@ -98,6 +99,17 @@ local slab = workspace:GetPartBoundsInBox(
 	Vector3.new(HOLE_RADIUS * 2, 3, HOLE_RADIUS * 2),
 	overlap
 )
+-- Les pièces d'origine ne sont jamais détruites : elles vont dans ServerStorage.PitFloorBackup (pour revenir en arrière).
+local backup = game:GetService("ServerStorage"):FindFirstChild("PitFloorBackup")
+if backup == nil then
+	backup = Instance.new("Folder")
+	backup.Name = "PitFloorBackup"
+	backup.Parent = game:GetService("ServerStorage")
+end
+local function stash(part)
+	part:SetAttribute("OriginalParent", part.Parent:GetFullName())
+	part.Parent = backup
+end
 local cutter = Instance.new("Part")
 cutter.Shape = Enum.PartType.Cylinder
 cutter.Anchored = true
@@ -109,7 +121,7 @@ for _, part in slab do
 		local flat = Vector3.new(part.Position.X, 0, part.Position.Z)
 		local biggest = math.max(part.Size.X, part.Size.Z)
 		if flat.Magnitude + biggest / 2 <= HOLE_RADIUS + 1 then
-			part:Destroy() -- entièrement au-dessus du trou
+			stash(part) -- entièrement au-dessus du trou
 			removed += 1
 		elseif part:IsA("Part") or part:IsA("UnionOperation") or part:IsA("MeshPart") then
 			local ok, result = pcall(function()
@@ -118,8 +130,14 @@ for _, part in slab do
 			if ok and result then
 				result.Name = part.Name
 				result.Anchored = true
+				-- Textures et décalques ne suivent pas une découpe : on en met une copie sur la pièce percée.
+				for _, child in part:GetChildren() do
+					if child:IsA("Texture") or child:IsA("Decal") or child:IsA("SurfaceAppearance") then
+						child:Clone().Parent = result
+					end
+				end
 				result.Parent = part.Parent
-				part:Destroy()
+				stash(part)
 				cut += 1
 			else
 				kept += 1

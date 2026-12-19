@@ -378,20 +378,34 @@ local function durationFor(data: DataService.PlayerData): (PitData.Gangue, boole
 	end
 end
 
-local function handleDeposit(player: Player)
-	if not enabled() or not actionAllowed(player) then
-		return
-	end
-	local data = DataService.get(player)
-	if data == nil or not MuseumService.isInsideOwnMuseum(player) then
-		return
-	end
+-- Vide le sac dans la file de l'Atelier. Rend true si au moins une Gangue a été déposée.
+local function deposit(player: Player, data: DataService.PlayerData): boolean
 	if PitData.deposit(data.pit) > 0 then
 		PitData.startJobs(data.pit, os.time(), durationFor(data))
 		TutorialService.complete(player, "pit_deposit")
 		warnedFull[player] = nil
 		publishMine(player)
+		return true
 	end
+	return false
+end
+
+local function handleDeposit(player: Player)
+	if not enabled() or not actionAllowed(player) then
+		return
+	end
+	local data = DataService.get(player)
+	if data == nil then
+		return
+	end
+	-- Hors du musée : on le dit (vu en Play le 2026-12-19 : le bouton ne faisait rien, sans message).
+	if not MuseumService.isInsideOwnMuseum(player) then
+		if PitData.count(data.pit, "bag") > 0 then
+			notify(player, "err.pit.goHome")
+		end
+		return
+	end
+	deposit(player, data)
 end
 
 local function handleBuy(player: Player, kind: any)
@@ -441,6 +455,10 @@ local function tickRestores()
 	for _, player in Players:GetPlayers() do
 		local data = DataService.get(player)
 		if data ~= nil then
+			-- Dépôt automatique : entrer dans son musée vide le sac (plus simple pour les enfants que de chercher un bouton).
+			if PitData.count(data.pit, "bag") > 0 and MuseumService.isInsideOwnMuseum(player) then
+				deposit(player, data)
+			end
 			local changed = #PitData.finishJobs(data.pit, now) > 0
 			for id, gangue in data.pit.gangues do
 				if gangue.state == "ready" then
@@ -556,7 +574,13 @@ function PitService.init()
 	Remotes.get(Remotes.Names.PitHit).OnServerEvent:Connect(handleHit)
 	Remotes.get(Remotes.Names.PitDeposit).OnServerEvent:Connect(handleDeposit)
 	Remotes.get(Remotes.Names.PitBuy).OnServerEvent:Connect(handleBuy)
+	local lastRequest: { [Player]: number } = {}
 	Remotes.get(Remotes.Names.PitRequest).OnServerEvent:Connect(function(player: Player)
+		local now = os.clock()
+		if now - (lastRequest[player] or -math.huge) < 1 then
+			return
+		end
+		lastRequest[player] = now
 		if enabled() then
 			sendState(player)
 			publishMine(player)
@@ -566,6 +590,7 @@ function PitService.init()
 		lastHit[player] = nil
 		lastAction[player] = nil
 		warnedFull[player] = nil
+		lastRequest[player] = nil
 	end)
 end
 

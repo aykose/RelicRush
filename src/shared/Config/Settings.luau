@@ -177,7 +177,7 @@ Settings.Features = {
 	-- false = ancien comportement (vol permis tout le temps, avec les protections habituelles).
 	heistNight = true,
 	-- Le Gouffre (R1 de la refonte) : services et décor encore à construire en Studio. Laisser false tant que PitService n'est pas branché.
-	pit = false,
+	pit = true,
 	-- Parrainage (refonte, section 8) : bouton « Inviter » et relique Rare pour le parrain et l'invité après 5 min de jeu ensemble (ReferralService).
 	referral = true,
 	-- Échange direct entre deux joueurs du serveur (refonte, section 9 ; TradeService + TradeUI). Écrit sans Studio : laisser false tant qu'il n'est pas testé à deux.

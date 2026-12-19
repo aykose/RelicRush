@@ -361,7 +361,7 @@ function TutorialUI.start()
 			TextSize = 19,
 			TextColor3 = COLOR_TEXT,
 			TextXAlignment = Enum.TextXAlignment.Left,
-			Text = text("tutorial.welcome." .. index),
+			Text = text((if Settings.Features.pit then "tutorial.welcome.pit." else "tutorial.welcome.") .. index),
 		})
 		point.Position = UDim2.fromOffset(72, y)
 		point.Size = UDim2.new(1, -90, 0, 40)

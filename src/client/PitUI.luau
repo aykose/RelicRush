@@ -207,6 +207,15 @@ function PitUI.start()
 			refresh()
 		end
 	end)
+	-- La première demande (PitView) part souvent AVANT le chargement de la sauvegarde : le serveur n'a alors rien à envoyer.
+	-- On redemande tant que l'état du joueur n'est pas arrivé (vu en Play le 2026-12-19 : colonne restée « Label / Button »).
+	task.spawn(function()
+		local request = Remotes.get(Remotes.Names.PitRequest)
+		while mine == nil and gui.Parent ~= nil do
+			request:FireServer()
+			task.wait(2)
+		end
+	end)
 	task.spawn(function()
 		while gui.Parent ~= nil do
 			refresh() -- le compte à rebours de l'Atelier avance sans message du serveur
