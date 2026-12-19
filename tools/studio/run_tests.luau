@@ -599,11 +599,13 @@ local stepIds, dupSteps, badTargets = {}, 0, 0
 for _, st in TutorialCfg.Steps do
 	if stepIds[st.id] then dupSteps += 1 end
 	stepIds[st.id] = true
-	if st.target ~= nil and st.target ~= "portal" and st.target ~= "plate_catalogue" and st.target ~= "plate_rebirth" and st.target ~= "plate_shop" and st.target ~= "plate_season" then badTargets += 1 end
+	if st.target ~= nil and st.target ~= "portal" and st.target ~= "plate_catalogue" and st.target ~= "plate_rebirth" and st.target ~= "plate_shop" and st.target ~= "plate_season" and st.target ~= "pit" and st.target ~= "home" then badTargets += 1 end
 end
 check("tutoriel : identifiants d'étape uniques", dupSteps, 0)
 check("tutoriel : cibles connues", badTargets, 0)
-check("tutoriel : 7 étapes, la première est la bienvenue", #TutorialCfg.Steps == 7 and TutorialCfg.Steps[1].id, "welcome")
+-- Refonte : avec le Gouffre (Settings.Features.pit), le tutoriel a 8 étapes (Tutorial.PitSteps), sinon les 7 d'origine.
+local expectedSteps = if Settings.Features.pit then 8 else 7
+check("tutoriel : " .. expectedSteps .. " étapes, la première est la bienvenue", #TutorialCfg.Steps == expectedSteps and TutorialCfg.Steps[1].id, "welcome")
 check("tutoriel : la relique du socle est une Commune de l'Aile de base", RelicInfo.getItem(TutorialCfg.PedestalItem) ~= nil and RelicInfo.getItem(TutorialCfg.PedestalItem).rarity == "Common" and RelicInfo.getItem(TutorialCfg.PedestalItem).wing == "Classic", true)
 check("tutoriel : la relique offerte existe et est de l'Aile de base", RelicInfo.getItem(TutorialCfg.GiftItem) ~= nil and RelicInfo.getItem(TutorialCfg.GiftItem).wing, "Classic")
 check("tutoriel : actions client = 3 (ack_welcome, ui_rift, ack_end), jamais rift_done", (function()
@@ -673,7 +675,7 @@ local CombatV = require(Config.Combat)
 check("scarabée : annonce 0,5 s (esquivable)", CombatV.Enemies[1].windup, 0.5)
 check("esquive : recharge 1,0 s", CombatV.Player.dodgeCooldown, 1.0)
 check("boss solo : 600 PV", CombatV.Boss.health, 600)
-check("soin entre salles : 40 % des PV max", CombatV.Player.roomClearHealFraction, 0.4)
+check("soin entre salles : aucun (décision du 2026-11-16)", CombatV.Player.roomClearHealFraction, 0)
 local CratesV = require(Config.Crates)
 local wsum = 0
 for _, w in CratesV.List[1].weights do wsum += w end
@@ -985,7 +987,8 @@ local halfRoom = LabyrinthCfg.Layout.roomSize.X / 2
 local reach = (LabyrinthCfg.Trap.grid - 1) / 2 * LabyrinthCfg.Trap.tileSpacing + LabyrinthCfg.Trap.tileSize / 2
 check("la grille de dalles tient dans la salle (marge de 3,5 studs)", reach <= halfRoom - 3.5, true)
 local maxBonus = 0
-for _, chest in LabyrinthCfg.Chests do maxBonus += chest.fragments end
+-- Trésor + piège seulement : les morceaux de tableau (Chests.piece) ont leur propre plafond.
+maxBonus = LabyrinthCfg.Chests.treasure.fragments + LabyrinthCfg.Chests.trap.fragments
 check("bonus des coffres : au plus 15 Fragments (10 + 5)", maxBonus, 15)
 local labLoc = 0
 for _, k in LabyrinthCfg.RoomKinds do if Locale.Strings.en[k.nameKey] == nil or Locale.Strings.fr[k.nameKey] == nil then labLoc += 1 end end
@@ -1056,7 +1059,10 @@ if basicCrateAll ~= nil then
 	for _, rarity in Relics.Rarities do
 		if (basicCrateAll.weights[rarity.id] or 0) > 0 then
 			for _ = 1, 20 do
-				if RelicFactoryAll.rollFixedRarity(basicCrateAll.wing, rarity.id) == nil then nilRolls += 1 end
+				-- La caisse universelle exige la liste des Ailes débloquées (2f526c9) : on passe toutes les Ailes.
+				local allWings = {}
+				for _, w in require(Config.Wings).List do table.insert(allWings, w.id) end
+				if RelicFactoryAll.rollFixedRarity(basicCrateAll.wing, rarity.id, { unlockedWings = allWings }) == nil then nilRolls += 1 end
 			end
 		end
 	end
