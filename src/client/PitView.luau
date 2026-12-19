@@ -1,0 +1,296 @@
+--!strict
+
+-- Le Gouffre vu par le client (refonte 2026-12-19). Reconstruit la grille à partir de la GRAINE envoyée par le serveur (PitRules.blockAt :
+-- même résultat partout), ne dessine que les blocs à l'air libre (performance mobile), et envoie des INTENTIONS de coup (PitHit).
+-- Le serveur valide tout : ici, rien ne décide d'un butin ni d'un bloc cassé. Les fissures sont un retour local immédiat (prédiction).
+--
+-- Contrôles : maintenir le clic (ou le doigt) sur un bloc = creuser à la cadence de la pioche.
+-- ÉCRIT SANS STUDIO (2026-12-19) : à tester en Play, interrupteur Settings.Features.pit.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
+local Pit = require(ReplicatedStorage.Shared.Config.Pit)
+local PitRules = require(ReplicatedStorage.Shared.PitRules)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Settings = require(ReplicatedStorage.Shared.Config.Settings)
+local ToolRules = require(ReplicatedStorage.Shared.ToolRules)
+
+local BaseUI = require(script.Parent.BaseUI)
+
+local PitView = {}
+
+local player = Players.LocalPlayer
+
+local SPECIAL_LOOK: { [string]: { color: Color3?, material: Enum.Material?, glow: Color3? } } = {
+	cracked = { material = Enum.Material.Slate },
+	goldVein = { color = Color3.fromRGB(255, 200, 40), material = Enum.Material.Neon },
+	buriedChest = { color = Color3.fromRGB(150, 95, 40), glow = Color3.fromRGB(255, 220, 120) },
+	giant = { glow = Color3.fromRGB(120, 255, 160) },
+	dynamite = { color = Color3.fromRGB(220, 50, 40), material = Enum.Material.Neon },
+}
+
+local folder: Folder
+local siteId = "Classic"
+local seed = 0
+local originPos = Vector3.zero
+local broken: { [string]: boolean } = {}
+local parts: { [string]: BasePart } = {}
+local localDamage: { [string]: number } = {}
+local pickaxeLevel = 1
+local renown = 0
+
+local hitRemote: RemoteEvent
+
+local function site(): Pit.Site?
+	return PitRules.getSite(siteId)
+end
+
+local function cellOf(part: Instance): (number?, number?, number?)
+	local x, y, z = part:GetAttribute("X"), part:GetAttribute("Y"), part:GetAttribute("Z")
+	if type(x) == "number" and type(y) == "number" and type(z) == "number" then
+		return x, y, z
+	end
+	return nil, nil, nil
+end
+
+local function makePart(x: number, y: number, z: number)
+	local key = PitRules.key(x, y, z)
+	local current = site()
+	if parts[key] ~= nil or broken[key] or current == nil then
+		return
+	end
+	local block = PitRules.blockAt(current, seed, x, y, z)
+	local ox, oy, oz = PitRules.worldOffset(x, y, z)
+	local size = Pit.Grid.blockSize
+	local part = Instance.new("Part")
+	part.Name = key
+	part.Anchored = true
+	part.CanCollide = true
+	part.CastShadow = false
+	part.Size = Vector3.new(size, size, size)
+	part.Position = originPos + Vector3.new(ox, oy, oz)
+	part.Color = current.colors[block.layerIndex]
+	part.Material = Enum.Material.SmoothPlastic
+	part.TopSurface = Enum.SurfaceType.Smooth
+	part.BottomSurface = Enum.SurfaceType.Smooth
+	part:SetAttribute("X", x)
+	part:SetAttribute("Y", y)
+	part:SetAttribute("Z", z)
+	local special = block.special
+	if special ~= nil then
+		local look = SPECIAL_LOOK[special.id]
+		if look ~= nil then
+			if look.color ~= nil then
+				part.Color = look.color
+			end
+			if look.material ~= nil then
+				part.Material = look.material
+			end
+			if look.glow ~= nil then
+				local highlight = Instance.new("Highlight")
+				highlight.FillTransparency = 0.8
+				highlight.OutlineColor = look.glow
+				highlight.DepthMode = Enum.HighlightDepthMode.Occluded
+				highlight.Parent = part
+			end
+		end
+	end
+	part.Parent = folder
+	parts[key] = part
+end
+
+-- Dessine les voisins encore pleins d'une case vide (ou les blocs de surface au départ).
+local function revealAround(x: number, y: number, z: number)
+	for _, offset in { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 0, 1 }, { 0, 0, -1 }, { 0, 1, 0 }, { 0, -1, 0 } } do
+		local nx, ny, nz = x + offset[1], y + offset[2], z + offset[3]
+		if PitRules.inBounds(nx, ny, nz) and not broken[PitRules.key(nx, ny, nz)] then
+			makePart(nx, ny, nz)
+		end
+	end
+end
+
+local function rebuild()
+	folder:ClearAllChildren()
+	parts = {}
+	localDamage = {}
+	local r = Pit.Grid.radius
+	for x = -r, r do
+		for z = -r, r do
+			if PitRules.inBounds(x, 1, z) then
+				makePart(x, 1, z)
+			end
+		end
+	end
+	for key in broken do
+		local x, y, z = string.match(key, "^(-?%d+),(-?%d+),(-?%d+)$")
+		if x ~= nil then
+			revealAround(tonumber(x) :: number, tonumber(y) :: number, tonumber(z) :: number)
+		end
+	end
+	for key in broken do
+		local part = parts[key]
+		if part ~= nil then
+			part:Destroy()
+			parts[key] = nil
+		end
+	end
+end
+
+local function removeBlock(key: string)
+	broken[key] = true
+	localDamage[key] = nil
+	local part = parts[key]
+	if part ~= nil then
+		parts[key] = nil
+		part.CanCollide = false
+		local tween = TweenService:Create(part, TweenInfo.new(0.18), { Size = Vector3.zero, Transparency = 1 })
+		tween.Completed:Once(function()
+			part:Destroy()
+		end)
+		tween:Play()
+	end
+	local x, y, z = string.match(key, "^(-?%d+),(-?%d+),(-?%d+)$")
+	if x ~= nil then
+		revealAround(tonumber(x) :: number, tonumber(y) :: number, tonumber(z) :: number)
+	end
+end
+
+-- Retour immédiat d'un coup : le bloc rétrécit un peu selon les dégâts prévus (le serveur confirmera la casse).
+local function crack(part: BasePart, key: string)
+	local current = site()
+	local x, y, z = cellOf(part)
+	if current == nil or x == nil then
+		return
+	end
+	local block = PitRules.blockAt(current, seed, x :: number, y :: number, z :: number)
+	localDamage[key] = (localDamage[key] or 0) + ToolRules.damage(pickaxeLevel, current, renown)
+	local ratio = math.clamp(localDamage[key] / block.health, 0, 0.95)
+	local size = Pit.Grid.blockSize * (1 - 0.25 * ratio)
+	part.Size = Vector3.new(size, size, size)
+	BaseUI.play("hit")
+end
+
+local pointer: Vector2? = nil -- dernière position du doigt (tactile) ; nil = souris
+
+local function targetUnderPointer(): BasePart?
+	local camera = Workspace.CurrentCamera
+	if camera == nil then
+		return nil
+	end
+	local location = pointer or UserInputService:GetMouseLocation()
+	-- GetMouseLocation compte la barre du haut, la position tactile non : ViewportPointToRay attend le repère de la fenêtre entière.
+	local ray = if pointer ~= nil
+		then camera:ScreenPointToRay(location.X, location.Y)
+		else camera:ViewportPointToRay(location.X, location.Y)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { folder }
+	local result = Workspace:Raycast(ray.Origin, ray.Direction * 120, params)
+	if result ~= nil and result.Instance:IsA("BasePart") then
+		return result.Instance
+	end
+	return nil
+end
+
+function PitView.start()
+	if not Settings.Features.pit then
+		return
+	end
+	folder = Instance.new("Folder")
+	folder.Name = "PitBlocks"
+	folder.Parent = Workspace
+	hitRemote = Remotes.get(Remotes.Names.PitHit)
+
+	Remotes.get(Remotes.Names.PitState).OnClientEvent:Connect(function(state: any)
+		if type(state) ~= "table" or type(state.seed) ~= "number" then
+			return
+		end
+		siteId = if type(state.site) == "string" then state.site else "Classic"
+		seed = state.seed
+		originPos = if typeof(state.origin) == "Vector3" then state.origin else Vector3.zero
+		broken = {}
+		if type(state.broken) == "table" then
+			for _, key in state.broken do
+				if type(key) == "string" then
+					broken[key] = true
+				end
+			end
+		end
+		rebuild()
+	end)
+	Remotes.get(Remotes.Names.PitBroken).OnClientEvent:Connect(function(keys: any)
+		if type(keys) ~= "table" then
+			return
+		end
+		for _, key in keys do
+			if type(key) == "string" then
+				removeBlock(key)
+			end
+		end
+	end)
+	Remotes.get(Remotes.Names.PitMine).OnClientEvent:Connect(function(mine: any)
+		if type(mine) == "table" and type(mine.pickaxe) == "number" then
+			pickaxeLevel = mine.pickaxe
+		end
+		local rebirths = player:GetAttribute("Rebirths")
+		renown = if type(rebirths) == "number" then rebirths else 0
+	end)
+
+	-- Creuser : tant que le bouton (ou le doigt) est appuyé, un coup sur le bloc visé à la cadence de la pioche.
+	local holding = false
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if processed then
+			return
+		end
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			holding = true
+			pointer = nil
+		elseif input.UserInputType == Enum.UserInputType.Touch then
+			holding = true
+			pointer = Vector2.new(input.Position.X, input.Position.Y)
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.Touch and holding then
+			pointer = Vector2.new(input.Position.X, input.Position.Y)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if
+			input.UserInputType == Enum.UserInputType.MouseButton1
+			or input.UserInputType == Enum.UserInputType.Touch
+		then
+			holding = false
+		end
+	end)
+	local nextHit = 0
+	RunService.RenderStepped:Connect(function()
+		if not holding then
+			return
+		end
+		local now = os.clock()
+		if now < nextHit then
+			return
+		end
+		local part = targetUnderPointer()
+		if part == nil then
+			return
+		end
+		local x, y, z = cellOf(part)
+		if x == nil then
+			return
+		end
+		nextHit = now + 1 / ToolRules.pickaxe(pickaxeLevel).speed
+		crack(part, part.Name)
+		hitRemote:FireServer(x, y, z)
+	end)
+
+	Remotes.get(Remotes.Names.PitRequest):FireServer()
+end
+
+return PitView
