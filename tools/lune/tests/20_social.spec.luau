@@ -135,3 +135,29 @@ H.test("Textes de la refonte : présents en EN et en FR via Locale", function()
 	end
 	H.eq(Locale.get("fr-fr", "pit.tooHard", 4), "Trop dur ! Il te faut une pioche de niveau 4.", "argument")
 end)
+
+H.test("Quêtes du Gouffre : jamais tirées si le Gouffre est coupé", function()
+	local Settings = H.shared("Config/Settings")
+	local QuestRules = H.shared("QuestRules")
+	local fakeRng = {
+		NextNumber = function(_, a, b)
+			a = a or 0
+			b = b or 1
+			return a + math.random() * (b - a)
+		end,
+		NextInteger = function(_, a, b)
+			return math.random(a, b)
+		end,
+	}
+	local saved = Settings.Features.pit
+	Settings.Features.pit = false
+	for _ = 1, 200 do
+		local state = QuestRules.newState()
+		QuestRules.roll(state, 0, 86400 * 1000, fakeRng)
+		for _, entry in state.entries do
+			local id = entry.id or entry.quest
+			H.ok(id ~= "breakBlocks" and id ~= "restoreGangues", "quête du Gouffre tirée alors qu'il est coupé")
+		end
+	end
+	Settings.Features.pit = saved
+end)

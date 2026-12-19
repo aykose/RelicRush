@@ -85,6 +85,15 @@ function QuestService.onRelicSold(player: Player)
 	progress(player, "relicSold", 1)
 end
 
+-- Refonte (Gouffre) : un bloc cassé, une Gangue restaurée et entrée au musée (appelées par PitService).
+function QuestService.onPitBlock(player: Player)
+	progress(player, "pitBlocks", 1)
+end
+
+function QuestService.onGangueRestored(player: Player)
+	progress(player, "gangueRestored", 1)
+end
+
 -- Une expédition PAYÉE (appelée par RewardService, une seule fois par expédition grâce au journal).
 function QuestService.onExpedition(player: Player)
 	progress(player, "expedition", 1)

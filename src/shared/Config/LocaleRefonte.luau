@@ -105,6 +105,8 @@ return {
 		["shop.item.restoreNow"] = "Instant Restore",
 		["shop.item.restoreNow.desc"] = "Finish your longest restoration now.",
 		["err.shop.nothing"] = "Nothing is being restored right now.",
+		["quest.breakBlocks"] = "Break {0} blocks in the Pit",
+		["quest.restoreGangues"] = "Restore {0} Gangues",
 	},
 	fr = {
 		["err.steal.notNight"] = "Le vol n'est permis que pendant la Nuit des Voleurs.",
@@ -207,5 +209,7 @@ return {
 		["shop.item.restoreNow"] = "Restauration instantanée",
 		["shop.item.restoreNow.desc"] = "Termine tout de suite ta restauration la plus longue.",
 		["err.shop.nothing"] = "Aucune restauration en cours.",
+		["quest.breakBlocks"] = "Casse {0} blocs dans le Gouffre",
+		["quest.restoreGangues"] = "Restaure {0} Gangues",
 	},
 } :: { [string]: { [string]: string } }

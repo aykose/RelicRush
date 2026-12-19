@@ -30,6 +30,7 @@ local EconomyService = require(script.Parent.EconomyService)
 local FragmentService = require(script.Parent.FragmentService)
 local FriendService = require(script.Parent.FriendService)
 local MuseumService = require(script.Parent.MuseumService)
+local QuestService = require(script.Parent.QuestService)
 local RelicFactory = require(script.Parent.RelicFactory)
 
 local PitService = {}
@@ -230,6 +231,7 @@ local function reward(player: Player, block: PitRules.Block)
 		FragmentService.addCapped(player, loot.fragments)
 	end
 	data.pit.blocks += 1
+	QuestService.onPitBlock(player)
 	local capacity = ToolRules.capacity(data.pit.backpack, data.passes.bigBackpack == true)
 	local size: string? = nil
 	local bagFull = false
@@ -438,6 +440,7 @@ local function tickRestores()
 					local relicId, err = MuseumService.addRelic(player, gangue.item, gangue.mutation)
 					if relicId ~= nil then
 						PitData.consume(data.pit, id)
+						QuestService.onGangueRestored(player)
 						revealRemote:FireClient(
 							player,
 							{ itemId = gangue.item, mutationId = gangue.mutation, rarityId = gangue.rarity }

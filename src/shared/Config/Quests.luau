@@ -11,6 +11,7 @@ export type Quest = {
 	base: number, -- objectif de départ (avant l'échelle du palier de Rebirth)
 	thresholdShare: number?, -- quête de pièces : l'objectif est cette part du seuil de pièces du prochain Rebirth (arrondi à 2 chiffres significatifs) ; `base` et targetMult sont alors ignorés
 	minRebirths: number?, -- la quête n'est tirée qu'à partir de ce niveau de Rebirth (ex. Fouilles)
+	feature: string?, -- la quête n'est tirée que si cet interrupteur de Settings.Features est vrai (ex. "pit" pour le Gouffre)
 	weight: number, -- poids du tirage
 }
 
@@ -43,6 +44,9 @@ Quests.Pool = {
 	{ id = "earnCoins", event = "coinsEarned", base = 0, thresholdShare = 1 / 35, weight = 25 },
 	{ id = "sellRelics", event = "relicSold", base = 2, weight = 15 },
 	{ id = "expedition", event = "expedition", base = 1, minRebirths = 10, weight = 20 },
+	-- Refonte 2026-12-19 (Gouffre) : tirées seulement si Settings.Features.pit est vrai.
+	{ id = "breakBlocks", event = "pitBlocks", base = 60, feature = "pit", weight = 35 },
+	{ id = "restoreGangues", event = "gangueRestored", base = 4, feature = "pit", weight = 30 },
 	{ id = "playTime", event = "playMinutes", base = 20, weight = 25 }, -- longue quête passive : 1 minute par minute connectée, MÊME si le joueur est immobile (choix assumé : seule cette quête peut se faire sans jouer)
 } :: { Quest }
 

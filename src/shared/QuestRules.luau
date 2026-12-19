@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local DailyRules = require(ReplicatedStorage.Shared.DailyRules)
 local Quests = require(ReplicatedStorage.Shared.Config.Quests)
 local RebirthRules = require(ReplicatedStorage.Shared.RebirthRules)
+local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 
 local QuestRules = {}
 
@@ -76,7 +77,8 @@ end
 function QuestRules.roll(state: State, rebirths: number, now: number, rng: Random)
 	local candidates: { Quests.Quest } = {}
 	for _, quest in Quests.Pool do
-		if rebirths >= (quest.minRebirths or 0) and quest.weight > 0 then
+		local featureOn = quest.feature == nil or (Settings.Features :: any)[quest.feature] == true
+		if featureOn and rebirths >= (quest.minRebirths or 0) and quest.weight > 0 then
 			table.insert(candidates, quest)
 		end
 	end
