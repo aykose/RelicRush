@@ -85,6 +85,33 @@ function PitUI.start()
 		SortOrder = Enum.SortOrder.LayoutOrder,
 		VerticalAlignment = Enum.VerticalAlignment.Center,
 	}, column)
+	-- Petit écran (vu au simulateur iPhone le 2026-12-19 : 750 x 381, la colonne de 360 px débordait en haut et couvrait les pièces) :
+	-- la colonne se réduit pour tenir entre le panneau des pièces (en haut) et le bas de l'écran.
+	-- Sur tactile, la colonne se place à GAUCHE du bouton de saut (il était dessous : sauter sert à sortir d'un trou du Gouffre).
+	local columnScale = new("UIScale", {}, column)
+	local TOP = 64 -- sous le panneau des pièces
+	local function fitColumn()
+		local size = gui.AbsoluteSize
+		local right = 12
+		local touchGui = player.PlayerGui:FindFirstChild("TouchGui")
+		if touchGui ~= nil and touchGui:IsA("ScreenGui") and touchGui.Enabled then
+			local jump = touchGui:FindFirstChild("JumpButton", true)
+			if jump ~= nil and jump:IsA("GuiObject") and jump.Visible then
+				right = math.max(12, size.X - jump.AbsolutePosition.X + 8)
+			end
+		end
+		local bottom = size.Y - 12
+		columnScale.Scale = math.clamp((bottom - TOP) / 360, 0.55, 1)
+		column.Position = UDim2.new(1, -right, 0, (TOP + bottom) / 2)
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitColumn)
+	-- Le bouton de saut apparaît (ou disparaît) quand l'appareil change de mode d'entrée : on revérifie chaque seconde, c'est un calcul minuscule.
+	task.spawn(function()
+		while gui.Parent ~= nil do
+			fitColumn()
+			task.wait(1)
+		end
+	end)
 
 	local bagLabel = new("TextLabel", {
 		Name = "Bag",

@@ -67,6 +67,13 @@ function HeistUI.start()
 	}, banner)
 	local stroke = new("UIStroke", { Color = C.OUTLINE, Thickness = 3 }, banner)
 	new("UITextSizeConstraint", { MaxTextSize = 22 }, banner)
+	-- Petit écran : le bandeau (jusqu'à 500 px) cachait les boutons d'alarme à gauche (simulateur iPhone, 750 px de large).
+	local bannerScale = new("UIScale", {}, banner)
+	local function fitBanner()
+		bannerScale.Scale = math.clamp(gui.AbsoluteSize.X / 1100, 0.62, 1)
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitBanner)
+	fitBanner()
 
 	local mood = new("ColorCorrectionEffect", {
 		Name = "HeistNight",
