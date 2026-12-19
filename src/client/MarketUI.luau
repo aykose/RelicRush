@@ -107,7 +107,8 @@ function MarketUI.start()
 	local open = new("TextButton", {
 		Name = "Market",
 		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 12, 1, -262),
+		-- Colonne en bas à gauche : Maison, Inviter, (Échange), Marché. Sans Échange, le Marché prend sa place : pas de trou.
+		Position = UDim2.new(0, 12, 1, if Settings.Features.trade then -262 else -206),
 		Size = UDim2.fromOffset(170, 48),
 		BackgroundColor3 = C.ORANGE,
 		Font = Enum.Font.GothamBlack,
