@@ -141,12 +141,47 @@ local function rebuild()
 	end
 end
 
+-- Gerbe d'éclats à la couleur du bloc cassé (purement visuel, local). Un seul émetteur réutilisé, déplacé à chaque casse.
+local debrisAttachment: Attachment? = nil
+local debrisEmitter: ParticleEmitter? = nil
+local function burst(position: Vector3, color: Color3)
+	if debrisAttachment == nil or debrisAttachment.Parent == nil then
+		local attachment = Instance.new("Attachment")
+		attachment.Name = "PitDebris"
+		attachment.Parent = Workspace.Terrain
+		local emitter = Instance.new("ParticleEmitter")
+		emitter.Enabled = false
+		emitter.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		emitter.Lifetime = NumberRange.new(0.35, 0.7)
+		emitter.Speed = NumberRange.new(9, 16)
+		emitter.SpreadAngle = Vector2.new(180, 180)
+		emitter.Acceleration = Vector3.new(0, -50, 0)
+		emitter.Rotation = NumberRange.new(0, 360)
+		emitter.RotSpeed = NumberRange.new(-200, 200)
+		emitter.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.4), NumberSequenceKeypoint.new(1, 0.2) })
+		emitter.LightEmission = 0.35
+		emitter.Parent = attachment
+		debrisAttachment, debrisEmitter = attachment, emitter
+	end
+	local attachment = debrisAttachment :: Attachment
+	local emitter = debrisEmitter :: ParticleEmitter
+	attachment.WorldPosition = position
+	emitter.Color = ColorSequence.new(color)
+	emitter:Emit(18)
+end
+
 local function removeBlock(key: string)
 	broken[key] = true
 	localDamage[key] = nil
 	local part = parts[key]
 	if part ~= nil then
 		parts[key] = nil
+		burst(part.Position, part.Color)
+		-- Le « pop » seulement pour les casses proches : à 11 joueurs, entendre tout le Gouffre deviendrait un bruit de fond.
+		local root = Players.LocalPlayer.Character and Players.LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+		if root ~= nil and root:IsA("BasePart") and (root.Position - part.Position).Magnitude < 20 then
+			BaseUI.play("tick")
+		end
 		part.CanCollide = false
 		local tween = TweenService:Create(part, TweenInfo.new(0.18), { Size = Vector3.zero, Transparency = 1 })
 		tween.Completed:Once(function()
