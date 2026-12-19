@@ -172,6 +172,11 @@ Settings.Social = {
 -- Interrupteurs : désactiver une fonctionnalité sans toucher au reste du jeu (ex. si les Fouilles posent problème après un lancement).
 Settings.Features = {
 	expeditions = true, -- Fouilles de combat
+	-- Refonte 2026-12-19 (docs/REFONTE_2026-12-19.md) : le vol n'est permis que pendant la Nuit des Voleurs (4 min par heure, Config/Social2.Heist).
+	-- false = ancien comportement (vol permis tout le temps, avec les protections habituelles).
+	heistNight = true,
+	-- Le Gouffre (R1 de la refonte) : services et décor encore à construire en Studio. Laisser false tant que PitService n'est pas branché.
+	pit = false,
 }
 
 -- Outils de TEST, actifs uniquement dans Studio (RunService:IsStudio) : jamais dans le vrai jeu.

@@ -1161,6 +1161,18 @@ Locale.Strings = {
 	},
 } :: { [string]: { [string]: string } }
 
+-- Textes de la refonte (Config/LocaleRefonte) : ajoutés sans écraser une clé existante.
+for lang, extra in require(script.Parent.LocaleRefonte) do
+	local target = Locale.Strings[lang]
+	if target ~= nil then
+		for key, text in extra do
+			if target[key] == nil then
+				target[key] = text
+			end
+		end
+	end
+end
+
 -- localeId : valeur de Player.LocaleId (ex. "fr-fr"). Repli : langue par défaut, puis la clé elle-même.
 -- Les "{0}", "{1}"... sont remplacés par les arguments.
 function Locale.get(localeId: string, key: string, ...: any): string

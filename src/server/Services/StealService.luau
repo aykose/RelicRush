@@ -16,6 +16,7 @@ local RunService = game:GetService("RunService")
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local DefenseRules = require(ReplicatedStorage.Shared.DefenseRules)
+local HeistRules = require(ReplicatedStorage.Shared.HeistRules)
 local VaultRules = require(ReplicatedStorage.Shared.VaultRules)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
@@ -126,6 +127,11 @@ local function evaluate(thief: Player, victimUserId: any, slot: any, ignoredLock
 
 	if VaultRules.isVaultSlot(slot) then
 		return nil, "err.steal.vault" -- un coffre n'est jamais volable, quoi que dise le client
+	end
+
+	-- Refonte 2026-12-19 (section 7) : le vol n'est permis que pendant la Nuit des Voleurs (horaire UTC commun à tous les serveurs).
+	if Settings.Features.heistNight and not HeistRules.isActive(os.time()) then
+		return nil, "err.steal.notNight"
 	end
 
 	local victim = Players:GetPlayerByUserId(victimUserId)
@@ -503,6 +509,11 @@ local function handleNet(victim: Player)
 	endCarry(carry, "err.steal.netted")
 	MovementService.stun(thief, DefenseRules.netStun(netLevel))
 	notify(victim, "ok.netted")
+	-- Prime de la Nuit des Voleurs : défendre rapporte (30 s du revenu du défenseur). Seul EconomyService écrit les pièces.
+	if Settings.Features.heistNight and HeistRules.isActive(os.time()) then
+		EconomyService.add(victim, HeistRules.bounty(EconomyService.getEffectiveIncome(victim)))
+		notify(victim, "ok.heistBounty")
+	end
 end
 
 function StealService.setAwayCheck(check: (Player) -> boolean)

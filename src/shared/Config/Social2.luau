@@ -1,0 +1,58 @@
+--!strict
+
+-- Données des systèmes sociaux de la refonte (2026-12-19) : Nuit des Voleurs, Échange et marché, parrainage, Clubs.
+-- Aucune logique ici (voir HeistRules, TradeRules, ReferralRules, ClubRules). Valeurs PROVISOIRES.
+
+local Social2 = {}
+
+-- Nuit des Voleurs (refonte, section 7) : le vol n'est permis que pendant cette fenêtre. Calée sur l'heure UTC, donc la même sur TOUS les serveurs
+-- (on peut l'annoncer : « Nuit des Voleurs à chaque heure pile + 30 min »).
+Social2.Heist = {
+	periodSeconds = 3600, -- une Nuit par heure
+	offsetSeconds = 1800, -- elle commence à hh:30 UTC
+	durationSeconds = 240, -- 4 minutes
+	warnSeconds = 60, -- annonce 1 minute avant
+	bountyIncomeSeconds = 30, -- prime au défenseur qui attrape un voleur au filet : 30 s de son revenu
+	bountyMin = 100,
+}
+
+-- Échange direct et marché (refonte, section 9).
+Social2.Trade = {
+	maxRelicsPerSide = 4,
+	confirmDelaySeconds = 5, -- après un changement de l'offre, les deux doivent attendre avant de confirmer
+	minPlayTimeSeconds = 1800, -- 30 min de jeu cumulées pour échanger (anti-comptes jetables)
+	requestCooldownSeconds = 10,
+	historySize = 20,
+}
+
+Social2.Market = {
+	minPriceFactor = 0.5, -- prix encadré : entre 50 % et 300 % de la valeur de référence (prix de base x mutation)
+	maxPriceFactor = 3,
+	taxRate = 0.1, -- 10 % de taxe : puits de pièces
+	listingSeconds = 86400, -- une annonce expire après 24 h et revient au vendeur
+	maxListingsPerPlayer = 5,
+	minPlayTimeSeconds = 1800,
+}
+
+-- Parrainage (refonte, section 8).
+Social2.Referral = {
+	minSessionSeconds = 300, -- l'ami invité doit jouer 5 minutes pour que les deux soient récompensés
+	maxRewardsPerDay = 5, -- par parrain
+	rewardRarity = "Rare", -- Gangue de l'amitié : rareté garantie
+	newPlayerMaxPlayTime = 600, -- l'invité doit être nouveau (moins de 10 min de jeu avant cette session)
+}
+
+-- Clubs (guildes légères, refonte section 8).
+Social2.Clubs = {
+	maxMembers = 20,
+	nameMin = 3,
+	nameMax = 16,
+	tagLength = 3, -- tag affiché au-dessus de la tête, ex. [RLC]
+	createPrice = 25_000, -- pièces (puits)
+	weeklyGoalBlocks = 20_000, -- blocs cassés en commun par semaine pour le coffre de Club
+	nearbyLuckBonus = 0.05, -- +5 % de chance si un autre membre creuse dans le même Gouffre
+	friendNearbyLuckBonus = 0.1, -- +10 % de chance si un AMI creuse à moins de friendNearbyRadius studs
+	friendNearbyRadius = 30,
+}
+
+return Social2
