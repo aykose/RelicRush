@@ -276,8 +276,40 @@ function PitRules.bottomRatio(deepestByColumn: { [string]: number }): number
 	return reached / PitRules.columnCount()
 end
 
-function PitRules.isTombOpen(deepestByColumn: { [string]: number }): boolean
-	return PitRules.bottomRatio(deepestByColumn) >= Pit.Tomb.openRatio
+-- Part de la couche du fond à creuser pour ouvrir le Tombeau, selon le nombre de joueurs du serveur (docs/PLAN_TOMBEAUX.md section 5) :
+-- `openRatio` à `fullPlayers` joueurs ou plus, puis proportionnel, jamais moins de `minFactor` du seuil (un joueur seul doit quand même creuser).
+function PitRules.tombThreshold(playerCount: number?): number
+	local tomb = Pit.Tomb
+	local players = math.max(1, playerCount or tomb.fullPlayers)
+	return tomb.openRatio * math.clamp(players / tomb.fullPlayers, tomb.minFactor, 1)
+end
+
+function PitRules.isTombOpen(deepestByColumn: { [string]: number }, playerCount: number?): boolean
+	return PitRules.bottomRatio(deepestByColumn) >= PitRules.tombThreshold(playerCount)
+end
+
+-- Le fond approche : on prévient le serveur une fois (à `soonFactor` du seuil).
+function PitRules.isTombSoon(deepestByColumn: { [string]: number }, playerCount: number?): boolean
+	return PitRules.bottomRatio(deepestByColumn) >= PitRules.tombThreshold(playerCount) * Pit.Tomb.soonFactor
+end
+
+-- Ouverture forcée : après `maxWaitSeconds` sans Tombeau depuis la dernière graine (décision du propriétaire : 1 h, un événement régulier).
+function PitRules.tombForced(seededAt: number, now: number): boolean
+	return now - seededAt >= Pit.Tomb.maxWaitSeconds
+end
+
+-- Colonnes du puits central qui s'effondre à l'ouverture, jusqu'à la porte du Tombeau (au fond, au centre).
+function PitRules.shaftColumns(): { { number } }
+	local r = Pit.Tomb.shaftRadius
+	local columns = {}
+	for x = -r, r do
+		for z = -r, r do
+			if PitRules.inBounds(x, 1, z) then
+				table.insert(columns, { x, z })
+			end
+		end
+	end
+	return columns
 end
 
 -- Position monde (centre du bloc) à partir de l'origine du Gouffre (haut de la surface, au centre).

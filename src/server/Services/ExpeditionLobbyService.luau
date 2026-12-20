@@ -148,6 +148,14 @@ local function eligibility(player: Player, tutorial: boolean?, digId: string?): 
 		end
 		return true, "tutorial", nil
 	end
+	-- Sans entrée par la Faille, le Tombeau du serveur est ouvert à TOUS ceux qui sont là (son Aile n'a pas à être débloquée : chacun gagne
+	-- les reliques de sa propre Aile). Le Tombeau refermé pendant l'attente de l'équipe : départ refusé, sans rien consommer.
+	if not Settings.Features.riftEntry then
+		if PitService.canEnterTomb(player) then
+			return true, "tomb", nil
+		end
+		return false, nil, "err.expedition.tombOnly"
+	end
 	-- La Fouille doit exister, être activée et son Aile débloquée par le niveau de Rebirth DU SERVEUR (revérifié aussi au lancement du groupe).
 	if not DigRules.isUnlocked(digId, data.rebirths) then
 		return false, nil, "err.expedition.locked"
@@ -227,6 +235,11 @@ local function handleJoin(player: Player, mode: any, requestedDig: any)
 	if mode ~= "solo" and mode ~= "queue" and mode ~= "tutorial" then
 		return
 	end
+	-- Entrée par la Faille coupée : seule la porte du Tombeau (enterTomb) fait partir. Un vieux client qui l'envoie quand même est prévenu.
+	if not Settings.Features.riftEntry then
+		notify(player, "err.expedition.tombOnly")
+		return
+	end
 	-- Le tutoriel impose sa Fouille ; sinon l'identifiant du client doit être un texte connu (le reste est refusé par eligibility).
 	local digId: string? = if mode == "tutorial"
 		then tutorialDigId()
@@ -251,6 +264,49 @@ local function handleJoin(player: Player, mode: any, requestedDig: any)
 	nextEntryId += 1
 	publish(player)
 	notify(player, "ok.expedition.queued")
+end
+
+-- Fouille du Tombeau ouvert : celle de l'Aile du Site du Gouffre (moyenne des Ailes du serveur). Repli : la Fouille du tutoriel (Classique).
+local function tombDigId(): string?
+	local dig = DigRules.tombDigFor(PitService.tombWing())
+	return if dig ~= nil then dig.id else nil
+end
+
+-- La porte du Tombeau a été activée : le joueur rejoint l'équipe qui se forme (file anonyme de cette Fouille, départ plein ou après
+-- queueWaitSeconds). Le Tombeau ne demande pas l'Aile débloquée : c'est celui du serveur ; chacun gagne les reliques de SA propre Aile.
+local function enterTomb(player: Player)
+	local now = os.clock()
+	if now - (lastJoin[player] or -math.huge) < JOIN_THROTTLE then
+		return
+	end
+	lastJoin[player] = now
+	local digId = tombDigId()
+	if digId == nil then
+		notify(player, "err.expedition.locked")
+		return
+	end
+	if not Settings.Features.expeditions or not PitService.canEnterTomb(player) then
+		notify(player, "err.expedition.already")
+		return
+	end
+	local data = DataService.get(player)
+	if data == nil or not MuseumService.hasMuseum(player) or StealService.isBusy(player) then
+		notify(player, if data == nil then "err.tryAgain" else "err.expedition.busy")
+		return
+	end
+	if playerGroup[player] ~= nil or waiting[player] ~= nil then
+		return
+	end
+	waiting[player] = {
+		id = nextEntryId,
+		player = player,
+		joinedAt = now,
+		solo = false,
+		tutorial = false,
+		digId = digId,
+	}
+	nextEntryId += 1
+	publish(player)
 end
 
 local function removeFromQueue(player: Player)
@@ -527,6 +583,7 @@ function ExpeditionLobbyService.init()
 	ExpeditionLobbyService.registerStealRule()
 	Remotes.get(Remotes.Names.ExpeditionJoin).OnServerEvent:Connect(handleJoin)
 	Remotes.get(Remotes.Names.ExpeditionLeave).OnServerEvent:Connect(handleLeave)
+	PitService.onTombDoor(enterTomb)
 	DataService.onLoaded(function(player)
 		-- Outil de test, JAMAIS en production : dans Studio seulement (profil "_Studio", séparé du vrai), un gros stock de tickets pour enchaîner les expéditions.
 		if RunService:IsStudio() then
@@ -589,6 +646,14 @@ function ExpeditionLobbyService.start()
 		return
 	end
 	started = true
+	-- Décision du 2026-12-20 (docs/PLAN_TOMBEAUX.md) : sans entrée par la Faille, le portail de la plaza est retiré au lancement du serveur.
+	-- Il reste dans la place Studio : remettre riftEntry à true le fait revenir, sans rien reconstruire.
+	if not Settings.Features.riftEntry then
+		local portal = workspace:FindFirstChild("Portal")
+		if portal ~= nil then
+			portal:Destroy()
+		end
+	end
 	task.spawn(function()
 		while true do
 			task.wait(MATCH_INTERVAL)

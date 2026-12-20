@@ -24,6 +24,20 @@ function DigRules.get(digId: any): Digs.Dig?
 	return byId[digId]
 end
 
+-- Fouille du Tombeau d'une Aile (docs/PLAN_TOMBEAUX.md) : la Fouille activée de cette Aile ; repli : la Fouille du tutoriel (Classique).
+function DigRules.tombDigFor(wing: string): Digs.Dig?
+	local fallback: Digs.Dig? = nil
+	for _, dig in Digs.List do
+		if dig.enabled and dig.wing == wing then
+			return dig
+		end
+		if dig.enabled and dig.tutorial and fallback == nil then
+			fallback = dig
+		end
+	end
+	return fallback
+end
+
 -- Le joueur peut partir dans cette Fouille : elle existe, elle est activée, et son Aile est débloquée par son niveau de Rebirth. Un identifiant inconnu,
 -- d'un autre type que du texte, ou désactivé est refusé (le client n'est jamais cru).
 function DigRules.isUnlocked(digId: any, rebirths: number): boolean

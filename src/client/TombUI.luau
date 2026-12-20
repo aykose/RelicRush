@@ -11,6 +11,8 @@ local Workspace = game:GetService("Workspace")
 
 local BaseUI = require(script.Parent.BaseUI)
 local ScreenFlow = require(script.Parent.ScreenFlow)
+local DigRules = require(ReplicatedStorage.Shared.DigRules)
+local ExpeditionRules = require(ReplicatedStorage.Shared.ExpeditionRules)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local PitRules = require(ReplicatedStorage.Shared.PitRules)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -84,10 +86,66 @@ function TombUI.start()
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	fit()
 
+	-- Équipe qui se forme à la porte du Tombeau (docs/PLAN_TOMBEAUX.md) : « Tombeau des Pharaons - 2/4 - départ dans 12 s » + Quitter.
+	-- Le serveur forme l'équipe (file anonyme de la Fouille) ; ce panneau ne lit que les attributs qu'il publie.
+	local team = new("Frame", {
+		Name = "Team",
+		Size = UDim2.fromOffset(500, 50),
+		BackgroundColor3 = C.PARCH,
+		Visible = false,
+	}, gui)
+	ScreenFlow.stack(team, 4.5) -- juste sous le bandeau du Tombeau (ordre 4)
+	new("UICorner", { CornerRadius = UDim.new(0, 12) }, team)
+	new("UIStroke", { Color = C.OUTLINE, Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, team)
+	new("UIGradient", { Rotation = 90, Color = ColorSequence.new(C.PARCH_LIGHT, C.PARCH) }, team)
+	local teamScale = new("UIScale", {}, team)
+	local teamLabel = new("TextLabel", {
+		Position = UDim2.fromOffset(14, 6),
+		Size = UDim2.new(1, -150, 1, -12),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBlack,
+		TextColor3 = C.TEXT,
+		TextScaled = true,
+		TextXAlignment = Enum.TextXAlignment.Left,
+	}, team)
+	new("UITextSizeConstraint", { MaxTextSize = 20 }, teamLabel)
+	local leave = new("TextButton", {
+		Name = "Leave",
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -6, 0.5, 0),
+		Size = UDim2.fromOffset(124, 40),
+		Text = "",
+	}, team)
+	BaseUI.skinButton(leave, "bordeaux")
+	leave.Text = text("tomb.leave")
+	leave.Activated:Connect(function()
+		Remotes.get(Remotes.Names.ExpeditionLeave):FireServer()
+	end)
+
 	local state: any = nil
+	local function tombName(): string
+		local site = if state ~= nil then PitRules.getSite(state.site) else nil
+		local dig = if site ~= nil then DigRules.tombDigFor(site.wing) else nil
+		return if dig ~= nil then text(dig.tombNameKey) else ""
+	end
+	-- Invite de la porte (créée par le serveur, au fond du Gouffre) : textes dans la langue du joueur.
+	local function labelPrompt()
+		local door = Workspace:FindFirstChild("TombDoor")
+		local prompt = door and door:FindFirstChild("TombPrompt", true)
+		if prompt ~= nil and prompt:IsA("ProximityPrompt") then
+			prompt.ActionText = text("tomb.enter")
+			prompt.ObjectText = tombName()
+		end
+	end
+	Workspace.ChildAdded:Connect(function(child)
+		if child.Name == "TombDoor" then
+			task.defer(labelPrompt)
+		end
+	end)
 	Remotes.get(Remotes.Names.PitState).OnClientEvent:Connect(function(payload: any)
 		if type(payload) == "table" then
 			state = payload
+			labelPrompt()
 		end
 	end)
 
@@ -103,6 +161,19 @@ function TombUI.start()
 				banner.Text = text("pit.collapseBanner", clock(left))
 			end
 			banner.Visible = phase ~= nil
+			local queuedAt = player:GetAttribute("ExpeditionQueuedAt")
+			local queued = player:GetAttribute("ExpeditionState") == "queued" and type(queuedAt) == "number"
+			if queued then
+				local count = player:GetAttribute("ExpeditionQueueCount")
+				teamLabel.Text = text(
+					"tomb.queue",
+					tombName(),
+					math.clamp(if type(count) == "number" then count else 1, 1, 4),
+					ExpeditionRules.queueLeft(queuedAt :: number, Workspace:GetServerTimeNow())
+				)
+				teamScale.Scale = math.clamp(gui.AbsoluteSize.X / 1100, 0.62, 1)
+			end
+			team.Visible = queued
 			if phase ~= shown then
 				shown = phase
 				if phase ~= nil then

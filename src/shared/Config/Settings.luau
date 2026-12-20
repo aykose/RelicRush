@@ -173,6 +173,9 @@ Settings.Social = {
 -- Interrupteurs : désactiver une fonctionnalité sans toucher au reste du jeu (ex. si les Fouilles posent problème après un lancement).
 Settings.Features = {
 	expeditions = true, -- Fouilles de combat
+	-- Entrée des Fouilles par la Faille de la plaza (docs/PLAN_TOMBEAUX.md, décision du 2026-12-20) : false = on n'entre QUE par le Tombeau, au fond
+	-- du Gouffre ; le portail est retiré de la plaza et la Faille d'entraînement sort du tutoriel. true = ancien comportement.
+	riftEntry = false,
 	-- Refonte 2026-12-19 (docs/REFONTE_2026-12-19.md) : le vol n'est permis que pendant la Nuit des Voleurs (4 min par heure, Config/Social2.Heist).
 	-- false = ancien comportement (vol permis tout le temps, avec les protections habituelles).
 	heistNight = true,

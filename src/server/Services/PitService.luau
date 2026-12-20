@@ -53,6 +53,14 @@ local refillAt = 0
 -- Joueurs déjà partis dans le Tombeau pendant CETTE ouverture (par UserId : quitter et revenir ne donne pas un 2e essai).
 local tombEntered: { [number]: boolean } = {}
 local collapsing = false
+-- Ouverture du Tombeau (docs/PLAN_TOMBEAUX.md) : heure (os.clock) de la graine, pour l'ouverture forcée après 1 h ; annonce « bientôt » déjà faite.
+local seededAt = 0
+local soonAnnounced = false
+-- Porte du Tombeau : une dalle scellée au fond du Gouffre, au centre. Son invite (serveur) n'est active que pendant l'ouverture.
+local doorModel: Model? = nil
+local doorSeal: BasePart? = nil
+local doorPrompt: ProximityPrompt? = nil
+local doorListeners: { (Player) -> () } = {}
 
 local lastHit: { [Player]: number } = {}
 local lastAction: { [Player]: number } = {}
@@ -205,6 +213,69 @@ local function siteForServer(): Pit.Site
 	return if #wings > 0 then PitRules.siteForPlayers(wings) else site
 end
 
+-- Porte du Tombeau : dalle de pierre au fond du Gouffre, scellée ; le sceau brille à la couleur du Site pendant l'ouverture.
+-- Construite par le code (pas dans la place) : elle suit l'origine du Gouffre et la profondeur des couches.
+local function buildDoor()
+	if doorModel ~= nil then
+		return
+	end
+	local base = origin()
+	local floorY = base.Y - PitRules.depth * Pit.Grid.blockSize
+	local model = Instance.new("Model")
+	model.Name = "TombDoor"
+	local function part(name: string, size: Vector3, y: number): Part
+		local piece = Instance.new("Part")
+		piece.Name = name
+		piece.Anchored = true
+		piece.Size = size
+		piece.CFrame = CFrame.new(base.X, floorY + y, base.Z)
+		piece.TopSurface = Enum.SurfaceType.Smooth
+		piece.BottomSurface = Enum.SurfaceType.Smooth
+		piece.Parent = model
+		return piece
+	end
+	local frame = part("Frame", Vector3.new(10, 1, 10), 0.5)
+	frame.Material = Enum.Material.Slate
+	frame.Color = Color3.fromRGB(70, 62, 56)
+	local seal = part("Seal", Vector3.new(7, 0.4, 7), 1.2)
+	seal.Material = Enum.Material.Slate
+	local anchor = Instance.new("Attachment")
+	anchor.Name = "PromptAnchor"
+	anchor.Position = Vector3.new(0, 3, 0)
+	anchor.Parent = seal
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "TombPrompt"
+	prompt.ActionText = "" -- le texte est posé par le client, dans sa langue (TombUI)
+	prompt.HoldDuration = 0.6
+	prompt.MaxActivationDistance = 12
+	prompt.RequiresLineOfSight = false
+	prompt.Enabled = false
+	prompt.Parent = anchor
+	prompt.Triggered:Connect(function(player: Player)
+		if not tombOpen then
+			return
+		end
+		for _, listener in doorListeners do
+			task.spawn(listener, player)
+		end
+	end)
+	model.PrimaryPart = frame
+	model.Parent = Workspace
+	doorModel, doorSeal, doorPrompt = model, seal, prompt
+end
+
+-- Aspect et invite de la porte selon l'état du Tombeau (fermé : pierre ; ouvert : sceau lumineux à la couleur du Site).
+local function updateDoor()
+	local seal, prompt = doorSeal, doorPrompt
+	if seal == nil or prompt == nil then
+		return
+	end
+	local colors = site.colors
+	seal.Material = if tombOpen then Enum.Material.Neon else Enum.Material.Slate
+	seal.Color = if tombOpen then colors[#colors] else colors[math.min(3, #colors)]
+	prompt.Enabled = tombOpen
+end
+
 -- Nouvelle graine : le Gouffre est rebouché (Effondrement). Le Site suit la moyenne des Ailes des joueurs présents.
 local function reseed()
 	site = siteForServer()
@@ -213,6 +284,9 @@ local function reseed()
 	tombOpen, collapsing = false, false
 	tombEndsAt, refillAt = 0, 0
 	tombEntered = {}
+	seededAt = os.clock()
+	soonAnnounced = false
+	updateDoor()
 	sendState(nil)
 end
 
@@ -329,17 +403,36 @@ local function breakAt(x: number, y: number, z: number): boolean
 	return true
 end
 
-local function checkTomb()
-	if tombOpen or collapsing or not PitRules.isTombOpen(deepestByColumn) then
-		return
+-- À l'ouverture, le puits central s'effondre jusqu'à la porte (pas de butin : c'est la terre qui cède). Les clients retirent ces blocs.
+local function collapseShaft()
+	local keys: { string } = {}
+	for _, column in PitRules.shaftColumns() do
+		for y = 1, PitRules.depth do
+			if breakAt(column[1], y, column[2]) then
+				table.insert(keys, PitRules.key(column[1], y, column[2]))
+			end
+		end
 	end
+	if #keys > 0 then
+		brokenRemote:FireAllClients(keys, nil)
+	end
+end
+
+-- Ouverture du Tombeau (fond creusé ou attente de 1 h dépassée).
+local function openTomb(forced: boolean)
 	tombOpen = true
 	tombEntered = {}
 	for _, player in Players:GetPlayers() do
-		notify(player, "pit.tombOpen", math.floor(Pit.Tomb.openSeconds / 60))
+		if forced then
+			notify(player, "pit.tombForced")
+		else
+			notify(player, "pit.tombOpen", math.floor(Pit.Tomb.openSeconds / 60))
+		end
 	end
-	-- Le Tombeau : pendant openSeconds, les Fouilles partent sans ticket ni délai depuis la Faille (au bord du Gouffre, ExpeditionLobbyService),
-	-- et une victoire rapporte une Gangue Légendaire ou mieux (grantTombGangue). Ensuite le Gouffre se rebouche.
+	collapseShaft()
+	updateDoor()
+	-- Le Tombeau : pendant openSeconds, on entre par sa porte au fond du Gouffre (ExpeditionLobbyService : départ sans rien consommer,
+	-- 1 essai par joueur et par ouverture), et une victoire rapporte une Gangue Légendaire ou mieux (grantTombGangue). Ensuite le Gouffre se rebouche.
 	collapsing = true
 	local now = Workspace:GetServerTimeNow()
 	tombEndsAt = now + Pit.Tomb.openSeconds
@@ -349,11 +442,28 @@ local function checkTomb()
 		if collapsing then
 			-- Fin des 4 minutes : plus de départ gratuit pendant l'Effondrement (avant, le Tombeau restait ouvert 12 s de trop).
 			tombOpen = false
+			updateDoor()
 			sendState(nil)
 			task.wait(Pit.Tomb.refillSeconds)
 			reseed()
 		end
 	end)
+end
+
+-- Après chaque bloc cassé : ouverture si le fond est assez creusé (seuil selon le nombre de joueurs), annonce « bientôt » une fois avant.
+local function checkTomb()
+	if tombOpen or collapsing then
+		return
+	end
+	local count = #Players:GetPlayers()
+	if PitRules.isTombOpen(deepestByColumn, count) then
+		openTomb(false)
+	elseif not soonAnnounced and PitRules.isTombSoon(deepestByColumn, count) then
+		soonAnnounced = true
+		for _, player in Players:GetPlayers() do
+			notify(player, "pit.tombSoon")
+		end
+	end
 end
 
 local function handleHit(player: Player, x: any, y: any, z: any)
@@ -591,6 +701,17 @@ function PitService.onRenown(player: Player)
 	publishMine(player)
 end
 
+-- La porte du Tombeau a été activée par ce joueur (l'invite du serveur ; la distance est vérifiée par Roblox). ExpeditionLobbyService s'y abonne
+-- (pas de require dans l'autre sens : le lobby dépend déjà de PitService).
+function PitService.onTombDoor(listener: (Player) -> ())
+	table.insert(doorListeners, listener)
+end
+
+-- Aile du Tombeau ouvert : celle du Site du Gouffre (la moyenne des Ailes du serveur). Le lobby en déduit la Fouille.
+function PitService.tombWing(): string
+	return site.wing
+end
+
 function PitService.isTombOpen(): boolean
 	return enabled() and tombOpen
 end
@@ -707,7 +828,19 @@ function PitService.start()
 	if not enabled() then
 		return
 	end
+	buildDoor()
 	reseed()
+	-- Ouverture forcée (décision du propriétaire) : 1 h après la graine sans Tombeau, la terre s'ouvre. Serveur vide : l'attente repart de zéro.
+	task.spawn(function()
+		while true do
+			task.wait(5)
+			if #Players:GetPlayers() == 0 then
+				seededAt = os.clock()
+			elseif not tombOpen and not collapsing and PitRules.tombForced(seededAt, os.clock()) then
+				openTomb(true)
+			end
+		end
+	end)
 	-- Tant que personne n'a creusé, le Site suit les arrivées et les départs (sinon un serveur Égypte garderait le Gouffre Classique
 	-- de son démarrage, vide, jusqu'au premier Tombeau). Dès le premier bloc cassé, il ne change plus avant l'Effondrement.
 	local function refreshFreshSite()
@@ -745,8 +878,21 @@ function PitService.debugOpenTomb(): boolean
 			end
 		end
 	end
-	checkTomb()
+	if not tombOpen and not collapsing then
+		openTomb(false)
+	end
 	return tombOpen
+end
+
+-- Studio SEULEMENT (DevHooks) : comme si le joueur avait activé la porte du Tombeau (l'invite ne s'affiche pas quand la fenêtre de jeu est cachée).
+function PitService.debugTriggerDoor(player: Player): boolean
+	if not RunService:IsStudio() or not tombOpen then
+		return false
+	end
+	for _, listener in doorListeners do
+		listener(player)
+	end
+	return true
 end
 
 -- Pour les tests en Play (tools/studio/run_tests.luau) : lecture seule de l'état.

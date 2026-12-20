@@ -242,7 +242,13 @@ Pit.Sites = {
 
 -- Le Tombeau s'ouvre quand cette part des colonnes a atteint la DERNIÈRE couche (docs/REFONTE, section 6).
 Pit.Tomb = {
-	openRatio = 0.35,
+	openRatio = 0.35, -- part de la couche du fond à creuser avec `fullPlayers` joueurs ou plus
+	-- Seuil selon le nombre de joueurs (PitRules.tombThreshold, docs/PLAN_TOMBEAUX.md section 5) : avec peu de joueurs, il faut creuser moins.
+	fullPlayers = 8,
+	minFactor = 0.35, -- un joueur seul : 35 % du seuil (environ 12 % de la couche du fond)
+	soonFactor = 0.7, -- annonce « le Tombeau va bientôt s'ouvrir » à 70 % du seuil
+	maxWaitSeconds = 3600, -- décision du propriétaire : après 1 h sans ouverture, la terre tremble et le Tombeau s'ouvre quand même (un événement régulier)
+	shaftRadius = 1, -- à l'ouverture, le puits central (colonnes |x|, |z| <= 1) s'effondre jusqu'à la porte, au fond
 	refillSeconds = 12, -- durée de l'Effondrement (cinématique) avant la nouvelle graine
 	openSeconds = 240, -- le Tombeau reste ouvert 4 minutes : les Fouilles partent sans ticket ni délai (ExpeditionLobbyService), puis le Gouffre se rebouche
 	-- Gangue du Tombeau (victoire seulement) : Légendaire ou mieux, déposée directement dans l'Atelier.

@@ -19,6 +19,7 @@ local WingRules = require(ReplicatedStorage.Shared.WingRules)
 local Icons = require(ReplicatedStorage.Shared.Config.Icons)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local Tutorial = require(ReplicatedStorage.Shared.Config.Tutorial)
 
 local COLOR_TEXT = BaseUI.Colors.TEXT
@@ -330,6 +331,9 @@ function ExpeditionUI.start()
 	-- Le portail : son invite ouvre le panneau. Attente limitée ; sans portail dans la place, un bouton provisoire sous le HUD le remplace.
 	local portalPosition: Vector3? = nil
 	task.spawn(function()
+		if not Settings.Features.riftEntry then
+			return -- on n'entre en Fouille que par le Tombeau, au fond du Gouffre (TombUI) : ni portail ni bouton de repli
+		end
 		local portal = workspace:WaitForChild("Portal", FALLBACK_AFTER)
 		local rift = portal and portal:WaitForChild("Rift", FALLBACK_AFTER)
 		local prompt = rift and rift:WaitForChild("RiftPrompt", FALLBACK_AFTER)

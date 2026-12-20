@@ -20,6 +20,7 @@ export type Dig = {
 	id: string,
 	wing: string, -- id d'une Aile de Config/Wings
 	nameKey: string, -- nom affiché (traduit)
+	tombNameKey: string, -- nom de son Tombeau, au fond du Gouffre de cette Aile (docs/PLAN_TOMBEAUX.md)
 	enabled: boolean,
 	variant: string, -- clé de Labyrinth.Variants : forme de l'arène de la Fouille réelle
 	tutorialVariant: string, -- clé de Labyrinth.Variants pour la Faille d'entraînement de cette Fouille
@@ -39,6 +40,7 @@ Digs.List = {
 		id = "Classic",
 		wing = "Classic",
 		nameKey = "dig.classic",
+		tombNameKey = "tomb.classic",
 		enabled = true,
 		variant = "classic",
 		tutorialVariant = "classicTutorial",
@@ -54,6 +56,7 @@ Digs.List = {
 		id = "Egypt",
 		wing = "Egypt",
 		nameKey = "dig.egypt",
+		tombNameKey = "tomb.egypt",
 		enabled = true,
 		variant = "normal",
 		tutorialVariant = "tutorial",

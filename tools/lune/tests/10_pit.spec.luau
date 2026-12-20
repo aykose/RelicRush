@@ -225,3 +225,39 @@ H.test("Site du Gouffre : moyenne des Ailes des joueurs, égalité vers le bas",
 	H.eq(PitRules.siteForPlayers({ "Classic", "Classic", "Egypt" }).id, "Classic", "moyenne 1,33 : Classique")
 	H.eq(PitRules.siteForPlayers({ "Aztec", "Aztec" }).id, "Egypt", "Site Aztèque désactivé : le plus haut actif en dessous")
 end)
+
+H.test("Tombeau : seuil selon les joueurs, annonce, ouverture forcée après 1 h, puits central", function()
+	local PitRules = H.shared("PitRules")
+	local near = function(a, b)
+		return math.abs(a - b) < 1e-9
+	end
+	H.ok(near(PitRules.tombThreshold(8), 0.35), "8 joueurs : 35 %")
+	H.ok(near(PitRules.tombThreshold(11), 0.35), "11 joueurs : 35 % (pas plus)")
+	H.ok(near(PitRules.tombThreshold(4), 0.175), "4 joueurs : moitié")
+	H.ok(near(PitRules.tombThreshold(1), 0.35 * 0.35), "seul : 35 % du seuil")
+	H.ok(near(PitRules.tombThreshold(0), 0.35 * 0.35), "0 compte comme 1")
+	H.ok(not PitRules.tombForced(100, 100 + 3599), "59 min 59 : pas encore")
+	H.ok(PitRules.tombForced(100, 100 + 3600), "1 h : forcé")
+	local shaft = PitRules.shaftColumns()
+	H.eq(#shaft, 9, "puits 3 x 3")
+	-- Jauge : avec 1 joueur, 14 colonnes sur 113 au fond suffisent (12,4 %), avec 8 il en faut 40.
+	local deepest = {}
+	local lastLayerStart = PitRules.depth - 2
+	for i = 1, 14 do
+		deepest["c" .. i] = lastLayerStart
+	end
+	H.ok(PitRules.isTombOpen(deepest, 1), "seul : ouvert à 14 colonnes")
+	H.ok(not PitRules.isTombOpen(deepest, 8), "8 joueurs : pas encore")
+	H.ok(PitRules.isTombSoon(deepest, 3), "3 joueurs : bientôt")
+end)
+
+H.test("Tombeau : Fouille de l'Aile, compte à rebours de l'équipe", function()
+	local DigRules = H.shared("DigRules")
+	local ExpeditionRules = H.shared("ExpeditionRules")
+	H.eq((DigRules.tombDigFor("Classic") :: any).id, "Classic", "Classique")
+	H.eq((DigRules.tombDigFor("Egypt") :: any).id, "Egypt", "Égypte")
+	H.eq((DigRules.tombDigFor("Aztec") :: any).id, "Classic", "Aile sans Fouille : repli Classique")
+	H.eq(ExpeditionRules.queueLeft(100, 100), 20, "20 s au départ")
+	H.eq(ExpeditionRules.queueLeft(100, 112.5), 8, "arrondi au-dessus")
+	H.eq(ExpeditionRules.queueLeft(100, 200), 0, "jamais négatif")
+end)

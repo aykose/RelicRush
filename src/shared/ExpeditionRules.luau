@@ -68,6 +68,11 @@ function ExpeditionRules.afterCompletion(
 	}
 end
 
+-- Secondes avant le départ forcé de l'équipe qui se forme (porte du Tombeau), depuis l'heure d'entrée en file (temps serveur partagé).
+function ExpeditionRules.queueLeft(queuedAt: number, now: number): number
+	return math.max(0, math.ceil(Combat.Expedition.queueWaitSeconds - (now - queuedAt)))
+end
+
 -- File anonyme : quels joueurs partent maintenant ? waiting est trié par ancienneté (le plus ancien en premier). Un groupe complet part tout de
 -- suite ; sinon, quand le plus ancien a attendu queueWaitSeconds, on part avec ce qui est là. Au plus freeArenas groupes, chacun de maxPlayers au plus.
 -- Rend la liste des identifiants de chaque groupe à lancer.

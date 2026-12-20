@@ -82,6 +82,16 @@ Tutorial.PitSteps = {
 } :: { Step }
 if Settings.Features.pit then
 	Tutorial.Steps = Tutorial.PitSteps
+	-- Sans entrée par la Faille (on n'entre en Fouille que par le Tombeau), le tutoriel finit sur creuser, déposer, découvrir.
+	if not Settings.Features.riftEntry then
+		local kept = {}
+		for _, step in Tutorial.PitSteps do
+			if step.id ~= "rift" and step.id ~= "riftRun" then
+				table.insert(kept, step)
+			end
+		end
+		Tutorial.Steps = kept
+	end
 end
 
 Tutorial.Hints = {

@@ -23,7 +23,7 @@ in pixels on desktop; on phone everything is scaled by UIScale, so keep the same
 
 - Top centre is a STACK, not fixed rows: `ScreenFlow.stack(element, order)` places each visible element under the previous one
   (8 px from the top, 6 px gap). Orders: 0 tutorial "Well done" / hint, 1 tutorial bubble, 2 event, 3 Night of Thieves,
-  4 Tomb, 5 buy/steal feedback, 6 friend bonus message. A new top element joins the stack; never give it a fixed Y.
+  4 Tomb, 4.5 Tomb team (TombGui → Team: "Tomb of the Pharaohs - 2/4 - leaving in 12 s" + Leave, only while queued at the Tomb door), 5 buy/steal feedback, 6 friend bonus message. A new top element joins the stack; never give it a fixed Y.
   Attribute `FlowFree = true` takes an element out (tutorial bubble at the bottom during the Rift, toast in a run).
 - Moments go ONE AT A TIME through `ScreenFlow.show(kind, open(done), {priority, maxWait, replace, cover})`:
   Workshop reveal and crate reveal (4, cover), welcome back and daily auto-open (3, cover), feedback (2, max 4 s, replace),

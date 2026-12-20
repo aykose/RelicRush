@@ -38,6 +38,7 @@ local FriendService = require(Services.FriendService)
 local PolicyService = require(Services.PolicyService)
 local MatchmakingService = require(Services.MatchmakingService)
 local PitService = require(Services.PitService)
+local MovementGuard = require(Services.MovementGuard)
 local ReferralService = require(Services.ReferralService)
 local TradeService = require(Services.TradeService)
 local MarketService = require(Services.MarketService)
@@ -102,6 +103,20 @@ if game:GetService("RunService"):IsStudio() then
 		end,
 		pitState = function()
 			return PitService.debugState()
+		end,
+		tombDoor = function(player: Player)
+			return PitService.debugTriggerDoor(player)
+		end,
+		-- Téléporte le joueur sans que le garde de mouvement le ramène (tests du Tombeau, au fond du Gouffre).
+		teleport = function(player: Player, position: Vector3)
+			local character = player.Character
+			if character == nil then
+				return false
+			end
+			local destination = CFrame.new(position)
+			MovementGuard.noteTeleport(player, destination)
+			character:PivotTo(destination)
+			return true
 		end,
 		grantTombGangue = function(player: Player)
 			return PitService.grantTombGangue(player)
