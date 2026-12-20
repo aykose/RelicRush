@@ -109,13 +109,12 @@ local function bestWing(rebirths: number): string
 	return best
 end
 
--- Site du joueur : celui de sa meilleure Aile, mais jamais au-delà du Site du Gouffre (un petit joueur dans un serveur avancé garde ses prix).
+-- Site du joueur : celui de SA meilleure Aile, quel que soit le Site du Gouffre (décision du 2026-12-20). Il décide de ses reliques, de ses pièces
+-- et de ses prix. Le Site du Gouffre ne change que l'aspect (couleurs, noms des couches) : la difficulté est la même partout, car la solidité
+-- des blocs ET les dégâts de la pioche sont multipliés par la même échelle (ToolRules.damage). Avant, un joueur avancé dans un Gouffre plus
+-- bas recevait les reliques et les pièces de ce Gouffre (plafond) : il était bloqué dans un serveur mélangé.
 local function playerSite(rebirths: number): Pit.Site
-	local own = PitRules.siteForWing(bestWing(rebirths))
-	if own == nil or own.coinScale > site.coinScale then
-		return site
-	end
-	return own
+	return PitRules.siteForWing(bestWing(rebirths)) or site
 end
 
 -- Atelier VISIBLE dans le musée (client WorkshopView) : état PUBLIC écrit sur le modèle du musée, lu par tous les clients (les visiteurs
@@ -157,6 +156,7 @@ local function publishMine(player: Player)
 	end
 	publishWorkshop(player, data)
 	mineRemote:FireClient(player, {
+		site = playerSite(data.rebirths).id, -- les prix affichés suivent SON Site (le serveur facture avec le même)
 		pickaxe = data.pit.pickaxe,
 		backpack = data.pit.backpack,
 		tables = data.pit.tables,

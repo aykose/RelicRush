@@ -189,7 +189,9 @@ function PitUI.start()
 		if mine == nil then
 			return
 		end
-		local currentSite = PitRules.getSite(siteId) or PitRules.getSite("Classic")
+		-- Site du JOUEUR (envoyé avec ses données) : ses prix ; à défaut, celui du Gouffre.
+		local mySiteId = if type(mine.site) == "string" then mine.site else siteId
+		local currentSite = PitRules.getSite(mySiteId) or PitRules.getSite("Classic")
 		if currentSite == nil then
 			return
 		end

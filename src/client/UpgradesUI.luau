@@ -185,7 +185,9 @@ function UpgradesUI.start()
 		security.title.Text = text("upgrades.security")
 		security.desc.Text = text("upgrades.security.desc")
 		security.button.Text = text("upgrades.security.open")
-		local currentSite = PitRules.getSite(siteId) or PitRules.getSite("Classic")
+		-- Site du JOUEUR (envoyé avec ses données) : ses prix ; à défaut, celui du Gouffre.
+		local mySiteId = if mine ~= nil and type(mine.site) == "string" then mine.site else siteId
+		local currentSite = PitRules.getSite(mySiteId) or PitRules.getSite("Classic")
 		if mine == nil or currentSite == nil then
 			return
 		end
