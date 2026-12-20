@@ -12,6 +12,7 @@ local TweenService = game:GetService("TweenService")
 
 local BaseUI = require(script.Parent.BaseUI)
 local ClassicUI = require(script.Parent.ClassicUI)
+local ScreenFlow = require(script.Parent.ScreenFlow)
 local DailyReward = require(ReplicatedStorage.Shared.Config.DailyReward)
 local DailyRules = require(ReplicatedStorage.Shared.DailyRules)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
@@ -424,13 +425,31 @@ function DailyUI.start()
 	-- toutes les 30 s pendant que la fenêtre est ouverte ; le bouton cadeau se met à jour toutes les 20 s.
 	local autoOpened = false
 	local function tryAutoOpen()
-		if not autoOpened and not dim.Visible and available() and number("TutorialStep", 1) > #Tutorial.Steps then
+		-- Jamais par-dessus une autre fenêtre ouverte (capture du propriétaire, 2026-12-20 : le cadeau couvrait la page Améliorations) :
+		-- on réessaie quand elle se ferme (BaseUI.panelsChanged).
+		if
+			not autoOpened
+			and not dim.Visible
+			and not BaseUI.anyPanelOpen()
+			and available()
+			and number("TutorialStep", 1) > #Tutorial.Steps
+		then
 			autoOpened = true
-			open()
+			ScreenFlow.show("daily", function(done)
+				if not dim.Visible and not BaseUI.anyPanelOpen() then
+					open()
+				end
+				ScreenFlow.untilHidden(dim, done)
+			end, { priority = ScreenFlow.Priority.welcome, cover = true })
 		end
 	end
 	player:GetAttributeChangedSignal("TutorialStep"):Connect(function()
 		task.delay(2, tryAutoOpen)
+	end)
+	BaseUI.panelsChanged:Connect(function()
+		if not autoOpened and not BaseUI.anyPanelOpen() then
+			task.delay(1, tryAutoOpen)
+		end
 	end)
 	task.spawn(function()
 		local ticks = 0

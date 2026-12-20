@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local BaseUI = require(script.Parent.BaseUI)
+local ScreenFlow = require(script.Parent.ScreenFlow)
 local Events = require(ReplicatedStorage.Shared.Config.Events)
 local Icons = require(ReplicatedStorage.Shared.Config.Icons)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
@@ -64,6 +65,7 @@ function EventUI.start()
 		BackgroundColor3 = C.WHITE,
 		Visible = false,
 	}, gui)
+	ScreenFlow.stack(banner, 2) -- pile du haut : sous les bandeaux d'ordre plus petit, jamais par-dessus (événement)
 	new("UICorner", { CornerRadius = UDim.new(0, 14) }, banner)
 	local bannerScale = new("UIScale", { Scale = 1 }, banner)
 	local gradient = new("UIGradient", { Rotation = 90 }, banner)
@@ -118,6 +120,7 @@ function EventUI.start()
 		BackgroundTransparency = 0.12,
 		Visible = false,
 	}, gui)
+	ScreenFlow.stack(toast, 6) -- pile du haut : sous les bandeaux d'ordre plus petit, jamais par-dessus (message d'événement)
 	new("UICorner", { CornerRadius = UDim.new(0, 12) }, toast)
 	BaseUI.brass(toast, 1.5)
 	BaseUI.icon(toast, "friends", {

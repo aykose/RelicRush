@@ -11,6 +11,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local BaseUI = require(script.Parent.BaseUI)
+local ScreenFlow = require(script.Parent.ScreenFlow)
 local HeistRules = require(ReplicatedStorage.Shared.HeistRules)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
@@ -58,6 +59,7 @@ function HeistUI.start()
 		TextScaled = true,
 		Visible = false,
 	}, gui)
+	ScreenFlow.stack(banner, 3) -- pile du haut : sous les bandeaux d'ordre plus petit, jamais par-dessus (Nuit des Voleurs)
 	new("UICorner", { CornerRadius = UDim.new(0, 12) }, banner)
 	new("UIPadding", {
 		PaddingLeft = UDim.new(0, 12),

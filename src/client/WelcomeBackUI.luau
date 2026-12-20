@@ -8,6 +8,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BaseUI = require(script.Parent.BaseUI)
+local ScreenFlow = require(script.Parent.ScreenFlow)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
@@ -107,7 +108,11 @@ function WelcomeBackUI.start()
 		end
 		shown = true
 		amountLabel.Text = "+" .. Format.number(earned)
-		dim.Visible = true
+		-- Un moment à la fois (ScreenFlow) : la fenêtre attend son tour, puis la suite attend qu'elle soit fermée.
+		ScreenFlow.show("welcomeBack", function(done)
+			dim.Visible = true
+			ScreenFlow.untilHidden(dim, done)
+		end, { priority = ScreenFlow.Priority.welcome, cover = true })
 	end
 	player:GetAttributeChangedSignal("OfflineEarned"):Connect(check)
 	check()

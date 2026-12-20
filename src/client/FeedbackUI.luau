@@ -15,6 +15,7 @@ local TweenService = game:GetService("TweenService")
 
 local BaseUI = require(script.Parent.BaseUI)
 local ConveyorView = require(script.Parent.ConveyorView)
+local ScreenFlow = require(script.Parent.ScreenFlow)
 local CodexRules = require(ReplicatedStorage.Shared.CodexRules)
 local Cosmetics = require(ReplicatedStorage.Shared.Config.Cosmetics)
 local Format = require(ReplicatedStorage.Shared.Format)
@@ -71,6 +72,7 @@ function FeedbackUI.start()
 		BackgroundTransparency = 0.12,
 		Visible = false,
 	}, gui)
+	ScreenFlow.stack(pop, 5) -- pile du haut : sous la bulle du tutoriel et les bandeaux, jamais par-dessus
 	new("UICorner", { CornerRadius = UDim.new(0, 12) }, pop)
 	local popStroke =
 		new("UIStroke", { Color = C.GOLD_LIGHT, Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, pop)
@@ -99,32 +101,34 @@ function FeedbackUI.start()
 	local function showPop(title: string, sub: string, color: Color3)
 		popToken += 1
 		local token = popToken
-		popTitle.Text = title
-		popTitle.TextColor3 = color
-		popSub.Text = sub
-		popStroke.Color = color
-		pop.Visible = true
-		popScale.Scale = 0.6
-		pop.BackgroundTransparency = 0.12
-		popTitle.TextTransparency = 0
-		popSub.TextTransparency = 0
-		TweenService
-			:Create(popScale, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
-			:Play()
-		task.delay(Settings.UI.buyPopSeconds, function()
+		ScreenFlow.show("feedback", function(done)
 			if token ~= popToken then
-				return -- un message plus récent a pris la place
+				done() -- un message plus récent a pris la place
+				return
 			end
-			local fade = TweenInfo.new(0.35)
-			TweenService:Create(pop, fade, { BackgroundTransparency = 1 }):Play()
-			TweenService:Create(popTitle, fade, { TextTransparency = 1 }):Play()
-			TweenService:Create(popSub, fade, { TextTransparency = 1 }):Play()
-			task.delay(0.4, function()
-				if token == popToken then
+			popTitle.Text = title
+			popTitle.TextColor3 = color
+			popSub.Text = sub
+			popStroke.Color = color
+			pop.Visible = true
+			popScale.Scale = 0.6
+			pop.BackgroundTransparency = 0.12
+			popTitle.TextTransparency = 0
+			popSub.TextTransparency = 0
+			TweenService
+				:Create(popScale, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
+				:Play()
+			task.delay(Settings.UI.buyPopSeconds, function()
+				local fade = TweenInfo.new(0.35)
+				TweenService:Create(pop, fade, { BackgroundTransparency = 1 }):Play()
+				TweenService:Create(popTitle, fade, { TextTransparency = 1 }):Play()
+				TweenService:Create(popSub, fade, { TextTransparency = 1 }):Play()
+				task.delay(0.4, function()
 					pop.Visible = false
-				end
+					done()
+				end)
 			end)
-		end)
+		end, { priority = ScreenFlow.Priority.feedback, maxWait = 4, replace = true })
 	end
 
 	-- Retour d'achat.

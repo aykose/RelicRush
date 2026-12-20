@@ -10,6 +10,7 @@ local TweenService = game:GetService("TweenService")
 
 local BaseUI = require(script.Parent.BaseUI)
 local ModelView = require(script.Parent.ModelView)
+local ScreenFlow = require(script.Parent.ScreenFlow)
 local Crates = require(ReplicatedStorage.Shared.Config.Crates)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
@@ -55,7 +56,20 @@ function CrateRevealUI.close()
 	end
 end
 
+-- Un moment à la fois (ScreenFlow) : la carte attend qu'aucun autre écran ne soit au centre.
 function CrateRevealUI.show(crateId: string, reveal: Reveal)
+	ScreenFlow.show("crate", function(done)
+		CrateRevealUI.build(crateId, reveal)
+		local shown = current
+		if shown == nil then
+			done()
+		else
+			shown.Destroying:Once(done)
+		end
+	end, { priority = ScreenFlow.Priority.reveal, cover = true })
+end
+
+function CrateRevealUI.build(crateId: string, reveal: Reveal)
 	CrateRevealUI.close()
 	BaseUI.play(if reveal.order >= 5 then "epic" elseif reveal.order >= 3 then "rare" else "buy") -- révélation : plus la rareté est haute, plus le son est fort
 	local accent = reveal.color

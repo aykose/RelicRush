@@ -10,6 +10,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local BaseUI = require(script.Parent.BaseUI)
+local ScreenFlow = require(script.Parent.ScreenFlow)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local PitRules = require(ReplicatedStorage.Shared.PitRules)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -55,11 +56,12 @@ function TombUI.start()
 		Size = UDim2.fromOffset(500, 56),
 		BackgroundColor3 = TOMB_COLOR,
 		BackgroundTransparency = 0.05,
-		Font = Enum.Font.FredokaOne,
+		Font = Enum.Font.GothamBlack,
 		TextColor3 = Color3.new(1, 1, 1),
 		TextScaled = true,
 		Visible = false,
 	}, gui)
+	ScreenFlow.stack(banner, 4) -- pile du haut : sous les bandeaux d'ordre plus petit, jamais par-dessus (Tombeau)
 	new("UICorner", { CornerRadius = UDim.new(0, 12) }, banner)
 	new("UIPadding", {
 		PaddingLeft = UDim.new(0, 14),

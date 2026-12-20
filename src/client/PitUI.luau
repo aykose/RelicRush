@@ -13,6 +13,7 @@ local Workspace = game:GetService("Workspace")
 local BaseUI = require(script.Parent.BaseUI)
 local ModelView = require(script.Parent.ModelView)
 local WorkshopView = require(script.Parent.WorkshopView)
+local ScreenFlow = require(script.Parent.ScreenFlow)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local PitRules = require(ReplicatedStorage.Shared.PitRules)
@@ -309,132 +310,141 @@ function PitUI.start()
 		if wait > 0 then
 			task.wait(wait)
 		end
-		-- Carte de révélation (refaite après le test en Play du 2026-12-19 : c'est LE moment fort du jeu) : rayons tournants à la couleur
-		-- de la rareté, la relique en 3D (ou une amphore), son nom, sa rareté, sa mutation et son revenu. Toucher la carte la ferme.
-		local holder = new("TextButton", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.45),
-			Size = UDim2.fromOffset(0, 0),
-			BackgroundTransparency = 1,
-			Text = "",
-			AutoButtonColor = false,
-			ZIndex = 20,
-		}, gui)
-		-- Rayons : un grand carré au dégradé de la rareté qui tourne derrière la carte.
-		local rays = new("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromScale(1.5, 1.5),
-			BackgroundColor3 = rarity.color,
-			BackgroundTransparency = 0.25,
-			ZIndex = 20,
-		}, holder)
-		new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, rays)
-		new("UIGradient", {
-			Transparency = NumberSequence.new({
-				NumberSequenceKeypoint.new(0, 0.2),
-				NumberSequenceKeypoint.new(0.25, 1),
-				NumberSequenceKeypoint.new(0.5, 0.2),
-				NumberSequenceKeypoint.new(0.75, 1),
-				NumberSequenceKeypoint.new(1, 0.2),
-			}),
-		}, rays)
-		local card = new("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = C.PARCH,
-			ZIndex = 21,
-		}, holder)
-		new("UICorner", { CornerRadius = UDim.new(0, 18) }, card)
-		new("UIStroke", { Color = rarity.color, Thickness = 6 }, card)
-		new("UIListLayout", {
-			Padding = UDim.new(0, 4),
-			HorizontalAlignment = Enum.HorizontalAlignment.Center,
-			VerticalAlignment = Enum.VerticalAlignment.Center,
-			SortOrder = Enum.SortOrder.LayoutOrder,
-		}, card)
-		local function line(order: number, value: string, color: Color3, height: number)
-			new("TextLabel", {
-				LayoutOrder = order,
-				Size = UDim2.new(0.9, 0, 0, height),
+		-- Un moment à la fois (ScreenFlow) : la carte attend qu'aucun autre écran ne soit au centre, et cache la pile du haut le temps qu'elle dure.
+		ScreenFlow.show("reveal", function(done)
+			-- Carte de révélation (refaite après le test en Play du 2026-12-19 : c'est LE moment fort du jeu) : rayons tournants à la couleur
+			-- de la rareté, la relique en 3D (ou une amphore), son nom, sa rareté, sa mutation et son revenu. Toucher la carte la ferme.
+			local holder = new("TextButton", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.45),
+				Size = UDim2.fromOffset(0, 0),
 				BackgroundTransparency = 1,
-				Font = Enum.Font.GothamBlack,
-				TextColor3 = color,
-				TextScaled = true,
-				Text = value,
-				ZIndex = 22,
-			}, card)
-		end
-		line(1, text("restore.reveal"), C.TEXT, 26)
-		-- La relique en 3D ; sans modèle, une amphore dans un disque de la couleur de la rareté.
-		local picture = new("Frame", {
-			LayoutOrder = 2,
-			Size = UDim2.fromOffset(130, 130),
-			BackgroundTransparency = 1,
-			ZIndex = 22,
-		}, card)
-		-- Disque clair derrière la relique : sans lui, un modèle sombre se perd sur le fond de la carte (vu en Play).
-		local disc = new("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromScale(0.95, 0.95),
-			BackgroundColor3 = rarity.color:Lerp(Color3.new(1, 1, 1), 0.55),
-			ZIndex = 22,
-		}, picture)
-		new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, disc)
-		new("UIStroke", { Color = rarity.color, Thickness = 4 }, disc)
-		local preview = ModelView.preview(picture, reveal.itemId, rarity.color, {
-			Size = UDim2.fromScale(1, 1),
-			BackgroundTransparency = 1,
-			Ambient = Color3.fromRGB(200, 200, 200),
-			LightColor = Color3.new(1, 1, 1),
-			LightDirection = Vector3.new(-0.5, -1, -0.8),
-			ZIndex = 23,
-		})
-		if preview == nil then
-			BaseUI.icon(disc, "amphora", {
+				Text = "",
+				AutoButtonColor = false,
+				ZIndex = 20,
+			}, gui)
+			-- Rayons : un grand carré au dégradé de la rareté qui tourne derrière la carte.
+			local rays = new("Frame", {
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.fromScale(0.5, 0.5),
-				Size = UDim2.fromScale(0.7, 0.7),
+				Size = UDim2.fromScale(1.5, 1.5),
+				BackgroundColor3 = rarity.color,
+				BackgroundTransparency = 0.25,
+				ZIndex = 20,
+			}, holder)
+			new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, rays)
+			new("UIGradient", {
+				Transparency = NumberSequence.new({
+					NumberSequenceKeypoint.new(0, 0.2),
+					NumberSequenceKeypoint.new(0.25, 1),
+					NumberSequenceKeypoint.new(0.5, 0.2),
+					NumberSequenceKeypoint.new(0.75, 1),
+					NumberSequenceKeypoint.new(1, 0.2),
+				}),
+			}, rays)
+			local card = new("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromScale(1, 1),
+				BackgroundColor3 = C.PARCH,
+				ZIndex = 21,
+			}, holder)
+			new("UICorner", { CornerRadius = UDim.new(0, 18) }, card)
+			new("UIStroke", { Color = rarity.color, Thickness = 6 }, card)
+			new("UIListLayout", {
+				Padding = UDim.new(0, 4),
+				HorizontalAlignment = Enum.HorizontalAlignment.Center,
+				VerticalAlignment = Enum.VerticalAlignment.Center,
+				SortOrder = Enum.SortOrder.LayoutOrder,
+			}, card)
+			local function line(order: number, value: string, color: Color3, height: number)
+				new("TextLabel", {
+					LayoutOrder = order,
+					Size = UDim2.new(0.9, 0, 0, height),
+					BackgroundTransparency = 1,
+					Font = Enum.Font.GothamBlack,
+					TextColor3 = color,
+					TextScaled = true,
+					Text = value,
+					ZIndex = 22,
+				}, card)
+			end
+			line(1, text("restore.reveal"), C.TEXT, 26)
+			-- La relique en 3D ; sans modèle, une amphore dans un disque de la couleur de la rareté.
+			local picture = new("Frame", {
+				LayoutOrder = 2,
+				Size = UDim2.fromOffset(130, 130),
+				BackgroundTransparency = 1,
+				ZIndex = 22,
+			}, card)
+			-- Disque clair derrière la relique : sans lui, un modèle sombre se perd sur le fond de la carte (vu en Play).
+			local disc = new("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromScale(0.95, 0.95),
+				BackgroundColor3 = rarity.color:Lerp(Color3.new(1, 1, 1), 0.55),
+				ZIndex = 22,
+			}, picture)
+			new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, disc)
+			new("UIStroke", { Color = rarity.color, Thickness = 4 }, disc)
+			local preview = ModelView.preview(picture, reveal.itemId, rarity.color, {
+				Size = UDim2.fromScale(1, 1),
+				BackgroundTransparency = 1,
+				Ambient = Color3.fromRGB(200, 200, 200),
+				LightColor = Color3.new(1, 1, 1),
+				LightDirection = Vector3.new(-0.5, -1, -0.8),
 				ZIndex = 23,
 			})
-		end
-		line(3, text(item.nameKey), C.SAND_LIGHT, 38)
-		line(4, text(rarity.nameKey), rarity.color, 28)
-		if mutation ~= nil then
-			line(5, text(mutation.nameKey), mutation.color, 26)
-		end
-		local income = RelicInfo.getIncome(reveal.itemId, if mutation ~= nil then reveal.mutationId else nil)
-		if income ~= nil then
-			line(6, text("restore.income", Format.number(income)), C.GOLD_LIGHT, 26)
-		end
-		BaseUI.play(if rarity.order >= 5 then "epic" elseif rarity.order >= 3 then "rare" else "reward")
-		local spin = RunService.RenderStepped:Connect(function(dt: number)
-			rays.Rotation = (rays.Rotation + dt * 40) % 360
-		end)
-		local height = if mutation ~= nil then 400 else 370
-		-- Petit écran (téléphone en paysage, ~380 px de haut) : la carte se réduit pour tenir entière.
-		local screen = gui.AbsoluteSize
-		new("UIScale", { Scale = math.clamp(math.min(screen.Y * 0.8 / height, screen.X * 0.8 / 360), 0.5, 1) }, holder)
-		TweenService:Create(holder, TweenInfo.new(0.4, Enum.EasingStyle.Back), { Size = UDim2.fromOffset(360, height) })
-			:Play()
-		local closed = false
-		local function close()
-			if closed then
-				return
+			if preview == nil then
+				BaseUI.icon(disc, "amphora", {
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = UDim2.fromScale(0.5, 0.5),
+					Size = UDim2.fromScale(0.7, 0.7),
+					ZIndex = 23,
+				})
 			end
-			closed = true
-			local out = TweenService:Create(holder, TweenInfo.new(0.25), { Size = UDim2.fromOffset(0, 0) })
-			out.Completed:Once(function()
-				spin:Disconnect()
-				holder:Destroy()
+			line(3, text(item.nameKey), C.SAND_LIGHT, 38)
+			line(4, text(rarity.nameKey), rarity.color, 28)
+			if mutation ~= nil then
+				line(5, text(mutation.nameKey), mutation.color, 26)
+			end
+			local income = RelicInfo.getIncome(reveal.itemId, if mutation ~= nil then reveal.mutationId else nil)
+			if income ~= nil then
+				line(6, text("restore.income", Format.number(income)), C.GOLD_LIGHT, 26)
+			end
+			BaseUI.play(if rarity.order >= 5 then "epic" elseif rarity.order >= 3 then "rare" else "reward")
+			local spin = RunService.RenderStepped:Connect(function(dt: number)
+				rays.Rotation = (rays.Rotation + dt * 40) % 360
 			end)
-			out:Play()
-		end
-		holder.Activated:Connect(close)
-		-- Les raretés élevées restent plus longtemps à l'écran.
-		task.delay(if rarity.order >= 5 then 5 elseif rarity.order >= 3 then 3.8 else 2.8, close)
+			local height = if mutation ~= nil then 400 else 370
+			-- Petit écran (téléphone en paysage, ~380 px de haut) : la carte se réduit pour tenir entière.
+			local screen = gui.AbsoluteSize
+			new(
+				"UIScale",
+				{ Scale = math.clamp(math.min(screen.Y * 0.8 / height, screen.X * 0.8 / 360), 0.5, 1) },
+				holder
+			)
+			TweenService
+				:Create(holder, TweenInfo.new(0.4, Enum.EasingStyle.Back), { Size = UDim2.fromOffset(360, height) })
+				:Play()
+			local closed = false
+			local function close()
+				if closed then
+					return
+				end
+				closed = true
+				local out = TweenService:Create(holder, TweenInfo.new(0.25), { Size = UDim2.fromOffset(0, 0) })
+				out.Completed:Once(function()
+					spin:Disconnect()
+					holder:Destroy()
+					done()
+				end)
+				out:Play()
+			end
+			holder.Activated:Connect(close)
+			-- Les raretés élevées restent plus longtemps à l'écran.
+			task.delay(if rarity.order >= 5 then 5 elseif rarity.order >= 3 then 3.8 else 2.8, close)
+		end, { priority = ScreenFlow.Priority.reveal, cover = true })
 	end)
 end
 

@@ -73,7 +73,8 @@ function ExpeditionUI.start()
 	}, gui)
 	local _, card, closeButton = BaseUI.window(panel, {
 		width = 440,
-		height = 456,
+		-- 496 : le contenu (boutons jusqu'à « Caisses ») descend à 482 ; avec 456, le bas de la fenêtre et son cadre étaient coupés sur iPhone (2026-12-20).
+		height = 496,
 		title = text("expedition.title"),
 		icon = "bolt",
 		color = BaseUI.Colors.PURPLE,

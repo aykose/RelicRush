@@ -9,23 +9,32 @@ in pixels on desktop; on phone everything is scaled by UIScale, so keep the same
 | --- | --- | --- | --- |
 | Top left | DefenseHud → AlarmButton (only during the Night of Thieves + its 1-min warning, or while a shield runs: `HeistRules.alarmUseful`) | 12,6 · 140x40 | 11 |
 | Top right | RelicRushHUD → Hud (coins + income/s) | right edge · 166x54 | 5 |
-| Top centre, row 1 | HeistGui → Banner (small 300x34 at y 6; big 500x60 at y 64 during warning/Night) | centre | 8 |
-| Top centre, row 1 | TutorialHints → step box (≈ y 10-110) | centre | 8 |
-| Top centre, row 2 | ToastGui → Toast (messages) | 737,82 · 440x56 | 500 |
-| Top centre, row 3 | TombGui → Banner | y 132 · 500x56 | 8 |
+| Top centre (stack) | TutorialGui (bubble, Well done), TutorialHints, EventGui, HeistGui, TombGui, FeedbackGui → Pop, EventGui → FriendToast: see "Top stack" below | centre | 8 / 12 / 500 |
 | Right, under the coins | PitGui → Column (friend chip, Bag, Upgrades, Deposit when the bag is not empty, Workshop), top at y 100, kit buttons | right · 180x214, UIScale min(height fit, width/1100 ≥ 0.68) | 6 |
-| Bottom left (stack) | HomeGui → HomeHolder.Home (bottom -94), InviteGui → InviteHolder.Invite (above it), DailyGui → DailyButton (gift, above Invite, only when a reward waits) | 12 · 150x44 kit buttons, holder UIScale width/1100 ≥ 0.68 | 5 / 17 |
+| Bottom left (stack) | HomeGui → HomeHolder.Home (bottom -94), InviteGui → InviteHolder.Invite (above it), DailyGui → DailyButton (gift, above Invite, only when a reward waits); slot 3 TradeGui → TradeHolder, slot 3 or 4 MarketGui → MarketHolder (features off today) | 12 · 150x44 kit buttons, holder UIScale width/1100 ≥ 0.68 | 5 / 17 |
 | Bottom centre | RelicRushHUD → BuyButton, only when a conveyor relic is targeted | bottom -16 · 136x34 | 5 |
+| Bottom centre | ToastGui → Toast (messages such as "Too far"): bottom -62, 240-420 x 34; on the Buy row (bottom -14) while the relic card shows; under the guide arrow (y 118) in a run. Never at the top: the character is in the middle of the screen | 500 |
 | Bottom right | Roblox touch jump button (phone) | keep free | - |
-| Centre | Windows / modals (Shop, Catalogue, Season, Daily, Quest, Rebirth, Reserve, MyRelics, Upgrades, Security) | centre | 16-17 |
+| Centre | Windows / modals (centred on the WHOLE screen, same 12 px margin top and bottom, icon included; `options.height` must cover the content, e.g. Rift 496) (Shop, Catalogue, Season, Daily, Quest, Rebirth, Reserve, MyRelics, Upgrades, Security, Rift, Market, Trade): all `BaseUI.window`, fitted under the top bar | centre | 16-17 |
 | Centre | WelcomeBackGui, TutorialGui → Welcome | centre | 8-19 |
 | Run only | CombatGui (Power 1520,460; Dodge 1424,520; Abandon 800,694) | - | 6 |
 
+## Top stack and one-at-a-time moments (`client/ScreenFlow`, 2026-12-20)
+
+- Top centre is a STACK, not fixed rows: `ScreenFlow.stack(element, order)` places each visible element under the previous one
+  (8 px from the top, 6 px gap). Orders: 0 tutorial "Well done" / hint, 1 tutorial bubble, 2 event, 3 Night of Thieves,
+  4 Tomb, 5 buy/steal feedback, 6 friend bonus message. A new top element joins the stack; never give it a fixed Y.
+  Attribute `FlowFree = true` takes an element out (tutorial bubble at the bottom during the Rift, toast in a run).
+- Moments go ONE AT A TIME through `ScreenFlow.show(kind, open(done), {priority, maxWait, replace, cover})`:
+  Workshop reveal and crate reveal (4, cover), welcome back and daily auto-open (3, cover), feedback (2, max 4 s, replace),
+  tutorial "Well done" (1), hints (0). The daily auto-open also waits until no window is open (`BaseUI.anyPanelOpen`, `BaseUI.panelsChanged`). The tutorial bubble hides while a moment shows; `cover` moves the top stack off screen.
+  A new popup that appears on its own (not on a click) must be a moment.
+
 ## Known overlaps to watch
 
-- Toast (y 82-138) can touch the big Heist banner (y 64-124) and the Tomb banner (y 132-188)
-  when they show at the same time. If a new top message is needed, use the Toast, not a 4th row.
-- The tutorial step box and the small Heist chip share the top centre.
+- Fixed since the top stack: toast vs Heist/Tomb banners, tutorial box vs Heist chip.
+- On a short phone, a full stack (tutorial + event + Heist + Tomb + feedback + toast) can reach mid-screen: rare, check if a new
+  persistent banner is added.
 
 ## Free zones
 
@@ -38,3 +47,11 @@ in pixels on desktop; on phone everything is scaled by UIScale, so keep the same
 
 5 HUD · 6 gameplay columns · 7 events · 8 banners/tutorial · 10-12 crates, feedback ·
 16-17 windows · 19 welcome back · 500 toasts. A new window uses 16; a modal on top of a window 17.
+
+## Style rules (audit 2026-12-20)
+
+- Fonts: GothamBlack (titles, buttons, banners), GothamBold / GothamMedium (body). No Antique, FredokaOne or other display font.
+- Windows: `BaseUI.window` only; the title stays in accented capitals even when a screen rewrites it.
+- Buttons: `BaseUI.skinButton` only (no flat TextButton with UICorner + UIStroke).
+- Banners and pills: night background (`PARCH` → `PARCH_LIGHT` gradient), `OUTLINE` stroke 3, `TEXT` colour. No sand cartouche.
+- Run screens build with `EgyptUI.Colors` (retinted by the dig theme): take kit colours from `BaseUI.Colors` (local `K`), because the Egypt palette has no PARCH, OUTLINE, SEPIA or INK_SOFT.

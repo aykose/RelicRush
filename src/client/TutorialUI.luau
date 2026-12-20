@@ -19,6 +19,7 @@ local Tutorial = require(ReplicatedStorage.Shared.Config.Tutorial)
 
 local BaseUI = require(script.Parent.BaseUI)
 local MuseumView = require(script.Parent.MuseumView)
+local ScreenFlow = require(script.Parent.ScreenFlow)
 
 local COLOR_PANEL = BaseUI.Colors.PARCH -- cartels du tutoriel : parchemin, texte encre
 local COLOR_TEXT = BaseUI.Colors.TEXT
@@ -279,6 +280,7 @@ function TutorialUI.start()
 		BackgroundTransparency = 1,
 	}, gui)
 	new("UISizeConstraint", { MaxSize = Vector2.new(330, math.huge) }, column)
+	ScreenFlow.stack(column, 1) -- pile du haut (ScreenFlow) : les bandeaux (événement, Nuit des Voleurs, Tombeau) se rangent dessous
 	new("UIListLayout", {
 		Padding = UDim.new(0, 6),
 		HorizontalAlignment = Enum.HorizontalAlignment.Center,
@@ -389,8 +391,8 @@ function TutorialUI.start()
 	-- MESSAGE « Bien joué ! » après une étape : une carte verte avec une petite explication, qui reste quelques secondes puis disparaît (ne bloque rien).
 	local toast = new("Frame", {
 		Name = "DoneToast",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.26),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 8),
 		Size = UDim2.fromScale(0.62, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundColor3 = BaseUI.Colors.PARCH,
@@ -400,6 +402,7 @@ function TutorialUI.start()
 	new("UICorner", { CornerRadius = UDim.new(0, 6) }, toast)
 	new("UISizeConstraint", { MaxSize = Vector2.new(320, math.huge) }, toast)
 	new("UIStroke", { Color = BaseUI.Colors.FOREST, Thickness = 3 }, toast)
+	ScreenFlow.stack(toast, 0)
 	new("UIPadding", {
 		PaddingTop = UDim.new(0, 7),
 		PaddingBottom = UDim.new(0, 7),
@@ -418,22 +421,30 @@ function TutorialUI.start()
 	local toastToken = 0
 	local holdUntil = 0 -- tant que le message « Bien joué » est affiché, l'étape suivante attend (jamais les deux en même temps)
 	local refreshFn: (() -> ())? = nil
+	-- Un moment de la file (ScreenFlow) : il attend la fin d'un écran déjà au centre (relique révélée, retour d'achat), puis l'étape suivante attend sa fin.
 	local function showDone(textKey: string)
 		toastToken += 1
 		local token = toastToken
-		toastLabel.Text = text(textKey)
-		toast.Visible = true
-		local duration = math.max(3, 1.5 + #toastLabel.Text * 0.04) -- court : le temps de lire, pas plus
-		holdUntil = os.clock() + duration
-		task.delay(duration, function()
-			if token == toastToken then
-				toast.Visible = false
-				holdUntil = 0
-				if refreshFn ~= nil then
-					refreshFn() -- affiche maintenant l'étape suivante
-				end
+		holdUntil = math.huge -- l'étape suivante attend la fin du message, même s'il attend encore son tour
+		ScreenFlow.show("tutorialDone", function(done)
+			if token ~= toastToken then
+				done()
+				return
 			end
-		end)
+			toastLabel.Text = text(textKey)
+			toast.Visible = true
+			local duration = math.max(3, 1.5 + #toastLabel.Text * 0.04) -- court : le temps de lire, pas plus
+			task.delay(duration, function()
+				if token == toastToken then
+					toast.Visible = false
+					holdUntil = 0
+				end
+				done()
+				if refreshFn ~= nil then
+					refreshFn() -- affiche l'étape suivante (ou la cache encore si un autre écran attend son tour)
+				end
+			end)
+		end, { priority = ScreenFlow.Priority.tutorial })
 	end
 
 	-- « Compris » : termine une étape d'explication (visible seulement pour ces étapes).
@@ -537,15 +548,22 @@ function TutorialUI.start()
 		-- Pendant la Faille d'entraînement : la bulle descend en bas au centre (le haut porte la barre du gardien, la flèche « Vers le boss » et le temps) et « Passer » disparaît
 		-- (on ne saute pas une étape en plein combat).
 		local inRun = step.id == "riftRun" and type(riftHint) == "string"
-		column.AnchorPoint = Vector2.new(0.5, if inRun then 1 else 0)
-		column.Position = if inRun then UDim2.new(0.5, 0, 1, -12) else UDim2.new(0.5, 0, 0, 8)
+		column:SetAttribute("FlowFree", inRun)
+		if inRun then
+			column.AnchorPoint = Vector2.new(0.5, 1)
+			column.Position = UDim2.new(0.5, 0, 1, -12)
+		else
+			column.AnchorPoint = Vector2.new(0.5, 0) -- la pile du haut (ScreenFlow) le place
+		end
 		skip.Visible = not inRun
 		-- Petit compteur d'étapes au-dessus du texte.
 		label.Text =
 			`<font size="12" color="#80622F">{text("tutorial.progress", index :: number, #Tutorial.Steps)}</font>\n{message}`
 		local isCard = step.card == true
-		welcome.Visible = isCard
-		column.Visible = not isCard -- la carte de bienvenue remplace la bulle
+		-- Un écran de la file (relique révélée, retour d'achat, bravo...) est à l'écran : la bulle attend sa fin (une chose à la fois).
+		local waiting = ScreenFlow.isBusy()
+		welcome.Visible = isCard and not waiting
+		column.Visible = not isCard and not waiting -- la carte de bienvenue remplace la bulle
 		ackButton.Visible = step.ack == true and not isCard
 		gui.Enabled = true
 	end
@@ -579,6 +597,7 @@ function TutorialUI.start()
 		refreshDummy() -- à la fin du message, le socle apparaît avec l'étape du vol
 	end
 	player:GetAttributeChangedSignal("TutorialStep"):Connect(refresh)
+	ScreenFlow.changed:Connect(refresh) -- la bulle revient quand la file d'écrans se vide
 	player:GetAttributeChangedSignal("TutorialCarry"):Connect(refresh)
 	player:GetAttributeChangedSignal("TutorialRiftHint"):Connect(refresh)
 	player:GetAttributeChangedSignal("TutorialDummy"):Connect(refreshDummy)
@@ -795,6 +814,7 @@ function TutorialUI.start()
 	new("UICorner", { CornerRadius = UDim.new(0, 6) }, hintBubble)
 	new("UIStroke", { Color = BaseUI.Colors.BRASS, Thickness = 2 }, hintBubble)
 	new("UISizeConstraint", { MaxSize = Vector2.new(330, math.huge) }, hintBubble)
+	ScreenFlow.stack(hintBubble, 0)
 	new("UIPadding", {
 		PaddingTop = UDim.new(0, 6),
 		PaddingBottom = UDim.new(0, 6),
@@ -815,39 +835,43 @@ function TutorialUI.start()
 	local activeHint: string? = nil
 	local function showHint(id: string, textKey: string)
 		activeHint = id
-		local message = text(textKey)
-		hintLabel.Text = message
-		hintBubble.Visible = true
-		-- Durée d'affichage : 6 s au moins, +0,05 s par lettre, 11 s au plus (avant : 8 à 20 s, trop long). On peut aussi TOUCHER l'astuce pour la fermer tout de suite.
-		local duration = math.clamp(3 + #message * 0.05, 6, 11)
-		local closed = false
-		local function close()
-			if closed then
-				return
+		-- Un moment de la file (ScreenFlow) : l'astuce attend qu'aucun autre écran ne soit affiché.
+		ScreenFlow.show("hint", function(done)
+			local message = text(textKey)
+			hintLabel.Text = message
+			hintBubble.Visible = true
+			-- Durée d'affichage : 6 s au moins, +0,05 s par lettre, 11 s au plus (avant : 8 à 20 s, trop long). On peut aussi TOUCHER l'astuce pour la fermer tout de suite.
+			local duration = math.clamp(3 + #message * 0.05, 6, 11)
+			local closed = false
+			local function close()
+				if closed then
+					return
+				end
+				closed = true
+				hintBubble.Visible = false
+				done()
+				seen[id] = true
+				Remotes.get(Remotes.Names.TutorialHintSeen):FireServer(id)
+				task.delay(2, function() -- pause avant l'astuce suivante (avant : 4 s)
+					activeHint = nil
+				end)
 			end
-			closed = true
-			hintBubble.Visible = false
-			seen[id] = true
-			Remotes.get(Remotes.Names.TutorialHintSeen):FireServer(id)
-			task.delay(2, function() -- pause avant l'astuce suivante (avant : 4 s)
-				activeHint = nil
+			hintBubble.Active = true
+			local connection: RBXScriptConnection
+			connection = hintBubble.InputBegan:Connect(function(input: InputObject)
+				if
+					input.UserInputType == Enum.UserInputType.MouseButton1
+					or input.UserInputType == Enum.UserInputType.Touch
+				then
+					connection:Disconnect()
+					close()
+				end
 			end)
-		end
-		hintBubble.Active = true
-		local connection: RBXScriptConnection
-		connection = hintBubble.InputBegan:Connect(function(input: InputObject)
-			if
-				input.UserInputType == Enum.UserInputType.MouseButton1
-				or input.UserInputType == Enum.UserInputType.Touch
-			then
+			task.delay(duration, function()
 				connection:Disconnect()
 				close()
-			end
-		end)
-		task.delay(duration, function()
-			connection:Disconnect()
-			close()
-		end)
+			end)
+		end, { priority = ScreenFlow.Priority.hint })
 	end
 	player:GetAttributeChangedSignal("TutorialSeen"):Connect(function()
 		seen = readSeen()

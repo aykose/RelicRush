@@ -223,21 +223,38 @@ function BuyUI.start()
 		DisplayOrder = 500,
 		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
 	}, playerGui)
+	-- En bas au centre, au-dessus du bouton Acheter (capture du propriétaire, 2026-12-20 : en haut, sous la bulle du tutoriel, « Trop loin »
+	-- tombait sur le personnage, qui est au centre de l'écran). Une ligne, compact.
 	local toast = new("TextLabel", {
 		Name = "Toast",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 170),
-		Size = UDim2.new(1, -472, 0, 56), -- laisse libres les colonnes de côté et les boutons de combat
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -62),
+		Size = UDim2.new(0.5, 0, 0, 34),
 		BackgroundColor3 = COLOR_PANEL,
 		BackgroundTransparency = 1,
 		TextTransparency = 1,
 		Font = Enum.Font.GothamBold,
-		TextSize = 17,
+		TextScaled = true,
 		TextColor3 = COLOR_TEXT_LIGHT,
 		TextWrapped = true,
+		Visible = false,
 	}, toastGui)
 	rounded(toast, 6)
-	new("UISizeConstraint", { MaxSize = Vector2.new(440, 56) }, toast)
+	new("UISizeConstraint", { MinSize = Vector2.new(240, 34), MaxSize = Vector2.new(420, 34) }, toast)
+	new("UITextSizeConstraint", { MaxTextSize = 16 }, toast)
+	new("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }, toast)
+	-- Place du message : en expédition sous la flèche de guidage (le bas porte les boutons de combat) ; sinon au-dessus du bouton Acheter,
+	-- ou SUR la ligne du bouton quand la carte de la relique visée est affichée (jamais plus haut : le personnage est au centre).
+	local function placeToast()
+		local inRun = player:GetAttribute("ExpeditionState") == "inExpedition"
+		toast.AnchorPoint = Vector2.new(0.5, if inRun then 0 else 1)
+		toast.Position = if inRun
+			then UDim2.new(0.5, 0, 0, 118)
+			elseif card.Visible then UDim2.new(0.5, 0, 1, -14)
+			else UDim2.new(0.5, 0, 1, -62)
+	end
+	card:GetPropertyChangedSignal("Visible"):Connect(placeToast)
+	placeToast()
 	local toastToken = 0
 	-- background : couleur du bandeau. Cornaline (par défaut) pour les erreurs et alertes ; les bonnes nouvelles passent un fond nuit.
 	local function showToast(message: string, color: Color3?, background: Color3?)
@@ -248,10 +265,17 @@ function BuyUI.start()
 		toast.BackgroundColor3 = background or COLOR_PANEL
 		toast.BackgroundTransparency = 0.05
 		toast.TextTransparency = 0
+		toast.Visible = true -- caché entre deux messages : un message effacé ne prend pas de place dans la pile du haut
 		task.delay(TOAST_SECONDS, function()
 			if token == toastToken then
-				TweenService:Create(toast, TweenInfo.new(0.4), { BackgroundTransparency = 1, TextTransparency = 1 })
-					:Play()
+				local fade =
+					TweenService:Create(toast, TweenInfo.new(0.4), { BackgroundTransparency = 1, TextTransparency = 1 })
+				fade.Completed:Once(function()
+					if token == toastToken then
+						toast.Visible = false
+					end
+				end)
+				fade:Play()
 			end
 		end)
 	end
@@ -432,7 +456,8 @@ function BuyUI.start()
 	local function applyExpedition()
 		inExpedition = player:GetAttribute("ExpeditionState") == "inExpedition"
 		button.Visible = target ~= nil and not inExpedition
-		toast.Position = UDim2.new(0.5, 0, 0, if inExpedition then 118 else 140)
+		-- En expédition : sous la flèche de guidage (le bas porte les boutons de combat).
+		placeToast()
 		hud.Visible = not inExpedition
 		if inExpedition then
 			card.Visible = false

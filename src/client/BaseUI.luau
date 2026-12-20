@@ -880,14 +880,23 @@ local panelOpen: { [string]: boolean } = {}
 local hudButtonList: { GuiButton } = {}
 local panelOpeners: { [string]: () -> () } = {}
 local platesMode = Settings.UI.menuMode == "plates"
-local function refreshHudButtons()
-	local anyOpen = false
+local panelsChangedEvent = Instance.new("BindableEvent")
+-- Une fenêtre s'ouvre ou se ferme (le cadeau du jour s'en sert pour ne jamais s'ouvrir PAR-DESSUS une fenêtre déjà ouverte).
+BaseUI.panelsChanged = panelsChangedEvent.Event
+function BaseUI.anyPanelOpen(): boolean
 	for _, open in panelOpen do
-		anyOpen = anyOpen or open
+		if open then
+			return true
+		end
 	end
+	return false
+end
+local function refreshHudButtons()
+	local anyOpen = BaseUI.anyPanelOpen()
 	for _, button in hudButtonList do
 		button.Visible = not anyOpen and not platesMode -- en mode plaques, ces boutons n'existent plus : on ouvre en marchant sur une plaque
 	end
+	panelsChangedEvent:Fire()
 end
 -- Écouteurs « une fenêtre vient de s'ouvrir » (le tutoriel s'en sert). `notifyPanelOpened` est aussi appelé par les écrans qui ne passent pas par bindPanel (la Faille).
 local openedListeners: { (string) -> () } = {}
