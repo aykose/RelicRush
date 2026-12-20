@@ -94,27 +94,30 @@ local function plinth(m, o, color, w)
 	return 0.8
 end
 
--- Peintures (images téléversées le 2026-12-20, recadrages : Olympia = servante et chat, Vénus = Heure au manteau,
--- Liberté = groupe de gauche, Adam = les deux mains, Méduse = voile et appel, Vitruve = tête et bras).
+-- Peintures (images téléversées le 2026-12-20). Le 2026-12-20, les 6 œuvres à risque pour la modération (nu, violence)
+-- et Le Baiser sont REMPLACÉES par des œuvres sans personnage dénudé ni couple ; les ids restent (sauvegardes) :
+-- art_olympia = La Chambre à Arles, art_birth_venus = La Femme à l'ombrelle, art_liberty = Surpris ! (Rousseau),
+-- art_medusa_raft = Le Voyageur contemplant une mer de nuages, art_kiss = Les Ménines, art_creation_adam = La Tour de Babel,
+-- art_vitruvian = La Dame à l'hermine. Images téléversées le 2026-12-20.
 local PAINTINGS = {
 	art_milkmaid = { "rbxassetid://96196866646284", 0.89, "rect" },
 	art_sunflowers = { "rbxassetid://74365259040298", 0.79, "rect" },
 	art_scream = { "rbxassetid://91786232723717", 0.81, "rect" },
 	art_gleaners = { "rbxassetid://96025334319125", 1.33, "rect" },
-	art_olympia = { "rbxassetid://74941020454479", 1.06, "rect" },
+	art_olympia = { "rbxassetid://78219437480485", 1.26, "rect" },
 	art_great_wave = { "rbxassetid://115434164377117", 1.49, "dark" },
-	art_birth_venus = { "rbxassetid://122170179054077", 0.44, "rect" },
-	art_liberty = { "rbxassetid://117407304280405", 0.98, "rect" },
+	art_birth_venus = { "rbxassetid://120185906663384", 0.805, "rect" },
+	art_liberty = { "rbxassetid://71425208824452", 1.25, "rect" },
 	art_water_lilies = { "rbxassetid://102369470095684", 2.34, "rect" },
-	art_medusa_raft = { "rbxassetid://85108094091078", 2.5, "dark" },
+	art_medusa_raft = { "rbxassetid://102926311175103", 0.78, "dark" },
 	art_pearl_girl = { "rbxassetid://106430645278638", 0.84, "ornate", RGB(190, 120, 255) },
-	-- art_kiss : image refusée par la modération Roblox le 2026-12-20 (avertissement sur le compte). Ne plus la téléverser.
-	art_kiss = { nil, 1.0, "ornate", RGB(190, 120, 255) },
+	-- art_kiss : l'image du Baiser a valu un avertissement de la modération (2026-12-20) ; remplacée par Les Ménines. Ne JAMAIS téléverser Le Baiser.
+	art_kiss = { "rbxassetid://108402718230487", 0.869, "ornate", RGB(190, 120, 255) },
 	art_starry_night = { "rbxassetid://125654740246342", 1.25, "ornate", RGB(190, 120, 255) },
 	art_impression = { "rbxassetid://107335686763607", 1.29, "ornate", RGB(190, 120, 255) },
-	art_creation_adam = { "rbxassetid://100052485152775", 1.58, "ornate", RGB(255, 90, 90) },
+	art_creation_adam = { "rbxassetid://100911200933086", 1.366, "ornate", RGB(255, 90, 90) },
 	art_last_supper = { "rbxassetid://94777820615043", 2.0, "ornate", RGB(255, 230, 90) },
-	art_vitruvian = { "rbxassetid://71553846950095", 2.3, "ornate", RGB(255, 230, 90) },
+	art_vitruvian = { "rbxassetid://134747823219246", 0.744, "ornate", RGB(255, 230, 90) },
 	art_mona_lisa = { "rbxassetid://120369807573591", 0.667, "ornate", RGB(120, 230, 255) },
 }
 
@@ -310,9 +313,11 @@ local SKIN, HAIR = RGB(240, 196, 150), RGB(104, 64, 36)
 
 -- Tunique : le torse prend la couleur du vêtement, on ajoute la jupe, une ceinture d'or et une bande d'épaule.
 -- Règle : aucune statue au corps nu (jeu tout public, modération Roblox).
-local function tunic(m, t, dark)
+-- `skirt` = hauteur de la jupe. Jupe DROITE (bloc) : en ovale, elle faisait un slip ou une couche autour des hanches.
+local function tunic(m, t, dark, skirt)
 	local cf, s = t.CFrame, t.Size
-	E(m, Vector3.new(s.X + 0.2, 1.3, s.Z + 0.25), cf * CFrame.new(0, -s.Y / 2 - 0.35, 0), t.Color)
+	skirt = skirt or 1.3
+	P(m, Vector3.new(s.X + 0.2, skirt, s.Z + 0.15), cf * CFrame.new(0, -s.Y / 2 - skirt / 2 + 0.15, 0), t.Color)
 	P(m, Vector3.new(s.X + 0.06, 0.2, s.Z + 0.06), cf * CFrame.new(0, -s.Y / 2 + 0.1, 0), GOLD)
 	P(
 		m,
@@ -369,9 +374,13 @@ BUILD.art_venus_milo = function(m, o)
 	local function at(x, yy, z)
 		return CFrame.new(o + Vector3.new(x, y + yy, z))
 	end
-	E(m, Vector3.new(1.9, 3.4, 1.6), at(0, 1.6, 0), GREEN) -- robe
-	E(m, Vector3.new(1.5, 1.4, 1.2), at(0, 3.0, 0), GREEN_D) -- buste drapé
-	P(m, Vector3.new(0.25, 2.6, 0.12), at(0.35, 1.7, -0.72) * CFrame.Angles(0, 0, math.rad(-12)), GREEN_D) -- pli
+	-- robe droite (cylindre) + ourlet + épaules : les deux boules d'avant faisaient un bonhomme de neige
+	Cy(m, 0.5, 2.0, at(0, 0.25, 0), GREEN_D) -- ourlet
+	Cy(m, 3.0, 1.7, at(0, 1.75, 0), GREEN) -- robe
+	E(m, Vector3.new(2.0, 1.0, 1.45), at(0, 3.2, 0), GREEN) -- épaules
+	P(m, Vector3.new(0.3, 3.2, 0.12), at(0.3, 1.9, -0.84) * CFrame.Angles(0, 0, math.rad(-14)), GREEN_D) -- pli de la toge
+	P(m, Vector3.new(0.22, 2.4, 0.12), at(-0.4, 1.4, -0.84) * CFrame.Angles(0, 0, math.rad(6)), GREEN_D)
+	Cy(m, 0.35, 0.55, at(0, 3.7, -0.05), GREEN) -- cou
 	local hd = at(0, 3.95, -0.05)
 	P(m, Vector3.new(1.05, 1.05, 1.05), hd, GREEN, { mesh = HEAD })
 	Cy(m, 0.22, 1.15, hd * CFrame.new(0, 0.42, 0), GREEN_D)
@@ -430,7 +439,7 @@ BUILD.art_discobolus = function(m, o)
 	limb(m, v(0.4, 2.0, 0.1), v(0.7, 0.9, 0.7), 0.72, SKIN)
 	limb(m, v(0.7, 0.9, 0.7), v(0.95, 0.2, 1.0), 0.66, SKIN)
 	P(m, Vector3.new(0.75, 0.3, 1.05), CFrame.new(v(-0.4, 0.15, -0.5)), RGB(150, 100, 60)) -- sandales
-	E(m, Vector3.new(1.95, 1.2, 1.35), CFrame.new(v(0, 2.1, 0.05)), RGB(220, 60, 50)) -- short d'athlète
+	P(m, Vector3.new(1.9, 0.9, 1.2), CFrame.new(v(0, 2.15, 0.05)), RGB(220, 60, 50)) -- short d'athlète
 	local torso = CFrame.new(v(-0.1, 3.0, -0.25)) * CFrame.Angles(math.rad(-35), math.rad(-35), math.rad(-10))
 	tunic(m, P(m, Vector3.new(1.65, 1.7, 0.9), torso, RGB(220, 60, 50)), RGB(170, 40, 36))
 	local sR = (torso * CFrame.new(-0.9, 0.55, 0)).Position
@@ -450,7 +459,7 @@ BUILD.art_david = function(m, o)
 	P(m, Vector3.new(0.8, 2.0, 0.8), at(0.45, 1.0, 0.05), SKIN)
 	P(m, Vector3.new(0.8, 2.0, 0.8), at(-0.5, 0.98, -0.25) * CFrame.Angles(math.rad(10), 0, math.rad(7)), SKIN)
 	local torso = at(0, 2.95, 0) * CFrame.Angles(math.rad(-4), math.rad(-10), math.rad(-4))
-	tunic(m, P(m, Vector3.new(1.85, 1.95, 0.95), torso, RGB(60, 110, 200)), RGB(40, 80, 160))
+	tunic(m, P(m, Vector3.new(1.85, 1.95, 0.95), torso, RGB(60, 110, 200)), RGB(40, 80, 160), 1.6)
 	for _, s in { -1, 1 } do
 		B(m, 0.8, torso * CFrame.new(s * 0.95, 0.7, 0), SKIN)
 	end
@@ -902,25 +911,31 @@ BUILD.egypt_nefertiti = function(m, o)
 	local y = egyStand(m, o, 0.5)
 	local SKIN = RGB(196, 132, 88)
 	E(m, Vector3.new(3.0, 1.4, 1.6), CFrame.new(o + Vector3.new(0, y + 0.7, 0)), SKIN) -- épaules
-	for i, col in { RED, TURQ, GOLD, LAPIS } do
-		Disc(m, 0.2, 2.6 - i * 0.35, CFrame.new(o + Vector3.new(0, y + 1.0, -0.65 + i * 0.02)), col) -- collier
+	-- collier large : bandes en demi-lune posées sur la poitrine (un disque entier faisait une assiette rouge)
+	for i, col in { LAPIS, GOLD, TURQ, RED } do
+		E(
+			m,
+			Vector3.new(2.9 - i * 0.35, 1.0 - i * 0.12, 0.3),
+			CFrame.new(o + Vector3.new(0, y + 1.05 + i * 0.06, -0.55 - i * 0.03)),
+			col
+		)
 	end
-	limb(m, o + Vector3.new(0, y + 1.2, 0), o + Vector3.new(0, y + 2.3, -0.15), 0.75, SKIN) -- long cou
-	local hd = CFrame.new(o + Vector3.new(0, y + 2.85, -0.2))
-	E(m, Vector3.new(1.05, 1.35, 1.1), hd, SKIN)
+	limb(m, o + Vector3.new(0, y + 1.2, 0), o + Vector3.new(0, y + 2.3, -0.15), 0.8, SKIN) -- long cou
+	local hd = CFrame.new(o + Vector3.new(0, y + 2.95, -0.2))
+	E(m, Vector3.new(1.3, 1.6, 1.3), hd, SKIN)
 	for _, s in { -1, 1 } do
-		E(m, Vector3.new(0.3, 0.13, 0.1), hd * CFrame.new(s * 0.22, 0.15, -0.52), BLACK)
-		P(m, Vector3.new(0.3, 0.06, 0.06), hd * CFrame.new(s * 0.3, 0.32, -0.5), BLACK)
+		E(m, Vector3.new(0.34, 0.15, 0.1), hd * CFrame.new(s * 0.27, 0.18, -0.62), BLACK)
+		P(m, Vector3.new(0.34, 0.07, 0.07), hd * CFrame.new(s * 0.33, 0.4, -0.6), BLACK)
 	end
-	E(m, Vector3.new(0.3, 0.12, 0.1), hd * CFrame.new(0, -0.35, -0.53), RGB(170, 60, 50))
+	E(m, Vector3.new(0.36, 0.14, 0.1), hd * CFrame.new(0, -0.42, -0.62), RGB(170, 60, 50))
 	-- couronne bleue haute à sommet plat, penchée en arrière
-	local crown = hd * CFrame.new(0, 1.15, 0.35) * CFrame.Angles(math.rad(22), 0, 0)
-	P(m, Vector3.new(1.45, 1.9, 1.3), crown, LAPIS)
-	P(m, Vector3.new(1.5, 0.2, 1.35), crown * CFrame.new(0, -0.7, 0), GOLD)
+	local crown = hd * CFrame.new(0, 1.3, 0.35) * CFrame.Angles(math.rad(22), 0, 0)
+	P(m, Vector3.new(1.6, 1.9, 1.45), crown, LAPIS)
+	P(m, Vector3.new(1.65, 0.2, 1.5), crown * CFrame.new(0, -0.7, 0), GOLD)
 	for i = -1, 1 do
-		P(m, Vector3.new(0.1, 0.12, 0.05), crown * CFrame.new(i * 0.4, -0.7, -0.68), i == 0 and RED or TURQ)
+		P(m, Vector3.new(0.1, 0.12, 0.05), crown * CFrame.new(i * 0.4, -0.7, -0.76), i == 0 and RED or TURQ)
 	end
-	P(m, Vector3.new(0.18, 0.4, 0.15), crown * CFrame.new(0, -0.45, -0.68), GOLD) -- uræus
+	P(m, Vector3.new(0.18, 0.4, 0.15), crown * CFrame.new(0, -0.45, -0.76), GOLD) -- uræus
 end
 
 BUILD.egypt_pschent = function(m, o)
