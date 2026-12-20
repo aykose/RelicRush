@@ -120,7 +120,7 @@ function ModelView.apply(root: BasePart, itemId: string, color: Color3, transpar
 			math.clamp(RelicModels.auraTransparency + transparency * (1 - RelicModels.auraTransparency), 0, 1)
 		glow.Parent = aura
 		aura.Parent = skin
-		-- Tableau : la toile plane (sans peinture pour l'instant) est une pièce séparée soudée au cadre.
+		-- Tableau : la toile plane (avec sa peinture en TextureID quand elle en a une) est une pièce séparée soudée au cadre.
 		local canvasDef = RelicModels.canvasOf(itemId)
 		if canvasDef ~= nil then
 			local unit = RelicModels.displayStuds * (scale or 1)
@@ -131,7 +131,8 @@ function ModelView.apply(root: BasePart, itemId: string, color: Color3, transpar
 				local canvas = canvasTemplate:Clone()
 				canvas.Name = "Canvas"
 				canvas.Size = canvasDef.size * unit
-				canvas.Color = RelicModels.canvasColor
+				canvas.Color = if canvasDef.image ~= nil then Color3.new(1, 1, 1) else RelicModels.canvasColor
+				canvas.TextureID = canvasDef.image or ""
 				canvas.Material = Enum.Material.SmoothPlastic
 				canvas.Transparency = transparency
 				canvas.Anchored = false
@@ -206,7 +207,8 @@ function ModelView.preview(parent: GuiObject, itemId: string, color: Color3, pro
 				if loaded ~= nil and viewport.Parent ~= nil and canvasMesh == nil then
 					local made = loaded:Clone()
 					made.Size = canvasDef.size
-					made.Color = RelicModels.canvasColor
+					made.Color = if canvasDef.image ~= nil then Color3.new(1, 1, 1) else RelicModels.canvasColor
+					made.TextureID = canvasDef.image or ""
 					made.Anchored = true
 					made.Parent = viewport
 					canvasMesh = made
@@ -215,7 +217,8 @@ function ModelView.preview(parent: GuiObject, itemId: string, color: Color3, pro
 			if canvasTemplate ~= nil then
 				local made = canvasTemplate:Clone()
 				made.Size = canvasDef.size
-				made.Color = RelicModels.canvasColor
+				made.Color = if canvasDef.image ~= nil then Color3.new(1, 1, 1) else RelicModels.canvasColor
+				made.TextureID = canvasDef.image or ""
 				made.Anchored = true
 				made.Parent = viewport
 				canvasMesh = made

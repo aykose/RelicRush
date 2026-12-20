@@ -1006,3 +1006,10 @@ Après l'avertissement Roblox dû au Baiser, les 6 œuvres à risque (nu, violen
 - art_olympia -> La Chambre à Arles (Van Gogh) ; art_birth_venus -> La Femme à l'ombrelle (Monet) ; art_liberty -> Surpris ! (Rousseau) ; art_medusa_raft -> Le Voyageur contemplant une mer de nuages (Friedrich) ; art_kiss -> Les Ménines (Velázquez) ; art_creation_adam -> La Tour de Babel (Bruegel) ; art_vitruvian -> La Dame à l'hermine (Léonard).
 - Statues (déjà décidé) : art_venus_milo -> Statue de la Liberté, art_samothrace -> Moaï, art_pieta -> Guerrier de terre cuite ; noms reportés dans `Config/Locale`. Les anciens maillages de `Config/RelicModels` restent jusqu'aux maillages Blender (étape suivante).
 - Images : à téléverser seulement après accord de l'utilisateur (chaque avertissement compte).
+
+## Reliques v4 : un maillage Blender par relique (2026-12-20)
+
+- Les 56 brouillons en Parts (`tools/studio/build_relics_parts.luau`) sont exportés de Studio (`tools/blender/relics4_parts.txt`, 968 Parts), reconstruits dans Blender en un maillage par relique (`tools/blender/relics4_from_parts.py` : formes lisses, atlas de couleurs unies), puis envoyés en un FBX (Model Roblox 119376710737876, palette 86219871716936). `tools/blender/relics4_to_luau.py` réécrit `Config/RelicModels`.
+- Chaque tableau a son cadre et sa toile (quad unité) avec la peinture en `image` (TextureID posé par `ModelView`). Seul « Le Tableau » de la Fouille garde le cadre v2.
+- Budget : ~116 000 triangles pour les 56, ~2 000 en moyenne, 5 100 au plus (David).
+- Pour changer une relique : modifier le brouillon, relancer l'export, le script Blender, l'envoi et `relics4_to_luau.py`.
