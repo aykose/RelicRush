@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Pit = require(ReplicatedStorage.Shared.Config.Pit)
 local Relics = require(ReplicatedStorage.Shared.Config.Relics)
 local SeededRandom = require(ReplicatedStorage.Shared.SeededRandom)
+local Wings = require(ReplicatedStorage.Shared.Config.Wings)
 
 export type Block = {
 	layerIndex: number,
@@ -61,7 +62,7 @@ function PitRules.getSite(siteId: any): Pit.Site?
 	return site
 end
 
--- Site du Gouffre pour une Aile (le serveur prend l'Aile la plus avancée débloquée par les joueurs, voir PitService).
+-- Site du Gouffre pour une Aile (le Site du serveur, lui, vient de PitRules.siteForPlayers).
 function PitRules.siteForWing(wing: string): Pit.Site?
 	for _, site in Pit.Sites do
 		if site.wing == wing and site.enabled then
@@ -69,6 +70,35 @@ function PitRules.siteForWing(wing: string): Pit.Site?
 		end
 	end
 	return nil
+end
+
+-- Site du Gouffre pour les joueurs présents (décision du propriétaire, 2026-12-20) : la MOYENNE des Ailes de chacun (rang dans Config/Wings),
+-- arrondie au plus proche, et vers le bas en cas d'égalité (on protège les débutants : un Site trop dur, c'est des blocs 45 fois plus solides).
+-- Le matchmaking regroupe déjà par palier ; la moyenne règle les serveurs mélangés (un ami d'un autre palier, un Rebirth en pleine partie).
+-- `wingIds` : la meilleure Aile de chaque joueur. Renvoie le Site actif dont l'Aile a le rang le plus haut sans dépasser la moyenne.
+function PitRules.siteForPlayers(wingIds: { string }): Pit.Site
+	local orderOf: { [string]: number } = {}
+	for _, wing in Wings.List do
+		orderOf[wing.id] = wing.order
+	end
+	local total, count = 0, 0
+	for _, id in wingIds do
+		local order = orderOf[id]
+		if order ~= nil then
+			total += order
+			count += 1
+		end
+	end
+	local target = if count > 0 then math.ceil(total / count - 0.5) else 1
+	local best: Pit.Site? = nil
+	local bestOrder = -math.huge
+	for _, candidate in Pit.Sites do
+		local order = orderOf[candidate.wing]
+		if candidate.enabled and order ~= nil and order <= target and order > bestOrder then
+			best, bestOrder = candidate, order
+		end
+	end
+	return best or (PitRules.getSite("Classic") :: Pit.Site)
 end
 
 local function isInteger(value: any): boolean

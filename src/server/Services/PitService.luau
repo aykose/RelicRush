@@ -193,20 +193,21 @@ local function sendState(target: Player?)
 	end
 end
 
--- Nouvelle graine : le Gouffre est rebouché (Effondrement). Le Site suit l'Aile la plus avancée des joueurs présents.
-local function reseed()
-	local bestOrder, chosen = -math.huge, site
+-- Site pour les joueurs présents : la moyenne de leurs Ailes (PitRules.siteForPlayers). Personne de chargé : on garde le Site actuel.
+local function siteForServer(): Pit.Site
+	local wings: { string } = {}
 	for _, player in Players:GetPlayers() do
 		local data = DataService.get(player)
 		if data ~= nil then
-			local candidate = PitRules.siteForWing(bestWing(data.rebirths))
-			local wing = candidate and WingRules.get(candidate.wing)
-			if candidate ~= nil and wing ~= nil and wing.order > bestOrder then
-				bestOrder, chosen = wing.order, candidate
-			end
+			table.insert(wings, bestWing(data.rebirths))
 		end
 	end
-	site = chosen
+	return if #wings > 0 then PitRules.siteForPlayers(wings) else site
+end
+
+-- Nouvelle graine : le Gouffre est rebouché (Effondrement). Le Site suit la moyenne des Ailes des joueurs présents.
+local function reseed()
+	site = siteForServer()
 	seed = rng:NextInteger(1, 2 ^ 31 - 1)
 	broken, damageByKey, deepestByColumn = {}, {}, {}
 	tombOpen, collapsing = false, false
@@ -707,6 +708,19 @@ function PitService.start()
 		return
 	end
 	reseed()
+	-- Tant que personne n'a creusé, le Site suit les arrivées et les départs (sinon un serveur Égypte garderait le Gouffre Classique
+	-- de son démarrage, vide, jusqu'au premier Tombeau). Dès le premier bloc cassé, il ne change plus avant l'Effondrement.
+	local function refreshFreshSite()
+		if next(broken) == nil and not tombOpen and not collapsing and siteForServer() ~= site then
+			reseed()
+		end
+	end
+	DataService.onLoaded(function()
+		refreshFreshSite()
+	end)
+	Players.PlayerRemoving:Connect(function()
+		task.defer(refreshFreshSite)
+	end)
 	task.spawn(function()
 		while true do
 			task.wait(1)
