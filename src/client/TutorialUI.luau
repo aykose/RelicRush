@@ -4,6 +4,7 @@
 -- au-dessus de la cible, et un petit bouton « Passer » toujours visible. Tout vient de l'attribut TutorialStep écrit par le serveur
 -- (affichage seulement) ; le client n'envoie que TutorialSkip, et le serveur seul valide les étapes.
 
+local PathfindingService = game:GetService("PathfindingService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -21,7 +22,8 @@ local MuseumView = require(script.Parent.MuseumView)
 
 local COLOR_PANEL = BaseUI.Colors.PARCH -- cartels du tutoriel : parchemin, texte encre
 local COLOR_TEXT = BaseUI.Colors.TEXT
-local COLOR_GOLD = BaseUI.Colors.BRASS_LIGHT -- flèche et chevrons (sur le décor, pas sur un cartel)
+local COLOR_GOLD = BaseUI.Colors.BRASS_LIGHT -- flèche (sur le décor, pas sur un cartel)
+local COLOR_PATH = BaseUI.Colors.GUIDE -- chevrons du chemin au sol
 local COLOR_MUTED = BaseUI.Colors.INK_SOFT
 
 local TutorialUI = {}
@@ -583,11 +585,15 @@ function TutorialUI.start()
 	refresh()
 	refreshDummy()
 
-	-- Chemin au sol : une file de CHEVRONS dorés (">") qui avancent vers la cible de l'étape, comme sur un tapis roulant. Pièces locales réutilisées (aucune création par image) ;
-	-- elles s'estompent au loin et près de la cible. Chaque chevron = deux barres fines inclinées.
-	local CHEVRONS = 14
-	local SPACING = 4.5 -- studs entre deux chevrons
-	local SPEED = 3 -- studs par seconde
+	-- Chemin au sol : une file de CHEVRONS (">") qui avancent vers la cible de l'étape, comme sur un tapis roulant.
+	-- Refait le 2026-12-20 (capture du propriétaire : « on doit voir la ligne qui guide ») : avant, barres très fines, dorées sur le parquet
+	-- doré et transparentes à 70 % près du joueur, en ligne droite à travers les murs. Maintenant : chevrons épais et clairs, posés le long
+	-- du chemin calculé par PathfindingService (ligne droite seulement si aucun chemin n'est trouvé). Pièces locales réutilisées.
+	local CHEVRONS = 26
+	local SPACING = 4 -- studs entre deux chevrons
+	local SPEED = 4 -- studs par seconde
+	local ARRIVED = 7 -- studs : arrivé, plus de chemin
+	local ARRIVED_PIT = 34 -- le Gouffre : arrivé au bord (la cible est son centre)
 	local chevronFolder = new("Folder", { Name = "TutorialPath" })
 	local chevronParts: { { left: Part, right: Part } } = {}
 	local function makeBar(): Part
@@ -598,32 +604,88 @@ function TutorialUI.start()
 			CanTouch = false,
 			CastShadow = false,
 			Material = Enum.Material.Neon,
-			Color = COLOR_GOLD,
-			Size = Vector3.new(0.5, 0.08, 2.1),
+			Color = COLOR_PATH,
+			Size = Vector3.new(0.7, 0.12, 2.6),
 			Transparency = 1,
 		}, chevronFolder)
 	end
 	for index = 1, CHEVRONS do
 		chevronParts[index] = { left = makeBar(), right = makeBar() }
 	end
+	local function hideChevrons()
+		chevronFolder.Parent = nil
+	end
+
+	-- Le parquet de la Rotonde est fait de disques décoratifs (CanQuery = false, jusqu'à ~1,15 stud au-dessus de la Baseplate) que les
+	-- rayons et le chemin ignorent : sans correction, les chevrons passaient DESSOUS (invisibles, vu en Play le 2026-12-20).
+	local decorTop, decorRadius = -math.huge, 0
+	local rotunda = workspace:FindFirstChild("Rotunda")
+	local rotundaFloor = rotunda and rotunda:FindFirstChild("Floor")
+	if rotundaFloor ~= nil then
+		for _, part in rotundaFloor:GetDescendants() do
+			if part:IsA("BasePart") then
+				local cf, size = part.CFrame, part.Size
+				local top = part.Position.Y
+					+ math.abs(cf.UpVector.Y) * size.Y / 2
+					+ math.abs(cf.RightVector.Y) * size.X / 2
+					+ math.abs(cf.LookVector.Y) * size.Z / 2
+				decorTop = math.max(decorTop, top)
+				decorRadius = math.max(decorRadius, part.Position.Magnitude + math.max(size.X, size.Y, size.Z) / 2)
+			end
+		end
+	end
+	local function floorY(point: Vector3): number
+		if Vector3.new(point.X, 0, point.Z).Magnitude <= decorRadius then
+			return math.max(point.Y, decorTop)
+		end
+		return point.Y
+	end
+
+	-- Chemin : recalculé toutes les secondes (ou quand la cible change), dans une tâche à part (ComputeAsync attend).
+	local path = PathfindingService:CreatePath({ AgentRadius = 2, AgentHeight = 5, AgentCanJump = true })
+	local waypoints: { Vector3 } = {}
+	local pathTarget: BasePart? = nil
+	local computing = false
+	local lastComputeAt = -math.huge
+	local function computePath(root: BasePart, target: BasePart)
+		computing = true
+		lastComputeAt = os.clock()
+		task.spawn(function()
+			local ok = pcall(function()
+				path:ComputeAsync(root.Position, target.Position)
+			end)
+			local points: { Vector3 } = {}
+			if ok and path.Status == Enum.PathStatus.Success then
+				for _, waypoint in path:GetWaypoints() do
+					table.insert(points, waypoint.Position)
+				end
+			end
+			waypoints = points
+			pathTarget = target
+			computing = false
+		end)
+	end
+
 	local rayParams = RaycastParams.new()
 	rayParams.FilterType = Enum.RaycastFilterType.Exclude
 	local filterCharacter: Instance? = nil
 	local filterDummy: Instance? = nil
 	local lastGroundAt = -math.huge
 	local cachedGroundY = 0
-	local function hideChevrons()
-		chevronFolder.Parent = nil
-	end
 	RunService.Heartbeat:Connect(function()
 		local target = arrow.Adornee
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
-		if currentStepId == nil or target == nil or root == nil or not root:IsA("BasePart") then
+		if
+			currentStepId == nil
+			or target == nil
+			or not target:IsA("BasePart")
+			or root == nil
+			or not root:IsA("BasePart")
+		then
 			hideChevrons()
 			return
 		end
-		-- Filtre recréé seulement quand le personnage ou le socle change ; sol relevé à 10 Hz (le reste suit chaque image).
 		if filterCharacter ~= character or filterDummy ~= dummy then
 			filterCharacter, filterDummy = character, dummy
 			rayParams.FilterDescendantsInstances = { character :: Instance, chevronFolder, dummy :: any }
@@ -634,39 +696,79 @@ function TutorialUI.start()
 			local hit = workspace:Raycast(root.Position, Vector3.new(0, -12, 0), rayParams)
 			cachedGroundY = if hit then hit.Position.Y else root.Position.Y - 3
 		end
-		local y = cachedGroundY + 0.1
-		local from = Vector3.new(root.Position.X, y, root.Position.Z)
-		local to = Vector3.new(target.Position.X, y, target.Position.Z)
-		local offset = to - from
-		local length = offset.Magnitude
-		if length < 7 then
-			hideChevrons() -- arrivé : plus de chemin
+		if not computing and (pathTarget ~= target or clockNow - lastComputeAt >= 1) then
+			computePath(root, target)
+		end
+
+		-- Ligne brisée : le joueur, puis les points du chemin encore devant lui (ou la cible en ligne droite).
+		local here = Vector3.new(root.Position.X, cachedGroundY, root.Position.Z)
+		local line: { Vector3 } = { here }
+		if pathTarget == target and #waypoints >= 2 then
+			-- Le point du chemin le plus proche du joueur : on repart du suivant.
+			local nearest, best = 1, math.huge
+			for index, point in waypoints do
+				local d = (Vector3.new(point.X, 0, point.Z) - Vector3.new(here.X, 0, here.Z)).Magnitude
+				if d < best then
+					nearest, best = index, d
+				end
+			end
+			for index = nearest + 1, #waypoints do
+				table.insert(line, waypoints[index])
+			end
+		end
+		if #line == 1 then
+			table.insert(line, Vector3.new(target.Position.X, cachedGroundY, target.Position.Z))
+		end
+		-- Longueur restante jusqu'à la CIBLE (pas jusqu'au dernier point du chemin, qui peut s'arrêter avant).
+		local flat = Vector3.new(target.Position.X - here.X, 0, target.Position.Z - here.Z).Magnitude
+		if flat < (if target.Name == "PitOrigin" then ARRIVED_PIT else ARRIVED) then
+			hideChevrons()
 			return
 		end
-		local direction = offset.Unit
-		local yaw = CFrame.lookAt(Vector3.zero, direction)
-		local scroll = (os.clock() * SPEED) % SPACING
+		local total = 0
+		for index = 2, #line do
+			total += (line[index] - line[index - 1]).Magnitude
+		end
+
+		-- Le Gouffre : la ligne s'arrête au bord (sa cible est le centre, sous les blocs).
+		if target.Name == "PitOrigin" then
+			total -= ARRIVED_PIT - 6
+		end
+		local scroll = (clockNow * SPEED) % SPACING
 		chevronFolder.Parent = workspace
+		local segment, segmentStart = 2, 0
 		for index, pair in chevronParts do
-			local distance = 3 + (index - 1) * SPACING + scroll -- distance depuis le joueur
-			local visible = distance < length - 3
-			local fade = if visible
-				then math.clamp(
-					math.min(distance / 8, (length - distance) / 8, (CHEVRONS * SPACING - distance) / 12 + 0.2),
-					0,
-					1
-				)
-				else 0
-			local transparency = 1 - 0.75 * fade
-			local center = from + direction * distance
-			-- Chevron « > » : deux barres de part et d'autre de l'axe, inclinées de 40 degrés vers l'arrière.
+			local distance = 2.5 + (index - 1) * SPACING + scroll -- distance le long du chemin depuis le joueur
+			while segment <= #line and segmentStart + (line[segment] - line[segment - 1]).Magnitude < distance do
+				segmentStart += (line[segment] - line[segment - 1]).Magnitude
+				segment += 1
+			end
+			if segment > #line or distance > total - 2 then
+				pair.left.Transparency = 1
+				pair.right.Transparency = 1
+				continue
+			end
+			local a, b = line[segment - 1], line[segment]
+			local along = b - a
+			local flatAlong = Vector3.new(along.X, 0, along.Z)
+			if flatAlong.Magnitude < 0.05 then
+				pair.left.Transparency = 1
+				pair.right.Transparency = 1
+				continue
+			end
+			local point = a + along.Unit * (distance - segmentStart)
+			local center = Vector3.new(point.X, floorY(point) + 0.2, point.Z)
+			local yaw = CFrame.lookAt(Vector3.zero, flatAlong.Unit)
+			-- Bien visible près du joueur, s'estompe seulement au bout de la file et à l'arrivée.
+			local fade = math.clamp(math.min((CHEVRONS * SPACING - distance) / 14, (total - distance) / 6), 0, 1)
+			local transparency = 0.05 + 0.95 * (1 - fade)
 			pair.left.CFrame = CFrame.new(center)
 				* yaw.Rotation
-				* CFrame.new(-0.675, 0, 0.8)
+				* CFrame.new(-0.8, 0, 0.95)
 				* CFrame.Angles(0, math.rad(-40), 0)
 			pair.right.CFrame = CFrame.new(center)
 				* yaw.Rotation
-				* CFrame.new(0.675, 0, 0.8)
+				* CFrame.new(0.8, 0, 0.95)
 				* CFrame.Angles(0, math.rad(40), 0)
 			pair.left.Transparency = transparency
 			pair.right.Transparency = transparency

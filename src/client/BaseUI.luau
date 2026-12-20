@@ -70,6 +70,7 @@ BaseUI.Colors = {
 	PURPLE = Color3.fromRGB(110, 92, 200),
 	ORANGE = Color3.fromRGB(240, 134, 56),
 	WHITE = Color3.fromRGB(255, 255, 255),
+	GUIDE = Color3.fromRGB(120, 235, 255), -- chevrons du chemin du tutoriel au sol : cyan néon, lisible sur parquet et marbre (le doré s'y perdait)
 	HEADER = Color3.fromRGB(16, 42, 71), -- bandeau de titre des fenêtres
 }
 local C = BaseUI.Colors
