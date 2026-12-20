@@ -104,39 +104,57 @@ function MarketUI.start()
 	local cancelRemote = Remotes.get(Remotes.Names.MarketCancel)
 	local buyRemote = Remotes.get(Remotes.Names.MarketBuy)
 
+	-- Audit de style (2026-12-20) : bouton et fenêtre du kit, comme Maison / Inviter et les autres fenêtres.
+	-- Pile en bas à gauche : Maison, Inviter, cadeau, (Échange), Marché.
+	local slot = if Settings.Features.trade then 4 else 3
+	local openHolder = new("Frame", {
+		Name = "MarketHolder",
+		AnchorPoint = Vector2.new(0, 1),
+		Size = UDim2.fromOffset(150, 44),
+		BackgroundTransparency = 1,
+	}, gui)
+	local openScale = new("UIScale", {}, openHolder)
+	local function fitOpen()
+		openScale.Scale = math.clamp(gui.AbsoluteSize.X / 1100, 0.68, 1)
+		openHolder.Position = UDim2.new(0, 12, 1, -94 - 52 * slot * openScale.Scale)
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitOpen)
+	fitOpen()
 	local open = new("TextButton", {
 		Name = "Market",
-		AnchorPoint = Vector2.new(0, 1),
-		-- Colonne en bas à gauche : Maison, Inviter, (Échange), Marché. Sans Échange, le Marché prend sa place : pas de trou.
-		Position = UDim2.new(0, 12, 1, if Settings.Features.trade then -262 else -206),
-		Size = UDim2.fromOffset(170, 48),
-		BackgroundColor3 = C.ORANGE,
-		Font = Enum.Font.GothamBlack,
-		TextColor3 = C.INK,
-		TextScaled = true,
+		Size = UDim2.fromScale(1, 1),
+		TextSize = 18,
 		Text = text("market.button"),
-	}, gui)
-	corner(open, 14)
-	new("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }, open)
+	}, openHolder)
+	BaseUI.skinButton(open, "orange")
+	BaseUI.buttonIcon(open, "coins_m", 26, -75 + 22)
+	BaseUI.insetText(open, 36)
 
-	local window = new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.92, 0.82),
-		BackgroundColor3 = C.PARCH,
+	local dim = new("TextButton", {
+		Name = "Dim",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = C.BACKDROP,
+		BackgroundTransparency = 0.12,
+		AutoButtonColor = false,
+		Text = "",
 		Visible = false,
 	}, gui)
-	corner(window, 18)
-	new("UISizeConstraint", { MaxSize = Vector2.new(640, 540) }, window)
+	local _, window, close = BaseUI.window(dim, {
+		width = 600,
+		height = 480,
+		title = text("market.button"),
+		icon = "coins_m",
+		color = C.ORANGE,
+	})
 	new("UIPadding", {
-		PaddingTop = UDim.new(0, 10),
+		PaddingTop = UDim.new(0, 6),
 		PaddingBottom = UDim.new(0, 10),
-		PaddingLeft = UDim.new(0, 10),
-		PaddingRight = UDim.new(0, 10),
+		PaddingLeft = UDim.new(0, 14),
+		PaddingRight = UDim.new(0, 14),
 	}, window)
 
-	-- Haut : deux onglets et la croix.
-	local tabs = new("Frame", { Size = UDim2.new(1, -56, 0, 46), BackgroundTransparency = 1 }, window)
+	-- Haut : deux onglets (la croix est celle de la fenêtre du kit).
+	local tabs = new("Frame", { Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1 }, window)
 	new("UIListLayout", {
 		FillDirection = Enum.FillDirection.Horizontal,
 		Padding = UDim.new(0, 8),
@@ -147,30 +165,15 @@ function MarketUI.start()
 		local b = new("TextButton", {
 			Name = name,
 			Size = UDim2.fromScale(0.5, 1),
-			BackgroundColor3 = C.LAPIS,
-			Font = Enum.Font.GothamBlack,
-			TextColor3 = C.TEXT,
-			TextScaled = true,
+			TextSize = 20,
 			Text = label,
 			LayoutOrder = order,
 		}, tabs)
-		corner(b)
+		BaseUI.skinButton(b, "bleu")
 		return b
 	end
 	local buyTab = tabButton(text("market.tab.buy"), 1, "BuyTab")
 	local sellTab = tabButton(text("market.tab.sell"), 2, "SellTab")
-	local close = new("TextButton", {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(1, 0),
-		Size = UDim2.fromOffset(46, 46),
-		BackgroundColor3 = C.BORDEAUX_LIGHT,
-		Font = Enum.Font.GothamBlack,
-		TextColor3 = C.WHITE,
-		TextScaled = true,
-		Text = "X",
-	}, window)
-	corner(close)
-
 	local body = new("ScrollingFrame", {
 		Position = UDim2.fromOffset(0, 56),
 		Size = UDim2.new(1, 0, 1, -56),
@@ -219,7 +222,7 @@ function MarketUI.start()
 		color: Color3,
 		sub: string,
 		action: string?,
-		actionColor: Color3?
+		actionKind: string?
 	): TextButton?
 		local frame = new("Frame", {
 			Size = UDim2.new(1, 0, 0, 60),
@@ -255,14 +258,10 @@ function MarketUI.start()
 			AnchorPoint = Vector2.new(1, 0.5),
 			Position = UDim2.new(1, -8, 0.5, 0),
 			Size = UDim2.new(0.36, 0, 0, 44),
-			BackgroundColor3 = actionColor or C.FOREST,
-			Font = Enum.Font.GothamBlack,
-			TextColor3 = C.INK,
-			TextScaled = true,
+			TextSize = 18,
 			Text = action,
 		}, frame)
-		corner(b, 10)
-		new("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6) }, b)
+		BaseUI.skinButton(b, actionKind or "vert")
 		return b
 	end
 
@@ -282,7 +281,7 @@ function MarketUI.start()
 				color,
 				text("market.by", tostring(listing.seller)) .. "  ·  " .. Format.number(listing.price),
 				if mine then text("market.remove") else text("market.buy", Format.number(listing.price)),
-				if mine then C.BORDEAUX_LIGHT else C.FOREST
+				if mine then "velours" else "vert"
 			)
 			if b ~= nil then
 				b.Activated:Connect(function()
@@ -327,14 +326,11 @@ function MarketUI.start()
 			end)
 			local listButton = new("TextButton", {
 				Size = UDim2.new(1, 0, 0, 54),
-				BackgroundColor3 = C.FOREST,
-				Font = Enum.Font.GothamBlack,
-				TextColor3 = C.INK,
-				TextScaled = true,
+				TextSize = 22,
 				Text = text("market.list"),
 				LayoutOrder = 5,
 			}, body)
-			corner(listButton)
+			BaseUI.skinButton(listButton, "vert")
 			listButton.Activated:Connect(function()
 				BaseUI.playClick()
 				listRemote:FireServer(current.slot, price())
@@ -343,14 +339,11 @@ function MarketUI.start()
 			end)
 			local back = new("TextButton", {
 				Size = UDim2.new(1, 0, 0, 44),
-				BackgroundColor3 = C.LAPIS,
-				Font = Enum.Font.GothamBold,
-				TextColor3 = C.TEXT,
-				TextScaled = true,
+				TextSize = 18,
 				Text = text("trade.cancel"),
 				LayoutOrder = 6,
 			}, body)
-			corner(back)
+			BaseUI.skinButton(back, "bleu")
 			back.Activated:Connect(function()
 				BaseUI.playClick()
 				selected = nil
@@ -367,7 +360,7 @@ function MarketUI.start()
 				color,
 				Format.number(reference(mine.itemId, mine.mutationId) or 0),
 				text("market.tab.sell"),
-				C.GOLD
+				"bordeaux"
 			)
 			if b ~= nil then
 				b.Activated:Connect(function()
@@ -381,10 +374,8 @@ function MarketUI.start()
 
 	render = function()
 		clearBody()
-		buyTab.BackgroundColor3 = if tab == "buy" then C.GOLD else C.LAPIS
-		buyTab.TextColor3 = if tab == "buy" then C.INK else C.TEXT
-		sellTab.BackgroundColor3 = if tab == "sell" then C.GOLD else C.LAPIS
-		sellTab.TextColor3 = if tab == "sell" then C.INK else C.TEXT
+		BaseUI.skinButton(buyTab, if tab == "buy" then "bordeaux" else "bleu")
+		BaseUI.skinButton(sellTab, if tab == "sell" then "bordeaux" else "bleu")
 		if tab == "buy" then
 			renderBuy()
 		else
@@ -405,12 +396,12 @@ function MarketUI.start()
 	end)
 	close.Activated:Connect(function()
 		BaseUI.playClick()
-		window.Visible = false
+		dim.Visible = false
 	end)
 	open.Activated:Connect(function()
 		BaseUI.playClick()
-		window.Visible = not window.Visible
-		if window.Visible then
+		dim.Visible = not dim.Visible
+		if dim.Visible then
 			Remotes.get(Remotes.Names.MarketRequest):FireServer()
 			render()
 		end
@@ -421,7 +412,7 @@ function MarketUI.start()
 			return
 		end
 		listings = list
-		if window.Visible and (tab == "buy" or selected == nil) then
+		if dim.Visible and (tab == "buy" or selected == nil) then
 			render()
 		end
 	end)

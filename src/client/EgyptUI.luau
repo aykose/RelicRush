@@ -520,7 +520,7 @@ function EgyptUI.modal(
 		Name = "Title",
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.Antique,
+		Font = Enum.Font.GothamBlack,
 		TextSize = 26,
 		TextColor3 = C.INK,
 		Text = options.title,

@@ -18,6 +18,7 @@ local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
 local C = EgyptUI.Colors
+local K = BaseUI.Colors -- couleurs du kit (audit de style 2026-12-20) : même nuit, même contour que les autres écrans
 local new = EgyptUI.new
 
 local COUNT_SECONDS = 1.1 -- durée du comptage des Fragments
@@ -185,7 +186,7 @@ function EndScreenUI.show(payload: any)
 	-- Total des Fragments : le gros chiffre doré qui compte jusqu'à sa valeur, avec une gemme.
 	local totalRow, totalGroup = row(50, true)
 	hideDecor(totalGroup, EgyptUI.gem(totalRow, 26, UDim2.new(0, 10, 0.5, 0)))
-	local totalLabel = label(totalRow, totalGroup, text("end.fragments"), 19, C.SAND, Enum.TextXAlignment.Left)
+	local totalLabel = label(totalRow, totalGroup, text("end.fragments"), 19, K.SEPIA, Enum.TextXAlignment.Left)
 	totalLabel.Position = UDim2.fromOffset(44, 0)
 	totalLabel.Size = UDim2.new(0.5, -40, 1, 0)
 	local totalNumber =
@@ -205,7 +206,7 @@ function EndScreenUI.show(payload: any)
 	-- Détail : récompense de base, bonus des coffres (trait fin doré dessous).
 	local function detail(key: string, amount: number)
 		local frame, group = row(28, false)
-		label(frame, group, text(key), 17, C.SAND, Enum.TextXAlignment.Left)
+		label(frame, group, text(key), 17, K.SEPIA, Enum.TextXAlignment.Left)
 		label(frame, group, "+" .. amount, 20, C.GOLD_LIGHT, Enum.TextXAlignment.Right, Enum.Font.GothamBlack)
 		local line = new("Frame", {
 			AnchorPoint = Vector2.new(0, 1),
@@ -229,7 +230,7 @@ function EndScreenUI.show(payload: any)
 			group,
 			text(if summary.painting == "reserve" then "end.paintingReserve" else "end.painting"),
 			17,
-			C.SAND,
+			K.SEPIA,
 			Enum.TextXAlignment.Left
 		)
 		label(frame, group, "+1", 20, C.GOLD_LIGHT, Enum.TextXAlignment.Right, Enum.Font.GothamBlack)
@@ -255,7 +256,7 @@ function EndScreenUI.show(payload: any)
 		label(frame, group, "+1", 24, C.GOLD_LIGHT, Enum.TextXAlignment.Right, Enum.Font.GothamBlack)
 	elseif summary.converted > 0 then
 		local frame, group = row(40, false)
-		label(frame, group, text("end.converted", summary.converted), 15, C.SAND_DARK, Enum.TextXAlignment.Left)
+		label(frame, group, text("end.converted", summary.converted), 15, K.INK_SOFT, Enum.TextXAlignment.Left)
 	end
 
 	if victory then

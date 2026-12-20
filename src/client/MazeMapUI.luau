@@ -21,7 +21,9 @@ local CELL_MIN, CELL_MAX = 14, 28
 local CELL = 20 -- côté d'une cellule (pixels), recalculé à chaque dessin
 local GAP = 5 -- espace entre deux cellules (là où passe un passage)
 local PADDING = 6
+local BaseUI = require(script.Parent.BaseUI)
 local C = EgyptUI.Colors
+local K = BaseUI.Colors -- couleurs du kit (audit de style 2026-12-20) : même nuit, même contour que les autres écrans
 -- UNE COULEUR PAR TYPE DE CELLULE, sans icône (décision de l'utilisateur : plus lisible sur mobile). Palette ÉGYPTIENNE chaude (2026-11-16), teintes bien écartées : départ = calcaire clair,
 -- couloir = grès, combat = rouge ocre, boss = indigo (Anubis), trésor = or vif, piège = rose scarabée, salle vaincue = turquoise, inconnu = brun très sombre.
 local COLORS_EGYPT: { [string]: Color3 } = {
@@ -160,22 +162,23 @@ function MazeMapUI.start()
 		TextColor3 = C.INK,
 		Text = "▲",
 	}, medallion)
-	-- Cartouche sable avec le mot « Boss ».
+	-- Pastille avec le mot « Boss ».
 	local pill = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.fromScale(0.5, 1),
 		Size = UDim2.fromOffset(84, 22),
-		BackgroundColor3 = C.SAND,
+		BackgroundColor3 = K.PARCH,
 	}, arrowHolder)
+	-- Audit de style (2026-12-20) : pastille nuit à contour épais, comme le reste de l'interface.
 	new("UICorner", { CornerRadius = UDim.new(1, 0) }, pill)
-	new("UIStroke", { Color = C.GOLD_DARK, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, pill)
-	new("UIGradient", { Color = ColorSequence.new(C.SAND_LIGHT, C.SAND_DARK), Rotation = 90 }, pill)
+	new("UIStroke", { Color = K.OUTLINE, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, pill)
+	new("UIGradient", { Color = ColorSequence.new(K.PARCH_LIGHT, K.PARCH), Rotation = 90 }, pill)
 	new("TextLabel", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.Antique,
+		Font = Enum.Font.GothamBlack,
 		TextSize = 17,
-		TextColor3 = C.INK,
+		TextColor3 = C.TEXT,
 		Text = Locale.get(player.LocaleId, "labyrinth.hint.boss"),
 	}, pill)
 

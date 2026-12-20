@@ -165,8 +165,14 @@ function ClassicUI.window(
 		local size = if gui ~= nil then gui.AbsoluteSize else Vector2.new(800, 400)
 		-- L'icône et le bandeau débordent d'environ 70 px au-dessus du panneau : on les compte dans la hauteur et on descend le panneau de la moitié pour que l'ensemble soit centré et jamais coupé.
 		local overhang = 70
-		scale.Scale =
-			math.clamp(math.min(size.X * 0.94 / options.width, size.Y * 0.94 / (options.height + overhang)), 0.4, 2)
+		-- Centrée sur l'écran ENTIER (captures iPhone du propriétaire, 2026-12-20 : centrée sous la barre Roblox, elle paraissait trop basse),
+		-- avec la même marge en haut et en bas : l'ensemble (icône comprise) n'est jamais coupé.
+		local margin = 12
+		scale.Scale = math.clamp(
+			math.min(size.X * 0.94 / options.width, (size.Y - 2 * margin) / (options.height + overhang)),
+			0.4,
+			2
+		)
 		panel.Position = UDim2.new(0.5, 0, 0.5, overhang / 2 * scale.Scale)
 	end
 	fit()
@@ -230,6 +236,13 @@ function ClassicUI.window(
 		ZIndex = 7,
 	}, panel)
 	BaseUI.fit(title, 12)
+	-- Un écran qui réécrit son titre (« Rebirth 2 », nom d'une caisse) le garde en capitales accentuées, comme toutes les fenêtres.
+	title:GetPropertyChangedSignal("Text"):Connect(function()
+		local wanted = upper(title.Text)
+		if title.Text ~= wanted then
+			title.Text = wanted
+		end
+	end)
 	-- Icône 3D centrée, qui chevauche le haut du bandeau.
 	BaseUI.icon(panel, options.icon, {
 		Name = "Badge",

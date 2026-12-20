@@ -18,6 +18,7 @@ local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
 local C = EgyptUI.Colors
+local K = BaseUI.Colors -- couleurs du kit (audit de style 2026-12-20) : même nuit, même contour que les autres écrans
 local COLOR_HEALTH = Color3.fromRGB(70, 190, 100)
 local COLOR_LOW = Color3.fromRGB(220, 80, 70)
 local PRESS_DEBOUNCE = 0.15
@@ -169,7 +170,7 @@ function CombatUI.start()
 	local bossName = new("TextLabel", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.Antique,
+		Font = Enum.Font.GothamBlack,
 		TextSize = 17,
 		TextColor3 = C.TEXT,
 		Text = text("combat.boss.anubis"),
@@ -185,7 +186,7 @@ function CombatUI.start()
 		BackgroundTransparency = 0.1,
 		Font = Enum.Font.GothamBold,
 		TextSize = 20,
-		TextColor3 = C.SAND,
+		TextColor3 = K.SEPIA,
 		TextWrapped = true,
 		Text = text("combat.downed"),
 		Visible = false,

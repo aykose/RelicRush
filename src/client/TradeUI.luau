@@ -32,19 +32,25 @@ local function corner(parent: Instance, radius: number?)
 	new("UIStroke", { Color = C.OUTLINE, Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, parent)
 end
 
-local function button(parent: Instance, label: string, color: Color3, order: number?): TextButton
+-- Bouton du kit (audit de style, 2026-12-20). `kind` = thème de BaseUI.skinButton (vert = confirmer, velours = annuler, bleu = choisir).
+local function button(parent: Instance, label: string, kind: string, order: number?): TextButton
 	local b = new("TextButton", {
 		Size = UDim2.new(1, 0, 0, 52),
-		BackgroundColor3 = color,
-		Font = Enum.Font.GothamBlack,
-		TextColor3 = C.INK,
-		TextScaled = true,
+		TextSize = 20,
 		Text = label,
 		LayoutOrder = order or 0,
 	}, parent)
-	corner(b)
-	new("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }, b)
+	BaseUI.skinButton(b, kind)
+	b:SetAttribute("Skin", kind)
 	return b
+end
+
+-- Change le thème seulement s'il change (skinButton recrée les couches du bouton).
+local function reskin(b: TextButton, kind: string)
+	if b:GetAttribute("Skin") ~= kind then
+		b:SetAttribute("Skin", kind)
+		BaseUI.skinButton(b, kind)
+	end
 end
 
 local function relicName(entry: any): (string, Color3)
@@ -79,46 +85,63 @@ function TradeUI.start()
 	local confirmRemote = Remotes.get(Remotes.Names.TradeConfirm)
 	local cancelRemote = Remotes.get(Remotes.Names.TradeCancel)
 
-	-- Bouton d'ouverture (au-dessus du bouton « Inviter »).
+	-- Bouton d'ouverture : pile en bas à gauche (Maison, Inviter, cadeau, Échange), bouton du kit.
+	local openHolder = new("Frame", {
+		Name = "TradeHolder",
+		AnchorPoint = Vector2.new(0, 1),
+		Size = UDim2.fromOffset(150, 44),
+		BackgroundTransparency = 1,
+	}, gui)
+	local openScale = new("UIScale", {}, openHolder)
+	local function fitOpen()
+		openScale.Scale = math.clamp(gui.AbsoluteSize.X / 1100, 0.68, 1)
+		openHolder.Position = UDim2.new(0, 12, 1, -94 - 52 * 3 * openScale.Scale)
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitOpen)
+	fitOpen()
 	local open = new("TextButton", {
 		Name = "Trade",
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 12, 1, -206),
-		Size = UDim2.fromOffset(170, 48),
-		BackgroundColor3 = C.GOLD,
-		Font = Enum.Font.GothamBlack,
-		TextColor3 = C.INK,
-		TextScaled = true,
+		Size = UDim2.fromScale(1, 1),
+		TextSize = 18,
 		Text = text("trade.button"),
-	}, gui)
-	corner(open)
-	new("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }, open)
+	}, openHolder)
+	BaseUI.skinButton(open, "bordeaux")
+	BaseUI.buttonIcon(open, "friends", 26, -75 + 22)
+	BaseUI.insetText(open, 36)
 
 	-- Fenêtre centrale, réutilisée pour les trois vues (choix du joueur, invitation reçue, échange).
-	local window = new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.92, 0.8),
-		BackgroundColor3 = C.PARCH,
+	-- Fenêtre du kit ; `window` est un cadre DANS son contenu, vidé à chaque vue (le cadre du kit, lui, reste intact).
+	local dim = new("TextButton", {
+		Name = "Dim",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = C.BACKDROP,
+		BackgroundTransparency = 0.12,
+		AutoButtonColor = false,
+		Text = "",
 		Visible = false,
 	}, gui)
-	corner(window, 18)
-	new("UISizeConstraint", { MaxSize = Vector2.new(720, 520) }, window)
+	local _, content, closeX = BaseUI.window(dim, {
+		width = 640,
+		height = 470,
+		title = text("trade.button"),
+		icon = "friends",
+		color = C.GOLD,
+	})
+	local window = new("Frame", {
+		Name = "Body",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+	}, content)
 	new("UIPadding", {
-		PaddingTop = UDim.new(0, 12),
-		PaddingBottom = UDim.new(0, 12),
-		PaddingLeft = UDim.new(0, 12),
-		PaddingRight = UDim.new(0, 12),
+		PaddingTop = UDim.new(0, 4),
+		PaddingBottom = UDim.new(0, 10),
+		PaddingLeft = UDim.new(0, 14),
+		PaddingRight = UDim.new(0, 14),
 	}, window)
 
 	local function clear()
 		for _, child in window:GetChildren() do
-			if
-				not child:IsA("UICorner")
-				and not child:IsA("UIStroke")
-				and not child:IsA("UIPadding")
-				and not child:IsA("UISizeConstraint")
-			then
+			if not child:IsA("UIPadding") then
 				child:Destroy()
 			end
 		end
@@ -158,33 +181,33 @@ function TradeUI.start()
 	-- Vue 1 : choisir avec qui échanger.
 	local function showPicker()
 		clear()
-		window.Visible = true
+		dim.Visible = true
 		title(text("trade.pick"))
 		local list = scroller(UDim2.fromOffset(0, 48), UDim2.new(1, 0, 1, -112))
 		for index, other in Players:GetPlayers() do
 			if other ~= player then
-				local b = button(list, other.DisplayName, C.LAPIS_LIGHT, index)
+				local b = button(list, other.DisplayName, "bleu", index)
 				b.TextColor3 = C.TEXT
 				b.Activated:Connect(function()
 					BaseUI.playClick()
 					requestRemote:FireServer(other.UserId)
-					window.Visible = false
+					dim.Visible = false
 				end)
 			end
 		end
-		local close = button(window, text("trade.cancel"), C.BORDEAUX_LIGHT)
+		local close = button(window, text("trade.cancel"), "velours")
 		close.AnchorPoint = Vector2.new(0, 1)
 		close.Position = UDim2.fromScale(0, 1)
 		close.Activated:Connect(function()
 			BaseUI.playClick()
-			window.Visible = false
+			dim.Visible = false
 		end)
 	end
 
 	open.Activated:Connect(function()
 		BaseUI.playClick()
-		if window.Visible then
-			window.Visible = false
+		if dim.Visible then
+			dim.Visible = false
 		else
 			showPicker()
 		end
@@ -196,7 +219,7 @@ function TradeUI.start()
 			return
 		end
 		clear()
-		window.Visible = true
+		dim.Visible = true
 		title(text("trade.incoming", fromName))
 		local row = new("Frame", {
 			AnchorPoint = Vector2.new(0, 1),
@@ -209,28 +232,36 @@ function TradeUI.start()
 			Padding = UDim.new(0, 12),
 			HorizontalFlex = Enum.UIFlexAlignment.Fill,
 		}, row)
-		local accept = button(row, text("trade.accept"), C.FOREST, 1)
-		local decline = button(row, text("trade.decline"), C.BORDEAUX_LIGHT, 2)
+		local accept = button(row, text("trade.accept"), "vert", 1)
+		local decline = button(row, text("trade.decline"), "velours", 2)
 		accept.Activated:Connect(function()
 			BaseUI.playClick()
 			respondRemote:FireServer(true)
-			window.Visible = false
+			dim.Visible = false
 		end)
 		decline.Activated:Connect(function()
 			BaseUI.playClick()
 			respondRemote:FireServer(false)
-			window.Visible = false
+			dim.Visible = false
 		end)
 	end)
 
 	-- Vue 3 : l'échange en cours. Le choix local (reliques cochées, pièces) est renvoyé au serveur à chaque changement.
 	local waitUntil = 0
 	local confirmButton: TextButton? = nil
+	-- Croix de la fenêtre : pendant un échange, elle l'annule (comme « Annuler ») ; sinon elle ferme simplement.
+	closeX.Activated:Connect(function()
+		local current = confirmButton
+		if current ~= nil and current.Parent ~= nil then
+			cancelRemote:FireServer()
+		end
+		dim.Visible = false
+	end)
 	local confirmed = false
 
 	local function render(state: any)
 		clear()
-		window.Visible = true
+		dim.Visible = true
 		open.Visible = false
 		waitUntil = os.clock() + (tonumber(state.waitSeconds) or 0)
 		confirmed = state.confirmed ~= nil and state.confirmed.me == true
@@ -261,9 +292,9 @@ function TradeUI.start()
 		left.Name = "MineTitle"
 		local mine = scroller(UDim2.fromOffset(0, 36), UDim2.new(0.5, -6, 1, -160))
 		for index, entry in state.myRelics do
-			local name, color = relicName(entry)
-			local b = button(mine, name, if selected[entry.id] then color else C.LAPIS, index)
-			b.TextColor3 = if selected[entry.id] then C.INK else C.TEXT
+			local name = relicName(entry)
+			-- Choisie : verte ; sinon bleue. La rareté reste lisible par la couleur du nom ailleurs dans l'offre.
+			local b = button(mine, name, if selected[entry.id] then "vert" else "bleu", index)
 			b.Activated:Connect(function()
 				BaseUI.playClick()
 				local count = 0
@@ -369,12 +400,12 @@ function TradeUI.start()
 			Padding = UDim.new(0, 12),
 			HorizontalFlex = Enum.UIFlexAlignment.Fill,
 		}, row)
-		local cancel = button(row, text("trade.cancel"), C.BORDEAUX_LIGHT, 1)
+		local cancel = button(row, text("trade.cancel"), "velours", 1)
 		cancel.Activated:Connect(function()
 			BaseUI.playClick()
 			cancelRemote:FireServer()
 		end)
-		local confirm = button(row, text("trade.confirm"), C.FOREST, 2)
+		local confirm = button(row, text("trade.confirm"), "vert", 2)
 		confirm.Activated:Connect(function()
 			if os.clock() < waitUntil or confirmed then
 				return
@@ -394,13 +425,13 @@ function TradeUI.start()
 		local left = waitUntil - os.clock()
 		if confirmed then
 			b.Text = text("trade.confirmed")
-			b.BackgroundColor3 = C.DISABLED
+			reskin(b, "bois")
 		elseif left > 0 then
 			b.Text = text("trade.wait", tostring(math.ceil(left)))
-			b.BackgroundColor3 = C.DISABLED
+			reskin(b, "bois")
 		else
 			b.Text = text("trade.confirm")
-			b.BackgroundColor3 = C.FOREST
+			reskin(b, "vert")
 		end
 	end)
 
@@ -409,7 +440,7 @@ function TradeUI.start()
 			-- Échange fermé (fait, refusé ou annulé : le message vient par Notify).
 			confirmButton = nil
 			clear()
-			window.Visible = false
+			dim.Visible = false
 			open.Visible = true
 			return
 		end

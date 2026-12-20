@@ -14,7 +14,9 @@ local Icons = require(ReplicatedStorage.Shared.Config.Icons)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
+local BaseUI = require(script.Parent.BaseUI)
 local C = EgyptUI.Colors
+local K = BaseUI.Colors -- couleurs du kit (audit de style 2026-12-20) : même nuit, même contour que les autres écrans
 local new = EgyptUI.new
 
 local PREFIX = "run."
@@ -41,13 +43,14 @@ function RunBannerUI.start()
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, TOP - 14),
 		Size = UDim2.new(1, -472, 0, 54),
-		BackgroundColor3 = C.SAND,
+		BackgroundColor3 = K.PARCH,
 		Visible = false,
 	}, gui)
-	new("UICorner", { CornerRadius = UDim.new(0, 14) }, banner)
-	new("UIStroke", { Color = C.GOLD, Thickness = 2.5 }, banner)
+	-- Audit de style (2026-12-20) : même bandeau que la Nuit des Voleurs (nuit, contour épais, filet d'or), plus le cartouche sable.
+	new("UICorner", { CornerRadius = UDim.new(0, 12) }, banner)
+	new("UIStroke", { Color = K.OUTLINE, Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, banner)
 	new("UISizeConstraint", { MinSize = Vector2.new(260, 54), MaxSize = Vector2.new(460, 54) }, banner)
-	EgyptUI.vertical(banner, C.SAND_LIGHT, C.SAND_DARK)
+	EgyptUI.vertical(banner, K.PARCH_LIGHT, K.PARCH)
 	-- Scarabée 3D à gauche et frise de hiéroglyphes en bas du cartouche.
 	EgyptUI.decor(new("ImageLabel", {
 		Name = "Scarab",
@@ -58,25 +61,13 @@ function RunBannerUI.start()
 		Image = Icons.get("eg_scarab"),
 	}, banner))
 	EgyptUI.decor(EgyptUI.gem(banner, 24, UDim2.new(0, 12, 0.5, 0)), true) -- thème Classique : la gemme d'origine
-	EgyptUI.decor(new("ImageLabel", {
-		Name = "Frieze",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 8, 1, -3),
-		Size = UDim2.new(1, -70, 0, 7),
-		BackgroundTransparency = 1,
-		Image = Icons.get("tile_hiero"),
-		ImageColor3 = C.GOLD_DARK,
-		ImageTransparency = 0.35,
-		ScaleType = Enum.ScaleType.Tile,
-		TileSize = UDim2.fromOffset(28, 7),
-	}, banner))
 	local label = new("TextLabel", {
 		Position = UDim2.fromOffset(44, 0),
 		Size = UDim2.new(1, -56, 1, 0),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.Antique,
+		Font = Enum.Font.GothamBlack,
 		TextSize = 19,
-		TextColor3 = C.INK,
+		TextColor3 = C.TEXT,
 		TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, banner)

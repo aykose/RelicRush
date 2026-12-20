@@ -25,6 +25,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local new = EgyptUI.new
 local ui: any = EgyptUI -- thème de la roulette en cours (choisi dans play)
 local C: any = EgyptUI.Colors
+local K = BaseUI.Colors -- couleurs du kit (audit de style 2026-12-20)
 
 local CARD_WIDTH = 380 -- largeur de la fenêtre modale
 local CARD_W, CARD_H = 92, 92 -- cartes de la bande (une seule relique)
@@ -194,7 +195,7 @@ local function cardBack(parent: Instance): Frame
 	new("TextLabel", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.Antique,
+		Font = Enum.Font.GothamBlack,
 		TextSize = 32,
 		TextColor3 = C.INK,
 		Text = "?",
@@ -290,7 +291,7 @@ function CrateRouletteUI.play(crateId: string, list: any)
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamBold,
 		TextSize = if single then 17 else 15,
-		TextColor3 = C.SAND,
+		TextColor3 = K.SEPIA,
 		TextWrapped = true,
 		RichText = true,
 		Text = "",
@@ -302,7 +303,7 @@ function CrateRouletteUI.play(crateId: string, list: any)
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamMedium,
 		TextSize = 14,
-		TextColor3 = C.SAND_DARK,
+		TextColor3 = K.INK_SOFT,
 		Text = text("roulette.skip"),
 	}, card)
 
