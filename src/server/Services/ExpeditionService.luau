@@ -53,6 +53,7 @@ type Run = {
 	piecesFound: number, -- morceaux du tableau trouvés (Fouille Classique) ; affichage seulement, le bonus est déjà dans `bonus`
 	piecesTotal: number, -- morceaux cachés dans cette expédition (0 en Égypte)
 	trap: { roomId: string, active: boolean, nextAt: number, hurt: { [Player]: boolean } }?, -- salle piégée (nil s'il n'y en a pas)
+	puzzle: { roomId: string, solved: boolean, announced: boolean }?, -- énigme d'équipe (mode B) : elle doit être résolue pour ouvrir le boss
 	rng: Random, -- tirages du serveur (dalles)
 	tutorial: boolean, -- Faille d'ENTRAÎNEMENT : labyrinthe simplifié, vagues et vie réduites, messages d'aide (attribut TutorialRiftHint)
 	waves: { { { type: string, count: number } } }, -- vagues de CETTE expédition (Digs.waves, ou Digs.tutorialWaves)
@@ -223,7 +224,8 @@ local function sendMap(run: Run)
 			c = room.col,
 			r = room.row,
 			k = room.kind,
-			cl = run.roomState[id] == "cleared",
+			cl = run.roomState[id] == "cleared"
+				or (run.puzzle ~= nil and run.puzzle.solved and run.puzzle.roomId == id),
 			ex = exits,
 		})
 	end
@@ -247,6 +249,10 @@ end
 
 -- Toutes les salles de combat du plan sont-elles vaincues ?
 local function allCombatCleared(run: Run): boolean
+	-- Mode B : l'énigme d'équipe compte comme un « combat » à vaincre avant le boss.
+	if run.puzzle ~= nil and not run.puzzle.solved then
+		return false
+	end
 	for id, state in run.roomState do
 		if run.layout.rooms[id].kind == "combat" and state ~= "cleared" then
 			return false
@@ -461,6 +467,9 @@ local function startRun(groupId: string, players: { Player })
 		if #props.tiles > 0 then
 			run.trap = { roomId = props.tiles[1].roomId, active = false, nextAt = 0, hurt = {} }
 		end
+		if #props.plates > 0 then
+			run.puzzle = { roomId = props.plates[1].roomId, solved = false, announced = false }
+		end
 		for _, member in present do
 			member:SetAttribute("ExpeditionPiecesFound", 0)
 			member:SetAttribute("ExpeditionPiecesTotal", run.piecesTotal)
@@ -547,6 +556,60 @@ end
 
 -- Salle piégée : tant qu'un joueur y est, toutes les `intervalSeconds` quelques dalles clignotent (avertissement) puis frappent ; un joueur dessus perd de la vie
 -- (une fois par frappe). Appelée à 10 Hz ; au repos (personne dans la salle) les dalles sont éteintes et rien n'est simulé.
+-- Énigme d'équipe (mode B, Labyrinth.Puzzle) : une dalle s'allume sous un joueur et reste allumée `litSeconds` ; les 2 allumées ensemble = résolue.
+-- Le serveur lit lui-même la position des joueurs (rien ne vient du client). Résolue : Fragments en bonus (fin validée), passage du boss ouvert.
+local function updatePuzzle(run: Run)
+	local puzzle, props = run.puzzle, run.props
+	if puzzle == nil or props == nil or run.ended or puzzle.solved then
+		return
+	end
+	local now = os.clock()
+	local half = Labyrinth.Puzzle.plateSize / 2 + 0.5
+	local allLit = true
+	for _, plate in props.plates do
+		for _, player in run.players do
+			local root = getRoot(player)
+			if
+				root ~= nil
+				and HealthService.isTargetable(player)
+				and math.abs(root.Position.X - plate.center.X) <= half
+				and math.abs(root.Position.Z - plate.center.Z) <= half
+				and math.abs(root.Position.Y - plate.center.Y) <= 8
+			then
+				plate.litUntil = now + Labyrinth.Puzzle.litSeconds
+			end
+		end
+		local lit = now < plate.litUntil
+		LabyrinthService.setPlateLook(plate, if lit then "lit" else "off")
+		allLit = allLit and lit
+	end
+	-- Premier joueur dans la salle : on explique l'énigme (une fois).
+	if not puzzle.announced then
+		for _, player in run.players do
+			if roomOf(run, player) == puzzle.roomId then
+				puzzle.announced = true
+				for _, member in run.players do
+					notify(member, "run.puzzle.enter")
+				end
+				break
+			end
+		end
+	end
+	if not allLit then
+		return
+	end
+	puzzle.solved = true
+	run.bonus += Labyrinth.Puzzle.fragments
+	for _, plate in props.plates do
+		LabyrinthService.setPlateLook(plate, "solved")
+	end
+	for _, member in run.players do
+		notify(member, "run.puzzle.solved")
+	end
+	run.mapDirty = true
+	refreshDoors(run)
+end
+
 local function updateTrap(run: Run)
 	local trap, props = run.trap, run.props
 	if trap == nil or props == nil or run.ended then
@@ -864,6 +927,12 @@ function ExpeditionService.start()
 		while true do
 			task.wait(0.1)
 			for groupId, run in runs do
+				if run.puzzle ~= nil and not run.puzzle.solved then
+					local ok, err = pcall(updatePuzzle, run)
+					if not ok then
+						warn(`[ExpeditionService] énigme de {groupId} : {err}`)
+					end
+				end
 				if run.trap ~= nil then
 					local ok, err = pcall(updateTrap, run)
 					if not ok then

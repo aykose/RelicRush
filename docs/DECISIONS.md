@@ -1037,3 +1037,12 @@ Après l'avertissement Roblox dû au Baiser, les 6 œuvres à risque (nu, violen
 - Seuil d'ouverture selon le nombre de joueurs (`PitRules.tombThreshold` : 35 % à 8 joueurs ou plus, jamais moins de 35 % de ce seuil),
   annonce « bientôt » à 70 % du seuil, ouverture forcée après 1 h (décision du propriétaire : un événement régulier).
 - Pass « Fouilles Plus » supprimé, combat : 1 salle d'ennemis au plus + un gardien court (étapes 2 et 4, à venir).
+
+## 2026-12-20 : Fouilles en mode B (étape 4 de docs/PLAN_TOMBEAUX.md, faite pour les DEUX Ailes)
+
+- 1 salle de combat au plus (avant : 3) : Classique = l'antichambre du tableau (c1r1) ; Égypte = au milieu du chemin.
+- Nouvelle salle « puzzle » (énigme d'équipe) : 2 dalles dorées à allumer ensemble ; une dalle reste allumée 4 s (seul, on court de l'une à l'autre).
+  Elle compte comme un combat à vaincre avant le boss (`allCombatCleared`), donne 10 Fragments à la fin validée. Égypte : cul-de-sac tiré par la graine ; Classique : c2r0.
+- Gardiens courts, une seule phase : Conservateur 480 -> 300 PV, Anubis 600 -> 360 PV. Limite de durée 8 -> 6 min.
+- Bug corrigé le même jour : aucun coffre ne s'ouvrait (Roblox envoie HoldEnded avant Triggered).
+- Reste pour l'étape 6 : morceaux et relique spéciale de l'Égypte.

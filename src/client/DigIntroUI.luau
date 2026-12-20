@@ -25,7 +25,7 @@ local player = Players.LocalPlayer
 
 local WIDTH = 520
 local HEIGHT = 340
-local LINE_ICONS = { "eg_eye", "chest", "sword" } -- explorer, ouvrir, combattre (même ordre que les 3 lignes de chaque Aile)
+local LINE_ICONS = { "eg_eye", "tile_diamond", "sword" } -- explorer, énigme, combattre (même ordre que les 3 lignes de chaque Aile)
 
 local function text(key: string, ...: any): string
 	return Locale.get(player.LocaleId, key, ...)

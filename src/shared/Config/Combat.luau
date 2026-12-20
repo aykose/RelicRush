@@ -118,9 +118,10 @@ Combat.Boss = {
 	nameKey = "combat.boss.anubis",
 	summonType = "scarab",
 	summonCount = 3,
-	health = 600, -- pour UN joueur. 2026-11-15 : 1000 -> 600 (combat trop long et trop facile) ; les coups font plus mal en échange
+	-- Mode B (2026-12-20) : gardien COURT (environ 45 s), une seule phase. 600 -> 360.
+	health = 360, -- pour UN joueur. 2026-11-15 : 1000 -> 600 (combat trop long et trop facile) ; les coups font plus mal en échange
 	speed = 7,
-	phases = { 1, 0.5 }, -- fractions de vie qui déclenchent la phase suivante (la musique de tension monte)
+	phases = { 1 }, -- fractions de vie qui déclenchent la phase suivante (la musique de tension monte) ; une seule phase en mode B
 	attacks = {
 		{ id = "slam", telegraph = 1.2, damage = 40, radius = 9, cooldown = 5 },
 		{ id = "sweep", telegraph = 1.0, damage = 28, radius = 14, cooldown = 7 },
@@ -133,9 +134,9 @@ Combat.Boss = {
 local curator: BossDef = {
 	id = "curator",
 	nameKey = "combat.boss.curator",
-	health = 480, -- 2026-11-15 : 800 -> 480 (même raison qu'Anubis)
+	health = 300, -- 2026-11-15 : 800 -> 480 (même raison qu'Anubis) ; mode B (2026-12-20) : gardien court, 480 -> 300
 	speed = 7,
-	phases = { 1, 0.5 },
+	phases = { 1 }, -- une seule phase en mode B
 	attacks = {
 		{ id = "slam", telegraph = 1.3, damage = 32, radius = 8, cooldown = 5 }, -- coup de canne
 		{ id = "sweep", telegraph = 1.1, damage = 24, radius = 13, cooldown = 7 }, -- grand cadre balayé
@@ -250,7 +251,7 @@ Combat.TutorialWaves = {
 Combat.TutorialHealthFactor = 0.3
 
 Combat.Expedition = {
-	durationSeconds = 480, -- 8 minutes AU PLUS (décision de l'utilisateur : une expédition dure de 5 à 8 minutes)
+	durationSeconds = 360, -- 6 minutes AU PLUS. Mode B (2026-12-20) : une Fouille dure environ 5 min (avant : 5 à 8 min, limite 8)
 	maxPlayers = 4,
 	arenas = 3, -- pool d'arènes (un serveur de 11 joueurs = 2 groupes de 4 + 3 joueurs ; 3 arènes suffisent)
 	reconnectSeconds = 60, -- une place est gardée si le joueur se reconnecte

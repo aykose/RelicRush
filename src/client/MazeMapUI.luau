@@ -33,6 +33,7 @@ local COLORS_EGYPT: { [string]: Color3 } = {
 	boss = Color3.fromRGB(96, 56, 176),
 	treasure = Color3.fromRGB(255, 208, 40),
 	trap = Color3.fromRGB(222, 70, 132),
+	puzzle = Color3.fromRGB(64, 196, 210), -- énigme d'équipe (mode B)
 }
 -- Thème CLASSIQUE (Fouille Classique) : les teintes d'origine, bleu nuit et rouge.
 local COLORS_CLASSIC: { [string]: Color3 } = {
@@ -42,6 +43,7 @@ local COLORS_CLASSIC: { [string]: Color3 } = {
 	boss = Color3.fromRGB(140, 68, 224),
 	treasure = Color3.fromRGB(255, 204, 32),
 	trap = Color3.fromRGB(214, 62, 168),
+	puzzle = Color3.fromRGB(64, 196, 210), -- énigme d'équipe (mode B)
 }
 local COLORS = COLORS_CLASSIC
 local COLOR_UNKNOWN = Color3.fromRGB(28, 34, 60)

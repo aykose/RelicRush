@@ -509,7 +509,10 @@ function LabyrinthRules.validate(layout: Layout, variant: Labyrinth.Variant?): (
 		degree[b.id] = (degree[b.id] or 0) + 1
 	end
 	for _, room in layout.rooms do
-		if (room.kind == "treasure" or room.kind == "trap") and (degree[room.id] ~= 1 or room.main) then
+		if
+			(room.kind == "treasure" or room.kind == "trap" or room.kind == "puzzle")
+			and (degree[room.id] ~= 1 or room.main)
+		then
 			return false, "une salle cachée doit être un cul-de-sac hors du chemin"
 		end
 	end

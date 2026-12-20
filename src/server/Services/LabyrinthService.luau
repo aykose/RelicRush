@@ -26,7 +26,9 @@ export type Tile = {
 	state: string,
 	untilAt: number,
 }
-export type Props = { chests: { Chest }, tiles: { Tile } }
+-- Dalle de l'énigme d'équipe (mode B) : allumée jusqu'à `litUntil` (os.clock) après le passage d'un joueur.
+export type Plate = { roomId: string, part: BasePart, center: Vector3, litUntil: number }
+export type Props = { chests: { Chest }, tiles: { Tile }, plates: { Plate } }
 
 local TILE_COLORS = {
 	idle = { Color3.fromRGB(95, 78, 55), 0.55 },
@@ -203,6 +205,15 @@ function LabyrinthService.prepare(model: Model, layout: LabyrinthRules.Layout): 
 end
 
 -- Apparence d'une dalle selon son état : repos, avertissement (orange) ou frappe (rouge vif).
+-- Aspect d'une dalle d'énigme : éteinte (pierre dorée sombre), allumée (néon or), résolue (néon vert).
+function LabyrinthService.setPlateLook(plate: Plate, state: string)
+	plate.part.Material = if state == "off" then Enum.Material.Slate else Enum.Material.Neon
+	plate.part.Color = if state == "solved"
+		then Color3.fromRGB(80, 220, 120)
+		elseif state == "lit" then Color3.fromRGB(255, 205, 60)
+		else Color3.fromRGB(150, 116, 52)
+end
+
 function LabyrinthService.setTileLook(tile: Tile, state: string)
 	local look = TILE_COLORS[state] or TILE_COLORS.idle
 	tile.part.Color = look[1]
@@ -266,8 +277,24 @@ function LabyrinthService.populate(
 ): Props
 	local container = Instance.new("Folder")
 	container.Name = "Props"
-	local props: Props = { chests = {}, tiles = {} }
+	local props: Props = { chests = {}, tiles = {}, plates = {} }
 	for _, room in layout.rooms do
+		if room.kind == "puzzle" then
+			local center = LabyrinthRules.roomCenter(layout, room.id, origin)
+			local size = Labyrinth.Puzzle.plateSize
+			for _, side in { -1, 1 } do
+				local part = Instance.new("Part")
+				part.Name = "PuzzlePlate"
+				part.Anchored = true
+				part.CanCollide = false
+				part.Size = Vector3.new(size, 0.4, size)
+				part.Position = center + Vector3.new(side * Labyrinth.Puzzle.plateOffset, 0.2, 0)
+				part.Parent = container
+				local plate: Plate = { roomId = room.id, part = part, center = part.Position, litUntil = 0 }
+				LabyrinthService.setPlateLook(plate, "off")
+				table.insert(props.plates, plate)
+			end
+		end
 		local config = (Labyrinth.Chests :: any)[room.kind]
 		if room.kind ~= "treasure" and room.kind ~= "trap" then
 			continue

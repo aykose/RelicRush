@@ -22,14 +22,16 @@ Labyrinth.RoomKinds = {
 	{ id = "treasure", nameKey = "labyrinth.room.treasure", optional = true },
 	{ id = "trap", nameKey = "labyrinth.room.trap", optional = true },
 	{ id = "search", nameKey = "labyrinth.room.search", optional = false }, -- salle SANS ennemis à fouiller (Fouille Classique : morceaux du tableau cachés dedans)
+	{ id = "puzzle", nameKey = "labyrinth.room.puzzle", optional = true }, -- énigme d'équipe : 2 dalles à allumer en même temps (Labyrinth.Puzzle) ; elle ouvre le boss
 } :: { RoomKind }
 
 Labyrinth.Maze = {
 	cols = 4,
 	rows = 5,
 	minSolutionLength = 8, -- nombre minimal de cellules du chemin le plus court départ -> boss (départ et boss compris)
-	combatRooms = 3, -- salles de combat sur ce chemin (une vague de Combat.Waves chacune, dans l'ordre du chemin)
-	combatPositions = { 0.3, 0.55, 0.8 } :: { number }, -- où elles tombent sur le chemin (fraction de sa longueur)
+	-- Mode B (docs/PLAN_TOMBEAUX.md, décision du 2026-12-20) : UNE salle de combat (avant : 3), au milieu du chemin. Le reste est exploration et énigme.
+	combatRooms = 1, -- salles de combat sur ce chemin (une vague de Combat.Waves chacune, dans l'ordre du chemin)
+	combatPositions = { 0.55 } :: { number }, -- où elles tombent sur le chemin (fraction de sa longueur)
 	extraLoops = 2, -- passages supplémentaires ouverts après le labyrinthe parfait (créent des boucles et des raccourcis)
 	maxAttempts = 200, -- essais de la graine pour obtenir un plan qui respecte tout ce qui précède
 }
@@ -47,7 +49,7 @@ Labyrinth.TutorialMaze = {
 }
 
 -- Salles cachées : une de chaque type listé, chacune au fond d'un cul-de-sac distinct hors du chemin vers le boss.
-Labyrinth.Optional = { "treasure", "trap" } :: { string }
+Labyrinth.Optional = { "treasure", "trap", "puzzle" } :: { string }
 
 -- Fouille CLASSIQUE (Réserves du musée) : PLAN FIXE (dessiné à la main, pas tiré d'une graine), peu de salles mais GRANDES et OUVERTES : aucune porte scellée, aucune
 -- salle ne se referme pendant un combat ; seul le grand tableau du fond bloque l'entrée du boss jusqu'à ce que tous les ennemis soient vaincus. Grille 3 x 2 :
@@ -58,7 +60,7 @@ Labyrinth.ClassicMaze = {
 	cols = 3,
 	rows = 2,
 	minSolutionLength = 4,
-	combatRooms = 3,
+	combatRooms = 1,
 	combatPositions = {} :: { number },
 	extraLoops = 0,
 	maxAttempts = 1,
@@ -76,11 +78,13 @@ export type Geometry = { roomSize: Vector3, gap: number, pillars: { { number } }
 
 Labyrinth.ClassicPlan = {
 	rooms = {
+		-- Mode B (2026-12-20) : 1 salle de combat (l'antichambre du tableau, sur tous les chemins), l'énigme au fond du cul-de-sac est,
+		-- les morceaux du tableau dans les 2 salles de l'ouest (les seules qui ont des « PieceSpots » dans le décor).
 		{ col = 0, row = 0, kind = "start" },
-		{ col = 1, row = 0, kind = "combat", combatIndex = 1 },
-		{ col = 2, row = 0, kind = "combat", combatIndex = 2 },
+		{ col = 1, row = 0, kind = "hall" },
+		{ col = 2, row = 0, kind = "puzzle" },
 		{ col = 0, row = 1, kind = "search" },
-		{ col = 1, row = 1, kind = "combat", combatIndex = 3 },
+		{ col = 1, row = 1, kind = "combat", combatIndex = 1 },
 		{ col = 2, row = 1, kind = "boss" },
 	},
 	doors = {
@@ -168,6 +172,16 @@ Labyrinth.Chests = {
 	trap = { fragments = 5, holdSeconds = 1.2 }, -- petite récompense : la salle piégée est un risque, pas un jackpot (0 pour ne rien donner)
 	-- Morceau du TABLEAU (Fouille Classique) : même mécanique qu'un coffre (invite maintenue, vérifié par le serveur, Fragments versés à la fin VALIDÉE seulement).
 	piece = { fragments = 5, holdSeconds = 1.2 },
+}
+
+-- Énigme d'équipe (mode B) : 2 dalles dorées de part et d'autre de la salle. Une dalle s'allume quand un joueur marche dessus et RESTE allumée
+-- `litSeconds` après son départ : à deux, chacun se tient sur une dalle ; seul, on court de l'une à l'autre. Les 2 allumées ensemble = résolue,
+-- et le passage du boss peut s'ouvrir (avec la salle de combat vaincue). Une petite récompense en Fragments, versée à la fin validée.
+Labyrinth.Puzzle = {
+	plateOffset = 15, -- distance (studs) du centre de la salle à chaque dalle, sur l'axe X
+	plateSize = 7,
+	litSeconds = 4,
+	fragments = 10,
 }
 
 -- Salle piégée : une grille de dalles autour du coffre central. Toutes les `intervalSeconds`, `tilesPerWave` dalles clignotent (avertissement `warnSeconds`), puis

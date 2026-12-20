@@ -81,6 +81,22 @@ local fakeGame = {
 	end,
 }
 
+-- Random de Roblox (absent de Lune) : générateur déterministe à graine (LCG), assez pour les règles pures (labyrinthe, tirages).
+local RandomShim = {}
+RandomShim.__index = RandomShim
+function RandomShim.new(seed: number?)
+	return setmetatable({ state = math.floor(seed or os.clock() * 1000) % 2147483647 + 1 }, RandomShim)
+end
+function RandomShim:NextNumber(min: number?, max: number?): number
+	self.state = (self.state * 48271) % 2147483647
+	local unit = self.state / 2147483647
+	local low, high = min or 0, max or 1
+	return low + (high - low) * unit
+end
+function RandomShim:NextInteger(min: number, max: number): number
+	return math.min(max, min + math.floor(self:NextNumber() * (max - min + 1)))
+end
+
 local function requireNode(target)
 	if type(target) == "string" then
 		return require(target)
@@ -106,6 +122,7 @@ local function requireNode(target)
 		script = scriptNode,
 		require = requireNode,
 		task = taskLib,
+		Random = RandomShim,
 	}
 	for _, name in
 		{
