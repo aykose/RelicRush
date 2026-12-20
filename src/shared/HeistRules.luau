@@ -30,6 +30,16 @@ function HeistRules.isActive(now: number): boolean
 	return HeistRules.phase(now).active
 end
 
+-- Le bouton d'alarme a-t-il un sens maintenant ? Avec la Nuit des Voleurs, on ne vole que pendant la Nuit : l'alarme ne sert que pendant
+-- la Nuit et la minute d'alerte avant (ou tant qu'un bouclier tourne). Sans la Nuit (interrupteur coupé), le vol est permanent : toujours utile.
+function HeistRules.alarmUseful(now: number, heistNightEnabled: boolean, alarmActive: boolean): boolean
+	if not heistNightEnabled or alarmActive then
+		return true
+	end
+	local phase = HeistRules.phase(now)
+	return phase.active or phase.warning
+end
+
 -- Prime d'un défenseur qui attrape un voleur au filet pendant la Nuit.
 function HeistRules.bounty(defenderIncomePerSecond: number): number
 	local config = Social2.Heist

@@ -55,16 +55,7 @@ function SecurityUI.start()
 	}, player:WaitForChild("PlayerGui"))
 	BaseUI.hideInExpedition(gui)
 
-	-- Petit bouton texte à gauche (sous l'alarme).
-	local openButton = new("TextButton", {
-		Name = "SecurityButton",
-		Position = UDim2.fromOffset(12, 112),
-		Size = UDim2.fromOffset(140, 38),
-		Font = Enum.Font.GothamBold,
-		TextSize = 15,
-		Text = text("ui.security"),
-	}, gui)
-	BaseUI.skinButton(openButton, "bronze")
+	-- Plus de bouton sur le HUD (ménage du 2026-12-20) : la fenêtre s'ouvre depuis la page Améliorations (BaseUI.openPanel("security")).
 
 	local dim = new("TextButton", {
 		Name = "Dim",
@@ -217,7 +208,6 @@ function SecurityUI.start()
 		dim.Visible = true
 		refresh()
 	end
-	openButton.Activated:Connect(open)
 	-- Enregistrement auprès de BaseUI (les autres panneaux se ferment) par un bouton FANTÔME : BaseUI cache les boutons enregistrés en mode plaques, ce petit bouton doit rester visible.
 	local hudProxy =
 		new("TextButton", { Name = "SecurityHudProxy", Visible = false, Size = UDim2.fromOffset(0, 0) }, gui)

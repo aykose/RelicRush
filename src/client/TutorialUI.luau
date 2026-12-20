@@ -11,6 +11,7 @@ local RunService = game:GetService("RunService")
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local RebirthRules = require(ReplicatedStorage.Shared.RebirthRules)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
+local HeistRules = require(ReplicatedStorage.Shared.HeistRules)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Tutorial = require(ReplicatedStorage.Shared.Config.Tutorial)
@@ -105,6 +106,10 @@ local TRIGGERS: { [string]: () -> boolean } = {
 		return #myRelics() >= 2
 	end,
 	playerNearby = function()
+		-- Le bouton Alarme n'est affiché que pendant la Nuit des Voleurs (et l'alerte) : l'astuce attend ce moment.
+		if not HeistRules.alarmUseful(workspace:GetServerTimeNow(), Settings.Features.heistNight == true, false) then
+			return false
+		end
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		if root == nil or not root:IsA("BasePart") then
 			return false

@@ -21,6 +21,15 @@ H.test("Nuit des Voleurs : hh:30 à hh:34 UTC, alerte 1 min avant", function()
 	H.eq(HeistRules.bounty(1000), 30000, "30 s de revenu")
 end)
 
+H.test("Alarme utile seulement pendant la Nuit et l'alerte", function()
+	local hour = 3600 * 500000 // 3600 * 3600
+	H.ok(not HeistRules.alarmUseful(hour, true, false), "hh:00 : inutile")
+	H.ok(HeistRules.alarmUseful(hour + 1800 - 30, true, false), "alerte : utile")
+	H.ok(HeistRules.alarmUseful(hour + 1800 + 10, true, false), "Nuit : utile")
+	H.ok(HeistRules.alarmUseful(hour, true, true), "bouclier en cours : visible")
+	H.ok(HeistRules.alarmUseful(hour, false, false), "sans Nuit : vol permanent")
+end)
+
 local function owner()
 	return {
 		coins = 1000,

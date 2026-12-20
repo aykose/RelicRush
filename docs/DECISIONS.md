@@ -1013,3 +1013,9 @@ Après l'avertissement Roblox dû au Baiser, les 6 œuvres à risque (nu, violen
 - Chaque tableau a son cadre et sa toile (quad unité) avec la peinture en `image` (TextureID posé par `ModelView`). Seul « Le Tableau » de la Fouille garde le cadre v2.
 - Budget : ~116 000 triangles pour les 56, ~2 000 en moyenne, 5 100 au plus (David).
 - Pour changer une relique : modifier le brouillon, relancer l'export, le script Blender, l'envoi et `relics4_to_luau.py`.
+
+## Ménage du HUD : une page Améliorations (2026-12-20)
+
+- Demande du propriétaire : trop de boutons. Pioche, Sac, +1 table et Plus rapide quittent la colonne du Gouffre pour une page **Améliorations** (`client/UpgradesUI`), ouverte par un seul bouton de la colonne. La page mène aussi à la **Sécurité du musée** (filet, alarme) : le bouton Sécurité du HUD est retiré, sa fenêtre reste.
+- Depuis la refonte, on ne vole que pendant la Nuit des Voleurs (4 min par heure) : le bouton **Alarme** ne s'affiche que pendant la Nuit, la minute d'alerte avant, ou tant qu'un bouclier tourne (`HeistRules.alarmUseful`, testé). Si `heistNight` est coupé, le vol redevient permanent et l'alarme reste affichée. L'astuce du tutoriel sur l'alarme attend aussi la Nuit.
+- Titres des fenêtres : capitales avec accents (« AMÉLIORATIONS », plus « AMéLIORATIONS »).

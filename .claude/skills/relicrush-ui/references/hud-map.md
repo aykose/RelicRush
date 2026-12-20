@@ -1,4 +1,4 @@
-# HUD map (measured in Play, 2026-12-20, viewport 1914 x 812, inside DeviceSafeInsets)
+# HUD map (measured in Play, 2026-12-20, HUD cleanup the same day: Security button and 4 upgrade buttons moved into the Upgrades page; viewport 1914 x 812, inside DeviceSafeInsets)
 
 Update this file each time a screen takes a zone. Positions are AbsolutePosition / AbsoluteSize
 in pixels on desktop; on phone everything is scaled by UIScale, so keep the same relative zones.
@@ -7,19 +7,18 @@ in pixels on desktop; on phone everything is scaled by UIScale, so keep the same
 
 | Zone | Element (ScreenGui → child) | Position / size | DisplayOrder |
 | --- | --- | --- | --- |
-| Top left | DefenseHud → AlarmButton | 12,6 · 140x40 | 11 |
-| Top left, under | SecurityGui → SecurityButton | 12,54 · 140x38 | 16 |
+| Top left | DefenseHud → AlarmButton (only during the Night of Thieves + its 1-min warning, or while a shield runs: `HeistRules.alarmUseful`) | 12,6 · 140x40 | 11 |
 | Top right | RelicRushHUD → Hud (coins + income/s) | right edge · 166x54 | 5 |
 | Top centre, row 1 | HeistGui → Banner (small 300x34 at y 6; big 500x60 at y 64 during warning/Night) | centre | 8 |
 | Top centre, row 1 | TutorialHints → step box (≈ y 10-110) | centre | 8 |
 | Top centre, row 2 | ToastGui → Toast (messages) | 737,82 · 440x56 | 500 |
 | Top centre, row 3 | TombGui → Banner | y 132 · 500x56 | 8 |
-| Right middle | PitGui → Column (Bag, Pickaxe, Bag lvl, +table, faster, Workshop) | 1692,194 · 210x360 | 6 |
+| Right middle | PitGui → Column (friend chip, Bag, Upgrades, Deposit when the bag is not empty, Workshop) | right · 210x250 | 6 |
 | Bottom left | InviteGui → Invite | 12,556 · 170x48 | 5 |
 | Bottom left | HomeGui → Home | 12,612 · 170x48 | 5 |
 | Bottom centre | RelicRushHUD → BuyButton (context action) | 888,711 · 136x34 | 5 |
 | Bottom right | Roblox touch jump button (phone) | keep free | - |
-| Centre | Windows / modals (Shop, Catalogue, Season, Daily, Quest, Rebirth, Reserve, MyRelics) | centre | 16-17 |
+| Centre | Windows / modals (Shop, Catalogue, Season, Daily, Quest, Rebirth, Reserve, MyRelics, Upgrades, Security) | centre | 16-17 |
 | Centre | WelcomeBackGui, TutorialGui → Welcome | centre | 8-19 |
 | Run only | CombatGui (Power 1520,460; Dodge 1424,520; Abandon 800,694) | - | 6 |
 

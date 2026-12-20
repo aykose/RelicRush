@@ -18,7 +18,6 @@ local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local PitRules = require(ReplicatedStorage.Shared.PitRules)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
-local RestoreRules = require(ReplicatedStorage.Shared.RestoreRules)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local ToolRules = require(ReplicatedStorage.Shared.ToolRules)
 
@@ -37,6 +36,8 @@ local function clock(seconds: number): string
 	local total = math.max(0, math.ceil(seconds))
 	return string.format("%d:%02d", total // 60, total % 60)
 end
+
+local COLUMN_HEIGHT = 250 -- pastille ami + sac + Améliorations + dépôt + Atelier
 
 local function chunkyButton(parent: Instance, name: string, order: number, color: Color3): TextButton
 	local button = new("TextButton", {
@@ -73,12 +74,12 @@ function PitUI.start()
 	}, player:WaitForChild("PlayerGui"))
 	BaseUI.hideInExpedition(gui)
 
-	-- Colonne de droite : sac, pioche, sac à dos, dépôt, Atelier.
+	-- Colonne de droite : sac, Améliorations (une page pour pioche, sac, tables, vitesse et sécurité : ménage du HUD 2026-12-20), dépôt, Atelier.
 	local column = new("Frame", {
 		Name = "Column",
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -12, 0.55, 0),
-		Size = UDim2.fromOffset(210, 360),
+		Size = UDim2.fromOffset(210, COLUMN_HEIGHT),
 		BackgroundTransparency = 1,
 	}, gui)
 	new("UIListLayout", {
@@ -102,7 +103,7 @@ function PitUI.start()
 			end
 		end
 		local bottom = size.Y - 12
-		columnScale.Scale = math.clamp((bottom - TOP) / 360, 0.55, 1)
+		columnScale.Scale = math.clamp((bottom - TOP) / COLUMN_HEIGHT, 0.55, 1)
 		column.Position = UDim2.new(1, -right, 0, (TOP + bottom) / 2)
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitColumn)
@@ -146,11 +147,9 @@ function PitUI.start()
 	player:GetAttributeChangedSignal("PitFriendBonus"):Connect(updateFriendChip)
 	updateFriendChip()
 
-	local pickaxeButton = chunkyButton(column, "Pickaxe", 2, C.GOLD)
-	local backpackButton = chunkyButton(column, "Backpack", 3, C.GOLD_LIGHT)
+	local upgradesButton = chunkyButton(column, "Upgrades", 2, C.GOLD)
+	upgradesButton.Text = text("upgrades.open")
 	local depositButton = chunkyButton(column, "Deposit", 4, C.FOREST)
-	local tableButton = chunkyButton(column, "Table", 5, C.SILVER)
-	local speedButton = chunkyButton(column, "Speed", 6, C.SILVER)
 
 	local workshopLabel = new("TextLabel", {
 		Name = "Workshop",
@@ -164,35 +163,19 @@ function PitUI.start()
 	}, column)
 	new("UICorner", { CornerRadius = UDim.new(0, 12) }, workshopLabel)
 
-	local buyRemote = Remotes.get(Remotes.Names.PitBuy)
 	local depositRemote = Remotes.get(Remotes.Names.PitDeposit)
-	pickaxeButton.Activated:Connect(function()
+	upgradesButton.Activated:Connect(function()
 		BaseUI.playClick()
-		buyRemote:FireServer("pickaxe")
-	end)
-	backpackButton.Activated:Connect(function()
-		BaseUI.playClick()
-		buyRemote:FireServer("backpack")
-	end)
-	tableButton.Activated:Connect(function()
-		BaseUI.playClick()
-		buyRemote:FireServer("table")
-	end)
-	speedButton.Activated:Connect(function()
-		BaseUI.playClick()
-		buyRemote:FireServer("speed")
+		BaseUI.openPanel("upgrades") -- UpgradesUI
 	end)
 	depositButton.Activated:Connect(function()
 		BaseUI.playClick()
 		depositRemote:FireServer()
 	end)
 
-	-- Les prix affichés sont calculés avec les mêmes règles que le serveur (Site Classique par défaut : simple indication, le serveur tranche).
+	-- Les prix des améliorations sont dans la page Améliorations (UpgradesUI).
 	local mine: any = nil
 	local siteId = "Classic"
-	local function priceText(price: number?): string
-		return if price == nil then text("pit.ui.max") else Format.number(price)
-	end
 	local function refresh()
 		if mine == nil then
 			return
@@ -220,23 +203,8 @@ function PitUI.start()
 		end
 		bagLabel.Text = text("pit.ui.bag", bag, mine.capacity or ToolRules.capacity(mine.backpack, false))
 		bagLabel.BackgroundColor3 = if bag >= (mine.capacity or 5) then C.BORDEAUX else C.PARCH
-		-- Le bouton montre ce qu'on ACHÈTE (le niveau suivant et son prix) : « Pioche niv. 1  250 » laissait croire que 250 était le prix du niveau 1.
-		local function upgradeText(key: string, level: number, price: number?): string
-			if price == nil then
-				return text(key, level) .. "  " .. text("pit.ui.max")
-			end
-			return text(key, level + 1) .. " : " .. priceText(price)
-		end
-		pickaxeButton.Text =
-			upgradeText("pit.ui.pickaxe", mine.pickaxe, ToolRules.nextPickaxePrice(mine.pickaxe, currentSite))
-		backpackButton.Text =
-			upgradeText("pit.ui.backpack", mine.backpack, ToolRules.nextBackpackPrice(mine.backpack, currentSite))
 		depositButton.Text = text("pit.ui.deposit")
 		depositButton.Visible = bag > 0
-		tableButton.Text =
-			text("pit.ui.table", priceText(RestoreRules.nextTablePrice(mine.tables, currentSite.coinScale)))
-		speedButton.Text =
-			text("pit.ui.speed", priceText(RestoreRules.nextSpeedPrice(mine.speed, currentSite.coinScale)))
 		local line = text("pit.ui.workshop", restoring, mine.tables)
 		if restoring > 0 and soonest < math.huge then
 			line ..= "  " .. text("pit.ui.restoring", clock(soonest))

@@ -39,6 +39,7 @@ local TombUI = require(script.TombUI)
 local PitView = require(script.PitView)
 local WorkshopView = require(script.WorkshopView)
 local PitUI = require(script.PitUI)
+local UpgradesUI = require(script.UpgradesUI)
 local InviteUI = require(script.InviteUI)
 local HomeUI = require(script.HomeUI)
 local TradeUI = require(script.TradeUI)
@@ -70,6 +71,7 @@ TombUI.start() -- compte à rebours du Tombeau puis de l'Effondrement, actif si 
 PitView.start() -- Gouffre (refonte), inactif tant que Settings.Features.pit est false
 WorkshopView.start() -- Atelier de restauration visible dans les musées (même interrupteur)
 PitUI.start()
+UpgradesUI.start() -- page Améliorations (bouton de la colonne du Gouffre)
 InviteUI.start() -- bouton « Inviter des amis » (refonte), Settings.Features.referral
 HomeUI.start() -- bouton « Maison » (téléportation vers son musée)
 TradeUI.start() -- échange direct (refonte), Settings.Features.trade

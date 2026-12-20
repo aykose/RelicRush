@@ -121,6 +121,29 @@ end
 
 -- Fenêtre du thème : cadre doré, fond nuit rayé, bandeau-cartel doré centré qui déborde en haut, icône 3D centrée au-dessus, bouton X rond. Rend (panneau, contenu, bouton X).
 -- Le contenu commence sous le bandeau (y = 44) et occupe toute la largeur ; `dim` est le fond assombri déjà créé par l'écran.
+-- Capitales avec accents : string.upper laisse « é » en minuscule (« AMéLIORATIONS », vu en Play le 2026-12-20).
+local ACCENTS = {
+	["é"] = "É",
+	["è"] = "È",
+	["ê"] = "Ê",
+	["à"] = "À",
+	["â"] = "Â",
+	["ç"] = "Ç",
+	["î"] = "Î",
+	["ô"] = "Ô",
+	["û"] = "Û",
+	["ù"] = "Ù",
+	["ë"] = "Ë",
+	["ï"] = "Ï",
+}
+local function upper(value: string): string
+	local result = string.upper(value)
+	for lower, capital in ACCENTS do
+		result = string.gsub(result, lower, capital)
+	end
+	return result
+end
+
 function ClassicUI.window(
 	dim: GuiObject,
 	options: { width: number, height: number, title: string, icon: string, top: number? }
@@ -203,7 +226,7 @@ function ClassicUI.window(
 		FontFace = FONT_HEAVY,
 		TextSize = 22,
 		TextColor3 = Color3.fromRGB(46, 28, 6),
-		Text = string.upper(options.title),
+		Text = upper(options.title),
 		ZIndex = 7,
 	}, panel)
 	BaseUI.fit(title, 12)

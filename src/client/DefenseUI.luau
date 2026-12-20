@@ -10,8 +10,10 @@ local RunService = game:GetService("RunService")
 
 local AlarmRules = require(ReplicatedStorage.Shared.AlarmRules)
 local Format = require(ReplicatedStorage.Shared.Format)
+local HeistRules = require(ReplicatedStorage.Shared.HeistRules)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 
 local REFRESH = 0.2 -- secondes entre deux mises à jour de l'affichage
 local PRESS_DEBOUNCE = 0.3
@@ -165,6 +167,12 @@ function DefenseUI.start()
 
 		-- Alarme : active (compte à rebours), gratuite, ou prix estimé (le serveur décide du vrai prix).
 		local alarmUntil = number("AlarmUntil")
+		-- Ménage du HUD (2026-12-20) : on ne vole que pendant la Nuit des Voleurs, le bouton n'apparaît que quand il sert.
+		alarmButton.Visible = HeistRules.alarmUseful(
+			serverNow,
+			Settings.Features.heistNight == true,
+			alarmUntil ~= nil and alarmUntil > serverNow
+		)
 		if alarmUntil ~= nil and alarmUntil > serverNow then
 			alarmButton.Text = text("ui.alarmActive", math.ceil(alarmUntil - serverNow))
 			setAlarmSkin("vert")
