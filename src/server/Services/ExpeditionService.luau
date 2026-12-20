@@ -19,6 +19,7 @@ local LabyrinthRules = require(ReplicatedStorage.Shared.LabyrinthRules)
 local CombatRules = require(ReplicatedStorage.Shared.CombatRules)
 local EnemyService = require(script.Parent.EnemyService)
 local ExpeditionLobbyService = require(script.Parent.ExpeditionLobbyService)
+local DataService = require(script.Parent.DataService)
 local HealthService = require(script.Parent.HealthService)
 local LabyrinthService = require(script.Parent.LabyrinthService)
 local MovementGuard = require(script.Parent.MovementGuard)
@@ -427,18 +428,23 @@ local function startRun(groupId: string, players: { Player })
 		end
 		for _, chest in props.chests do
 			-- Le serveur mesure lui-même le maintien (début du maintien reçu, durée minimale à 80 % de la config pour la latence) et la distance : un déclenchement forcé est refusé.
+			-- Roblox envoie « fin du maintien » AVANT « déclenché » quand le maintien est complet (vu en Play le 2026-12-20) : la fin est donc
+			-- notée, pas effacée, sinon aucun coffre ne s'ouvrait. Le maintien compte de son début à sa fin (ou à maintenant s'il dure encore).
 			local holdStart: { [Player]: number } = {}
+			local holdEnd: { [Player]: number } = {}
 			chest.prompt.PromptButtonHoldBegan:Connect(function(who: Player)
 				holdStart[who] = os.clock()
+				holdEnd[who] = nil
 			end)
 			chest.prompt.PromptButtonHoldEnded:Connect(function(who: Player)
-				holdStart[who] = nil
+				holdEnd[who] = os.clock()
 			end)
 			chest.prompt.Triggered:Connect(function(who: Player)
 				local holdBegan = holdStart[who]
-				holdStart[who] = nil
+				local holdEnded = holdEnd[who] or os.clock()
+				holdStart[who], holdEnd[who] = nil, nil
 				local needed = chest.prompt.HoldDuration * 0.8
-				if needed > 0 and (holdBegan == nil or os.clock() - holdBegan < needed) then
+				if needed > 0 and (holdBegan == nil or holdEnded - holdBegan < needed) then
 					return
 				end
 				local character = who.Character
@@ -464,6 +470,13 @@ local function startRun(groupId: string, players: { Player })
 		publishRun(run)
 		for _, member in present do
 			notify(member, if tutorial then "run.start.tutorial" else "run.start")
+			-- Première Fouille de cette Aile pour ce joueur : l'écran qui explique quoi faire (une seule fois par compte et par Fouille).
+			local data = DataService.get(member)
+			local seenKey = "digIntro_" .. dig.id
+			if data ~= nil and not data.tutorial.seen[seenKey] then
+				data.tutorial.seen[seenKey] = true
+				Remotes.get(Remotes.Names.DigIntro):FireClient(member, dig.id)
+			end
 		end
 		setHint(run, "tutorial.run.explore")
 	end)

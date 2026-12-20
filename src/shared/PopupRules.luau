@@ -117,4 +117,9 @@ function PopupRules.stack(heights: { number }, top: number, gap: number): { numb
 	return positions
 end
 
+-- Secondes avant de pouvoir fermer un écran qu'il faut lire (bouton bloqué au début) ; 0 = on peut fermer.
+function PopupRules.lockLeft(openedAt: number, now: number, lockSeconds: number): number
+	return math.max(0, math.ceil(lockSeconds - (now - openedAt)))
+end
+
 return PopupRules

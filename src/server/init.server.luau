@@ -9,6 +9,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 Remotes.create()
 
 local Services = script.Services
+local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local DataService = require(Services.DataService)
 local EconomyService = require(Services.EconomyService)
 local ConveyorService = require(Services.ConveyorService)
@@ -95,6 +96,12 @@ EventService.run() -- événements de serveur (Heure Dorée, météorites)
 -- Studio SEULEMENT : une porte vers les services qui tournent, pour les tests avec execute_luau (un require depuis l'outil donne une AUTRE copie
 -- des modules, sans état). Usage : game.ServerStorage.DevHooks:Invoke("openTomb"). N'existe jamais sur un vrai serveur.
 if game:GetService("RunService"):IsStudio() then
+	-- Test du Tombeau sans creuser tout le fond : il s'ouvre dès la fin du tutoriel (Settings.Dev.studioTombAfterTutorial).
+	if Settings.Dev.studioTombAfterTutorial then
+		TutorialService.onFinished(function()
+			PitService.debugOpenTomb()
+		end)
+	end
 	local hooks = Instance.new("BindableFunction")
 	hooks.Name = "DevHooks"
 	local actions: { [string]: (...any) -> any } = {

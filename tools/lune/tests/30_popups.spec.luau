@@ -50,3 +50,10 @@ H.test("Pile du haut : les bandeaux visibles se rangent, les cachés ne prennent
 	H.eq(y[3], 114, "le suivant ne laisse pas de trou")
 	H.eq(y[4], 160, "sous le précédent")
 end)
+
+H.test("Écran à lire : bouton bloqué au début", function()
+	local PopupRules = H.shared("PopupRules")
+	H.eq(PopupRules.lockLeft(10, 10, 6), 6, "à l'ouverture")
+	H.eq(PopupRules.lockLeft(10, 14.2, 6), 2, "arrondi au-dessus")
+	H.eq(PopupRules.lockLeft(10, 30, 6), 0, "débloqué")
+end)

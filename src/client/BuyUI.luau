@@ -24,6 +24,7 @@ local TOAST_SECONDS = 2.5
 
 local BaseUI = require(script.Parent.BaseUI)
 local ReplaceUI = require(script.Parent.ReplaceUI)
+local ScreenFlow = require(script.Parent.ScreenFlow)
 
 local COLOR_PANEL = BaseUI.Colors.BORDEAUX -- plaque des pièces, message temporaire
 local COLOR_BUY_POOR = BaseUI.Colors.DISABLED
@@ -247,6 +248,8 @@ function BuyUI.start()
 	-- ou SUR la ligne du bouton quand la carte de la relique visée est affichée (jamais plus haut : le personnage est au centre).
 	local function placeToast()
 		local inRun = player:GetAttribute("ExpeditionState") == "inExpedition"
+		-- Une fenêtre qui s'ouvre seule (explication de la Fouille, relique révélée...) passe un moment à la fois : le message ne se pose pas dessus.
+		toastGui.Enabled = not ScreenFlow.isBusy()
 		toast.AnchorPoint = Vector2.new(0.5, if inRun then 0 else 1)
 		toast.Position = if inRun
 			then UDim2.new(0.5, 0, 0, 118)
@@ -254,6 +257,8 @@ function BuyUI.start()
 			else UDim2.new(0.5, 0, 1, -62)
 	end
 	card:GetPropertyChangedSignal("Visible"):Connect(placeToast)
+	ScreenFlow.changed:Connect(placeToast)
+	player:GetAttributeChangedSignal("ExpeditionState"):Connect(placeToast)
 	placeToast()
 	local toastToken = 0
 	-- background : couleur du bandeau. Cornaline (par défaut) pour les erreurs et alertes ; les bonnes nouvelles passent un fond nuit.

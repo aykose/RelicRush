@@ -26,9 +26,10 @@ in pixels on desktop; on phone everything is scaled by UIScale, so keep the same
   4 Tomb, 4.5 Tomb team (TombGui → Team: "Tomb of the Pharaohs - 2/4 - leaving in 12 s" + Leave, only while queued at the Tomb door), 5 buy/steal feedback, 6 friend bonus message. A new top element joins the stack; never give it a fixed Y.
   Attribute `FlowFree = true` takes an element out (tutorial bubble at the bottom during the Rift, toast in a run).
 - Moments go ONE AT A TIME through `ScreenFlow.show(kind, open(done), {priority, maxWait, replace, cover})`:
-  Workshop reveal and crate reveal (4, cover), welcome back and daily auto-open (3, cover), feedback (2, max 4 s, replace),
+  Workshop reveal and crate reveal (4, cover), welcome back, daily auto-open and the first-Dig explanation of a wing (DigIntroGui, 3, cover, Got it locked 6 s) (3, cover), feedback (2, max 4 s, replace),
   tutorial "Well done" (1), hints (0). The daily auto-open also waits until no window is open (`BaseUI.anyPanelOpen`, `BaseUI.panelsChanged`). The tutorial bubble hides while a moment shows; `cover` moves the top stack off screen.
   A new popup that appears on its own (not on a click) must be a moment.
+  The bottom toast (ToastGui) is disabled while a moment shows, so it never covers a window.
 
 ## Known overlaps to watch
 

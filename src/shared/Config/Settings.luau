@@ -32,6 +32,8 @@ Settings.Conveyor = {
 -- Interface : « plates » = les menus (Boutique, Catalogue, Pass de Saison, Rebirth) s'ouvrent en marchant sur une plaque au sol dans le musée ; « buttons » = anciens boutons du HUD.
 Settings.UI = {
 	menuMode = "plates",
+	-- Écran d'explication de la première Fouille d'une Aile : le bouton « Compris » reste bloqué ce temps (secondes), pour que le joueur lise.
+	digIntroLockSeconds = 6,
 	welcomeBackMinCoins = 1000, -- gain hors ligne à partir duquel l'écran « Bon retour » remplace le simple message
 	-- Paliers de revenu (pièces par seconde) fêtés par un message quand on les franchit pour la première fois de la session. Une ligne de plus = un palier de plus.
 	incomeMilestones = {
@@ -193,6 +195,7 @@ Settings.Features = {
 Settings.Dev = {
 	freshStudioProfile = true, -- Studio SEULEMENT : chaque Play repart d'un profil vierge (avancée remise à zéro pour tester) ; mettre false pour garder la progression entre deux Play. Sans effet en production.
 	studioFragments = 0, -- Fragments garantis au chargement du profil de test (Studio seulement ; mettre par exemple 2000 pour tester les caisses et la pitié sans jouer des expéditions)
+	studioTombAfterTutorial = true, -- Studio SEULEMENT : le Tombeau s'ouvre dès que le joueur finit le tutoriel (pour le tester sans creuser tout le fond)
 	studioRebirths = 10, -- niveau de Rebirth garanti au chargement du profil de test (Studio seulement) : 0 = vrai début de partie ; mettre 10 pour débloquer l'Aile Égypte et la voir en jeu
 	studioAbsentDays = 0, -- Studio SEULEMENT : simule une absence de N jours au chargement du profil (dernière récompense quotidienne réclamée il y a N + 1 jours), pour tester le « Bon retour » ; 0 = aucune
 	startEvent = "", -- Studio SEULEMENT : id d'un événement de serveur à lancer dès le démarrage (« meteorShower », « goldenHour »), pour le voir sans attendre ; "" = aucun

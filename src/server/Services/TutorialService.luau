@@ -57,6 +57,12 @@ end
 
 -- Valide l'étape en cours si l'événement correspond (puis enchaîne sur les étapes déjà accomplies). Rend true si une étape
 -- vient d'être terminée.
+-- Écouteurs appelés quand un joueur termine la DERNIÈRE étape du tutoriel.
+local finishedListeners: { (Player) -> () } = {}
+function TutorialService.onFinished(listener: (Player) -> ())
+	table.insert(finishedListeners, listener)
+end
+
 function TutorialService.complete(player: Player, event: string): boolean
 	local data = DataService.get(player)
 	if data == nil then
@@ -91,6 +97,11 @@ function TutorialService.complete(player: Player, event: string): boolean
 	-- Entonnoir d'accueil : l'étape qui VIENT d'être terminée (son numéro et son nom).
 	AnalyticsHub.funnel(player, data.tutorial.step - 1, step.id)
 	TutorialService.armGift(player, data)
+	if Tutorial.Steps[data.tutorial.step] == nil then
+		for _, listener in finishedListeners do
+			task.spawn(listener, player)
+		end
+	end
 	return true
 end
 
