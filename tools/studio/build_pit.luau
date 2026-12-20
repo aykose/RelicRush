@@ -4,6 +4,7 @@
 -- Ce que fait le script :
 -- 1. Pose « PitOrigin » au centre, au niveau du sol (Baseplate, y = 0). PitService et PitView y accrochent la grille de blocs.
 -- 2. Construit « PitShell » : 32 pans de paroi ÉPAIS (face intérieure ronde à 26,8 studs, dessus au niveau du sol jusqu'à 44,8) et un fond.
+--    2b. Bouche les fentes entre la grille en escalier et la paroi ronde (PitShell.Fill).
 -- 3. Remplace la Baseplate (le vrai sol porteur) par 4 rectangles autour d'un trou carré de 62 x 62 : les parois épaisses remplissent les coins.
 --    (Une découpe CSG ronde donne un polygone grossier qui mordait sur les blocs.)
 -- 4. Perce les disques fins du parquet de la Rotonde (Rotunda.Floor, CanQuery = false, purement visuels) au rayon 27.
@@ -94,6 +95,42 @@ if workspace:FindFirstChild("PitShell") == nil then
 	floor.Parent = shell
 	shell.Parent = workspace
 	say(("PitShell construit, fond à y = %.1f"):format(bottom))
+end
+
+-- 2b. Bouchons (2026-12-20) : la grille de blocs est ronde « en escalier » (colonnes x² + z² <= 6², blocs de 4), la paroi est un cercle à 26,8 studs.
+-- Entre les marches et la paroi, il restait des fentes de quelques studs sur toute la profondeur : on tombait jusqu'au fond (la Baseplate du
+-- modèle Rojo, en trop, les cachait jusque-là). Une colonne de roche pleine par case hors de la grille qui touche le disque de la paroi.
+local GRID_RADIUS = 6 -- Config/Pit.Grid.radius
+local shellModel = workspace:FindFirstChild("PitShell")
+if shellModel ~= nil and shellModel:FindFirstChild("Fill") == nil then
+	local fill = Instance.new("Model")
+	fill.Name = "Fill"
+	local height = DEPTH_BLOCKS * BLOCK
+	local count = 0
+	local reach = math.ceil(WALL_INNER / BLOCK) + 1
+	for x = -reach, reach do
+		for z = -reach, reach do
+			if x * x + z * z > GRID_RADIUS * GRID_RADIUS then
+				-- point de la case le plus proche du centre : si la case entame le disque de la paroi, on la bouche
+				local nx = math.max(math.abs(x) * BLOCK - BLOCK / 2, 0)
+				local nz = math.max(math.abs(z) * BLOCK - BLOCK / 2, 0)
+				if nx * nx + nz * nz < WALL_INNER * WALL_INNER then
+					local col = Instance.new("Part")
+					col.Name = ("Fill_%d_%d"):format(x, z)
+					col.Anchored = true
+					col.CastShadow = false
+					col.Material = Enum.Material.Rock
+					col.Color = Color3.fromRGB(78, 58, 42)
+					col.Size = Vector3.new(BLOCK, height, BLOCK)
+					col.Position = Vector3.new(x * BLOCK, top - height / 2, z * BLOCK)
+					col.Parent = fill
+					count += 1
+				end
+			end
+		end
+	end
+	fill.Parent = shellModel
+	say(("Bouchons : %d colonnes entre la grille et la paroi"):format(count))
 end
 
 -- 3. Baseplate en 4 rectangles

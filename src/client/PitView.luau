@@ -304,6 +304,7 @@ function PitView.start()
 		end
 	end)
 	local nextHit = 0
+	local nextRefused = 0 -- coup que le serveur refusera (pioche trop faible, bloc trop loin) : envoyé rarement, pour son message seulement
 	RunService.RenderStepped:Connect(function()
 		if not holding then
 			return
@@ -321,6 +322,24 @@ function PitView.start()
 			return
 		end
 		nextHit = now + 1 / ToolRules.pickaxe(pickaxeLevel).speed
+		-- Même contrôle que le serveur avant la fissure : sinon le bloc rétrécit à chaque coup sans jamais casser (« ça ne creuse pas »).
+		local current = site()
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		local tooHard = current ~= nil
+			and not PitRules.canMine(
+				pickaxeLevel,
+				PitRules.blockAt(current, seed, x :: number, y :: number, z :: number)
+			)
+		local tooFar = root ~= nil
+			and root:IsA("BasePart")
+			and (root.Position - part.Position).Magnitude > Pit.Grid.reach + Pit.Grid.reachTolerance
+		if tooHard or tooFar then
+			if now >= nextRefused then
+				nextRefused = now + 1.5
+				hitRemote:FireServer(x, y, z) -- le serveur répond par le message (« Trop dur ! », « Trop loin ! »)
+			end
+			return
+		end
 		crack(part, part.Name)
 		hitRemote:FireServer(x, y, z)
 	end)

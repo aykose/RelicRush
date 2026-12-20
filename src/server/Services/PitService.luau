@@ -78,6 +78,17 @@ local function notify(player: Player, key: string, ...: any)
 	notifyRemote:FireClient(player, key, ...)
 end
 
+-- Refus d'un coup (pioche trop faible, bloc trop loin) : un message au plus toutes les 2 s par joueur, pas un par coup.
+local lastRefusal: { [Player]: number } = {}
+local function notifyRefusal(player: Player, key: string, ...: any)
+	local now = os.clock()
+	if now - (lastRefusal[player] or -math.huge) < 2 then
+		return
+	end
+	lastRefusal[player] = now
+	notify(player, key, ...)
+end
+
 -- Origine du Gouffre : une pièce « PitOrigin » posée dans la place (centre de la surface). Repli : centre de la carte.
 local function origin(): Vector3
 	local marker = Workspace:FindFirstChild("PitOrigin")
@@ -368,13 +379,14 @@ local function handleHit(player: Player, x: any, y: any, z: any)
 	end
 	local block = PitRules.blockAt(site, seed, x, y, z)
 	if not PitRules.canMine(data.pit.pickaxe, block) then
-		notify(player, "pit.tooHard", block.layer.minPickaxe)
+		notifyRefusal(player, "pit.tooHard", block.layer.minPickaxe)
 		return
 	end
 	local ox, oy, oz = PitRules.worldOffset(x, y, z)
 	local center = origin() + Vector3.new(ox, oy, oz)
 	-- Écrit en positif : une distance NaN fait échouer la comparaison, donc le refus est le comportement par défaut.
 	if not ((root.Position - center).Magnitude <= Pit.Grid.reach + Pit.Grid.reachTolerance) then
+		notifyRefusal(player, "pit.tooFar")
 		return
 	end
 	lastHit[player] = now
@@ -683,6 +695,7 @@ function PitService.init()
 	end)
 	Players.PlayerRemoving:Connect(function(player)
 		lastHit[player] = nil
+		lastRefusal[player] = nil
 		lastAction[player] = nil
 		warnedFull[player] = nil
 		lastRequest[player] = nil
