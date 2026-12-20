@@ -200,7 +200,7 @@ function BuyUI.start()
 	local button = new("TextButton", {
 		Name = "BuyButton",
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -8),
+		Position = UDim2.new(0.5, 0, 1, -16),
 		Size = UDim2.fromOffset(220, 56),
 		BackgroundColor3 = COLOR_BUY_POOR,
 		AutoButtonColor = true,
@@ -210,6 +210,7 @@ function BuyUI.start()
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextYAlignment = Enum.TextYAlignment.Center,
 		Text = text("ui.buy"),
+		Visible = false, -- montré par setTarget, devant une relique
 	}, gui)
 	new("UIScale", { Scale = 0.62 }, button)
 	BaseUI.skinButton(button, "bois")
@@ -294,9 +295,12 @@ function BuyUI.start()
 		end
 	end
 
+	local inExpedition = false
 	local function setTarget(relic: ConveyorView.ViewRelic?)
 		target = relic
 		targetLockedAt = os.clock()
+		-- Ménage du HUD (2026-12-20) : « Acheter » n'apparaît que devant une relique du tapis, plus en permanence.
+		button.Visible = relic ~= nil and not inExpedition
 		if relic == nil then
 			card.Visible = false
 			targetPrice = 0
@@ -425,10 +429,9 @@ function BuyUI.start()
 
 	-- Pendant une expédition : ni achat au tapis ni pièces (inutiles en expédition, et elles chevauchaient les boutons Roblox) ; les messages passent sous la flèche de guidage.
 	-- Les propriétés ne sont réécrites qu'au CHANGEMENT d'état (signal d'attribut), pas à chaque image.
-	local inExpedition = false
 	local function applyExpedition()
 		inExpedition = player:GetAttribute("ExpeditionState") == "inExpedition"
-		button.Visible = not inExpedition
+		button.Visible = target ~= nil and not inExpedition
 		toast.Position = UDim2.new(0.5, 0, 0, if inExpedition then 118 else 140)
 		hud.Visible = not inExpedition
 		if inExpedition then

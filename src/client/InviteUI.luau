@@ -12,7 +12,6 @@ local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local ReferralRules = require(ReplicatedStorage.Shared.ReferralRules)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 
-local C = BaseUI.Colors
 local new = BaseUI.new
 
 local InviteUI = {}
@@ -32,20 +31,33 @@ function InviteUI.start()
 	}, player:WaitForChild("PlayerGui"))
 	BaseUI.hideInExpedition(gui)
 
+	-- Bouton du kit (ménage du HUD, 2026-12-20) : relief, contour, icône. Le kit met déjà un UIScale sur le bouton (effet d'appui) :
+	-- l'échelle « petit écran » (comme HeistUI) va sur un cadre porteur.
+	local holder = new("Frame", {
+		Name = "InviteHolder",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 12, 1, -94),
+		Size = UDim2.fromOffset(150, 44),
+		BackgroundTransparency = 1,
+	}, gui)
+	local scale = new("UIScale", {}, holder)
 	local button = new("TextButton", {
 		Name = "Invite",
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 12, 1, -150),
-		Size = UDim2.fromOffset(170, 48),
-		BackgroundColor3 = C.FOREST,
-		Font = Enum.Font.GothamBlack,
-		TextColor3 = C.INK,
-		TextScaled = true,
+		Size = UDim2.fromScale(1, 1),
+		TextSize = 16,
+		TextWrapped = true,
 		Text = Locale.get(player.LocaleId, "invite.button"),
-	}, gui)
-	new("UICorner", { CornerRadius = UDim.new(0, 14) }, button)
-	new("UIStroke", { Color = C.OUTLINE, Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, button)
-	new("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }, button)
+	}, holder)
+	BaseUI.skinButton(button, "vert")
+	BaseUI.buttonIcon(button, "friends", 26, -75 + 22)
+	BaseUI.insetText(button, 36)
+	local function fit()
+		scale.Scale = math.clamp(gui.AbsoluteSize.X / 1100, 0.68, 1)
+		-- juste au-dessus de « Maison » (44 + 8 d'écart, à l'échelle)
+		holder.Position = UDim2.new(0, 12, 1, -94 - 52 * scale.Scale)
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	fit()
 
 	button.Activated:Connect(function()
 		BaseUI.playClick()

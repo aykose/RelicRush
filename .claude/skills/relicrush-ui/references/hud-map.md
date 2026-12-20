@@ -13,10 +13,9 @@ in pixels on desktop; on phone everything is scaled by UIScale, so keep the same
 | Top centre, row 1 | TutorialHints → step box (≈ y 10-110) | centre | 8 |
 | Top centre, row 2 | ToastGui → Toast (messages) | 737,82 · 440x56 | 500 |
 | Top centre, row 3 | TombGui → Banner | y 132 · 500x56 | 8 |
-| Right middle | PitGui → Column (friend chip, Bag, Upgrades, Deposit when the bag is not empty, Workshop) | right · 210x250 | 6 |
-| Bottom left | InviteGui → Invite | 12,556 · 170x48 | 5 |
-| Bottom left | HomeGui → Home | 12,612 · 170x48 | 5 |
-| Bottom centre | RelicRushHUD → BuyButton (context action) | 888,711 · 136x34 | 5 |
+| Right, under the coins | PitGui → Column (friend chip, Bag, Upgrades, Deposit when the bag is not empty, Workshop), top at y 100, kit buttons | right · 180x214, UIScale min(height fit, width/1100 ≥ 0.68) | 6 |
+| Bottom left (stack) | HomeGui → HomeHolder.Home (bottom -94), InviteGui → InviteHolder.Invite (above it), DailyGui → DailyButton (gift, above Invite, only when a reward waits) | 12 · 150x44 kit buttons, holder UIScale width/1100 ≥ 0.68 | 5 / 17 |
+| Bottom centre | RelicRushHUD → BuyButton, only when a conveyor relic is targeted | bottom -16 · 136x34 | 5 |
 | Bottom right | Roblox touch jump button (phone) | keep free | - |
 | Centre | Windows / modals (Shop, Catalogue, Season, Daily, Quest, Rebirth, Reserve, MyRelics, Upgrades, Security) | centre | 16-17 |
 | Centre | WelcomeBackGui, TutorialGui → Welcome | centre | 8-19 |

@@ -37,28 +37,47 @@ local function clock(seconds: number): string
 	return string.format("%d:%02d", total // 60, total % 60)
 end
 
-local COLUMN_HEIGHT = 250 -- pastille ami + sac + Améliorations + dépôt + Atelier
+local COLUMN_WIDTH = 180
+local COLUMN_HEIGHT = 214 -- pastille ami + sac + Améliorations + dépôt + Atelier (ménage du 2026-12-20 : colonne plus petite)
 
-local function chunkyButton(parent: Instance, name: string, order: number, color: Color3): TextButton
+-- Bouton du kit (relief, contour, texte détouré) avec une icône à gauche : plus de bouton plat « fait main ».
+local function kitButton(parent: Instance, name: string, order: number, kind: string, icon: string): TextButton
 	local button = new("TextButton", {
 		Name = name,
 		LayoutOrder = order,
-		Size = UDim2.new(1, 0, 0, 52),
-		BackgroundColor3 = color,
-		Font = Enum.Font.GothamBlack,
-		TextColor3 = C.INK,
-		TextScaled = true,
-		AutoButtonColor = true,
+		Size = UDim2.new(1, 0, 0, 42),
+		TextSize = 18,
+		Text = "",
 	}, parent)
-	new("UICorner", { CornerRadius = UDim.new(0, 14) }, button)
-	new("UIStroke", { Color = C.OUTLINE, Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, button)
-	new("UIPadding", {
-		PaddingLeft = UDim.new(0, 10),
-		PaddingRight = UDim.new(0, 10),
-		PaddingTop = UDim.new(0, 8),
-		PaddingBottom = UDim.new(0, 8),
-	}, button)
+	BaseUI.skinButton(button, kind)
+	BaseUI.buttonIcon(button, icon, 26, -(COLUMN_WIDTH / 2) + 22)
+	BaseUI.insetText(button, 36)
 	return button
+end
+
+-- Étiquette d'information (sac, Atelier) : fond nuit, contour, texte crème à taille plafonnée.
+local function infoLabel(parent: Instance, name: string, order: number, height: number, maxText: number): TextLabel
+	local label = new("TextLabel", {
+		Name = name,
+		LayoutOrder = order,
+		Size = UDim2.new(1, 0, 0, height),
+		BackgroundColor3 = C.NIGHT,
+		BackgroundTransparency = 0.1,
+		Font = Enum.Font.GothamBlack,
+		TextColor3 = C.TEXT,
+		TextScaled = true,
+		TextWrapped = true,
+	}, parent)
+	new("UICorner", { CornerRadius = UDim.new(0, 10) }, label)
+	new("UIStroke", { Color = C.OUTLINE, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, label)
+	new("UIPadding", {
+		PaddingLeft = UDim.new(0, 8),
+		PaddingRight = UDim.new(0, 8),
+		PaddingTop = UDim.new(0, 4),
+		PaddingBottom = UDim.new(0, 4),
+	}, label)
+	new("UITextSizeConstraint", { MaxTextSize = maxText }, label)
+	return label
 end
 
 function PitUI.start()
@@ -77,34 +96,42 @@ function PitUI.start()
 	-- Colonne de droite : sac, Améliorations (une page pour pioche, sac, tables, vitesse et sécurité : ménage du HUD 2026-12-20), dépôt, Atelier.
 	local column = new("Frame", {
 		Name = "Column",
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -12, 0.55, 0),
-		Size = UDim2.fromOffset(210, COLUMN_HEIGHT),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -12, 0, 100),
+		Size = UDim2.fromOffset(COLUMN_WIDTH, COLUMN_HEIGHT),
 		BackgroundTransparency = 1,
 	}, gui)
 	new("UIListLayout", {
-		Padding = UDim.new(0, 8),
+		Padding = UDim.new(0, 6),
 		SortOrder = Enum.SortOrder.LayoutOrder,
-		VerticalAlignment = Enum.VerticalAlignment.Center,
+		VerticalAlignment = Enum.VerticalAlignment.Top,
 	}, column)
 	-- Petit écran (vu au simulateur iPhone le 2026-12-19 : 750 x 381, la colonne de 360 px débordait en haut et couvrait les pièces) :
 	-- la colonne se réduit pour tenir entre le panneau des pièces (en haut) et le bas de l'écran.
 	-- Sur tactile, la colonne se place à GAUCHE du bouton de saut (il était dessous : sauter sert à sortir d'un trou du Gouffre).
 	local columnScale = new("UIScale", {}, column)
-	local TOP = 64 -- sous le panneau des pièces
+	local TOP = 100 -- sous le panneau des pièces et la ligne d'objectif
 	local function fitColumn()
 		local size = gui.AbsoluteSize
+		local bottom = size.Y - 12
+		-- Échelle : la plus petite entre « tenir en hauteur » et « suivre la largeur de l'écran » (comme HeistUI).
+		local scale = math.min(math.clamp((bottom - TOP) / COLUMN_HEIGHT, 0.55, 1), math.clamp(size.X / 1100, 0.68, 1))
+		columnScale.Scale = scale
+		-- Collée au bord droit ; décalée à gauche du bouton de saut seulement si elle descend jusqu'à lui.
 		local right = 12
 		local touchGui = player.PlayerGui:FindFirstChild("TouchGui")
 		if touchGui ~= nil and touchGui:IsA("ScreenGui") and touchGui.Enabled then
 			local jump = touchGui:FindFirstChild("JumpButton", true)
-			if jump ~= nil and jump:IsA("GuiObject") and jump.Visible then
+			if
+				jump ~= nil
+				and jump:IsA("GuiObject")
+				and jump.Visible
+				and column.AbsolutePosition.Y + COLUMN_HEIGHT * scale > jump.AbsolutePosition.Y - 8
+			then
 				right = math.max(12, size.X - jump.AbsolutePosition.X + 8)
 			end
 		end
-		local bottom = size.Y - 12
-		columnScale.Scale = math.clamp((bottom - TOP) / COLUMN_HEIGHT, 0.55, 1)
-		column.Position = UDim2.new(1, -right, 0, (TOP + bottom) / 2)
+		column.Position = UDim2.new(1, -right, 0, TOP)
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitColumn)
 	-- Le bouton de saut apparaît (ou disparaît) quand l'appareil change de mode d'entrée : on revérifie chaque seconde, c'est un calcul minuscule.
@@ -115,23 +142,13 @@ function PitUI.start()
 		end
 	end)
 
-	local bagLabel = new("TextLabel", {
-		Name = "Bag",
-		LayoutOrder = 1,
-		Size = UDim2.new(1, 0, 0, 40),
-		BackgroundColor3 = C.PARCH,
-		Font = Enum.Font.GothamBlack,
-		TextColor3 = C.TEXT,
-		TextScaled = true,
-	}, column)
-	new("UICorner", { CornerRadius = UDim.new(0, 12) }, bagLabel)
-	new("UIStroke", { Color = C.OUTLINE, Thickness = 3 }, bagLabel)
+	local bagLabel = infoLabel(column, "Bag", 1, 34, 22)
 
 	-- Pastille « ami à côté » : le serveur pose l'attribut PitFriendBonus (un ami Roblox creuse à moins de 30 studs : +10 % de chance de Gangue).
 	local friendChip = new("TextLabel", {
 		Name = "FriendBonus",
 		LayoutOrder = 0,
-		Size = UDim2.new(1, 0, 0, 30),
+		Size = UDim2.new(1, 0, 0, 26),
 		BackgroundColor3 = C.FOREST,
 		Font = Enum.Font.GothamBlack,
 		TextColor3 = C.INK,
@@ -139,29 +156,20 @@ function PitUI.start()
 		Text = text("pit.ui.friend"),
 		Visible = false,
 	}, column)
-	new("UICorner", { CornerRadius = UDim.new(0, 12) }, friendChip)
-	new("UIStroke", { Color = C.OUTLINE, Thickness = 3 }, friendChip)
+	new("UICorner", { CornerRadius = UDim.new(0, 10) }, friendChip)
+	new("UIStroke", { Color = C.OUTLINE, Thickness = 2 }, friendChip)
+	new("UITextSizeConstraint", { MaxTextSize = 16 }, friendChip)
 	local function updateFriendChip()
 		friendChip.Visible = player:GetAttribute("PitFriendBonus") == true
 	end
 	player:GetAttributeChangedSignal("PitFriendBonus"):Connect(updateFriendChip)
 	updateFriendChip()
 
-	local upgradesButton = chunkyButton(column, "Upgrades", 2, C.GOLD)
+	local upgradesButton = kitButton(column, "Upgrades", 2, "bordeaux", "arrow_up")
 	upgradesButton.Text = text("upgrades.open")
-	local depositButton = chunkyButton(column, "Deposit", 4, C.FOREST)
+	local depositButton = kitButton(column, "Deposit", 4, "vert", "chest")
 
-	local workshopLabel = new("TextLabel", {
-		Name = "Workshop",
-		LayoutOrder = 7,
-		Size = UDim2.new(1, 0, 0, 46),
-		BackgroundColor3 = C.PARCH_LIGHT,
-		Font = Enum.Font.GothamBold,
-		TextColor3 = C.TEXT,
-		TextScaled = true,
-		TextWrapped = true,
-	}, column)
-	new("UICorner", { CornerRadius = UDim.new(0, 12) }, workshopLabel)
+	local workshopLabel = infoLabel(column, "Workshop", 7, 40, 17)
 
 	local depositRemote = Remotes.get(Remotes.Names.PitDeposit)
 	upgradesButton.Activated:Connect(function()
@@ -202,7 +210,7 @@ function PitUI.start()
 			end
 		end
 		bagLabel.Text = text("pit.ui.bag", bag, mine.capacity or ToolRules.capacity(mine.backpack, false))
-		bagLabel.BackgroundColor3 = if bag >= (mine.capacity or 5) then C.BORDEAUX else C.PARCH
+		bagLabel.BackgroundColor3 = if bag >= (mine.capacity or 5) then C.BORDEAUX else C.NIGHT
 		depositButton.Text = text("pit.ui.deposit")
 		depositButton.Visible = bag > 0
 		local line = text("pit.ui.workshop", restoring, mine.tables)

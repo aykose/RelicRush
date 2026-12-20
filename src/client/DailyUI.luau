@@ -112,13 +112,23 @@ function DailyUI.start()
 	-- Petit bouton « cadeau » (image seule) : visible quand une récompense attend et que la fenêtre est fermée. Ce n'est pas un bouton de menu du HUD (il ne se cache pas en mode plaques).
 	local giftButton = new("TextButton", {
 		Name = "DailyButton",
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -12, 0, 208),
-		Size = UDim2.fromOffset(64, 64),
+		-- À gauche, au-dessus d'« Inviter » (ménage du 2026-12-20 : à droite, il chevauchait la colonne du Gouffre).
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 12, 1, -198),
+		Size = UDim2.fromOffset(52, 52),
 		Text = "",
 		Visible = false,
 	}, gui)
 	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, giftButton) -- avant skinButton : il garde ce coin rond
+	-- Même échelle que la pile de gauche (Maison, Inviter) : posé au-dessus d'« Inviter ».
+	local giftScale = new("UIScale", {}, giftButton)
+	local function fitGift()
+		local scale = math.clamp(gui.AbsoluteSize.X / 1100, 0.68, 1)
+		giftScale.Scale = scale
+		giftButton.Position = UDim2.new(0, 12, 1, -94 - 104 * scale)
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitGift)
+	fitGift()
 	BaseUI.skinButton(giftButton, "vert")
 	BaseUI.icon(giftButton, "gift", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
