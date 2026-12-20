@@ -21,3 +21,6 @@ assets/EGY/REL3/tex/Canope_v5_*
 .claude/skills/ui-ux-pro-max/
 .claude/skills/unslop/
 .cache/
+
+# Atelier des reliques en Parts (brouillon, refaisable avec tools/studio/build_relics_parts.luau)
+/relic_lab.rbxlx

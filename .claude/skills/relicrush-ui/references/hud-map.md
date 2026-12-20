@@ -1,0 +1,42 @@
+# HUD map (measured in Play, 2026-12-20, viewport 1914 x 812, inside DeviceSafeInsets)
+
+Update this file each time a screen takes a zone. Positions are AbsolutePosition / AbsoluteSize
+in pixels on desktop; on phone everything is scaled by UIScale, so keep the same relative zones.
+
+## Taken zones
+
+| Zone | Element (ScreenGui → child) | Position / size | DisplayOrder |
+| --- | --- | --- | --- |
+| Top left | DefenseHud → AlarmButton | 12,6 · 140x40 | 11 |
+| Top left, under | SecurityGui → SecurityButton | 12,54 · 140x38 | 16 |
+| Top right | RelicRushHUD → Hud (coins + income/s) | right edge · 166x54 | 5 |
+| Top centre, row 1 | HeistGui → Banner (small 300x34 at y 6; big 500x60 at y 64 during warning/Night) | centre | 8 |
+| Top centre, row 1 | TutorialHints → step box (≈ y 10-110) | centre | 8 |
+| Top centre, row 2 | ToastGui → Toast (messages) | 737,82 · 440x56 | 500 |
+| Top centre, row 3 | TombGui → Banner | y 132 · 500x56 | 8 |
+| Right middle | PitGui → Column (Bag, Pickaxe, Bag lvl, +table, faster, Workshop) | 1692,194 · 210x360 | 6 |
+| Bottom left | InviteGui → Invite | 12,556 · 170x48 | 5 |
+| Bottom left | HomeGui → Home | 12,612 · 170x48 | 5 |
+| Bottom centre | RelicRushHUD → BuyButton (context action) | 888,711 · 136x34 | 5 |
+| Bottom right | Roblox touch jump button (phone) | keep free | - |
+| Centre | Windows / modals (Shop, Catalogue, Season, Daily, Quest, Rebirth, Reserve, MyRelics) | centre | 16-17 |
+| Centre | WelcomeBackGui, TutorialGui → Welcome | centre | 8-19 |
+| Run only | CombatGui (Power 1520,460; Dodge 1424,520; Abandon 800,694) | - | 6 |
+
+## Known overlaps to watch
+
+- Toast (y 82-138) can touch the big Heist banner (y 64-124) and the Tomb banner (y 132-188)
+  when they show at the same time. If a new top message is needed, use the Toast, not a 4th row.
+- The tutorial step box and the small Heist chip share the top centre.
+
+## Free zones
+
+- Left middle (x 12, y ≈ 110-540): free, good for a vertical stack of round side buttons.
+- Bottom centre left/right of BuyButton: free for 1-2 context buttons (same height).
+- Right, under the Pit column (y > 560): free but close to the touch jump button on phone:
+  check the simulator.
+
+## DisplayOrder ladder
+
+5 HUD · 6 gameplay columns · 7 events · 8 banners/tutorial · 10-12 crates, feedback ·
+16-17 windows · 19 welcome back · 500 toasts. A new window uses 16; a modal on top of a window 17.
