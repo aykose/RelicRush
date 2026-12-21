@@ -9,11 +9,17 @@ local Combat = require(script.Parent.Combat)
 
 export type Wave = { { type: string, count: number } }
 
--- Relique offerte quand l'équipe a trouvé TOUS les morceaux du tableau (1 par jour et par joueur, versée à la fin validée, jamais perdue : vitrine libre, sinon réserve).
+-- Relique offerte quand l'équipe a trouvé TOUS les morceaux de la relique de la Fouille (1 par jour, par joueur ET par Fouille, versée à la fin
+-- validée, jamais perdue : vitrine libre, sinon réserve). Les clés de texte nomment la relique de CETTE Fouille (Tableau, Sarcophage d'or...).
 export type DigReward = {
 	item: string, -- id d'une relique de Config/Relics (obtainable = false)
 	mutationWing: string, -- Aile dont on tire la mutation
 	mutationLuck: number, -- multiplicateur de la chance de mutation (au lieu de x1)
+	pieceKey: string, -- message quand un morceau est trouvé ({0} trouvés sur {1})
+	placedKey: string, -- message : relique posée dans une vitrine
+	reservedKey: string, -- message : musée plein, relique dans la Réserve
+	endKey: string, -- ligne de l'écran de fin
+	endReserveKey: string, -- ligne de l'écran de fin (en Réserve)
 }
 
 export type Dig = {
@@ -50,7 +56,17 @@ Digs.List = {
 		waves = Combat.ClassicWaves,
 		tutorialWaves = Combat.ClassicTutorialWaves,
 		tutorial = true, -- la Faille d'entraînement du tutoriel est la Faille Classique (1 salle de combat, voir Labyrinth.ClassicTutorialPlan)
-		reward = { item = "special_painting", mutationWing = "Classic", mutationLuck = 5 }, -- « Le Tableau » : Épique, mutation 5 fois plus fréquente
+		-- « Le Tableau » : Épique, mutation 5 fois plus fréquente
+		reward = {
+			item = "special_painting",
+			mutationWing = "Classic",
+			mutationLuck = 5,
+			pieceKey = "run.piece",
+			placedKey = "ok.painting.placed",
+			reservedKey = "ok.painting.reserved",
+			endKey = "end.painting",
+			endReserveKey = "end.paintingReserve",
+		},
 	},
 	{
 		id = "Egypt",
@@ -66,6 +82,17 @@ Digs.List = {
 		waves = Combat.Waves,
 		tutorialWaves = Combat.TutorialWaves,
 		tutorial = false, -- la Faille d'entraînement n'est plus égyptienne (l'Égypte se débloque au Rebirth 10)
+		-- « Le Sarcophage d'or » (étape 6, 2026-12-21) : 3 morceaux dorés cachés dans les salles de passage du labyrinthe (Labyrinth.Variants.normal).
+		reward = {
+			item = "special_sarcophagus",
+			mutationWing = "Egypt",
+			mutationLuck = 5,
+			pieceKey = "run.piece.Egypt",
+			placedKey = "ok.digRelic.Egypt.placed",
+			reservedKey = "ok.digRelic.Egypt.reserved",
+			endKey = "end.digRelic.Egypt",
+			endReserveKey = "end.digRelic.Egypt.reserve",
+		},
 	},
 } :: { Dig }
 

@@ -10,6 +10,7 @@ export type Model = {
 	mesh: string,
 	size: Vector3,
 	texture: string?, -- atlas de palette du monde : si présent, le modèle n'est PAS teinté
+	color: Color3?, -- couleur unie en métal (sans texture) : « Le Sarcophage d'or » réutilise le maillage du sarcophage, tout en or
 }
 
 export type Canvas = {
@@ -291,6 +292,12 @@ RelicModels.Meshes = {
 		mesh = "rbxassetid://120110278045922",
 		size = Vector3.new(0.4496, 1.0000, 0.3083),
 		texture = RelicModels.Textures.V4,
+	},
+	-- « Le Sarcophage d'or » (relique de la Fouille d'Égypte, 2026-12-21) : même maillage, en or massif, pour le distinguer d'un coup d'œil.
+	special_sarcophagus = {
+		mesh = "rbxassetid://120110278045922",
+		size = Vector3.new(0.4496, 1.0000, 0.3083),
+		color = Color3.fromRGB(242, 190, 58),
 	},
 	egypt_scarab = {
 		mesh = "rbxassetid://121640083073659",

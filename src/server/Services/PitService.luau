@@ -219,8 +219,14 @@ local function sendState(target: Player?)
 	end
 end
 
+-- Studio SEULEMENT (DevHooks « pitSite ») : Site imposé, pour tester le Tombeau d'une Aile sans avoir ses Renommées.
+local debugSiteOverride: Pit.Site? = nil
+
 -- Site pour les joueurs présents : la moyenne de leurs Ailes (PitRules.siteForPlayers). Personne de chargé : on garde le Site actuel.
 local function siteForServer(): Pit.Site
+	if debugSiteOverride ~= nil and RunService:IsStudio() then
+		return debugSiteOverride
+	end
 	local wings: { string } = {}
 	for _, player in Players:GetPlayers() do
 		local data = DataService.get(player)
@@ -995,6 +1001,20 @@ function PitService.debugOpenTomb(): boolean
 		openTomb(false)
 	end
 	return tombOpen
+end
+
+-- Studio SEULEMENT (DevHooks) : impose le Site du Gouffre (« Egypt » pour tester le Tombeau des Pharaons) et rebouche le Gouffre.
+function PitService.debugSetSite(siteId: string): string?
+	if not RunService:IsStudio() then
+		return nil
+	end
+	local wanted = PitRules.getSite(siteId)
+	if wanted == nil then
+		return nil
+	end
+	debugSiteOverride = wanted
+	reseed()
+	return site.id
 end
 
 -- Studio SEULEMENT (DevHooks) : comme si le joueur avait activé la porte du Tombeau (l'invite ne s'affiche pas quand la fenêtre de jeu est cachée).

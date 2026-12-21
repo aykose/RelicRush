@@ -143,10 +143,13 @@ export type Variant = {
 	plan: Plan?,
 	geometry: Geometry?,
 	openRooms: boolean?,
-	pieces: number?, -- morceaux du tableau cachés par expédition (tirés au hasard parmi les emplacements « PieceSpot » des salles à fouiller) ; nil = aucun
+	pieces: number?, -- morceaux de la relique de la Fouille cachés par expédition ; nil = aucun
+	-- Où les cacher : les « PieceSpot » du décor (Classique, salles à fouiller) ; sans PieceSpot (Égypte, labyrinthe tiré d'une graine), un morceau par
+	-- salle de passage, d'abord hors du chemin du boss (LabyrinthRules.pieceRoomIds). `pieceStyle` : l'allure du morceau ("painting" ou "sarcophagus").
+	pieceStyle: string?,
 }
 Labyrinth.Variants = {
-	normal = { maze = Labyrinth.Maze, optional = Labyrinth.Optional },
+	normal = { maze = Labyrinth.Maze, optional = Labyrinth.Optional, pieces = 3, pieceStyle = "sarcophagus" },
 	tutorial = { maze = Labyrinth.TutorialMaze, optional = {} :: { string } },
 	classic = {
 		maze = Labyrinth.ClassicMaze,
@@ -155,6 +158,7 @@ Labyrinth.Variants = {
 		geometry = Labyrinth.ClassicGeometry,
 		openRooms = true,
 		pieces = 3,
+		pieceStyle = "painting",
 	},
 	classicTutorial = {
 		maze = Labyrinth.ClassicTutorialMaze,
@@ -170,7 +174,7 @@ Labyrinth.Variants = {
 Labyrinth.Chests = {
 	treasure = { fragments = 10, holdSeconds = 1.2 },
 	trap = { fragments = 5, holdSeconds = 1.2 }, -- petite récompense : la salle piégée est un risque, pas un jackpot (0 pour ne rien donner)
-	-- Morceau du TABLEAU (Fouille Classique) : même mécanique qu'un coffre (invite maintenue, vérifié par le serveur, Fragments versés à la fin VALIDÉE seulement).
+	-- Morceau de la relique de la Fouille (Tableau, Sarcophage d'or) : même mécanique qu'un coffre (invite maintenue, vérifié par le serveur, Fragments versés à la fin VALIDÉE seulement).
 	piece = { fragments = 5, holdSeconds = 1.2 },
 }
 

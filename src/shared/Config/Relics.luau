@@ -183,6 +183,15 @@ Relics.Items = {
 		nameKey = "relic.special_painting",
 		obtainable = false,
 	},
+	-- Récompense de la Fouille d'ÉGYPTE (Digs.reward, étape 6 de docs/PLAN_TOMBEAUX.md, choix du propriétaire le 2026-12-21) : « Le Sarcophage d'or »,
+	-- Épique spéciale comme « Le Tableau ». À ne pas confondre avec egypt_sarcophagus (Légendaire du tapis et des caisses).
+	{
+		id = "special_sarcophagus",
+		wing = "Special",
+		rarity = "Epic",
+		nameKey = "relic.special_sarcophagus",
+		obtainable = false,
+	},
 } :: { Item }
 
 return Relics

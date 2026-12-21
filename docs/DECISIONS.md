@@ -1108,3 +1108,18 @@ couche 3, 40 s en couche 4. Il proposait d'enlever le tapis et d'agrandir ; choi
 - Seuil du Tombeau inchangé en part (seul : 31 colonnes sur 253, 8 joueurs : 89). Le propriétaire le juge peu important : le Tombeau
   revient de toute façon chaque heure. À revoir à l'étape 3 si besoin.
 - Tests : Lune 58 OK (éboulis, rayon), Studio 843/0, Renommée 1 = 27,4 min (inchangé).
+
+## 2026-12-21 : « Le Sarcophage d'or », relique de la Fouille d'Égypte (étape 6 de docs/PLAN_TOMBEAUX.md)
+
+Choix du propriétaire entre le masque et le sarcophage : le sarcophage.
+- Nouvelle relique `special_sarcophagus` (Épique, Aile « Special », jamais sur le tapis ni en caisse), à ne pas confondre avec
+  `egypt_sarcophagus` (Légendaire du tapis). Modèle : le maillage du sarcophage, en or massif (`RelicModels` champ `color`, rendu métal).
+- 3 morceaux par Fouille d'Égypte (`Labyrinth.Variants.normal.pieces`) : des cartouches d'or, un par salle de passage, d'abord hors du
+  chemin du boss (`LabyrinthRules.pieceRoomIds`, testé sur 80 graines). Message « Morceau du Sarcophage d'or trouvé ! (2/3) ».
+- Les textes et la relique viennent de `Digs.reward` (clés par Fouille) ; « 1 relique par jour » devient 1 par jour ET par Fouille
+  (`loot.digRelicDays`, l'ancien `paintingDay` est repris pour la Classique au chargement).
+- Bug corrigé au passage : le plafond du bonus de Fragments comptait un seul morceau et oubliait l'énigme (20). En Égypte, coffre + piège
+  + énigme (25) étaient déjà rognés. Nouveau plafond calculé : `LabyrinthRules.maxBonusFragments()` = 40.
+- Outil de test Studio : DevHooks `pitSite("Egypt")` impose le Site du Gouffre (Tombeau des Pharaons sans Renommée 10).
+- Vérifié : Lune 61 OK, Studio 845/0 ; en Play, une Fouille d'Égypte part avec 3 morceaux dorés dans 3 salles. Pas vérifié en jeu : le
+  ramassage d'un morceau (fenêtre de Studio cachée, les invites ne s'affichent pas) ; même code que les morceaux du Tableau.

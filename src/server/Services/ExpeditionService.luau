@@ -50,8 +50,9 @@ type Run = {
 	lastCell: { [Player]: string }, -- dernière cellule connue de chaque joueur (dans un couloir, on garde la précédente)
 	props: LabyrinthService.Props?, -- coffres et dalles de cette expédition
 	bonus: number, -- Fragments de coffres trouvés, versés à la fin VALIDÉE avec les autres récompenses
-	piecesFound: number, -- morceaux du tableau trouvés (Fouille Classique) ; affichage seulement, le bonus est déjà dans `bonus`
-	piecesTotal: number, -- morceaux cachés dans cette expédition (0 en Égypte)
+	piecesFound: number, -- morceaux de la relique de la Fouille trouvés ; affichage seulement, le bonus est déjà dans `bonus`
+	piecesTotal: number, -- morceaux cachés dans cette expédition (3 en Classique et en Égypte, 0 en entraînement)
+	pieceKey: string, -- message d'un morceau trouvé, propre à la Fouille (Digs.reward.pieceKey)
 	trap: { roomId: string, active: boolean, nextAt: number, hurt: { [Player]: boolean } }?, -- salle piégée (nil s'il n'y en a pas)
 	puzzle: { roomId: string, solved: boolean, announced: boolean }?, -- énigme d'équipe (mode B) : elle doit être résolue pour ouvrir le boss
 	rng: Random, -- tirages du serveur (dalles)
@@ -76,9 +77,9 @@ local notifyRemote: RemoteEvent
 local mapRemote: RemoteEvent
 local started = false
 
-local function notify(player: Player, key: string)
+local function notify(player: Player, key: string, ...: any)
 	if player.Parent == Players then
-		notifyRemote:FireClient(player, key)
+		notifyRemote:FireClient(player, key, ...)
 	end
 end
 
@@ -403,6 +404,7 @@ local function startRun(groupId: string, players: { Player })
 		bonus = 0,
 		piecesFound = 0,
 		piecesTotal = 0,
+		pieceKey = if dig.reward ~= nil then dig.reward.pieceKey else "run.piece",
 		trap = nil,
 		rng = Random.new(),
 		tutorial = tutorial,
@@ -425,7 +427,7 @@ local function startRun(groupId: string, players: { Player })
 			teleport(player, CFrame.new(startCenter + Vector3.new(offset, 3, layout.roomSize.Z / 4)))
 		end
 		-- Coffres et dalles des salles cachées : posés ici, détruits avec le labyrinthe à la fin ; chaque coffre s'ouvre par une invite que le SERVEUR contrôle.
-		local props = LabyrinthService.populate(model, layout, origin, run.rng, variant.pieces or 0)
+		local props = LabyrinthService.populate(model, layout, origin, run.rng, variant.pieces or 0, variant.pieceStyle)
 		run.props = props
 		for _, chest in props.chests do
 			if chest.kind == "piece" then
@@ -550,7 +552,11 @@ openChest = function(run: Run, chest: LabyrinthService.Chest, player: Player)
 		run.mapDirty = true
 	end
 	for _, member in run.players do
-		notify(member, if isPiece then "run.piece" else "run.treasure")
+		if isPiece then
+			notify(member, run.pieceKey, run.piecesFound, run.piecesTotal)
+		else
+			notify(member, "run.treasure")
+		end
 	end
 end
 

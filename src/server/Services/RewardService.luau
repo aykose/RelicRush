@@ -13,7 +13,7 @@ local CrateRules = require(ReplicatedStorage.Shared.CrateRules)
 local DigRules = require(ReplicatedStorage.Shared.DigRules)
 local Crates = require(ReplicatedStorage.Shared.Config.Crates)
 local ExpeditionRules = require(ReplicatedStorage.Shared.ExpeditionRules)
-local Labyrinth = require(ReplicatedStorage.Shared.Config.Labyrinth)
+local LabyrinthRules = require(ReplicatedStorage.Shared.LabyrinthRules)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local CrateService = require(script.Parent.CrateService)
 local AnalyticsHub = require(script.Parent.AnalyticsHub)
@@ -31,28 +31,29 @@ local RewardService = {}
 local summaryRemote: RemoteEvent
 local notifyRemote: RemoteEvent
 
--- Relique de la Fouille (« Le Tableau ») : quand l'équipe a trouvé TOUS les morceaux, chaque participant reçoit UNE fois par jour (jour UTC) la relique de la Fouille, avec une mutation plus
--- fréquente. Jamais perdue : vitrine libre, sinon RÉSERVE (jamais de vente automatique). Rien de plus le même jour. Appelée DANS la section protégée par le journal de grant().
-local function grantDigRelic(player: Player, data: DataService.PlayerData, digId: string?): string?
+-- Relique de la Fouille (« Le Tableau », « Le Sarcophage d'or ») : quand l'équipe a trouvé TOUS les morceaux, chaque participant reçoit UNE fois par jour
+-- (jour UTC) ET par Fouille la relique de cette Fouille, avec une mutation plus fréquente. Jamais perdue : vitrine libre, sinon RÉSERVE (jamais de
+-- vente automatique). Appelée DANS la section protégée par le journal de grant(). Rend ("placed" | "reserve", clé de la ligne de fin) ou nil.
+local function grantDigRelic(player: Player, data: DataService.PlayerData, digId: string?): (string?, string?)
 	local dig = DigRules.get(digId)
 	local reward = if dig ~= nil then dig.reward else nil
 	if dig == nil or reward == nil then
-		return nil
+		return nil, nil
 	end
 	local today = ExpeditionRules.dayNumber(os.time())
-	if data.loot.paintingDay == today then
-		return nil -- déjà reçu aujourd'hui
+	if data.loot.digRelicDays[dig.id] == today then
+		return nil, nil -- déjà reçue aujourd'hui pour cette Fouille
 	end
 	local mutation = RelicFactory.rollMutationOnly(reward.mutationWing, reward.mutationLuck)
 	CodexRules.discover(data.codex, reward.item)
 	local placed = CrateService.grantRelic(player, data, reward.item, mutation)
-	data.loot.paintingDay = today -- écrit JUSTE après le versement (aucun yield entre les deux) : une erreur avant ne consomme pas la relique du jour
+	data.loot.digRelicDays[dig.id] = today -- écrit JUSTE après le versement (aucun yield entre les deux) : une erreur avant ne consomme pas la relique du jour
 	if placed then
 		EconomyService.refreshIncome(player)
 	end
 	CrateService.publish(player)
-	notifyRemote:FireClient(player, if placed then "ok.painting.placed" else "ok.painting.reserved")
-	return if placed then "placed" else "reserve"
+	notifyRemote:FireClient(player, if placed then reward.placedKey else reward.reservedKey)
+	return if placed then "placed" else "reserve", if placed then reward.endKey else reward.endReserveKey
 end
 
 -- Verse la récompense d'UNE expédition à UN joueur. outcome : "victory" ou autre ("defeat"). Rend true si quelque chose a été versé.
@@ -78,10 +79,7 @@ function RewardService.grant(
 		table.remove(loot.log, 1)
 	end
 
-	local maxBonus = 0
-	for _, chest in Labyrinth.Chests do
-		maxBonus += chest.fragments
-	end
+	local maxBonus = LabyrinthRules.maxBonusFragments()
 	local bonus = if type(bonusFragments) == "number" and bonusFragments == bonusFragments
 		then math.clamp(math.floor(bonusFragments), 0, maxBonus)
 		else 0
@@ -91,10 +89,10 @@ function RewardService.grant(
 		return true
 	end
 	-- Dans son propre pcall : une erreur de la relique ne doit jamais empêcher les Fragments et la caisse de l'expédition.
-	local paintingOk, paintingResult = pcall(grantDigRelic, player, data, paintingDigId)
+	local paintingOk, paintingResult, paintingKey = pcall(grantDigRelic, player, data, paintingDigId)
 	if not paintingOk then
 		warn(`[RewardService] relique de Fouille pour {player.Name} échouée : {paintingResult}`)
-		paintingResult = nil
+		paintingResult, paintingKey = nil, nil
 	end
 	AnalyticsHub.event(player, if outcome == "victory" then "ExpeditionVictory" else "ExpeditionDefeat", 1)
 	SeasonService.onExpedition(player, outcome)
@@ -130,6 +128,7 @@ function RewardService.grant(
 		converted = convertedFragments,
 		crate = gotCrate,
 		painting = paintingResult, -- « placed » (dans une vitrine), « reserve » (en attente d'une vitrine) ou nil
+		paintingKey = paintingKey, -- clé de la ligne de l'écran de fin : la relique de CETTE Fouille
 	})
 	return true
 end

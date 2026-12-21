@@ -1535,10 +1535,9 @@ check("les dalles ne se touchent pas (un passage entre elles)", gapOk, true)
 local halfRoom = LabyrinthCfg.Layout.roomSize.X / 2
 local reach = (LabyrinthCfg.Trap.grid - 1) / 2 * LabyrinthCfg.Trap.tileSpacing + LabyrinthCfg.Trap.tileSize / 2
 check("la grille de dalles tient dans la salle (marge de 3,5 studs)", reach <= halfRoom - 3.5, true)
-local maxBonus = 0
--- Trésor + piège seulement : les morceaux de tableau (Chests.piece) ont leur propre plafond.
-maxBonus = LabyrinthCfg.Chests.treasure.fragments + LabyrinthCfg.Chests.trap.fragments
-check("bonus des coffres : au plus 15 Fragments (10 + 5)", maxBonus, 15)
+-- Plafond du bonus (2026-12-21) : coffre + piège + énigme + 3 morceaux. Avant, l'énigme et 2 morceaux étaient rognés.
+check("bonus d'une Fouille : au plus 40 Fragments (10 + 5 + 10 + 3 x 5)", LabyrinthRules.maxBonusFragments(), 40)
+check("Égypte : 3 morceaux du Sarcophage d'or", LabyrinthCfg.Variants.normal.pieces, 3)
 local labLoc = 0
 for _, k in LabyrinthCfg.RoomKinds do
 	if Locale.Strings.en[k.nameKey] == nil or Locale.Strings.fr[k.nameKey] == nil then

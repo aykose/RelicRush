@@ -121,6 +121,10 @@ if game:GetService("RunService"):IsStudio() then
 		pitState = function()
 			return PitService.debugState()
 		end,
+		-- Tombeau d'une autre Aile sans ses Renommées (étape 6 : Fouille d'Égypte) : pitSite("Egypt"), puis openTomb.
+		pitSite = function(siteId: string)
+			return PitService.debugSetSite(siteId)
+		end,
 		tombDoor = function(player: Player)
 			return PitService.debugTriggerDoor(player)
 		end,

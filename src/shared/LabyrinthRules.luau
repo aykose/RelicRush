@@ -698,4 +698,50 @@ function LabyrinthRules.pushOut(x: number, z: number, obstacles: { Obstacle }): 
 	return x, z
 end
 
+-- Salles où cacher les morceaux de la relique quand le décor n'a pas de « PieceSpot » (Égypte, labyrinthe tiré d'une graine) : une par salle de
+-- passage (« hall »), d'abord celles HORS du chemin du boss (il faut explorer), puis celles du chemin s'il en manque. `random(n)` rend un entier
+-- de 1 à n (la graine du serveur). Rend au plus `count` identifiants, tous différents.
+function LabyrinthRules.pieceRoomIds(layout: Layout, count: number, random: (number) -> number): { string }
+	local off: { string } = {}
+	local onPath: { string } = {}
+	for _, id in layout.order do
+		local room = layout.rooms[id]
+		if room.kind == "hall" then
+			table.insert(if room.main then onPath else off, id)
+		end
+	end
+	local function shuffle(list: { string })
+		for index = #list, 2, -1 do
+			local other = random(index)
+			list[index], list[other] = list[other], list[index]
+		end
+	end
+	shuffle(off)
+	shuffle(onPath)
+	local chosen: { string } = {}
+	for _, list in { off, onPath } do
+		for _, id in list do
+			if #chosen >= count then
+				return chosen
+			end
+			table.insert(chosen, id)
+		end
+	end
+	return chosen
+end
+
+-- Plafond des Fragments bonus d'UNE expédition (RewardService) : un coffre de chaque salle cachée, l'énigme, et TOUS les morceaux de la variante
+-- qui en cache le plus. Avant le 2026-12-21, un seul morceau et pas l'énigme : en Égypte, coffre + piège + énigme (25) étaient plafonnés à 20.
+function LabyrinthRules.maxBonusFragments(): number
+	local maxPieces = 0
+	for _, variant in Labyrinth.Variants do
+		maxPieces = math.max(maxPieces, variant.pieces or 0)
+	end
+	local total = Labyrinth.Puzzle.fragments
+	for kind, chest in Labyrinth.Chests do
+		total += if kind == "piece" then chest.fragments * maxPieces else chest.fragments
+	end
+	return total
+end
+
 return LabyrinthRules

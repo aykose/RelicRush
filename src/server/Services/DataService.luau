@@ -54,7 +54,9 @@ export type LootData = {
 	history: { { item: string, mutation: string?, at: number } }, -- dernières ouvertures
 	day: number, -- jour UTC du compteur de caisses garanties
 	dayCount: number, -- caisses garanties reçues ce jour-là
-	paintingDay: number, -- jour UTC du dernier « Tableau » reçu (1 par jour et par joueur)
+	-- Jour UTC de la dernière relique de Fouille reçue, PAR Fouille (« Classic » = Le Tableau, « Egypt » = Le Sarcophage d'or) : 1 par jour,
+	-- par joueur et par Fouille. Remplace `paintingDay` (2026-12-21), repris dans digRelicDays.Classic au chargement.
+	digRelicDays: { [string]: number },
 }
 
 export type DigsData = {
@@ -121,7 +123,7 @@ local TEMPLATE: PlayerData = {
 		history = {},
 		day = 0,
 		dayCount = 0,
-		paintingDay = 0,
+		digRelicDays = {},
 	},
 	relics = {},
 	playTime = 0,
@@ -317,6 +319,19 @@ local function sanitize(data: PlayerData)
 			end
 		end
 	end
+	local digRelicDays: { [string]: number } = {}
+	if type(loot.digRelicDays) == "table" then
+		for digId, day in loot.digRelicDays do
+			if type(digId) == "string" and #digId <= 32 then
+				digRelicDays[digId] = cleanNumber(day, 0, maxInt)
+			end
+		end
+	end
+	-- Ancienne sauvegarde : le jour du dernier Tableau devient celui de la Fouille Classique.
+	local legacyPainting = cleanNumber(loot.paintingDay, 0, maxInt)
+	if legacyPainting > (digRelicDays.Classic or 0) then
+		digRelicDays.Classic = legacyPainting
+	end
 	data.loot = {
 		fragments = cleanNumber(loot.fragments, 0, 1e9),
 		crates = crates,
@@ -327,7 +342,7 @@ local function sanitize(data: PlayerData)
 		history = history,
 		day = cleanNumber(loot.day, 0, maxInt),
 		dayCount = cleanNumber(loot.dayCount, 0, 1000),
-		paintingDay = cleanNumber(loot.paintingDay, 0, maxInt),
+		digRelicDays = digRelicDays,
 	}
 	local digs: any = if type(data.digs) == "table" then data.digs else {}
 	data.digs = {

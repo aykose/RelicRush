@@ -79,13 +79,16 @@ function ModelView.apply(root: BasePart, itemId: string, color: Color3, transpar
 		skin.Name = "Skin"
 		skin.Size = def.size * RelicModels.displayStuds * (scale or 1)
 		-- Modèle v2 : les couleurs du monde sont dans la texture (aucune teinte). Modèle v1 sans texture : teinté par la rareté.
+		skin.Material = Enum.Material.SmoothPlastic
 		if def.texture ~= nil then
 			skin.TextureID = def.texture
 			skin.Color = Color3.new(1, 1, 1)
+		elseif def.color ~= nil then
+			skin.Color = def.color -- relique en or massif (Le Sarcophage d'or)
+			skin.Material = Enum.Material.Metal
 		else
 			skin.Color = color
 		end
-		skin.Material = Enum.Material.SmoothPlastic
 		skin.Transparency = transparency
 		skin.Anchored = false
 		skin.CanCollide = false
@@ -189,13 +192,16 @@ function ModelView.preview(parent: GuiObject, itemId: string, color: Color3, pro
 		end
 		local mesh = template:Clone()
 		mesh.Size = def.size
+		mesh.Material = Enum.Material.SmoothPlastic
 		if def.texture ~= nil then
 			mesh.TextureID = def.texture
 			mesh.Color = Color3.new(1, 1, 1)
+		elseif def.color ~= nil then
+			mesh.Color = def.color
+			mesh.Material = Enum.Material.Metal
 		else
 			mesh.Color = color
 		end
-		mesh.Material = Enum.Material.SmoothPlastic
 		mesh.Anchored = true
 		mesh.CFrame = CFrame.new()
 		mesh.Parent = viewport

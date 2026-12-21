@@ -104,6 +104,13 @@ function DigRules.validate(dig: Digs.Dig): (boolean, string?)
 	if reward ~= nil and (RelicInfo.getItem(reward.item) == nil or reward.mutationLuck < 1) then
 		return false, "relique de Fouille inconnue"
 	end
+	if reward ~= nil then
+		for _, key in { reward.pieceKey, reward.placedKey, reward.reservedKey, reward.endKey, reward.endReserveKey } do
+			if type(key) ~= "string" or key == "" then
+				return false, "relique de Fouille : texte manquant"
+			end
+		end
+	end
 	return true, nil
 end
 

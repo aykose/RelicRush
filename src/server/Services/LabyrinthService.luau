@@ -14,6 +14,7 @@ local Digs = require(ReplicatedStorage.Shared.Config.Digs)
 local ExpeditionDecor = require(ReplicatedStorage.Shared.Config.ExpeditionDecor)
 local Labyrinth = require(ReplicatedStorage.Shared.Config.Labyrinth)
 local LabyrinthRules = require(ReplicatedStorage.Shared.LabyrinthRules)
+local RelicModels = require(ReplicatedStorage.Shared.Config.RelicModels)
 
 local OPEN_TRANSPARENCY = 0.85
 local PAINTING_SECONDS = 1.6 -- le grand tableau de la Fouille Classique coulisse dans le sol en ce temps
@@ -245,10 +246,20 @@ end
 
 -- Habille un morceau du tableau de son modèle 3D (le Part reste le support : position, lueur, invite à maintenir) ; en cas d'échec de chargement, le Part doré simple reste visible.
 -- Le modèle est un enfant « PieceSkin » du support : ExpeditionService le détruit quand le morceau est ramassé.
-local function dressPiece(part: BasePart)
-	local piece = ClassicDecor.Pieces.painting_piece
+-- Habillage d'un morceau. "painting" : un éclat du tableau (Fouille Classique). "sarcophagus" : un cartouche d'or (Égypte), le maillage de la
+-- relique « Cartouche » en métal doré, debout : on le repère de loin dans une salle vide. Sans maillage chargé, la pièce de base reste visible.
+local function dressPiece(part: BasePart, style: string?)
+	local meshId: string
+	local size: Vector3
+	if style == "sarcophagus" then
+		local cartouche = RelicModels.Meshes.egypt_cartouche
+		meshId, size = cartouche.mesh, cartouche.size * 3.2
+	else
+		local piece = ClassicDecor.Pieces.painting_piece
+		meshId, size = piece.mesh, piece.size
+	end
 	local ok, mesh = pcall(function()
-		return AssetService:CreateMeshPartAsync(Content.fromUri(piece.mesh))
+		return AssetService:CreateMeshPartAsync(Content.fromUri(meshId))
 	end)
 	if not ok or mesh == nil then
 		return
@@ -259,8 +270,13 @@ local function dressPiece(part: BasePart)
 	skin.CanCollide = false
 	skin.CanQuery = false
 	skin.CanTouch = false
-	skin.TextureID = ClassicDecor.texture
-	skin.Size = piece.size
+	if style == "sarcophagus" then
+		skin.Color = Color3.fromRGB(242, 190, 58)
+		skin.Material = Enum.Material.Metal
+	else
+		skin.TextureID = ClassicDecor.texture
+	end
+	skin.Size = size
 	skin.CFrame = part.CFrame
 	skin.Parent = part
 	part.Transparency = 1
@@ -273,7 +289,8 @@ function LabyrinthService.populate(
 	layout: LabyrinthRules.Layout,
 	origin: Vector3,
 	rng: Random,
-	pieceCount: number
+	pieceCount: number,
+	pieceStyle: string?
 ): Props
 	local container = Instance.new("Folder")
 	container.Name = "Props"
@@ -337,10 +354,11 @@ function LabyrinthService.populate(
 			end
 		end
 	end
-	-- Morceaux du tableau (Fouille Classique) : `pieceCount` emplacements tirés AU HASARD (graine du serveur) parmi tous les « PieceSpot » des salles à fouiller ; chacun est un
-	-- coffre de kind « piece » (même invite maintenue, même vérification serveur, mêmes Fragments versés à la fin validée).
+	-- Morceaux de la relique de la Fouille : `pieceCount` emplacements tirés AU HASARD (graine du serveur). Classique : parmi les « PieceSpot » des
+	-- salles à fouiller. Égypte (pas de PieceSpot) : un par salle de passage, hors du chemin du boss d'abord (LabyrinthRules.pieceRoomIds), près du
+	-- centre (les piliers y sont masqués). Chacun est un coffre de kind « piece » (même invite, même vérification serveur, Fragments à la fin validée).
 	if pieceCount > 0 then
-		local spots: { { roomId: string, spot: BasePart } } = {}
+		local spots: { { roomId: string, position: Vector3 } } = {}
 		for _, room in layout.rooms do
 			if room.kind == "start" or room.kind == "search" then
 				local roomModel = model:FindFirstChild("Room_" .. LabyrinthRules.cellId(room))
@@ -348,7 +366,7 @@ function LabyrinthService.populate(
 				if spotFolder ~= nil then
 					for _, spot in spotFolder:GetChildren() do
 						if spot:IsA("BasePart") then
-							table.insert(spots, { roomId = room.id, spot = spot })
+							table.insert(spots, { roomId = room.id, position = spot.Position })
 						end
 					end
 				end
@@ -357,6 +375,16 @@ function LabyrinthService.populate(
 		for index = #spots, 2, -1 do
 			local other = rng:NextInteger(1, index)
 			spots[index], spots[other] = spots[other], spots[index]
+		end
+		if #spots == 0 then
+			local roomIds = LabyrinthRules.pieceRoomIds(layout, pieceCount, function(n: number): number
+				return rng:NextInteger(1, n)
+			end)
+			for _, roomId in roomIds do
+				local center = LabyrinthRules.roomCenter(layout, roomId, origin)
+				local offset = Vector3.new(rng:NextNumber(-8, 8), 2, rng:NextNumber(-8, 8))
+				table.insert(spots, { roomId = roomId, position = center + offset })
+			end
 		end
 		local config = Labyrinth.Chests.piece
 		for index = 1, math.min(pieceCount, #spots) do
@@ -368,7 +396,7 @@ function LabyrinthService.populate(
 			part.Size = Vector3.new(3, 2.4, 0.5)
 			part.Color = Color3.fromRGB(214, 168, 74)
 			part.Material = Enum.Material.Metal
-			part.CFrame = CFrame.new(entry.spot.Position)
+			part.CFrame = CFrame.new(entry.position)
 				* CFrame.Angles(0, rng:NextNumber() * math.pi * 2, math.rad(rng:NextInteger(-12, 12)))
 			part.Parent = container
 			local glow = Instance.new("PointLight")
@@ -377,7 +405,7 @@ function LabyrinthService.populate(
 			glow.Brightness = 0.8
 			glow.Shadows = false
 			glow.Parent = part
-			dressPiece(part)
+			dressPiece(part, pieceStyle)
 			local prompt = Instance.new("ProximityPrompt")
 			prompt.HoldDuration = config.holdSeconds
 			prompt.MaxActivationDistance = 10

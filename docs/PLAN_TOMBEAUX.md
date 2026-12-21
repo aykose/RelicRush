@@ -123,7 +123,7 @@ Règles :
 | 3 | Fréquence du Tombeau | seuil selon le nombre de joueurs, attente maximale, simulation, message « bientôt » | 0,5 jour |
 | 4 | Tombeau Classique en mode B | 1 salle d'ennemis au lieu de 3, salle à énigme (dalles), gardien court, 5 min | 2 à 3 jours |
 | 5 | Gouffre habillé, Classique et Égypte | champ `look`, MaterialVariants, décor du bord, effets, sons, porte | 2 à 3 jours, plus Blender |
-| 6 | Tombeau des Pharaons en mode B | salles à fouiller, relique spéciale, gardien court | 2 jours |
+| 6 | Tombeau des Pharaons en mode B (FAIT le 2026-12-21 : Le Sarcophage d'or) | salles à fouiller, relique spéciale, gardien court | 2 jours |
 | 7 | Test à 2 comptes, équilibrage | fréquence réelle, récompenses, FPS iPhone | 0,5 jour |
 
 L'étape 5 est indépendante : on peut la faire avant ou en parallèle.

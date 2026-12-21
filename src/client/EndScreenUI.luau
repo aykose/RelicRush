@@ -228,7 +228,12 @@ function EndScreenUI.show(payload: any)
 		label(
 			frame,
 			group,
-			text(if summary.painting == "reserve" then "end.paintingReserve" else "end.painting"),
+			text(
+				if type(summary.paintingKey) == "string"
+					then summary.paintingKey
+					elseif summary.painting == "reserve" then "end.paintingReserve"
+					else "end.painting"
+			),
 			17,
 			K.SEPIA,
 			Enum.TextXAlignment.Left
