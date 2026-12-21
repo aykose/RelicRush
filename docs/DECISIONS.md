@@ -1187,3 +1187,6 @@ Choix du propriétaire entre le masque et le sarcophage : le sarcophage.
 - Porte (`look.door`, posée par le serveur) : matière du cadre et du sceau, moulure dorée, et une pièce posée à plat sur le sceau
   (Égypte : relief de l'ankh `door_art` ; Classique : cadre de tableau vide), cachée quand le sceau s'allume.
 - Au passage : le message `run.piece.Egypt` (morceau du Sarcophage) était muet ; il joue maintenant le son « piece ».
+- 2026-12-21 : remise à zéro de TOUS les profils (demande du propriétaire) : `Settings.Data.storeName` passe à « PlayerData_v3 ».
+  Rien n'est effacé : les données d'avant restent dans « PlayerData_v2 » (et v1) ; revenir à l'ancien nom les rend. Effet en jeu à la
+  prochaine publication de la place.
