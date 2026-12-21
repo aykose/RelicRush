@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Pit = require(ReplicatedStorage.Shared.Config.Pit)
 local Relics = require(ReplicatedStorage.Shared.Config.Relics)
 local SeededRandom = require(ReplicatedStorage.Shared.SeededRandom)
+local PitDecorKit = require(ReplicatedStorage.Shared.PitDecorKit)
 local Wings = require(ReplicatedStorage.Shared.Config.Wings)
 
 export type Block = {
@@ -458,6 +459,33 @@ function PitRules.validate(): (boolean, string?)
 		end
 		if #site.look.materials ~= #Pit.Layers then
 			return false, "Site " .. site.id .. " : une matière par couche (look.materials)"
+		end
+		if #site.look.surfaces ~= #Pit.Layers then
+			return false, "Site " .. site.id .. " : un son de surface par couche (look.surfaces)"
+		end
+		for _, surface in site.look.surfaces do
+			if surface ~= "soft" and surface ~= "hard" then
+				return false, "Site " .. site.id .. " : look.surfaces n'accepte que soft ou hard"
+			end
+		end
+		for _, placement in site.look.decor do
+			local resolved = PitDecorKit.resolve(placement.kit, placement.piece)
+			if resolved == nil then
+				return false,
+					"Site " .. site.id .. " : pièce de décor inconnue " .. placement.kit .. "/" .. placement.piece
+			end
+			-- Le passage entre le bord du Gouffre et le rail du tapis roulant : une pièce au sol doit y tenir entière.
+			local half = math.max(resolved.size.X, resolved.size.Z) * placement.scale / 2
+			if
+				placement.wall ~= true
+				and (placement.radius - half < Pit.Decor.walkInner or placement.radius + half > Pit.Decor.walkOuter)
+			then
+				return false, "Site " .. site.id .. " : " .. placement.piece .. " déborde du passage autour du Gouffre"
+			end
+		end
+		local art = site.look.door.art
+		if art ~= nil and PitDecorKit.resolve(art.kit, art.piece) == nil then
+			return false, "Site " .. site.id .. " : pièce de porte inconnue " .. art.kit .. "/" .. art.piece
 		end
 		for _, material in site.look.materials do
 			if material == Enum.Material.Slate then

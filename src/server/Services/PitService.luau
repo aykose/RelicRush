@@ -7,6 +7,7 @@
 --
 -- ÉCRIT SANS STUDIO (session du 2026-12-19) : à relire et tester en Play avant d'activer l'interrupteur.
 
+local AssetService = game:GetService("AssetService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -16,6 +17,7 @@ local Workspace = game:GetService("Workspace")
 local ClubRules = require(ReplicatedStorage.Shared.ClubRules)
 local Pit = require(ReplicatedStorage.Shared.Config.Pit)
 local PitData = require(ReplicatedStorage.Shared.PitData)
+local PitDecorKit = require(ReplicatedStorage.Shared.PitDecorKit)
 local PitRules = require(ReplicatedStorage.Shared.PitRules)
 local Quests = require(ReplicatedStorage.Shared.Config.Quests)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -57,6 +59,9 @@ local refillAt = 0
 -- Joueurs déjà partis dans le Tombeau pendant CETTE ouverture (par UserId : quitter et revenir ne donne pas un 2e essai).
 local tombEntered: { [number]: boolean } = {}
 local collapsing = false
+-- Les 12 s d'Effondrement seulement (fin du Tombeau -> nouvelle graine) : les coups sont refusés. Pendant les 4 min du Tombeau, on creuse
+-- (décision du 2026-12-21 : avant, tout le Gouffre était gelé sans message, et le client montrait de fausses fissures).
+local refilling = false
 -- Ouverture du Tombeau (docs/PLAN_TOMBEAUX.md) : heure (os.clock) de la graine, pour l'ouverture forcée après 1 h ; annonce « bientôt » déjà faite.
 local seededAt = 0
 local minOpenAt = 0 -- heure serveur partagée (GetServerTimeNow) de la fin du délai minimum : affichée sur la porte (TombUI)
@@ -66,6 +71,8 @@ local sealedAnnounced = false -- « fond atteint, le Tombeau s'ouvrira dans X mi
 local doorModel: Model? = nil
 local doorSeal: BasePart? = nil
 local doorPrompt: ProximityPrompt? = nil
+local doorDressedFor: string? = nil -- Site dont la porte porte l'habillage (étape 5d)
+local doorDress = 0 -- numéro d'habillage : un habillage dépassé (Site changé pendant le chargement du maillage) ne se pose pas
 local doorListeners: { (Player) -> () } = {}
 
 local lastHit: { [Player]: number } = {}
@@ -207,6 +214,7 @@ local function sendState(target: Player?)
 		reached = PitRules.reachedColumns(deepestByColumn),
 		tombOpen = tombOpen,
 		collapsing = collapsing,
+		refilling = refilling,
 		tombEndsAt = tombEndsAt,
 		refillAt = refillAt,
 		minOpenAt = minOpenAt,
@@ -295,9 +303,87 @@ local function updateDoor()
 		return
 	end
 	local colors = site.colors
-	seal.Material = if tombOpen then Enum.Material.Neon else Enum.Material.Slate
-	seal.Color = if tombOpen then colors[#colors] else colors[math.min(3, #colors)]
+	local look = site.look.door
+	seal.Material = if tombOpen then Enum.Material.Neon else look.sealMaterial
+	seal.Color = if tombOpen then colors[#colors] else look.sealColor
 	prompt.Enabled = tombOpen
+	-- Le relief posé sur le sceau s'efface quand le Tombeau s'ouvre : on voit le sceau briller.
+	local model = doorModel
+	local art = model and model:FindFirstChild("DoorArt")
+	if art ~= nil and art:IsA("BasePart") then
+		art.Transparency = if tombOpen then 1 else 0
+	end
+end
+
+-- Habillage de la porte selon le Site (étape 5d, Config/Pit look.door) : matière du cadre, moulure tout autour du sceau, et une pièce 3D
+-- des kits des Fouilles posée à plat sur le sceau. Le maillage se charge en asynchrone : la porte marche avant qu'il arrive.
+local function dressDoor()
+	local model = doorModel
+	local frame = model and model.PrimaryPart
+	local seal = doorSeal
+	if model == nil or frame == nil or seal == nil or doorDressedFor == site.id then
+		return
+	end
+	doorDressedFor = site.id
+	doorDress += 1
+	local ticket = doorDress
+	local look = site.look.door
+	frame.Material = look.frameMaterial
+	frame.Color = look.frameColor
+	for _, old in model:GetChildren() do
+		if old:GetAttribute("DoorDress") == true then
+			old:Destroy()
+		end
+	end
+	local function trim(name: string, size: Vector3, offset: Vector3)
+		local piece = Instance.new("Part")
+		piece.Name = name
+		piece.Anchored = true
+		piece.CanCollide = false
+		piece.CanQuery = false
+		piece.Material = Enum.Material.Metal
+		piece.Color = look.trimColor
+		piece.Size = size
+		piece.CFrame = frame.CFrame + offset
+		piece.TopSurface = Enum.SurfaceType.Smooth
+		piece.BottomSurface = Enum.SurfaceType.Smooth
+		piece:SetAttribute("DoorDress", true)
+		piece.Parent = model
+	end
+	local edge = seal.Size.X / 2 + 0.35
+	local length = seal.Size.X + 1.4
+	local y = frame.Size.Y / 2 + 0.25
+	trim("TrimN", Vector3.new(length, 0.5, 0.7), Vector3.new(0, y, -edge))
+	trim("TrimS", Vector3.new(length, 0.5, 0.7), Vector3.new(0, y, edge))
+	trim("TrimE", Vector3.new(0.7, 0.5, length), Vector3.new(edge, y, 0))
+	trim("TrimW", Vector3.new(0.7, 0.5, length), Vector3.new(-edge, y, 0))
+	local art = look.art
+	local resolved = if art ~= nil then PitDecorKit.resolve(art.kit, art.piece) else nil
+	if art == nil or resolved == nil then
+		return
+	end
+	task.spawn(function()
+		local ok, mesh = pcall(function()
+			return AssetService:CreateMeshPartAsync(Content.fromUri(resolved.mesh))
+		end)
+		if not ok or mesh == nil or ticket ~= doorDress or doorModel ~= model then
+			return
+		end
+		local piece = mesh :: MeshPart
+		piece.Name = "DoorArt"
+		piece.Anchored = true
+		piece.CanCollide = false
+		piece.CanQuery = false
+		piece.CanTouch = false
+		piece.TextureID = resolved.texture
+		piece.Size = resolved.size * art.scale
+		-- À plat sur le sceau : la face avant (-Z) regarde vers le haut, l'épaisseur (Z) devient la hauteur.
+		local top = seal.Position.Y + seal.Size.Y / 2 + piece.Size.Z / 2
+		piece.CFrame = CFrame.new(seal.Position.X, top, seal.Position.Z) * CFrame.Angles(math.rad(90), 0, 0)
+		piece.Transparency = if tombOpen then 1 else 0
+		piece:SetAttribute("DoorDress", true)
+		piece.Parent = model
+	end)
 end
 
 -- La porte va sous la colonne tirée par la graine (PitRules.doorColumn) : elle change de place à chaque Gouffre. Le centre de la grille
@@ -312,6 +398,7 @@ local function placeDoor()
 	local size = Pit.Grid.blockSize
 	local current = model:GetPivot()
 	model:PivotTo(CFrame.new(base.X + doorX * size, current.Position.Y, base.Z + doorZ * size))
+	dressDoor()
 end
 
 -- Nouvelle graine : le Gouffre est rebouché (Effondrement). Le Site suit la moyenne des Ailes des joueurs présents.
@@ -319,7 +406,7 @@ local function reseed()
 	site = siteForServer()
 	seed = rng:NextInteger(1, 2 ^ 31 - 1)
 	broken, damageByKey, deepestByColumn, rubble = {}, {}, {}, {}
-	tombOpen, collapsing = false, false
+	tombOpen, collapsing, refilling = false, false, false
 	tombEndsAt, refillAt = 0, 0
 	tombEntered = {}
 	seededAt = os.clock()
@@ -487,6 +574,7 @@ local function openTomb(forced: boolean)
 		if collapsing then
 			-- Fin des 4 minutes : plus de départ gratuit pendant l'Effondrement (avant, le Tombeau restait ouvert 12 s de trop).
 			tombOpen = false
+			refilling = true
 			updateDoor()
 			sendState(nil)
 			task.wait(Pit.Tomb.refillSeconds)
@@ -563,7 +651,7 @@ local function checkTomb()
 end
 
 local function handleHit(player: Player, x: any, y: any, z: any)
-	if not enabled() or collapsing then
+	if not enabled() or refilling then
 		return
 	end
 	if not PitRules.inBounds(x, y, z) then

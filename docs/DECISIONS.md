@@ -1138,3 +1138,26 @@ Choix du propriétaire entre le masque et le sarcophage : le sarcophage.
   tapis, 63 studs) teinte à moitié, poussière, brume de grains qui monte du Gouffre (30 grains/s, coupée loin du Gouffre) ; dedans, teinte
   entière et lampe. Les 4 lanternes du bord (`PitDecor`, « LanternFlame ») prennent la lumière de l'Aile.
 - Restent pour l'étape 5 : décor du bord par Aile (Blender), sons (AudioPlayer), porte du Tombeau par Aile.
+
+## 2026-12-21 : creuser pendant le Tombeau
+
+- Bogue trouvé au check complet : pendant les 4 min du Tombeau ouvert, le serveur refusait tous les coups (drapeau `collapsing`), alors
+  que le client montrait des fissures. Choix du propriétaire : on creuse pendant tout le Tombeau ; seuls les 12 s d'Effondrement
+  (nouveau drapeau `refilling`, envoyé au client) bloquent les coups. `collapsing` bloque toujours les éboulis et le contrôle du Tombeau.
+
+## 2026-12-21 : Gouffre habillé, étapes 5b, 5c, 5d (décor du bord, sons, porte par Aile)
+
+- Aucun nouveau modèle ni téléversement : on réutilise les kits 3D des Fouilles (`ExpeditionDecor` pour l'Égypte, `ClassicDecor`),
+  via `PitDecorKit`. Le décor est posé par le CLIENT (`PitDecorView`, sans collision) selon `look.decor` ; il change avec le Site.
+- Égypte : 4 obélisques, 4 braseros (flamme, lumière, son de feu en 3D) à la place des lanternes, 12 frises sur la paroi du Gouffre
+  sous la surface. Classique : caisses, caisses empilées, statues sous drap, chevalets (les Réserves du musée).
+- Le passage entre le bord (39) et le rail du tapis roulant (46) est étroit : tout le décor au sol est à 43 studs, et `PitRules.validate`
+  refuse une pièce qui déborde (`Pit.Decor`). Vu en Play : à 47 studs, les obélisques étaient posés sur le rail du tapis.
+- Sons : banque PRO SOUND EFFECTS publiée sur Roblox (bruitages pros, gratuits, autorisés partout), ids dans `Sounds.Pit`, joués par
+  `PitAudio` avec la nouvelle API (AudioPlayer). Coup et casse selon la couche (`look.surfaces` : terre/sable ou roche), éboulis,
+  grondement de pierre à l'ouverture et à l'Effondrement, grondement sourd en boucle dans le Gouffre, feu des braseros. Choisis sur leur
+  description : volumes à régler à l'oreille. `SoundService.DefaultListenerLocation` doit rester « Camera » (un script ne peut pas le
+  changer).
+- Porte (`look.door`, posée par le serveur) : matière du cadre et du sceau, moulure dorée, et une pièce posée à plat sur le sceau
+  (Égypte : relief de l'ankh `door_art` ; Classique : cadre de tableau vide), cachée quand le sceau s'allume.
+- Au passage : le message `run.piece.Egypt` (morceau du Sarcophage) était muet ; il joue maintenant le son « piece ».

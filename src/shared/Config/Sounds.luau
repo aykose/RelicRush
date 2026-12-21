@@ -111,8 +111,26 @@ Sounds.ByNotify = {
 	["run.roomCleared"] = "chest",
 	["run.bossOpen"] = "boss",
 	["run.piece"] = "piece",
+	["run.piece.Egypt"] = "piece", -- morceau du Sarcophage d'or (2026-12-21 : le message d'Égypte était muet)
 	["run.treasure"] = "chest",
 } :: { [string]: string }
+
+-- Sons du Gouffre (étape 5c, 2026-12-21), joués avec la nouvelle API audio (AudioPlayer, client/PitAudio). Tous viennent de la banque
+-- PRO SOUND EFFECTS publiée sur Roblox (bruitages professionnels, gratuits et autorisés dans toute expérience) : on ne dépend d'aucun son
+-- de tiers inconnu. Choisis sur leur description, PAS écoutés un par un : volumes et durées à régler à l'oreille avec la bêta.
+-- `seconds` coupe un son long ; `speed` le rend plus aigu ou plus grave ; `loop` le répète (ambiances).
+export type PitSound = { id: string, volume: number, speed: number?, seconds: number?, loop: boolean? }
+
+Sounds.Pit = {
+	hitSoft = { id = "rbxassetid://9118616114", volume = 0.45, speed = 1.15, seconds = 0.35 }, -- Rock Impact Dirt, Hard Muted Thuds 1 : terre, sable
+	hitHard = { id = "rbxassetid://9118608146", volume = 0.4, speed = 1.1, seconds = 0.35 }, -- Rock Hits, Rock on Rock 8 : roche, marbre, or
+	breakSoft = { id = "rbxassetid://9118598240", volume = 0.5, seconds = 0.8 }, -- Rock Hit Dirt Impact 12 : bloc tendre cassé
+	breakHard = { id = "rbxassetid://9118587493", volume = 0.5, seconds = 0.9 }, -- Rock Drop on Concrete, Drops and Breaks 1 : bloc dur cassé
+	rubble = { id = "rbxassetid://9118770616", volume = 0.3, seconds = 1.2 }, -- Sand Silt 1 : éboulis qui retombe
+	tombOpen = { id = "rbxassetid://9125874634", volume = 0.7 }, -- Rock Movement, Large Stone Rattling 62 : le Tombeau s'ouvre / s'effondre
+	deep = { id = "rbxassetid://9112795463", volume = 0.25, loop = true }, -- Hollow Rumble 1 : grondement sourd dans le Gouffre
+	fire = { id = "rbxassetid://9112780438", volume = 0.5, loop = true }, -- Fireplace, Constant Burning Flame 2 : braseros (son 3D)
+} :: { [string]: PitSound }
 
 -- Tout message d'erreur du serveur (clé commençant par « err. ») joue ce son s'il n'a pas de son à lui.
 Sounds.ErrorSound = "error"

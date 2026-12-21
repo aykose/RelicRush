@@ -34,8 +34,37 @@ export type Special = {
 
 -- Habillage d'un Site, lu par le client seulement (docs/PLAN_TOMBEAUX.md section 7, étape 5a du 2026-12-21).
 -- Des matières intégrées de Roblox (pas de texture à téléverser) : légères sur mobile, et la couleur de la couche les teinte.
+-- Décor du bord (étape 5b, 2026-12-21) : des pièces des kits 3D déjà faits dans Blender pour les Fouilles (Config/ExpeditionDecor = kit
+-- « Egypt », Config/ClassicDecor = kit « Classic »), posées par le client (PitDecorView) en cercle autour du Gouffre. Aucune ne collisionne.
+-- `radius` en studs depuis le centre : le passage libre va du bord (39) au rail du tapis roulant (46), donc rester vers 43 et étroit ; `angles` en degrés ; `wall` = collée à la paroi du Gouffre,
+-- sous la surface, tournée vers le centre (visible quand le bord est creusé) ; sinon posée au sol. `fire` = flamme, lumière et son de feu.
+export type DecorPlacement = {
+	kit: string,
+	piece: string,
+	radius: number,
+	angles: { number },
+	scale: number,
+	wall: boolean?,
+	y: number?, -- hauteur sous la surface pour une pièce `wall` (négatif)
+	fire: boolean?,
+}
+
+-- Porte du Tombeau (étape 5d) : matières du cadre et du sceau fermé, et une pièce 3D posée à plat sur le sceau (cachée quand il s'ouvre).
+export type DoorLook = {
+	frameMaterial: Enum.Material,
+	frameColor: Color3,
+	sealMaterial: Enum.Material,
+	sealColor: Color3,
+	trimColor: Color3, -- moulure autour du sceau
+	art: { kit: string, piece: string, scale: number }?,
+}
+
 export type Look = {
 	materials: { Enum.Material }, -- une par couche ; éviter Slate (réservé au bloc fissuré, Pit.Specials « cracked »)
+	surfaces: { string }, -- une par couche : "soft" (terre, sable) ou "hard" (roche) : le son du coup et de la casse (Config/Sounds.Pit)
+	decor: { DecorPlacement },
+	hideLanterns: boolean?, -- les lanternes du bord (décor de la place) sont classiques : cachées dans les Sites qui ont leurs propres feux
+	door: DoorLook,
 	tint: Color3, -- teinte légère de l'image quand on est dans le Gouffre (ColorCorrectionEffect)
 	light: Color3, -- lampe portée par le joueur dans le Gouffre : sans elle, le fond est presque noir (vu en Play)
 	dust: Color3, -- poussière qui flotte autour du joueur dans le Gouffre
@@ -240,6 +269,23 @@ Pit.Sites = {
 				Enum.Material.Basalt,
 				Enum.Material.Ice,
 			},
+			surfaces = { "soft", "soft", "hard", "hard", "hard", "hard" },
+			-- Les Réserves du musée : caisses empilées et statues sous leur drap, entre les lanternes.
+			decor = {
+				{ kit = "Classic", piece = "crate_stack", radius = 43, angles = { 0, 180 }, scale = 1 },
+				{ kit = "Classic", piece = "crate", radius = 43, angles = { 8, 188 }, scale = 0.9 },
+				{ kit = "Classic", piece = "dust_sheet", radius = 43, angles = { 90, 270 }, scale = 0.9 },
+				{ kit = "Classic", piece = "easel", radius = 43, angles = { 99, 279 }, scale = 1 },
+			},
+			-- Porte de réserve : cadre en bois sombre, battant en bois, moulure dorée et cadre de tableau vide posé dessus.
+			door = {
+				frameMaterial = Enum.Material.WoodPlanks,
+				frameColor = Color3.fromRGB(92, 60, 38),
+				sealMaterial = Enum.Material.Wood,
+				sealColor = Color3.fromRGB(140, 94, 58),
+				trimColor = Color3.fromRGB(214, 170, 72),
+				art = { kit = "Classic", piece = "empty_frame", scale = 0.85 },
+			},
 			tint = Color3.fromRGB(255, 245, 232),
 			light = Color3.fromRGB(255, 200, 140), -- chaude
 			dust = Color3.fromRGB(190, 180, 165), -- poussière grise
@@ -268,6 +314,38 @@ Pit.Sites = {
 				Enum.Material.Granite,
 				Enum.Material.Marble,
 				Enum.Material.Foil,
+			},
+			surfaces = { "soft", "hard", "hard", "hard", "hard", "hard" },
+			-- Obélisques aux 4 points cardinaux, braseros à la place des lanternes, frise de hiéroglyphes sur la paroi.
+			decor = {
+				{ kit = "Egypt", piece = "obelisk", radius = 43, angles = { 0, 90, 180, 270 }, scale = 0.75 },
+				{
+					kit = "Egypt",
+					piece = "brazier",
+					radius = 43,
+					angles = { 45, 135, 225, 315 },
+					scale = 0.9,
+					fire = true,
+				},
+				{
+					kit = "Egypt",
+					piece = "frieze",
+					radius = 38.8,
+					angles = { 0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330 },
+					scale = 0.75,
+					wall = true,
+					y = -1.4,
+				},
+			},
+			hideLanterns = true,
+			-- Porte de pyramide : cadre de grès, dalle de calcaire, moulure d'or et grand relief (Config/ExpeditionDecor.door_art) à plat.
+			door = {
+				frameMaterial = Enum.Material.Sandstone,
+				frameColor = Color3.fromRGB(196, 150, 96),
+				sealMaterial = Enum.Material.Limestone,
+				sealColor = Color3.fromRGB(222, 210, 180),
+				trimColor = Color3.fromRGB(240, 196, 70),
+				art = { kit = "Egypt", piece = "door_art", scale = 0.9 },
 			},
 			tint = Color3.fromRGB(255, 244, 220),
 			light = Color3.fromRGB(255, 215, 120), -- dorée
@@ -299,6 +377,15 @@ Pit.Sites = {
 				Enum.Material.Basalt,
 				Enum.Material.Foil,
 			},
+			surfaces = { "soft", "soft", "hard", "hard", "hard", "hard" },
+			decor = {}, -- Aile 3 pas encore faite : décor à venir avec ses modèles
+			door = {
+				frameMaterial = Enum.Material.Cobblestone,
+				frameColor = Color3.fromRGB(110, 120, 100),
+				sealMaterial = Enum.Material.Slate,
+				sealColor = Color3.fromRGB(90, 110, 90),
+				trimColor = Color3.fromRGB(60, 160, 120),
+			},
 			tint = Color3.fromRGB(238, 255, 240),
 			light = Color3.fromRGB(170, 255, 170), -- verte
 			dust = Color3.fromRGB(200, 255, 140), -- lucioles
@@ -308,6 +395,12 @@ Pit.Sites = {
 
 -- Ambiance autour du Gouffre (demande du propriétaire, 2026-12-21) : elle commence dès les abords (jusqu'au tapis), pas seulement
 -- sous la surface. Abords : teinte à moitié, poussière, brume de grains qui monte du Gouffre. Dedans : teinte entière et lampe.
+-- Passage libre autour du Gouffre (studs depuis le centre) : du bord en laiton au rail du tapis roulant. Le décor au sol y tient (PitRules).
+Pit.Decor = {
+	walkInner = 39.5,
+	walkOuter = 46,
+}
+
 Pit.Ambience = {
 	nearRadius = 63, -- studs depuis le centre du Gouffre : le tapis (55) et un peu au-delà
 	nearHeight = 25, -- studs au-dessus de la surface (sauts, balcon bas)

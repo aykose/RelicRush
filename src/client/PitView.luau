@@ -21,7 +21,8 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local ToolRules = require(ReplicatedStorage.Shared.ToolRules)
 
-local BaseUI = require(script.Parent.BaseUI)
+local PitAudio = require(script.Parent.PitAudio)
+local PitDecorView = require(script.Parent.PitDecorView)
 
 local PitView = {}
 
@@ -44,6 +45,8 @@ local parts: { [string]: BasePart } = {}
 local localDamage: { [string]: number } = {}
 local rubble: { [string]: boolean } = {} -- cases remplies par les éboulis (Pit.Rubble) : bloc ordinaire, comme côté serveur
 local pickaxeLevel = 1
+local refilling = false -- Effondrement en cours (12 s) : le serveur refuse les coups, donc pas de fissure ni de son
+local tombWasOpen = false -- pour le grondement : joué quand le Tombeau s'ouvre, puis quand il s'effondre
 local renown = 0
 
 local hitRemote: RemoteEvent
@@ -83,6 +86,7 @@ local function makePart(x: number, y: number, z: number)
 	part:SetAttribute("X", x)
 	part:SetAttribute("Y", y)
 	part:SetAttribute("Z", z)
+	part:SetAttribute("Surface", current.look.surfaces[block.layerIndex] or "hard") -- son du coup et de la casse (Config/Sounds.Pit)
 	local special = block.special
 	if special ~= nil then
 		local look = SPECIAL_LOOK[special.id]
@@ -189,10 +193,15 @@ local function removeBlock(key: string)
 	if part ~= nil then
 		parts[key] = nil
 		burst(part.Position, part.Color)
-		-- Le « pop » seulement pour les casses proches : à 11 joueurs, entendre tout le Gouffre deviendrait un bruit de fond.
+		-- La casse seulement pour les blocs proches, plus faible avec la distance : à 11 joueurs, entendre tout le Gouffre deviendrait un
+		-- bruit de fond.
 		local root = Players.LocalPlayer.Character and Players.LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
-		if root ~= nil and root:IsA("BasePart") and (root.Position - part.Position).Magnitude < 20 then
-			BaseUI.play("tick")
+		local distance = if root ~= nil and root:IsA("BasePart")
+			then (root.Position - part.Position).Magnitude
+			else math.huge
+		if distance < 24 then
+			local soft = part:GetAttribute("Surface") == "soft"
+			PitAudio.play(if soft then "breakSoft" else "breakHard", 1 - distance / 32)
 		end
 		part.CanCollide = false
 		local tween = TweenService:Create(part, TweenInfo.new(0.18), { Size = Vector3.zero, Transparency = 1 })
@@ -224,7 +233,7 @@ local function crack(part: BasePart, key: string)
 	if typeof(baseColor) == "Color3" then
 		part.Color = baseColor:Lerp(Color3.new(0, 0, 0), 0.5 * ratio)
 	end
-	BaseUI.play("hit")
+	PitAudio.play(if part:GetAttribute("Surface") == "soft" then "hitSoft" else "hitHard")
 end
 
 local pointer: Vector2? = nil -- dernière position du doigt (tactile) ; nil = souris
@@ -390,6 +399,7 @@ local function setZone(zone: string)
 	local current = site()
 	local inside = zone == "inside"
 	local near = zone ~= "out"
+	PitAudio.setLoop("deep", inside) -- grondement sourd sous la surface seulement
 	local tint = Color3.new(1, 1, 1)
 	if current ~= nil and near then
 		tint = if inside then current.look.tint else tint:Lerp(current.look.tint, Pit.Ambience.nearTintShare)
@@ -438,6 +448,13 @@ function PitView.start()
 		end
 		siteId = if type(state.site) == "string" then state.site else "Classic"
 		seed = state.seed
+		local nowRefilling = state.refilling == true
+		local nowOpen = state.tombOpen == true
+		if (nowOpen and not tombWasOpen) or (nowRefilling and not refilling) then
+			PitAudio.play("tombOpen")
+		end
+		tombWasOpen = nowOpen
+		refilling = nowRefilling
 		originPos = if typeof(state.origin) == "Vector3" then state.origin else Vector3.zero
 		broken = {}
 		if type(state.broken) == "table" then
@@ -461,6 +478,7 @@ function PitView.start()
 			buildRimFalls(current)
 			buildHaze(current)
 			tintLanterns(current)
+			PitDecorView.setSite(current, originPos)
 			ensureAmbience()
 			local emitter = dustEmitter :: ParticleEmitter
 			emitter.Color = ColorSequence.new(current.look.dust)
@@ -501,6 +519,11 @@ function PitView.start()
 								Transparency = 0,
 							})
 							:Play()
+						-- Le sable qui retombe, seulement pour un éboulis proche, plus faible avec la distance.
+						local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+						if root ~= nil and root:IsA("BasePart") and (root.Position - target).Magnitude < 30 then
+							PitAudio.play("rubble", 1 - (root.Position - target).Magnitude / 40)
+						end
 					end
 				end
 			end
@@ -544,7 +567,7 @@ function PitView.start()
 	local nextHit = 0
 	local nextRefused = 0 -- coup que le serveur refusera (pioche trop faible, bloc trop loin) : envoyé rarement, pour son message seulement
 	RunService.RenderStepped:Connect(function()
-		if not holding then
+		if not holding or refilling then
 			return
 		end
 		local now = os.clock()
