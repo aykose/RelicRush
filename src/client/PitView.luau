@@ -13,6 +13,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
+local Lighting = game:GetService("Lighting")
 
 local Pit = require(ReplicatedStorage.Shared.Config.Pit)
 local PitRules = require(ReplicatedStorage.Shared.PitRules)
@@ -76,7 +77,7 @@ local function makePart(x: number, y: number, z: number)
 	part.Size = Vector3.new(size, size, size)
 	part.Position = originPos + Vector3.new(ox, oy, oz)
 	part.Color = current.colors[block.layerIndex]
-	part.Material = Enum.Material.SmoothPlastic
+	part.Material = current.look.materials[block.layerIndex] or Enum.Material.SmoothPlastic
 	part.TopSurface = Enum.SurfaceType.Smooth
 	part.BottomSurface = Enum.SurfaceType.Smooth
 	part:SetAttribute("X", x)
@@ -248,6 +249,180 @@ local function targetUnderPointer(): BasePart?
 	return nil
 end
 
+-- Ambiance du Site (étape 5a, 2026-12-21) : teinte de l'image et poussière dans le Gouffre, sable qui coule du bord en Égypte.
+-- Tout est local et léger (mobile) : 1 émetteur de poussière qui suit le joueur, 6 filets de sable au plus.
+local RIM_FALLS = 6
+local tintEffect: ColorCorrectionEffect? = nil
+local dustAttachment: Attachment? = nil
+local dustEmitter: ParticleEmitter? = nil
+local rimFalls: { Attachment } = {}
+local haze: Part? = nil -- surface invisible au-dessus du Gouffre, d'où montent les grains (brume visible des abords)
+
+local function ensureAmbience()
+	if tintEffect == nil or tintEffect.Parent == nil then
+		local effect = Instance.new("ColorCorrectionEffect")
+		effect.Name = "PitTint"
+		effect.TintColor = Color3.new(1, 1, 1)
+		effect.Parent = Lighting
+		tintEffect = effect
+	end
+	if dustAttachment == nil or dustAttachment.Parent == nil then
+		local attachment = Instance.new("Attachment")
+		attachment.Name = "PitDust"
+		attachment.Parent = Workspace.Terrain
+		local emitter = Instance.new("ParticleEmitter")
+		emitter.Enabled = false
+		emitter.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		-- Une attache n'a pas de volume : les grains partent du joueur dans tous les sens puis ralentissent (Drag) et flottent autour.
+		emitter.Rate = 8
+		emitter.Lifetime = NumberRange.new(3, 5)
+		emitter.Speed = NumberRange.new(3, 7)
+		emitter.Drag = 1.2
+		emitter.SpreadAngle = Vector2.new(180, 180)
+		emitter.Size = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0),
+			NumberSequenceKeypoint.new(0.3, 0.18),
+			NumberSequenceKeypoint.new(1, 0),
+		})
+		emitter.LightEmission = 0.6
+		emitter.Parent = attachment
+		dustAttachment, dustEmitter = attachment, emitter
+	end
+end
+
+-- Brume au-dessus du Gouffre : une plaque invisible de la taille du Gouffre émet des grains lents qui montent, à la couleur de l'Aile.
+-- Active seulement quand le joueur est aux abords ou dedans (rien à calculer depuis le musée).
+local function buildHaze(current: Pit.Site)
+	if haze == nil or haze.Parent == nil then
+		local plate = Instance.new("Part")
+		plate.Name = "PitHaze"
+		plate.Anchored = true
+		plate.CanCollide = false
+		plate.CanQuery = false
+		plate.CanTouch = false
+		plate.Transparency = 1
+		local emitter = Instance.new("ParticleEmitter")
+		emitter.Enabled = false
+		emitter.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		emitter.Shape = Enum.ParticleEmitterShape.Box
+		emitter.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
+		emitter.ShapeInOut = Enum.ParticleEmitterShapeInOut.Outward
+		emitter.EmissionDirection = Enum.NormalId.Top
+		emitter.Rate = Pit.Ambience.hazeRate
+		emitter.Lifetime = NumberRange.new(5, 8)
+		emitter.Speed = NumberRange.new(1, 2.5)
+		emitter.SpreadAngle = Vector2.new(25, 25)
+		emitter.Size = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0),
+			NumberSequenceKeypoint.new(0.25, 0.7),
+			NumberSequenceKeypoint.new(1, 0),
+		})
+		emitter.LightEmission = 0.7
+		emitter.Parent = plate
+		plate.Parent = Workspace
+		haze = plate
+	end
+	local plate = haze :: Part
+	local diameter = (Pit.Grid.radius * 2 + 1) * Pit.Grid.blockSize
+	plate.Size = Vector3.new(diameter, 0.2, diameter)
+	plate.Position = originPos + Vector3.new(0, 0.5, 0)
+	local emitter = plate:FindFirstChildOfClass("ParticleEmitter") :: ParticleEmitter
+	emitter.Color = ColorSequence.new(current.look.dust)
+end
+
+-- Les lanternes du bord (décor de la place, Workspace.PitDecor, parts « LanternFlame ») prennent la lumière de l'Aile.
+local function tintLanterns(current: Pit.Site)
+	local decor = Workspace:FindFirstChild("PitDecor")
+	if decor == nil then
+		return
+	end
+	for _, item in decor:GetDescendants() do
+		if item.Name == "LanternFlame" and item:IsA("BasePart") then
+			item.Color = current.look.light
+			for _, light in item:GetChildren() do
+				if light:IsA("Light") then
+					light.Color = current.look.light
+				end
+			end
+		end
+	end
+end
+
+-- Filets de sable autour du bord (Sites avec look.rimFall) : reconstruits à chaque nouvelle graine.
+local function buildRimFalls(current: Pit.Site)
+	for _, old in rimFalls do
+		old:Destroy()
+	end
+	rimFalls = {}
+	local color = current.look.rimFall
+	if color == nil then
+		return
+	end
+	local size = Pit.Grid.blockSize
+	local edge = (Pit.Grid.radius + 0.5) * size
+	for index = 1, RIM_FALLS do
+		local angle = (index - 1) / RIM_FALLS * math.pi * 2 + seed % 7 -- la graine fait tourner les filets d'un Gouffre à l'autre
+		local outward = Vector3.new(math.cos(angle), 0, math.sin(angle))
+		local attachment = Instance.new("Attachment")
+		attachment.Name = "PitRimFall"
+		attachment.WorldPosition = originPos + outward * edge + Vector3.new(0, 0.5, 0)
+		attachment.Parent = Workspace.Terrain
+		local emitter = Instance.new("ParticleEmitter")
+		emitter.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		emitter.Color = ColorSequence.new(color)
+		emitter.Rate = 22
+		emitter.Lifetime = NumberRange.new(2, 2.6)
+		emitter.Speed = NumberRange.new(1.5, 2.5)
+		emitter.EmissionDirection = Enum.NormalId.Top
+		emitter.SpreadAngle = Vector2.new(8, 8)
+		emitter.Acceleration = Vector3.new(0, -30, 0) - outward * 1.5 -- tombe en longeant la paroi
+		emitter.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.1), NumberSequenceKeypoint.new(1, 0.5) })
+		emitter.Transparency =
+			NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 0.8) })
+		emitter.Parent = attachment
+		table.insert(rimFalls, attachment)
+	end
+end
+
+-- Zones d'ambiance : "out" (musée), "near" (abords, jusqu'au tapis), "inside" (sous la surface du Gouffre). La teinte change en douceur.
+local function setZone(zone: string)
+	ensureAmbience()
+	local current = site()
+	local inside = zone == "inside"
+	local near = zone ~= "out"
+	local tint = Color3.new(1, 1, 1)
+	if current ~= nil and near then
+		tint = if inside then current.look.tint else tint:Lerp(current.look.tint, Pit.Ambience.nearTintShare)
+	end
+	TweenService:Create(tintEffect :: ColorCorrectionEffect, TweenInfo.new(1.2), { TintColor = tint }):Play()
+	local emitter = dustEmitter :: ParticleEmitter
+	if current ~= nil then
+		emitter.Color = ColorSequence.new(current.look.dust)
+	end
+	emitter.Enabled = near
+	if haze ~= nil then
+		(haze:FindFirstChildOfClass("ParticleEmitter") :: ParticleEmitter).Enabled = near
+	end
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if root ~= nil then
+		local lamp = root:FindFirstChild("PitLamp")
+		if inside and current ~= nil then
+			if lamp == nil then
+				local light = Instance.new("PointLight")
+				light.Name = "PitLamp"
+				light.Range = 22
+				light.Brightness = 1.6
+				light.Shadows = false
+				light.Parent = root
+				lamp = light
+			end
+			(lamp :: PointLight).Color = current.look.light
+		elseif lamp ~= nil then
+			lamp:Destroy()
+		end
+	end
+end
+
 function PitView.start()
 	if not Settings.Features.pit then
 		return
@@ -281,6 +456,15 @@ function PitView.start()
 			end
 		end
 		rebuild()
+		local current = site()
+		if current ~= nil then
+			buildRimFalls(current)
+			buildHaze(current)
+			tintLanterns(current)
+			ensureAmbience()
+			local emitter = dustEmitter :: ParticleEmitter
+			emitter.Color = ColorSequence.new(current.look.dust)
+		end
 	end)
 	Remotes.get(Remotes.Names.PitBroken).OnClientEvent:Connect(function(keys: any)
 		if type(keys) ~= "table" then
@@ -409,15 +593,34 @@ function PitView.start()
 	-- dans la roche et montrait le vide. Le recul normal revient dès qu'on remonte.
 	local normalZoom = player.CameraMaxZoomDistance
 	local insidePit = false
+	local zone = "out"
 	task.spawn(function()
 		while true do
 			task.wait(0.25)
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 			local below = false
+			local newZone = "out"
 			if root ~= nil and root:IsA("BasePart") then
 				local offset = root.Position - originPos
+				local flat = Vector2.new(offset.X, offset.Z).Magnitude
 				local radius = (Pit.Grid.radius + 1) * Pit.Grid.blockSize
-				below = offset.Y < -Pit.Grid.blockSize and Vector2.new(offset.X, offset.Z).Magnitude < radius
+				below = offset.Y < -Pit.Grid.blockSize and flat < radius
+				if below then
+					newZone = "inside"
+				elseif
+					flat < Pit.Ambience.nearRadius
+					and offset.Y < Pit.Ambience.nearHeight
+					and offset.Y > -Pit.Grid.blockSize * 2
+				then
+					newZone = "near"
+				end
+				if newZone ~= "out" and dustAttachment ~= nil then
+					dustAttachment.WorldPosition = root.Position
+				end
+			end
+			if newZone ~= zone then
+				zone = newZone
+				setZone(newZone)
 			end
 			if below ~= insidePit then
 				insidePit = below

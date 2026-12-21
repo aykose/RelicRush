@@ -1123,3 +1123,18 @@ Choix du propriétaire entre le masque et le sarcophage : le sarcophage.
 - Outil de test Studio : DevHooks `pitSite("Egypt")` impose le Site du Gouffre (Tombeau des Pharaons sans Renommée 10).
 - Vérifié : Lune 61 OK, Studio 845/0 ; en Play, une Fouille d'Égypte part avec 3 morceaux dorés dans 3 salles. Pas vérifié en jeu : le
   ramassage d'un morceau (fenêtre de Studio cachée, les invites ne s'affichent pas) ; même code que les morceaux du Tableau.
+
+## 2026-12-21 : Gouffre habillé, étape 5a (matières, lumière, poussière)
+
+- Nouveau champ `look` dans chaque `Pit.Sites` (lu par `PitView`, client seulement) : une matière par couche, une teinte d'image
+  (ColorCorrectionEffect, légère), une lampe portée par le joueur dans le Gouffre, la couleur de la poussière, et `rimFall` (sable qui
+  coule du bord, Égypte seulement).
+- Écart avec le plan (section 7) : des matières INTÉGRÉES de Roblox au lieu de MaterialVariant (aucune texture à téléverser, légères
+  sur mobile, et la couleur de la couche les teinte). Classique : terre, boue, roche, grès, basalte, glace. Égypte : sable, calcaire,
+  grès, granit, marbre (lapis), feuille d'or. Slate reste réservé au bloc fissuré (contrôlé par `PitRules.validate`).
+- Lampe (PointLight, portée 22) : vu en Play, sans elle le fond du Gouffre est presque noir avec les matières texturées.
+- Coût mobile : 1 émetteur de poussière qui suit le joueur (8 grains/s), 6 filets de sable (Égypte), 1 lumière. À vérifier sur iPhone.
+- Demande du propriétaire (même jour) : « élargir l'ambiance autour du Gouffre ». Deux zones (`Pit.Ambience`) : aux abords (jusqu'au
+  tapis, 63 studs) teinte à moitié, poussière, brume de grains qui monte du Gouffre (30 grains/s, coupée loin du Gouffre) ; dedans, teinte
+  entière et lampe. Les 4 lanternes du bord (`PitDecor`, « LanternFlame ») prennent la lumière de l'Aile.
+- Restent pour l'étape 5 : décor du bord par Aile (Blender), sons (AudioPlayer), porte du Tombeau par Aile.

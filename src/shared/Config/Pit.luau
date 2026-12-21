@@ -32,6 +32,16 @@ export type Special = {
 	fromLayer: number, -- première couche où il apparaît
 }
 
+-- Habillage d'un Site, lu par le client seulement (docs/PLAN_TOMBEAUX.md section 7, étape 5a du 2026-12-21).
+-- Des matières intégrées de Roblox (pas de texture à téléverser) : légères sur mobile, et la couleur de la couche les teinte.
+export type Look = {
+	materials: { Enum.Material }, -- une par couche ; éviter Slate (réservé au bloc fissuré, Pit.Specials « cracked »)
+	tint: Color3, -- teinte légère de l'image quand on est dans le Gouffre (ColorCorrectionEffect)
+	light: Color3, -- lampe portée par le joueur dans le Gouffre : sans elle, le fond est presque noir (vu en Play)
+	dust: Color3, -- poussière qui flotte autour du joueur dans le Gouffre
+	rimFall: Color3?, -- s'il est donné : filets de sable qui coulent du bord (Égypte)
+}
+
 export type Site = {
 	id: string,
 	wing: string, -- Aile de Config/Wings dont viennent les reliques
@@ -40,6 +50,7 @@ export type Site = {
 	coinScale: number,
 	nameKeys: { string }, -- un nom par couche (dans l'ordre de Pit.Layers)
 	colors: { Color3 }, -- une couleur franche par couche : la profondeur se lit d'un coup d'œil (style « Roblox »)
+	look: Look,
 }
 
 local Pit = {}
@@ -220,6 +231,19 @@ Pit.Sites = {
 			Color3.fromRGB(58, 44, 86), -- obsidienne
 			Color3.fromRGB(92, 220, 235), -- cristal
 		},
+		look = {
+			materials = {
+				Enum.Material.Ground,
+				Enum.Material.Mud,
+				Enum.Material.Rock,
+				Enum.Material.Sandstone,
+				Enum.Material.Basalt,
+				Enum.Material.Ice,
+			},
+			tint = Color3.fromRGB(255, 245, 232),
+			light = Color3.fromRGB(255, 200, 140), -- chaude
+			dust = Color3.fromRGB(190, 180, 165), -- poussière grise
+		},
 	},
 	{
 		id = "Egypt",
@@ -235,6 +259,20 @@ Pit.Sites = {
 			Color3.fromRGB(150, 70, 70), -- granit rose
 			Color3.fromRGB(38, 70, 160), -- lapis-lazuli
 			Color3.fromRGB(255, 205, 60), -- or
+		},
+		look = {
+			materials = {
+				Enum.Material.Sand,
+				Enum.Material.Limestone,
+				Enum.Material.Sandstone,
+				Enum.Material.Granite,
+				Enum.Material.Marble,
+				Enum.Material.Foil,
+			},
+			tint = Color3.fromRGB(255, 244, 220),
+			light = Color3.fromRGB(255, 215, 120), -- dorée
+			dust = Color3.fromRGB(255, 215, 120), -- poussière dorée
+			rimFall = Color3.fromRGB(236, 204, 140), -- le sable du bord
 		},
 	},
 	{
@@ -252,8 +290,30 @@ Pit.Sites = {
 			Color3.fromRGB(30, 30, 35), -- basalte
 			Color3.fromRGB(255, 190, 40), -- or aztèque
 		},
+		look = {
+			materials = {
+				Enum.Material.LeafyGrass,
+				Enum.Material.Mud,
+				Enum.Material.Cobblestone,
+				Enum.Material.Marble,
+				Enum.Material.Basalt,
+				Enum.Material.Foil,
+			},
+			tint = Color3.fromRGB(238, 255, 240),
+			light = Color3.fromRGB(170, 255, 170), -- verte
+			dust = Color3.fromRGB(200, 255, 140), -- lucioles
+		},
 	},
 } :: { Site }
+
+-- Ambiance autour du Gouffre (demande du propriétaire, 2026-12-21) : elle commence dès les abords (jusqu'au tapis), pas seulement
+-- sous la surface. Abords : teinte à moitié, poussière, brume de grains qui monte du Gouffre. Dedans : teinte entière et lampe.
+Pit.Ambience = {
+	nearRadius = 63, -- studs depuis le centre du Gouffre : le tapis (55) et un peu au-delà
+	nearHeight = 25, -- studs au-dessus de la surface (sauts, balcon bas)
+	nearTintShare = 0.5, -- part de la teinte de l'Aile aux abords
+	hazeRate = 30, -- grains par seconde au-dessus du Gouffre (visibles de tout le tour)
+}
 
 -- Éboulis (décision du propriétaire, 2026-12-21) : sur un serveur plein, les couches du haut partent en une minute et un nouveau
 -- joueur (petite pioche) n'a plus rien à sa portée jusqu'au prochain Gouffre. Les cases vides des `layers` premières couches se

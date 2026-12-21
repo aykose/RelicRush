@@ -456,6 +456,23 @@ function PitRules.validate(): (boolean, string?)
 		if #site.colors ~= #Pit.Layers or #site.nameKeys ~= #Pit.Layers then
 			return false, "Site " .. site.id .. " : une couleur et un nom par couche"
 		end
+		if #site.look.materials ~= #Pit.Layers then
+			return false, "Site " .. site.id .. " : une matière par couche (look.materials)"
+		end
+		for _, material in site.look.materials do
+			if material == Enum.Material.Slate then
+				return false, "Site " .. site.id .. " : Slate est réservé au bloc fissuré"
+			end
+		end
+	end
+	local ambience = Pit.Ambience
+	if
+		ambience.nearRadius <= (Pit.Grid.radius + 1) * Pit.Grid.blockSize
+		or ambience.nearTintShare < 0
+		or ambience.nearTintShare > 1
+		or ambience.hazeRate < 0
+	then
+		return false, "Pit.Ambience : les abords doivent dépasser le bord du Gouffre"
 	end
 	-- Éboulis : jamais dans la couche du fond (on reboucherait la porte du Tombeau et le compte deviendrait trompeur).
 	local rubble = Pit.Rubble
