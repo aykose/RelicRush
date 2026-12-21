@@ -293,17 +293,78 @@ function PitRules.isTombSoon(deepestByColumn: { [string]: number }, playerCount:
 	return PitRules.bottomRatio(deepestByColumn) >= PitRules.tombThreshold(playerCount) * Pit.Tomb.soonFactor
 end
 
+-- État de la porte scellée, pour le panneau du client (TombUI) : colonnes déjà creusées jusqu'à la dernière couche, colonnes à atteindre
+-- (seuil selon le nombre de joueurs), secondes avant la fin du délai minimum. `broken` = clés « x,y,z » des blocs cassés ;
+-- `minOpenAt` = heure serveur partagée (GetServerTimeNow) où le délai minimum se termine, envoyée par le serveur.
+function PitRules.tombDoorStatus(
+	broken: { [string]: boolean },
+	playerCount: number,
+	minOpenAt: number,
+	now: number
+): { reached: number, needed: number, waitSeconds: number }
+	local deepest: { [string]: number } = {}
+	for key in broken do
+		local x, y, z = string.match(key, "^(-?%d+),(-?%d+),(-?%d+)$")
+		if x ~= nil then
+			local column = x .. "," .. z
+			deepest[column] = math.max(deepest[column] or 0, tonumber(y) :: number)
+		end
+	end
+	local reached = math.floor(PitRules.bottomRatio(deepest) * PitRules.columnCount() + 0.5)
+	return {
+		reached = reached,
+		needed = math.ceil(PitRules.tombThreshold(playerCount) * PitRules.columnCount() - 1e-9),
+		waitSeconds = math.max(0, math.ceil(minOpenAt - now)),
+	}
+end
+
+-- Délai minimum (décision du 2026-12-21) : pas d'ouverture par le fond avant `minWaitSeconds` après la graine, même fond atteint.
+function PitRules.tombAllowed(seededAt: number, now: number): boolean
+	return now - seededAt >= Pit.Tomb.minWaitSeconds
+end
+
 -- Ouverture forcée : après `maxWaitSeconds` sans Tombeau depuis la dernière graine (décision du propriétaire : 1 h, un événement régulier).
 function PitRules.tombForced(seededAt: number, now: number): boolean
 	return now - seededAt >= Pit.Tomb.maxWaitSeconds
 end
 
--- Colonnes du puits central qui s'effondre à l'ouverture, jusqu'à la porte du Tombeau (au fond, au centre).
-function PitRules.shaftColumns(): { { number } }
-	local r = Pit.Tomb.shaftRadius
-	local columns = {}
+-- Colonnes où la porte du Tombeau peut se trouver : tout le puits (shaftRadius autour) doit tenir dans le Gouffre. Triées (déterministe).
+function PitRules.doorCandidates(): { { number } }
+	local r, shaft = Pit.Grid.radius, Pit.Tomb.shaftRadius
+	local list = {}
 	for x = -r, r do
 		for z = -r, r do
+			local fits = true
+			for dx = -shaft, shaft do
+				for dz = -shaft, shaft do
+					if not PitRules.inBounds(x + dx, 1, z + dz) then
+						fits = false
+					end
+				end
+			end
+			if fits then
+				table.insert(list, { x, z })
+			end
+		end
+	end
+	return list
+end
+
+-- Colonne de la porte du Tombeau pour cette graine (décision du 2026-12-21 : plus toujours au centre). Rend x, z.
+function PitRules.doorColumn(seed: number): (number, number)
+	local candidates = PitRules.doorCandidates()
+	local index = 1 + math.floor(SeededRandom.at(seed, 0, 0, 0, 77) * #candidates)
+	local column = candidates[math.clamp(index, 1, #candidates)]
+	return column[1], column[2]
+end
+
+-- Colonnes du puits qui s'effondre à l'ouverture, jusqu'à la porte du Tombeau (au fond, sous la colonne de la porte).
+function PitRules.shaftColumns(seed: number): { { number } }
+	local r = Pit.Tomb.shaftRadius
+	local doorX, doorZ = PitRules.doorColumn(seed)
+	local columns = {}
+	for x = doorX - r, doorX + r do
+		for z = doorZ - r, doorZ + r do
 			if PitRules.inBounds(x, 1, z) then
 				table.insert(columns, { x, z })
 			end
@@ -332,7 +393,17 @@ function PitRules.validate(): (boolean, string?)
 			return false, "couche sans rareté " .. index
 		end
 		local previous = Pit.Layers[index - 1]
-		if previous ~= nil and (layer.health <= previous.health or layer.minPickaxe < previous.minPickaxe) then
+		if (layer.minHits or 0) < 1 then
+			return false, "couche " .. index .. " : minHits doit valoir au moins 1"
+		end
+		if
+			previous ~= nil
+			and (
+				layer.health <= previous.health
+				or layer.minPickaxe < previous.minPickaxe
+				or layer.minHits < previous.minHits
+			)
+		then
 			return false, "couche " .. index .. " pas plus dure que la précédente"
 		end
 	end

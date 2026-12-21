@@ -18,10 +18,22 @@ function ToolRules.backpack(level: number): Tools.Backpack
 	return Tools.Backpacks[math.clamp(level, 1, #Tools.Backpacks)]
 end
 
--- Dégâts d'un coup dans ce Site : puissance x échelle du Site x bonus de Renommée.
+-- Bonus de puissance de la Renommée : +renownPowerBonus par niveau, plafonné à renownPowerMax.
+function ToolRules.renownBonus(renown: number): number
+	return math.min(Tools.Rules.renownPowerMax, Tools.Rules.renownPowerBonus * math.max(0, renown))
+end
+
+-- Dégâts d'un coup dans ce Site : puissance x échelle du Site x bonus de Renommée (plafonné).
 function ToolRules.damage(level: number, site: Pit.Site, renown: number): number
-	local bonus = 1 + Tools.Rules.renownPowerBonus * math.max(0, renown)
-	return ToolRules.pickaxe(level).power * site.healthScale * bonus
+	return ToolRules.pickaxe(level).power * site.healthScale * (1 + ToolRules.renownBonus(renown))
+end
+
+-- Dégâts d'un coup sur CE bloc : jamais plus que PV / minHits (arrondi au-dessus), pour qu'il faille toujours au moins `minHits` coups
+-- de sa couche, même avec la meilleure pioche (décision du 2026-12-21). PV entiers : ceil(PV / n) x n >= PV, donc n coups suffisent.
+function ToolRules.hitDamage(level: number, site: Pit.Site, renown: number, health: number, minHits: number?): number
+	local raw = ToolRules.damage(level, site, renown)
+	local hits = math.max(1, minHits or 1)
+	return math.min(raw, math.ceil(health / hits))
 end
 
 -- Prix du niveau SUIVANT (nil = niveau max). Le prix suit l'échelle de pièces du Site.

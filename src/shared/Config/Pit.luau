@@ -13,6 +13,9 @@ export type Layer = {
 	gangueChance: number, -- en %, chance qu'un bloc cassé libère une Gangue
 	fragmentChance: number, -- en %, chance d'un Fragment
 	minPickaxe: number, -- niveau de pioche minimal pour abîmer ce bloc (permis de profondeur)
+	-- Coups minimum pour casser un bloc de cette couche, QUELLE QUE SOIT la pioche (décision du 2026-12-21 : avec une grosse pioche,
+	-- on descendait les 22 rangées en 5 s). Le bloc fêlé (PV ramenés à 1) se casse toujours en un coup.
+	minHits: number,
 	rarityWeights: { [string]: number }, -- poids des raretés d'une Gangue (identifiants de Config/Relics.Rarities)
 }
 
@@ -49,71 +52,80 @@ Pit.Grid = {
 }
 
 -- Couches communes à tous les Sites (l'échelle du Site multiplie PV et pièces).
+-- 2026-12-21 (demandes du propriétaire) : fond rallongé, 22 -> 28 puis 36 rangées. On passe VITE les couches du haut (minces, 1 coup),
+-- puis chaque couche est plus épaisse et plus dure (rangées 2, 3, 5, 7, 9, 10 ; coups minimum 1, 1, 2, 3, 4, 5). Après un changement
+-- de rangées, relancer tools/studio/build_pit.luau en Édition (parois et fond suivent la profondeur), puis sauvegarder la place.
 Pit.Layers = {
 	{
 		id = "topsoil",
 		nameKey = "pit.layer.1",
-		rows = 3,
+		rows = 2,
 		health = 3,
 		coins = 2,
 		gangueChance = 14,
 		fragmentChance = 0,
 		minPickaxe = 1,
+		minHits = 1,
 		rarityWeights = { Common = 80, Uncommon = 18, Rare = 2 },
 	},
 	{
 		id = "clay",
 		nameKey = "pit.layer.2",
-		rows = 4,
+		rows = 3,
 		health = 9,
 		coins = 7,
 		gangueChance = 13,
 		fragmentChance = 1,
 		minPickaxe = 2,
+		minHits = 1,
 		rarityWeights = { Common = 55, Uncommon = 33, Rare = 10, Epic = 2 },
 	},
 	{
 		id = "stone",
 		nameKey = "pit.layer.3",
-		rows = 4,
+		rows = 5,
 		health = 28,
 		coins = 22,
 		gangueChance = 13,
 		fragmentChance = 2,
 		minPickaxe = 4,
+		minHits = 2,
 		rarityWeights = { Common = 28, Uncommon = 38, Rare = 25, Epic = 8, Legendary = 1 },
 	},
 	{
 		id = "sandstone",
 		nameKey = "pit.layer.4",
-		rows = 4,
+		rows = 7,
 		health = 80,
 		coins = 65,
 		gangueChance = 14,
 		fragmentChance = 3,
 		minPickaxe = 6,
+		minHits = 3,
 		rarityWeights = { Uncommon = 30, Rare = 38, Epic = 24, Legendary = 7, Mythic = 1 },
 	},
 	{
 		id = "obsidian",
 		nameKey = "pit.layer.5",
-		rows = 4,
+		rows = 9,
 		health = 230,
 		coins = 190,
 		gangueChance = 15,
 		fragmentChance = 4,
 		minPickaxe = 8,
+		minHits = 4,
 		rarityWeights = { Rare = 30, Epic = 40, Legendary = 23, Mythic = 6.5, Divine = 0.5 },
 	},
 	{
 		id = "crystal",
 		nameKey = "pit.layer.6",
-		rows = 3,
+		rows = 10,
 		health = 650,
 		coins = 560,
 		gangueChance = 16,
 		fragmentChance = 6,
 		minPickaxe = 10,
+		minHits = 5,
 		rarityWeights = { Epic = 35, Legendary = 40, Mythic = 20, Divine = 4.6, Secret = 0.4 },
 	},
 } :: { Layer }
@@ -248,7 +260,12 @@ Pit.Tomb = {
 	minFactor = 0.35, -- un joueur seul : 35 % du seuil (environ 12 % de la couche du fond)
 	soonFactor = 0.7, -- annonce « le Tombeau va bientôt s'ouvrir » à 70 % du seuil
 	maxWaitSeconds = 3600, -- décision du propriétaire : après 1 h sans ouverture, la terre tremble et le Tombeau s'ouvre quand même (un événement régulier)
-	shaftRadius = 1, -- à l'ouverture, le puits central (colonnes |x|, |z| <= 1) s'effondre jusqu'à la porte, au fond
+	shaftRadius = 1, -- à l'ouverture, le puits (3 x 3 colonnes autour de la porte) s'effondre jusqu'à elle, au fond
+	-- 2026-12-21 (demande du propriétaire) : la porte n'est plus toujours au centre ; sa colonne est tirée par la graine (PitRules.doorColumn),
+	-- donc elle change à chaque Gouffre et tout le monde la voit au même endroit.
+	-- Délai minimum (décision du 2026-12-21) : même si le fond est atteint, le Tombeau ne s'ouvre pas moins de 15 min après la graine.
+	-- Les grosses pioches ne raccourcissent plus le cycle : 15 min (minimum) à 1 h (ouverture forcée).
+	minWaitSeconds = 900,
 	refillSeconds = 12, -- durée de l'Effondrement (cinématique) avant la nouvelle graine
 	openSeconds = 240, -- le Tombeau reste ouvert 4 minutes : les Fouilles partent sans délai (ExpeditionLobbyService), puis le Gouffre se rebouche
 	-- Gangue du Tombeau (victoire seulement) : Légendaire ou mieux, déposée directement dans l'Atelier.

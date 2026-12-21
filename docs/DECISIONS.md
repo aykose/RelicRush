@@ -1062,3 +1062,29 @@ Après l'avertissement Roblox dû au Baiser, les 6 œuvres à risque (nu, violen
   (`deepBlocks`, couche 3 = la pierre ou plus bas, `Quests.deepLayerMin`), qui aide aussi le serveur à atteindre le Tombeau.
 - L'entrée par la Faille (si `riftEntry` revient à true) garde la gratuite du jour et le délai de 30 min, sans ticket.
 - Tests Studio remis à jour avec le mode B et le tutoriel sans Faille (843 vérifications, 0 échec) ; tests Lune du ménage (`50_menage.spec.luau`).
+
+## 2026-12-21 : la grosse pioche descendait le Gouffre en 5 s (avant l'étape 3 de docs/PLAN_TOMBEAUX.md)
+
+Signalé par le propriétaire. Cause : à partir de la pioche 11 (ou 9 avec 10 Renommées), chaque bloc cassait en un coup ; 22 rangées à 4 coups/s
+= 5 s, et un serveur bien équipé ouvrait le Tombeau en moins d'une minute. /conseil fait en synthèse (agents du projet non chargés dans
+cette session) ; choix du propriétaire : A + C léger + délai minimum, et deux idées à lui (fond plus profond, porte au hasard).
+- Coups minimum par couche (`Pit.Layers[].minHits` : 1, 1, 2, 3, 4, 5 ; voir le second retour plus bas) : `ToolRules.hitDamage` plafonne un coup à PV / minHits (arrondi au-dessus).
+  Le bloc fêlé (1 PV) reste en un coup. Les petites pioches ne changent pas.
+- Bonus de Renommée sur la puissance plafonné à +50 % (`Tools.Rules.renownPowerMax`) ; avant : +15 % par Renommée sans limite (x2,5 à 10).
+- Délai minimum : le Tombeau ne s'ouvre pas par le fond moins de 15 min après la graine (`Pit.Tomb.minWaitSeconds`). Fond atteint trop tôt :
+  message « encore scellé, s'ouvre dans X min », puis ouverture par la boucle de 5 s. L'ouverture forcée à 1 h reste.
+- Fond rallongé : 22 -> 28 rangées (pierre 5, grès 5, obsidienne 6, cristal 5). Parois, bouchons et fond de la place ajustés par la nouvelle
+  étape 2c de `tools/studio/build_pit.luau` (idempotente). Descente d'une colonne avec la meilleure pioche : 5 s -> environ 15 s (puis 36 rangées, ~30 s, plus bas).
+- Porte du Tombeau tirée par la graine (`PitRules.doorColumn`), plus toujours au centre ; le puits 3 x 3 s'effondre au-dessus d'elle.
+- Simulation : Renommée 1 en 27,3 min (27,0 avant) : la progression ne bouge pas. Tests : Lune `55_pioche.spec.luau`, Studio 843/0.
+
+Second retour du propriétaire le même jour (captures) : « le Gouffre paraît creux », « le Tombeau ne s'ouvre pas », « encore plus profond,
+vite au début puis de plus en plus long ». Réponses :
+- Profondeur 28 -> 36 rangées : 2, 3, 5, 7, 9, 10 rangées par couche, coups minimum 1, 1, 2, 3, 4, 5. Les couches du haut passent vite,
+  celles du fond sont épaisses ET dures. Meilleure pioche : environ 30 s pour une colonne. Renommée 1 : 27,4 min (inchangé).
+- Effet creux : la fissure rétrécissait le bloc (fentes sur le vide non dessiné) -> le bloc s'assombrit à la place ; les blocs sont dessinés
+  sur deux épaisseurs autour d'un trou (une avant) ; recul de caméra limité à 9 studs sous la surface (`Settings.UI.pitCameraZoom`).
+- « Ne s'ouvre pas » = la règle voulue (14 colonnes au fond en solo + 15 min) mais invisible. Panneau sur la porte (TombUI) :
+  « SCELLÉ · x/14 colonnes au fond · s'ouvre au plus tôt dans mm:ss », calculé par la fonction pure `PitRules.tombDoorStatus` (testée).
+  Sans AlwaysOnTop : à travers la roche, il trahirait l'endroit de la porte ; depuis la surface, l'annonce pit.tombSealed suffit.
+- Améliorations : pas de changement. Elles repartent déjà à zéro à chaque Renommée et leurs prix montent ; la pioche de test Studio revient à 1.

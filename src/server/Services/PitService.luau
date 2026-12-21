@@ -23,6 +23,7 @@ local RestoreRules = require(ReplicatedStorage.Shared.RestoreRules)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local Social2 = require(ReplicatedStorage.Shared.Config.Social2)
 local ToolRules = require(ReplicatedStorage.Shared.ToolRules)
+local Tools = require(ReplicatedStorage.Shared.Config.Tools)
 local Wings = require(ReplicatedStorage.Shared.Config.Wings)
 local WingRules = require(ReplicatedStorage.Shared.WingRules)
 
@@ -56,7 +57,9 @@ local tombEntered: { [number]: boolean } = {}
 local collapsing = false
 -- Ouverture du Tombeau (docs/PLAN_TOMBEAUX.md) : heure (os.clock) de la graine, pour l'ouverture forcée après 1 h ; annonce « bientôt » déjà faite.
 local seededAt = 0
+local minOpenAt = 0 -- heure serveur partagée (GetServerTimeNow) de la fin du délai minimum : affichée sur la porte (TombUI)
 local soonAnnounced = false
+local sealedAnnounced = false -- « fond atteint, le Tombeau s'ouvrira dans X min » déjà annoncé pour cette graine
 -- Porte du Tombeau : une dalle scellée au fond du Gouffre, au centre. Son invite (serveur) n'est active que pendant l'ouverture.
 local doorModel: Model? = nil
 local doorSeal: BasePart? = nil
@@ -193,6 +196,7 @@ local function sendState(target: Player?)
 		collapsing = collapsing,
 		tombEndsAt = tombEndsAt,
 		refillAt = refillAt,
+		minOpenAt = minOpenAt,
 		origin = origin(),
 	}
 	if target ~= nil then
@@ -277,6 +281,20 @@ local function updateDoor()
 	prompt.Enabled = tombOpen
 end
 
+-- La porte va sous la colonne tirée par la graine (PitRules.doorColumn) : elle change de place à chaque Gouffre. Le centre de la grille
+-- est l'origine ; la porte garde sa hauteur (au fond, sous la dernière couche).
+local function placeDoor()
+	local model = doorModel
+	if model == nil or model.PrimaryPart == nil then
+		return
+	end
+	local base = origin()
+	local doorX, doorZ = PitRules.doorColumn(seed)
+	local size = Pit.Grid.blockSize
+	local current = model:GetPivot()
+	model:PivotTo(CFrame.new(base.X + doorX * size, current.Position.Y, base.Z + doorZ * size))
+end
+
 -- Nouvelle graine : le Gouffre est rebouché (Effondrement). Le Site suit la moyenne des Ailes des joueurs présents.
 local function reseed()
 	site = siteForServer()
@@ -286,7 +304,10 @@ local function reseed()
 	tombEndsAt, refillAt = 0, 0
 	tombEntered = {}
 	seededAt = os.clock()
+	minOpenAt = Workspace:GetServerTimeNow() + Pit.Tomb.minWaitSeconds
 	soonAnnounced = false
+	sealedAnnounced = false
+	placeDoor()
 	updateDoor()
 	sendState(nil)
 end
@@ -410,7 +431,7 @@ end
 -- À l'ouverture, le puits central s'effondre jusqu'à la porte (pas de butin : c'est la terre qui cède). Les clients retirent ces blocs.
 local function collapseShaft()
 	local keys: { string } = {}
-	for _, column in PitRules.shaftColumns() do
+	for _, column in PitRules.shaftColumns(seed) do
 		for y = 1, PitRules.depth do
 			if breakAt(column[1], y, column[2]) then
 				table.insert(keys, PitRules.key(column[1], y, column[2]))
@@ -461,7 +482,16 @@ local function checkTomb()
 	end
 	local count = #Players:GetPlayers()
 	if PitRules.isTombOpen(deepestByColumn, count) then
-		openTomb(false)
+		if PitRules.tombAllowed(seededAt, os.clock()) then
+			openTomb(false)
+		elseif not sealedAnnounced then
+			-- Fond atteint trop tôt (délai minimum du 2026-12-21) : on le dit une fois, la boucle de 5 s l'ouvrira à l'heure.
+			sealedAnnounced = true
+			local minutes = math.max(1, math.ceil((Pit.Tomb.minWaitSeconds - (os.clock() - seededAt)) / 60))
+			for _, player in Players:GetPlayers() do
+				notify(player, "pit.tombSealed", minutes)
+			end
+		end
 	elseif not soonAnnounced and PitRules.isTombSoon(deepestByColumn, count) then
 		soonAnnounced = true
 		for _, player in Players:GetPlayers() do
@@ -512,7 +542,7 @@ local function handleHit(player: Player, x: any, y: any, z: any)
 		damageByKey[key] = entry
 	end
 	local current = entry :: BlockDamage
-	current.damage += ToolRules.damage(data.pit.pickaxe, site, data.rebirths)
+	current.damage += ToolRules.hitDamage(data.pit.pickaxe, site, data.rebirths, block.health, block.layer.minHits)
 	if not current.hitters[player.UserId] then
 		current.hitters[player.UserId] = true
 		current.count += 1
@@ -840,8 +870,11 @@ function PitService.start()
 			task.wait(5)
 			if #Players:GetPlayers() == 0 then
 				seededAt = os.clock()
+				minOpenAt = Workspace:GetServerTimeNow() + Pit.Tomb.minWaitSeconds
 			elseif not tombOpen and not collapsing and PitRules.tombForced(seededAt, os.clock()) then
 				openTomb(true)
+			elseif not tombOpen and not collapsing then
+				checkTomb() -- fond atteint pendant le délai minimum : ouverture dès qu'il est écoulé
 			end
 		end
 	end)
@@ -852,7 +885,15 @@ function PitService.start()
 			reseed()
 		end
 	end
-	DataService.onLoaded(function()
+	DataService.onLoaded(function(player, data)
+		-- Outil de test, JAMAIS en production : dans Studio, pioche au niveau Settings.Dev.studioPickaxe (borné aux pioches existantes).
+		if RunService:IsStudio() then
+			local level = math.clamp(Settings.Dev.studioPickaxe or 1, 1, #Tools.Pickaxes)
+			if data.pit.pickaxe < level then
+				data.pit.pickaxe = level
+				publishMine(player)
+			end
+		end
 		refreshFreshSite()
 	end)
 	Players.PlayerRemoving:Connect(function()

@@ -120,7 +120,7 @@ local function simulate(seed: number, verbose: boolean)
 		end
 		y += 1
 		local block = PitRules.blockAt(site, seed, math.floor(random() * 9) - 4, y, math.floor(random() * 9) - 4)
-		local hits = math.ceil(block.health / ToolRules.damage(pick, site, 0))
+		local hits = math.ceil(block.health / ToolRules.hitDamage(pick, site, 0, block.health, block.layer.minHits))
 		advance(hits / ToolRules.pickaxe(pick).speed + MOVE_SECONDS)
 		local loot = PitRules.rollLoot(site, block, 1, 1, random)
 		coins += loot.coins

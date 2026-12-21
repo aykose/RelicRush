@@ -36,7 +36,7 @@ end)
 H.test("Config du Gouffre valide", function()
 	local ok, why = PitRules.validate()
 	H.ok(ok, why)
-	H.eq(PitRules.depth, 22, "profondeur")
+	H.eq(PitRules.depth, 36, "profondeur (22 -> 36 le 2026-12-21)")
 	H.eq(PitRules.columnCount(), 113, "colonnes d'un disque de rayon 6")
 end)
 
@@ -50,7 +50,8 @@ end)
 H.test("inBounds refuse le flou et le hors-grille", function()
 	H.ok(PitRules.inBounds(0, 1, 0), "centre surface")
 	H.ok(not PitRules.inBounds(0, 0, 0), "au-dessus")
-	H.ok(not PitRules.inBounds(0, 23, 0), "sous le fond")
+	H.ok(PitRules.inBounds(0, PitRules.depth, 0), "dernière rangée")
+	H.ok(not PitRules.inBounds(0, PitRules.depth + 1, 0), "sous le fond")
 	H.ok(not PitRules.inBounds(6, 1, 1), "hors du disque")
 	H.ok(not PitRules.inBounds(0.5, 1, 0), "non entier")
 	H.ok(not PitRules.inBounds("0", 1, 0), "texte")
@@ -76,7 +77,7 @@ H.test("blockAt : déterministe, couche correcte, part de blocs spéciaux plausi
 			end
 		end
 	end
-	H.eq(total, 113 * 22, "nombre de blocs")
+	H.eq(total, 113 * PitRules.depth, "nombre de blocs")
 	H.near(specials / total, 0.11, 0.025, "part de spéciaux (~11 %)")
 end)
 
@@ -238,11 +239,11 @@ H.test("Tombeau : seuil selon les joueurs, annonce, ouverture forcée après 1 h
 	H.ok(near(PitRules.tombThreshold(0), 0.35 * 0.35), "0 compte comme 1")
 	H.ok(not PitRules.tombForced(100, 100 + 3599), "59 min 59 : pas encore")
 	H.ok(PitRules.tombForced(100, 100 + 3600), "1 h : forcé")
-	local shaft = PitRules.shaftColumns()
+	local shaft = PitRules.shaftColumns(12345)
 	H.eq(#shaft, 9, "puits 3 x 3")
 	-- Jauge : avec 1 joueur, 14 colonnes sur 113 au fond suffisent (12,4 %), avec 8 il en faut 40.
 	local deepest = {}
-	local lastLayerStart = PitRules.depth - 2
+	local lastLayerStart = PitRules.depth - Pit.Layers[#Pit.Layers].rows + 1
 	for i = 1, 14 do
 		deepest["c" .. i] = lastLayerStart
 	end

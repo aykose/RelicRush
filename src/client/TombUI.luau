@@ -122,6 +122,65 @@ function TombUI.start()
 		Remotes.get(Remotes.Names.ExpeditionLeave):FireServer()
 	end)
 
+	-- Panneau au-dessus de la porte scellée (2026-12-21 : « le Tombeau ne s'ouvre pas » sans savoir pourquoi). Il dit combien de colonnes
+	-- sont au fond sur combien, et le délai minimum restant. Calcul pur : PitRules.tombDoorStatus ; le client ne décide de rien.
+	local brokenKeys: { [string]: boolean } = {}
+	local doorBoard: BillboardGui? = nil
+	local doorLabel: TextLabel? = nil
+	local function ensureBoard(): TextLabel?
+		local door = Workspace:FindFirstChild("TombDoor")
+		local seal = door and door:FindFirstChild("Seal")
+		if seal == nil or not seal:IsA("BasePart") then
+			return nil
+		end
+		if doorBoard ~= nil and doorBoard.Parent == seal then
+			return doorLabel
+		end
+		local board = Instance.new("BillboardGui")
+		board.Name = "TombStatus"
+		board.Size = UDim2.fromScale(9, 2.6) -- en studs : lisible devant la porte sans sortir de l'écran de près
+		board.StudsOffset = Vector3.new(0, 5, 0)
+		-- Lu au fond du puits, devant la porte : c'est là que le joueur se demande pourquoi elle reste fermée (depuis la surface,
+		-- l'annonce pit.tombSealed le dit déjà). Pas d'AlwaysOnTop : à travers 36 rangées de roche, il trahirait l'endroit de la porte.
+		board.MaxDistance = 60
+		board.AlwaysOnTop = false
+		board.LightInfluence = 0
+		local label = new("TextLabel", {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = C.PARCH,
+			BackgroundTransparency = 0.1,
+			Font = Enum.Font.GothamBold,
+			TextColor3 = C.TEXT,
+			TextScaled = true,
+			TextWrapped = true,
+			Text = "",
+		}, board)
+		new("UICorner", { CornerRadius = UDim.new(0.18, 0) }, label)
+		new("UIStroke", {
+			Color = C.BRASS,
+			Thickness = 3,
+			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		}, label)
+		new("UIPadding", {
+			PaddingLeft = UDim.new(0.05, 0),
+			PaddingRight = UDim.new(0.05, 0),
+			PaddingTop = UDim.new(0.08, 0),
+			PaddingBottom = UDim.new(0.08, 0),
+		}, label)
+		board.Parent = seal
+		doorBoard, doorLabel = board, label
+		return label
+	end
+	Remotes.get(Remotes.Names.PitBroken).OnClientEvent:Connect(function(keys: any)
+		if type(keys) == "table" then
+			for _, key in keys do
+				if type(key) == "string" then
+					brokenKeys[key] = true
+				end
+			end
+		end
+	end)
+
 	local state: any = nil
 	local function tombName(): string
 		local site = if state ~= nil then PitRules.getSite(state.site) else nil
@@ -145,6 +204,14 @@ function TombUI.start()
 	Remotes.get(Remotes.Names.PitState).OnClientEvent:Connect(function(payload: any)
 		if type(payload) == "table" then
 			state = payload
+			brokenKeys = {}
+			if type(payload.broken) == "table" then
+				for _, key in payload.broken do
+					if type(key) == "string" then
+						brokenKeys[key] = true
+					end
+				end
+			end
 			labelPrompt()
 		end
 	end)
@@ -161,6 +228,27 @@ function TombUI.start()
 				banner.Text = text("pit.collapseBanner", clock(left))
 			end
 			banner.Visible = phase ~= nil
+			local label = ensureBoard()
+			if label ~= nil and doorBoard ~= nil then
+				local sealed = phase == nil and state ~= nil and type(state.minOpenAt) == "number"
+				doorBoard.Enabled = sealed
+				if sealed then
+					local status = PitRules.tombDoorStatus(
+						brokenKeys,
+						#Players:GetPlayers(),
+						state.minOpenAt,
+						Workspace:GetServerTimeNow()
+					)
+					label.Text = if status.waitSeconds > 0
+						then text(
+							"tomb.door.sealedWait",
+							math.min(status.reached, status.needed),
+							status.needed,
+							clock(status.waitSeconds)
+						)
+						else text("tomb.door.sealed", math.min(status.reached, status.needed), status.needed)
+				end
+			end
 			local queuedAt = player:GetAttribute("ExpeditionQueuedAt")
 			local queued = player:GetAttribute("ExpeditionState") == "queued" and type(queuedAt) == "number"
 			if queued then

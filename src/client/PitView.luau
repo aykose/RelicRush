@@ -100,16 +100,25 @@ local function makePart(x: number, y: number, z: number)
 			end
 		end
 	end
+	part:SetAttribute("BaseColor", part.Color) -- couleur finale (bloc spécial compris) : la fissure l'assombrit à partir d'elle
 	part.Parent = folder
 	parts[key] = part
 end
 
--- Dessine les voisins encore pleins d'une case vide (ou les blocs de surface au départ).
-local function revealAround(x: number, y: number, z: number)
-	for _, offset in { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 0, 1 }, { 0, 0, -1 }, { 0, 1, 0 }, { 0, -1, 0 } } do
+-- Dessine les blocs encore pleins autour d'une case vide, sur DEUX épaisseurs (2026-12-21) : avec une seule, la caméra qui frôle la
+-- paroi d'un puits étroit voyait le vide derrière (« le Gouffre paraît creux »). Seuls les blocs proches d'un trou existent : le reste
+-- de la masse n'est jamais dessiné (performance mobile).
+local NEIGHBOURS = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 0, 1 }, { 0, 0, -1 }, { 0, 1, 0 }, { 0, -1, 0 } }
+local REVEAL_DEPTH = 2
+local function revealAround(x: number, y: number, z: number, depth: number?)
+	local left = depth or REVEAL_DEPTH
+	for _, offset in NEIGHBOURS do
 		local nx, ny, nz = x + offset[1], y + offset[2], z + offset[3]
 		if PitRules.inBounds(nx, ny, nz) and not broken[PitRules.key(nx, ny, nz)] then
 			makePart(nx, ny, nz)
+			if left > 1 then
+				revealAround(nx, ny, nz, left - 1)
+			end
 		end
 	end
 end
@@ -203,10 +212,15 @@ local function crack(part: BasePart, key: string)
 		return
 	end
 	local block = PitRules.blockAt(current, seed, x :: number, y :: number, z :: number)
-	localDamage[key] = (localDamage[key] or 0) + ToolRules.damage(pickaxeLevel, current, renown)
+	-- Même dégâts que le serveur (coups minimum par couche compris), sinon la fissure annonce une casse qui n'arrive pas.
+	localDamage[key] = (localDamage[key] or 0)
+		+ ToolRules.hitDamage(pickaxeLevel, current, renown, block.health, block.layer.minHits)
 	local ratio = math.clamp(localDamage[key] / block.health, 0, 0.95)
-	local size = Pit.Grid.blockSize * (1 - 0.25 * ratio)
-	part.Size = Vector3.new(size, size, size)
+	-- Le bloc s'assombrit au lieu de rétrécir (2026-12-21) : rétréci, il ouvrait des fentes sur le vide non dessiné derrière lui.
+	local baseColor = part:GetAttribute("BaseColor")
+	if typeof(baseColor) == "Color3" then
+		part.Color = baseColor:Lerp(Color3.new(0, 0, 0), 0.5 * ratio)
+	end
 	BaseUI.play("hit")
 end
 
@@ -342,6 +356,32 @@ function PitView.start()
 		end
 		crack(part, part.Name)
 		hitRemote:FireServer(x, y, z)
+	end)
+
+	-- Caméra courte sous la surface du Gouffre (2026-12-21) : loin derrière le personnage, dans un puits large d'un bloc, elle passait
+	-- dans la roche et montrait le vide. Le recul normal revient dès qu'on remonte.
+	local normalZoom = player.CameraMaxZoomDistance
+	local insidePit = false
+	task.spawn(function()
+		while true do
+			task.wait(0.25)
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			local below = false
+			if root ~= nil and root:IsA("BasePart") then
+				local offset = root.Position - originPos
+				local radius = (Pit.Grid.radius + 1) * Pit.Grid.blockSize
+				below = offset.Y < -Pit.Grid.blockSize and Vector2.new(offset.X, offset.Z).Magnitude < radius
+			end
+			if below ~= insidePit then
+				insidePit = below
+				if below then
+					normalZoom = player.CameraMaxZoomDistance
+					player.CameraMaxZoomDistance = math.min(normalZoom, Settings.UI.pitCameraZoom)
+				else
+					player.CameraMaxZoomDistance = normalZoom
+				end
+			end
+		end
 	end)
 
 	Remotes.get(Remotes.Names.PitRequest):FireServer()

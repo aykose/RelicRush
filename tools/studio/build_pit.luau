@@ -16,7 +16,7 @@
 
 local ServerStorage = game:GetService("ServerStorage")
 
-local DEPTH_BLOCKS = 22 -- PitRules.depth (somme des rangées de Config/Pit.Layers)
+local DEPTH_BLOCKS = 36 -- PitRules.depth (somme des rangées de Config/Pit.Layers ; 22 -> 28 -> 36 le 2026-12-21)
 local BLOCK = 4 -- Config/Pit.Grid.blockSize
 local HOLE = 27 -- rayon du trou visible (les blocs vont jusqu'à ~26)
 local WALL_INNER, WALL_THICK, SEGMENTS = 26.8, 18, 32
@@ -131,6 +131,35 @@ if shellModel ~= nil and shellModel:FindFirstChild("Fill") == nil then
 	end
 	fill.Parent = shellModel
 	say(("Bouchons : %d colonnes entre la grille et la paroi"):format(count))
+end
+
+-- 2c. Profondeur changée (2026-12-21 : 22 -> 28 rangées) : parois, fond et bouchons DÉJÀ construits sont mis à la bonne hauteur.
+-- Sans effet s'ils ont déjà la bonne taille (idempotent).
+if shellModel ~= nil then
+	local resized = 0
+	local wallHeight = DEPTH_BLOCKS * BLOCK + BLOCK
+	for _, part in shellModel:GetDescendants() do
+		if part:IsA("BasePart") then
+			local wanted: number? = nil
+			if string.sub(part.Name, 1, 4) == "Wall" then
+				wanted = wallHeight
+			elseif string.sub(part.Name, 1, 5) == "Fill_" then
+				wanted = DEPTH_BLOCKS * BLOCK
+			end
+			if wanted ~= nil and math.abs(part.Size.Y - wanted) > 0.01 then
+				local rotation = part.CFrame.Rotation
+				part.Size = Vector3.new(part.Size.X, wanted, part.Size.Z)
+				part.CFrame = CFrame.new(part.Position.X, top - wanted / 2, part.Position.Z) * rotation
+				resized += 1
+			elseif part.Name == "Bottom" and math.abs(part.Position.Y - (bottom - 1)) > 0.01 then
+				part.CFrame = CFrame.new(part.Position.X, bottom - 1, part.Position.Z) * part.CFrame.Rotation
+				resized += 1
+			end
+		end
+	end
+	if resized > 0 then
+		say(("Profondeur %d rangées : %d pièces de la coque ajustées, fond à y = %.1f"):format(DEPTH_BLOCKS, resized, bottom))
+	end
 end
 
 -- 3. Baseplate en 4 rectangles

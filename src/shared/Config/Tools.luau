@@ -48,6 +48,7 @@ Tools.Backpacks = {
 
 Tools.Rules = {
 	renownPowerBonus = 0.15, -- +15 % de puissance de pioche par Renommée (on remonte plus vite à chaque fois, refonte section 10)
+	renownPowerMax = 0.5, -- ... plafonné à +50 % (décision du 2026-12-21 : sans plafond, x2,5 à Renommée 10 et tout cassait en un coup)
 	bigBackpackPassFactor = 1.5, -- pass « Sac XL »
 	hitRateTolerance = 1.25, -- le serveur accepte jusqu'à 25 % de coups en plus que la vitesse (latence, rafales réseau)
 }
