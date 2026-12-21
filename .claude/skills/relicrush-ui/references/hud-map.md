@@ -11,7 +11,7 @@ in pixels on desktop; on phone everything is scaled by UIScale, so keep the same
 | Top right | RelicRushHUD → Hud (coins + income/s) | right edge · 166x54 | 5 |
 | Top centre (stack) | TutorialGui (bubble, Well done), TutorialHints, EventGui, HeistGui, TombGui, FeedbackGui → Pop, EventGui → FriendToast: see "Top stack" below | centre | 8 / 12 / 500 |
 | Right, under the coins | PitGui → Column (friend chip, Bag, Upgrades, Deposit when the bag is not empty, Workshop), top at y 100, kit buttons | right · 180x214, UIScale min(height fit, width/1100 ≥ 0.68) | 6 |
-| Bottom left (stack) | HomeGui → HomeHolder.Home (bottom -94), InviteGui → InviteHolder.Invite (above it), DailyGui → DailyButton (gift, above Invite, only when a reward waits); slot 3 TradeGui → TradeHolder, slot 3 or 4 MarketGui → MarketHolder (features off today) | 12 · 150x44 kit buttons, holder UIScale width/1100 ≥ 0.68 | 5 / 17 |
+| Bottom left (stack) | HomeGui → HomeHolder.Home (bottom -94), InviteGui → InviteHolder.Invite (above it), DailyGui → DailyHolder.DailyButton (« Cadeau du jour », same 150x44 kit button as Invite, red dot on the top-right corner, above Invite, only when a reward waits); slot 3 TradeGui → TradeHolder, slot 3 or 4 MarketGui → MarketHolder (features off today) | 12 · 150x44 kit buttons, holder UIScale width/1100 ≥ 0.68 | 5 / 17 |
 | Bottom centre | RelicRushHUD → BuyButton, only when a conveyor relic is targeted | bottom -16 · 136x34 | 5 |
 | Bottom centre | ToastGui → Toast (messages such as "Too far"): bottom -62, 240-420 x 34; on the Buy row (bottom -14) while the relic card shows; under the guide arrow (y 118) in a run. Never at the top: the character is in the middle of the screen | 500 |
 | Bottom right | Roblox touch jump button (phone) | keep free | - |
