@@ -18,6 +18,7 @@ local ProductRules = require(ReplicatedStorage.Shared.ProductRules)
 local Season = require(ReplicatedStorage.Shared.Config.Season)
 local SeasonRules = require(ReplicatedStorage.Shared.SeasonRules)
 local DailyRules = require(ReplicatedStorage.Shared.DailyRules)
+local PlayGiftRules = require(ReplicatedStorage.Shared.PlayGiftRules)
 local PitData = require(ReplicatedStorage.Shared.PitData)
 local DailyReward = require(ReplicatedStorage.Shared.Config.DailyReward)
 local QuestRules = require(ReplicatedStorage.Shared.QuestRules)
@@ -76,6 +77,7 @@ export type PlayerData = {
 	rebirths: number, -- niveau de Rebirth
 	cosmetics: { [string]: boolean }, -- cosmétiques possédés (id -> true), jamais perdus au Rebirth
 	season: SeasonRules.State, -- progression du Pass de Saison (XP, paliers réclamés, plafonds du jour) ; remise à zéro quand une nouvelle saison commence
+	playGifts: PlayGiftRules.State, -- cadeaux de jeu : temps joué aujourd'hui (jour UTC) et cadeaux pris (PlayGiftService est le seul à l'écrire)
 	daily: DailyRules.State, -- récompense de connexion : jour du cycle à réclamer et dernier jour UTC réclamé (DailyService est le seul à l'écrire)
 	quests: QuestRules.State, -- quêtes quotidiennes : jour du tirage, 3 quêtes (progression, objectif figé, réclamée) et bonus du jour (QuestService est le seul à l'écrire)
 	passes: { [string]: boolean }, -- passes Robux possédés (id interne -> true), recopiés depuis Roblox par MonetizationService ; jamais retirés par le jeu
@@ -110,6 +112,7 @@ local TEMPLATE: PlayerData = {
 	starterBought = false,
 	season = SeasonRules.newState(Season.Current.id),
 	daily = DailyRules.newState(),
+	playGifts = PlayGiftRules.newState(),
 	quests = QuestRules.newState(),
 	tutorial = { step = 1, giftGiven = false, rewardGiven = false, seen = {} },
 	digs = { freeDay = 0, cooldownUntil = 0, tickets = 0, reserved = false },
@@ -435,6 +438,7 @@ local function sanitize(data: PlayerData)
 		}
 	end
 	-- Récompense de connexion : le jour du cycle reste entier dans [1, cycleLength] ; un dernier jour réclamé absurde est ramené à 0 (jamais bloqué pour toujours dans le futur).
+	data.playGifts = PlayGiftRules.sanitize(data.playGifts, os.time()) -- cadeaux de jeu : jour jamais dans le futur, nombres bornés
 	local rawDaily: any = if type(data.daily) == "table" then data.daily else {}
 	data.daily = {
 		next = math.max(1, cleanNumber(rawDaily.next, 1, DailyReward.cycleLength)),

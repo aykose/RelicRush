@@ -15,6 +15,7 @@ local DigRules = require(ReplicatedStorage.Shared.DigRules)
 local ExpeditionRules = require(ReplicatedStorage.Shared.ExpeditionRules)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local PitRules = require(ReplicatedStorage.Shared.PitRules)
+local Pit = require(ReplicatedStorage.Shared.Config.Pit)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 
@@ -85,6 +86,68 @@ function TombUI.start()
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	fit()
+
+	-- Ferveur du Noyau (Pit.Fervor, 2026-12-21) : petite pastille de nuit sous le bandeau du Tombeau, tant que le bonus du serveur dure.
+	-- Le serveur publie le palier et la fin (attributs de Workspace) ; le compte à rebours part de l'heure serveur partagée.
+	-- Cadre (fond + dégradé) et texte séparés : un UIGradient sur un TextLabel teinterait aussi le texte (illisible au simulateur iPhone).
+	local fervor = new("Frame", {
+		Name = "Fervor",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 196),
+		Size = UDim2.fromOffset(440, 34),
+		BackgroundColor3 = C.PARCH,
+		Visible = false,
+	}, gui)
+	ScreenFlow.stack(fervor, 4.2) -- sous le bandeau du Tombeau (4), au-dessus de l'équipe (4.5)
+	new("UICorner", { CornerRadius = UDim.new(0, 8) }, fervor)
+	new("UIStroke", { Color = C.OUTLINE, Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, fervor)
+	new("UIGradient", { Rotation = 90, Color = ColorSequence.new(C.PARCH_LIGHT, C.PARCH) }, fervor)
+	local fervorLabel = new("TextLabel", {
+		Name = "Label",
+		Position = UDim2.fromOffset(12, 5),
+		Size = UDim2.new(1, -24, 1, -10),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBlack,
+		TextColor3 = C.TEXT,
+		TextScaled = true,
+	}, fervor)
+	new("UITextSizeConstraint", { MaxTextSize = 20 }, fervorLabel)
+	local fervorScale = new("UIScale", {}, fervor)
+	local fervorFit = 1
+	local function fitFervor()
+		fervorFit = math.clamp(gui.AbsoluteSize.X / 1100, 0.62, 1)
+		fervorScale.Scale = fervorFit
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitFervor)
+	fitFervor()
+	local shownFervorStep = 0
+	local function updateFervor()
+		local untilTime = Workspace:GetAttribute("PitFervorUntil")
+		local step = Workspace:GetAttribute("PitFervorStep")
+		local now = Workspace:GetServerTimeNow()
+		local active = PitRules.fervorActive(untilTime, now) and type(step) == "number" and step > 0
+		fervor.Visible = active
+		if not active then
+			return
+		end
+		local stepNumber = step :: number
+		fervorLabel.Text = text(
+			"pit.fervorBanner",
+			stepNumber,
+			math.floor(Pit.Fervor.coinBonus * 100 + 0.5),
+			clock((untilTime :: number) - now)
+		)
+		if stepNumber ~= shownFervorStep then
+			-- Pop une fois au nouveau palier (jamais en boucle).
+			shownFervorStep = stepNumber
+			fervorScale.Scale = fervorFit * 1.15
+			TweenService:Create(
+				fervorScale,
+				TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+				{ Scale = fervorFit }
+			):Play()
+		end
+	end
 
 	-- Équipe qui se forme à la porte du Tombeau (docs/PLAN_TOMBEAUX.md) : « Tombeau des Pharaons - 2/4 - départ dans 12 s » + Quitter.
 	-- Le serveur forme l'équipe (file anonyme de la Fouille) ; ce panneau ne lit que les attributs qu'il publie.
@@ -218,6 +281,7 @@ function TombUI.start()
 				banner.Text = text("pit.collapseBanner", clock(left))
 			end
 			banner.Visible = phase ~= nil
+			updateFervor()
 			local label = ensureBoard()
 			if label ~= nil and doorBoard ~= nil then
 				local sealed = phase == nil and state ~= nil and type(state.minOpenAt) == "number"

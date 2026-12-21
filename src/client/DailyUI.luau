@@ -398,7 +398,11 @@ function DailyUI.start()
 
 	local function refreshGift()
 		-- Pas pendant le tutoriel : un nouveau joueur n'a qu'une chose à faire à la fois.
-		giftHolder.Visible = available() and not dim.Visible and number("TutorialStep", 1) > #Tutorial.Steps
+		-- Caché sous toute fenêtre ouverte : son écran est au-dessus des fenêtres (vu au simulateur iPhone, 2026-12-21 : il couvrait les Cadeaux de jeu).
+		giftHolder.Visible = available()
+			and not dim.Visible
+			and not BaseUI.anyPanelOpen()
+			and number("TutorialStep", 1) > #Tutorial.Steps
 	end
 
 	local function refresh()
@@ -454,6 +458,7 @@ function DailyUI.start()
 		task.delay(2, tryAutoOpen)
 	end)
 	BaseUI.panelsChanged:Connect(function()
+		refreshGift()
 		if not autoOpened and not BaseUI.anyPanelOpen() then
 			task.delay(1, tryAutoOpen)
 		end

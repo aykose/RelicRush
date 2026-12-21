@@ -1088,7 +1088,17 @@ cette session) ; choix du propriétaire : A + C léger + délai minimum, et deux
   - butin du Noyau (6 000 pièces, 60 % de Gangue Légendaire ou mieux, 40 % de Fragment) : un peu plus que le cristal à la minute. PROVISOIRE.
   Simulation (config réelle) : graine -> ouverture ~26 min sur serveur mélangé, ~31 min entre débutants, de 1 à 11 joueurs.
   Point faible connu : un débutant (Renommée 0) n'a la pioche 10 que vers 25 min, il n'aide pas au Noyau. Le propriétaire veut une
-  récompense rapide pour que les joueurs restent : propositions en attente.
+  récompense rapide pour que les joueurs restent : choix « A + B » le même jour (ci-dessous).
+- 2026-12-21 : récompenses rapides, choix du propriétaire « A + B ».
+  - A, Cadeaux de jeu (`Config/PlayGifts`, `PlayGiftRules`, `PlayGiftService`, `client/PlayGiftUI`) : échelle PAR JOUR UTC (sa question :
+    « toutes les heures de tous les jours ? » -> non) ; 5, 10, 20, 30, 45, 60 min de jeu dans la journée, toutes sessions additionnées ;
+    2 min de revenu, 10 Fragments, potion x2 5 min, 5 min de revenu, 20 Fragments, 1 caisse basique ; puis plus rien jusqu'au lendemain
+    (rien à gagner à laisser tourner le jeu). Dans l'ordre, un à la fois, versement atomique de la récompense de connexion
+    (`DailyService.grantParts`). Sauvegarde `playGifts` (jour, secondes, pris). PROVISOIRE.
+  - B, Ferveur du Noyau (`Pit.Fervor`) : à 25, 50 et 75 % des blocs du Noyau à casser, tout le serveur gagne 2 min de +15 % de pièces et
+    de chance de Gangue dans le Gouffre ; bandeau sous celui du Tombeau. Bonus de pièces arrondi vers le HAUT (sinon il disparaissait sur
+    les blocs à 2 pièces : trouvé par le test). PROVISOIRE.
+  Vu en Play (bureau + simulateur iPhone 16 Pro) ; Studio 845/0, Lune 69.
 - Fond rallongé : 22 -> 28 rangées (pierre 5, grès 5, obsidienne 6, cristal 5). Parois, bouchons et fond de la place ajustés par la nouvelle
   étape 2c de `tools/studio/build_pit.luau` (idempotente). Descente d'une colonne avec la meilleure pioche : 5 s -> environ 15 s (puis 36 rangées, ~30 s, plus bas).
 - Porte du Tombeau tirée par la graine (`PitRules.doorColumn`), plus toujours au centre ; le puits 3 x 3 s'effondre au-dessus d'elle.

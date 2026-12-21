@@ -132,6 +132,12 @@ local function handleClaim(player: Player)
 	AnalyticsHub.event(player, "DailyClaimed", claimedDay)
 end
 
+-- Même versement atomique pour une autre source de récompense (cadeaux de jeu, PlayGiftService) : rend true si TOUT a été versé, sinon rien
+-- n'a changé. Aucun yield : l'appelant note la réclamation dans la même section.
+function DailyService.grantParts(player: Player, data: DataService.PlayerData, reward: DailyReward.Reward): boolean
+	return giveReward(player, data, reward)
+end
+
 -- À appeler après Remotes.create() et CrateService.init(), avant DataService.start().
 function DailyService.init()
 	notifyRemote = Remotes.get(Remotes.Names.Notify)

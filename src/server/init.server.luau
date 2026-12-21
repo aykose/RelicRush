@@ -33,6 +33,7 @@ local RewardService = require(Services.RewardService)
 local MonetizationService = require(Services.MonetizationService)
 local SeasonService = require(Services.SeasonService)
 local DailyService = require(Services.DailyService)
+local PlayGiftService = require(Services.PlayGiftService)
 local QuestService = require(Services.QuestService)
 local EventService = require(Services.EventService)
 local FriendService = require(Services.FriendService)
@@ -63,6 +64,7 @@ ExpeditionService.init()
 RewardService.init()
 SeasonService.init()
 DailyService.init()
+PlayGiftService.init() -- cadeaux de jeu (2026-12-21) : après DailyService (même versement)
 QuestService.init()
 FriendService.init()
 FriendService.onChanged(function(player)
@@ -89,6 +91,7 @@ ExpeditionLobbyService.start()
 ExpeditionService.start()
 CrateService.start()
 PitService.start()
+PlayGiftService.start()
 ReferralService.start()
 MarketService.start()
 EventService.run() -- événements de serveur (Heure Dorée, météorites)
@@ -120,6 +123,19 @@ if game:GetService("RunService"):IsStudio() then
 		end,
 		pitState = function()
 			return PitService.debugState()
+		end,
+		-- Cadeaux de jeu (2026-12-21) : fixe le temps joué aujourd'hui (secondes), visible au passage suivant de PlayGiftService (5 s).
+		playGiftTime = function(player: Player, seconds: number)
+			local data = DataService.get(player)
+			if data == nil then
+				return nil
+			end
+			data.playGifts.seconds = seconds
+			return data.playGifts.seconds
+		end,
+		-- Ferveur du Noyau (2026-12-21) : compte `count` blocs du Noyau comme cassés, sans creuser jusqu'au fond.
+		coreBreak = function(count: number)
+			return PitService.debugAddCore(count)
 		end,
 		-- Tombeau d'une autre Aile sans ses Renommées (étape 6 : Fouille d'Égypte) : pitSite("Egypt"), puis openTomb.
 		pitSite = function(siteId: string)

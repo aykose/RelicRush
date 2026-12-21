@@ -5,6 +5,21 @@
 
 return {
 	en = {
+		-- Cadeaux de jeu (2026-12-21, Config/PlayGifts) et Ferveur du Noyau (Pit.Fervor).
+		["playgift.button"] = "Gift {0}",
+		["playgift.ready"] = "Gift ready!",
+		["playgift.caption"] = "PLAY GIFTS",
+		["playgift.claim"] = "Claim",
+		["playgift.done"] = "Done",
+		["playgift.minutes"] = "{0} min",
+		["playgift.played"] = "Played today: {0} min. Gifts reset every day.",
+		["playgift.tomorrow"] = "All gifts taken! New gifts tomorrow.",
+		["playgift.readyToast"] = "A play gift is ready!",
+		["ok.playgift.claimed"] = "Gift claimed!",
+		["err.playgift.notReady"] = "This gift is not ready yet.",
+		["err.playgift.full"] = "Your storage is full (crates, coins or Fragments): try again later.",
+		["pit.fervor"] = "Core {0}/3 broken! Fervor: +{1}% coins and Gangues in the Pit for {2} min.",
+		["pit.fervorBanner"] = "FERVOR {0}/3: +{1}% coins and Gangues · {2}",
 		["err.steal.notNight"] = "Stealing is only allowed during the Night of Thieves.",
 		["ok.heistBounty"] = "Thief caught during the Night: bounty earned!",
 		["heist.warning"] = "Night of Thieves in {0}! Lock your best relics.",
@@ -216,6 +231,21 @@ return {
 		["workshop.done"] = "Restored!",
 	},
 	fr = {
+		-- Cadeaux de jeu (2026-12-21, Config/PlayGifts) et Ferveur du Noyau (Pit.Fervor).
+		["playgift.button"] = "Cadeau {0}",
+		["playgift.ready"] = "Cadeau prêt !",
+		["playgift.caption"] = "CADEAUX DE JEU",
+		["playgift.claim"] = "Prendre",
+		["playgift.done"] = "Fait",
+		["playgift.minutes"] = "{0} min",
+		["playgift.played"] = "Joué aujourd'hui : {0} min. Les cadeaux reviennent chaque jour.",
+		["playgift.tomorrow"] = "Tous les cadeaux sont pris ! Nouveaux cadeaux demain.",
+		["playgift.readyToast"] = "Un cadeau de jeu est prêt !",
+		["ok.playgift.claimed"] = "Cadeau récupéré !",
+		["err.playgift.notReady"] = "Ce cadeau n'est pas encore prêt.",
+		["err.playgift.full"] = "Stock plein (caisses, pièces ou Fragments) : réessayez plus tard.",
+		["pit.fervor"] = "Noyau {0}/3 brisé ! Ferveur : +{1} % de pièces et de Gangues dans le Gouffre pendant {2} min.",
+		["pit.fervorBanner"] = "FERVEUR {0}/3 : +{1} % pièces et Gangues · {2}",
 		["err.steal.notNight"] = "Le vol n'est permis que pendant la Nuit des Voleurs.",
 		["ok.heistBounty"] = "Voleur attrapé pendant la Nuit : prime gagnée !",
 		["heist.warning"] = "Nuit des Voleurs dans {0} ! Verrouille tes plus belles reliques.",

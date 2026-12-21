@@ -234,15 +234,26 @@ end
 
 -- Butin d'un bloc cassé, tiré par le SERVEUR. `luck` : boosts de chance (potion, événement, ami proche), `coinBonus` : multiplicateur de pièces
 -- (Renommée, VIP...). Les monnaies ne sont écrites que par leurs services (EconomyService, FragmentService) : ici on ne fait que calculer.
-function PitRules.rollLoot(site: Pit.Site, block: Block, luck: number, coinBonus: number, random: () -> number): Loot
+-- `gangueFactor` (optionnel) multiplie la chance de Gangue (Ferveur du Noyau, Pit.Fervor).
+function PitRules.rollLoot(
+	site: Pit.Site,
+	block: Block,
+	luck: number,
+	coinBonus: number,
+	random: () -> number,
+	gangueFactor: number?
+): Loot
 	local special = block.special
 	local coinFactor = if special ~= nil then special.coinFactor else 1
-	local coins = math.floor(block.layer.coins * site.coinScale * coinFactor * math.max(1, coinBonus))
+	-- Avec un bonus, arrondi vers le HAUT : sinon un bloc de surface (2 pièces) x1,15 redonnait 2 et le bonus disparaissait.
+	local rawCoins = block.layer.coins * site.coinScale * coinFactor * math.max(1, coinBonus)
+	local coins = if coinBonus > 1 then math.ceil(rawCoins - 1e-9) else math.floor(rawCoins)
 	local fragments = if special ~= nil then special.fragments else 0
 	if random() * 100 < block.layer.fragmentChance then
 		fragments += 1
 	end
-	local gangueChance = block.layer.gangueChance + (if special ~= nil then special.gangueBonus else 0)
+	local gangueChance = (block.layer.gangueChance + (if special ~= nil then special.gangueBonus else 0))
+		* math.max(1, gangueFactor or 1)
 	local gangue = nil
 	if random() * 100 < gangueChance then
 		local rarity = PitRules.rollRarity(block.layer, luck, if special ~= nil then special.rarityBoost else 0, random)
@@ -293,6 +304,22 @@ function PitRules.tombNeeded(playerCount: number?): number
 	local players = math.max(1, math.floor(playerCount or 1))
 	local cap = math.floor(PitRules.coreBlockCount() * tomb.maxCoreShare)
 	return math.max(1, math.min(tomb.blocksPerPlayer * players, cap))
+end
+
+-- Paliers de la Ferveur du Noyau atteints (0 à #Pit.Fervor.steps) : part du seuil du Tombeau déjà cassée.
+function PitRules.fervorStep(coreBroken: number, needed: number): number
+	local reached = 0
+	for index, share in Pit.Fervor.steps do
+		if coreBroken >= math.ceil(needed * share) then
+			reached = index
+		end
+	end
+	return reached
+end
+
+-- La Ferveur est-elle active à l'instant `now` (heure serveur partagée) ? `untilTime` est publié par le serveur.
+function PitRules.fervorActive(untilTime: any, now: number): boolean
+	return type(untilTime) == "number" and now < untilTime
 end
 
 -- `coreBroken` = blocs du Noyau cassés depuis la graine (compté par le serveur).

@@ -69,6 +69,10 @@ local seededAt = 0
 local minOpenAt = 0 -- heure serveur partagée (GetServerTimeNow) de la fin du délai minimum : affichée sur la porte (TombUI)
 local soonAnnounced = false
 local sealedAnnounced = false -- « fond atteint, le Tombeau s'ouvrira dans X min » déjà annoncé pour cette graine
+-- Ferveur du Noyau (Pit.Fervor) : dernier palier atteint pour cette graine, et fin du bonus (heure serveur partagée). Publiés en attributs de
+-- Workspace (PitFervorStep, PitFervorUntil) pour le bandeau ; le serveur ne lit que ses variables.
+local fervorStep = 0
+local fervorUntil = 0
 -- Porte du Tombeau : une dalle scellée au fond du Gouffre, au centre. Son invite (serveur) n'est active que pendant l'ouverture.
 local doorModel: Model? = nil
 local doorSeal: BasePart? = nil
@@ -415,6 +419,9 @@ local function reseed()
 	minOpenAt = Workspace:GetServerTimeNow() + Pit.Tomb.minWaitSeconds
 	soonAnnounced = false
 	sealedAnnounced = false
+	fervorStep, fervorUntil = 0, 0
+	Workspace:SetAttribute("PitFervorStep", 0)
+	Workspace:SetAttribute("PitFervorUntil", 0)
 	placeDoor()
 	updateDoor()
 	sendState(nil)
@@ -487,9 +494,11 @@ local function reward(player: Player, block: PitRules.Block)
 	local mine = playerSite(data.rebirths)
 	local luck = BoostService.rarityLuck() * companyLuck(player)
 	-- Un seul tirage : pièces, Fragments, et la rareté de la Gangue éventuelle (la relique précise est tirée ensuite, si le sac a de la place).
-	local loot = PitRules.rollLoot(mine, block, luck, 1, function()
+	-- Ferveur du Noyau : petit bonus de pièces et de Gangues pour tout le serveur pendant Pit.Fervor.seconds.
+	local fervor = PitRules.fervorActive(fervorUntil, Workspace:GetServerTimeNow())
+	local loot = PitRules.rollLoot(mine, block, luck, if fervor then 1 + Pit.Fervor.coinBonus else 1, function()
 		return rng:NextNumber()
-	end)
+	end, if fervor then 1 + Pit.Fervor.gangueBonus else 1)
 	if loot.coins > 0 then
 		EconomyService.add(player, loot.coins)
 	end
@@ -637,6 +646,19 @@ local function checkTomb()
 		return
 	end
 	local count = #Players:GetPlayers()
+	-- Ferveur : chaque nouveau palier du Noyau (25, 50, 75 %) relance le bonus pour tout le serveur (jamais deux fois le même palier).
+	local step = PitRules.fervorStep(coreBroken, PitRules.tombNeeded(count))
+	if step > fervorStep then
+		fervorStep = step
+		fervorUntil = Workspace:GetServerTimeNow() + Pit.Fervor.seconds
+		Workspace:SetAttribute("PitFervorStep", fervorStep)
+		Workspace:SetAttribute("PitFervorUntil", fervorUntil)
+		local percent = math.floor(Pit.Fervor.coinBonus * 100 + 0.5)
+		local minutes = math.floor(Pit.Fervor.seconds / 60 + 0.5)
+		for _, player in Players:GetPlayers() do
+			notify(player, "pit.fervor", fervorStep, percent, minutes)
+		end
+	end
 	if PitRules.isTombOpen(coreBroken, count) then
 		if PitRules.tombAllowed(seededAt, os.clock()) then
 			openTomb(false)
@@ -1088,6 +1110,16 @@ function PitService.debugOpenTomb(): boolean
 		openTomb(false)
 	end
 	return tombOpen
+end
+
+-- Studio SEULEMENT (DevHooks) : ajoute des blocs du Noyau au compte (paliers de la Ferveur, ouverture du Tombeau) sans creuser.
+function PitService.debugAddCore(count: number): number?
+	if not RunService:IsStudio() or tombOpen or collapsing then
+		return nil
+	end
+	coreBroken += math.max(0, math.floor(count))
+	checkTomb()
+	return coreBroken
 end
 
 -- Studio SEULEMENT (DevHooks) : impose le Site du Gouffre (« Egypt » pour tester le Tombeau des Pharaons) et rebouche le Gouffre.

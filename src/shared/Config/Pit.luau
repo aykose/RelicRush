@@ -485,6 +485,16 @@ Pit.Tomb = {
 	rewardWeights = { Legendary = 80, Mythic = 17, Divine = 2.7, Secret = 0.3 } :: { [string]: number },
 }
 
+-- Ferveur du Noyau (décision du propriétaire, 2026-12-21, idée « B ») : à 25, 50 et 75 % des blocs du Noyau à casser, TOUT le serveur gagne
+-- pendant `seconds` un petit bonus de pièces et de chance de Gangue dans le Gouffre. Les débutants (pas encore la pioche 10) en profitent
+-- aussi : la progression du Tombeau devient l'affaire de tous. Temporaire, donc l'économie ne bouge pas durablement. PROVISOIRE.
+Pit.Fervor = {
+	steps = { 0.25, 0.5, 0.75 }, -- parts du seuil du Tombeau (PitRules.tombNeeded), croissantes
+	seconds = 120,
+	coinBonus = 0.15, -- +15 % de pièces par bloc
+	gangueBonus = 0.15, -- chance de Gangue x1,15 (14 % -> 16,1 % en surface)
+}
+
 -- Taille visible d'une Gangue selon sa rareté (un indice, pas la réponse) et durée de restauration associée (Config/Restore).
 Pit.GangueSizeByRarity = {
 	Common = "small",
