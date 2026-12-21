@@ -122,10 +122,10 @@ function TombUI.start()
 		Remotes.get(Remotes.Names.ExpeditionLeave):FireServer()
 	end)
 
-	-- Panneau au-dessus de la porte scellée (2026-12-21 : « le Tombeau ne s'ouvre pas » sans savoir pourquoi). Il dit combien de colonnes
-	-- sont au fond sur combien, et le délai minimum restant. Calcul pur : PitRules.tombDoorStatus ; le client ne décide de rien.
-	-- Colonnes au fond, comptées par le SERVEUR (record par colonne) : avec les éboulis, les blocs cassés vus ici ne suffisent plus.
-	local reachedColumns = 0
+	-- Panneau au-dessus de la porte scellée (2026-12-21 : « le Tombeau ne s'ouvre pas » sans savoir pourquoi). Il dit combien de blocs
+	-- du Noyau sont cassés sur combien, et le délai minimum restant. Calcul pur : PitRules.tombDoorStatus ; le client ne décide de rien.
+	-- Le compte vient du SERVEUR (PitState et PitBroken).
+	local coreBroken = 0
 	local doorBoard: BillboardGui? = nil
 	local doorLabel: TextLabel? = nil
 	local function ensureBoard(): TextLabel?
@@ -174,7 +174,7 @@ function TombUI.start()
 	end
 	Remotes.get(Remotes.Names.PitBroken).OnClientEvent:Connect(function(_keys: any, _by: any, reached: any)
 		if type(reached) == "number" then
-			reachedColumns = reached
+			coreBroken = reached
 		end
 	end)
 
@@ -201,7 +201,7 @@ function TombUI.start()
 	Remotes.get(Remotes.Names.PitState).OnClientEvent:Connect(function(payload: any)
 		if type(payload) == "table" then
 			state = payload
-			reachedColumns = if type(payload.reached) == "number" then payload.reached else 0
+			coreBroken = if type(payload.reached) == "number" then payload.reached else 0
 			labelPrompt()
 		end
 	end)
@@ -224,7 +224,7 @@ function TombUI.start()
 				doorBoard.Enabled = sealed
 				if sealed then
 					local status = PitRules.tombDoorStatus(
-						reachedColumns,
+						coreBroken,
 						#Players:GetPlayers(),
 						state.minOpenAt,
 						Workspace:GetServerTimeNow()

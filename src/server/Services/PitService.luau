@@ -50,6 +50,8 @@ local seed = 0
 local broken: { [string]: boolean } = {}
 local damageByKey: { [string]: BlockDamage } = {}
 local deepestByColumn: { [string]: number } = {}
+-- Blocs du Noyau cassés depuis la graine : ils ouvrent le Tombeau (PitRules.tombNeeded). Les éboulis n'y vont jamais.
+local coreBroken = 0
 -- Cases remplies par les éboulis (Pit.Rubble) et pas encore recassées : leur bloc est ordinaire (PitRules.blockAt, plain).
 local rubble: { [string]: boolean } = {}
 local tombOpen = false
@@ -210,8 +212,7 @@ local function sendState(target: Player?)
 		seed = seed,
 		broken = brokenList(),
 		rubble = rubbleList(),
-		ratio = PitRules.bottomRatio(deepestByColumn),
-		reached = PitRules.reachedColumns(deepestByColumn),
+		reached = coreBroken,
 		tombOpen = tombOpen,
 		collapsing = collapsing,
 		refilling = refilling,
@@ -406,6 +407,7 @@ local function reseed()
 	site = siteForServer()
 	seed = rng:NextInteger(1, 2 ^ 31 - 1)
 	broken, damageByKey, deepestByColumn, rubble = {}, {}, {}, {}
+	coreBroken = 0
 	tombOpen, collapsing, refilling = false, false, false
 	tombEndsAt, refillAt = 0, 0
 	tombEntered = {}
@@ -532,6 +534,9 @@ local function breakAt(x: number, y: number, z: number): boolean
 	rubble[key] = nil
 	local column = columnKey(x, z)
 	deepestByColumn[column] = math.max(deepestByColumn[column] or 0, y)
+	if PitRules.isCoreRow(y) and not tombOpen and not collapsing then
+		coreBroken += 1 -- le puits qui s'effondre à l'ouverture ne compte pas
+	end
 	return true
 end
 
@@ -546,11 +551,11 @@ local function collapseShaft()
 		end
 	end
 	if #keys > 0 then
-		brokenRemote:FireAllClients(keys, nil, PitRules.reachedColumns(deepestByColumn))
+		brokenRemote:FireAllClients(keys, nil, coreBroken)
 	end
 end
 
--- Ouverture du Tombeau (fond creusé ou attente de 1 h dépassée).
+-- Ouverture du Tombeau (Noyau assez creusé ou attente de 1 h dépassée).
 local function openTomb(forced: boolean)
 	tombOpen = true
 	tombEntered = {}
@@ -625,24 +630,25 @@ local function tickRubble()
 	end
 end
 
--- Après chaque bloc cassé : ouverture si le fond est assez creusé (seuil selon le nombre de joueurs), annonce « bientôt » une fois avant.
+-- Après chaque bloc cassé : ouverture si assez de blocs du Noyau sont cassés (seuil selon le nombre de joueurs), annonce « bientôt »
+-- une fois avant.
 local function checkTomb()
 	if tombOpen or collapsing then
 		return
 	end
 	local count = #Players:GetPlayers()
-	if PitRules.isTombOpen(deepestByColumn, count) then
+	if PitRules.isTombOpen(coreBroken, count) then
 		if PitRules.tombAllowed(seededAt, os.clock()) then
 			openTomb(false)
 		elseif not sealedAnnounced then
-			-- Fond atteint trop tôt (délai minimum du 2026-12-21) : on le dit une fois, la boucle de 5 s l'ouvrira à l'heure.
+			-- Noyau creusé trop tôt (délai minimum de sécurité) : on le dit une fois, la boucle de 5 s l'ouvrira à l'heure.
 			sealedAnnounced = true
 			local minutes = math.max(1, math.ceil((Pit.Tomb.minWaitSeconds - (os.clock() - seededAt)) / 60))
 			for _, player in Players:GetPlayers() do
 				notify(player, "pit.tombSealed", minutes)
 			end
 		end
-	elseif not soonAnnounced and PitRules.isTombSoon(deepestByColumn, count) then
+	elseif not soonAnnounced and PitRules.isTombSoon(coreBroken, count) then
 		soonAnnounced = true
 		for _, player in Players:GetPlayers() do
 			notify(player, "pit.tombSoon")
@@ -726,7 +732,7 @@ local function handleHit(player: Player, x: any, y: any, z: any)
 			end
 		end
 	end
-	brokenRemote:FireAllClients(keys, player.UserId, PitRules.reachedColumns(deepestByColumn))
+	brokenRemote:FireAllClients(keys, player.UserId, coreBroken)
 	checkTomb()
 end
 
@@ -1072,20 +1078,13 @@ function PitService.start()
 	end)
 end
 
--- Studio SEULEMENT (DevHooks) : marque toutes les colonnes comme creusées jusqu'au fond, pour tester le Tombeau sans vider le Gouffre.
+-- Studio SEULEMENT (DevHooks) : compte le Noyau comme creusé, pour tester le Tombeau sans vider le Gouffre.
 function PitService.debugOpenTomb(): boolean
 	if not RunService:IsStudio() then
 		return false
 	end
-	local r = Pit.Grid.radius
-	for x = -r, r do
-		for z = -r, r do
-			if x * x + z * z <= r * r then
-				deepestByColumn[columnKey(x, z)] = PitRules.depth
-			end
-		end
-	end
 	if not tombOpen and not collapsing then
+		coreBroken = PitRules.coreBlockCount()
 		openTomb(false)
 	end
 	return tombOpen
@@ -1121,7 +1120,8 @@ function PitService.debugState(): {
 	site: string,
 	seed: number,
 	broken: number,
-	ratio: number,
+	coreBroken: number,
+	needed: number,
 	tombOpen: boolean,
 	tombEndsAt: number,
 }
@@ -1133,7 +1133,8 @@ function PitService.debugState(): {
 		site = site.id,
 		seed = seed,
 		broken = count,
-		ratio = PitRules.bottomRatio(deepestByColumn),
+		coreBroken = coreBroken,
+		needed = PitRules.tombNeeded(#Players:GetPlayers()),
 		tombOpen = tombOpen,
 		tombEndsAt = tombEndsAt,
 	}

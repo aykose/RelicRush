@@ -24,7 +24,10 @@ H.test("Meilleure pioche : jamais moins de minHits coups par couche", function()
 			if block.special == nil or block.special.healthFactor > 0 then
 				local hits = hitsFor(#Tools.Pickaxes, site, 99, block)
 				H.ok(hits >= block.layer.minHits, site.id .. " rangée " .. y)
-				H.ok(hits <= block.layer.minHits, site.id .. " rangée " .. y .. " : pas plus que minHits avec la meilleure pioche")
+				H.ok(
+					hits <= block.layer.minHits,
+					site.id .. " rangée " .. y .. " : pas plus que minHits avec la meilleure pioche"
+				)
 			end
 		end
 	end
@@ -96,42 +99,19 @@ H.test("Porte du Tombeau : tirée par la graine, puits toujours dans le Gouffre"
 	H.ok(distinct >= 15, "la porte change vraiment de place (" .. distinct .. " places)")
 end)
 
-H.test("Panneau de la porte : colonnes au fond, colonnes à atteindre, délai restant", function()
-	local last = PitRules.depth - Pit.Layers[#Pit.Layers].rows + 1
-	local broken = {}
-	for i = 0, 2 do
-		for y = 1, last do
-			broken[PitRules.key(i, y, 0)] = true
-		end
-	end
-	broken[PitRules.key(4, 3, 0)] = true -- colonne commencée : ne compte pas
-	-- Le serveur compte la rangée la plus profonde par colonne (deepestByColumn) : 3 colonnes au fond, une commencée.
-	local deepest = {}
-	for key in broken do
-		local sx, sy, sz = string.match(key, "^(-?%d+),(-?%d+),(-?%d+)$")
-		local column = sx .. "," .. sz
-		deepest[column] = math.max(deepest[column] or 0, tonumber(sy) :: number)
-	end
-	local reached = PitRules.reachedColumns(deepest)
-	H.eq(reached, 3, "3 colonnes au fond")
-	local status = PitRules.tombDoorStatus(reached, 1, 1000, 400)
+H.test("Panneau de la porte : blocs du Noyau cassés, blocs à casser, délai restant", function()
+	local status = PitRules.tombDoorStatus(3, 1, 1000, 400)
 	H.eq(status.reached, 3, "affiché : 3")
-	H.eq(status.needed, 31, "seul : 31 colonnes (rayon 9)")
+	H.eq(status.needed, 30, "seul : 30 blocs")
 	H.eq(status.waitSeconds, 600, "10 min avant la fin du délai")
-	H.eq(PitRules.tombDoorStatus(reached, 8, 1000, 2000).waitSeconds, 0, "délai écoulé")
-	H.eq(PitRules.tombDoorStatus(0, 8, 0, 0).needed, 89, "8 joueurs : 89 colonnes")
-	-- Cohérent avec la règle d'ouverture : needed colonnes au fond suffisent, une de moins non.
-	local function columns(n)
-		local deepest = {}
-		for i = 1, n do
-			deepest["c" .. i] = last
-		end
-		return deepest
-	end
+	H.eq(PitRules.tombDoorStatus(3, 8, 1000, 2000).waitSeconds, 0, "délai écoulé")
+	H.eq(PitRules.tombDoorStatus(0, 8, 0, 0).needed, 240, "8 joueurs : 240 blocs")
+	H.eq(PitRules.tombDoorStatus(-2.5, 1, 0, 0).reached, 0, "jamais négatif")
+	-- Cohérent avec la règle d'ouverture : needed blocs suffisent, un de moins non.
 	for _, players in { 1, 4, 8, 11 } do
 		local needed = PitRules.tombDoorStatus(0, players, 0, 0).needed
-		H.ok(PitRules.isTombOpen(columns(needed), players), players .. " joueurs : ouvert à " .. needed)
-		H.ok(not PitRules.isTombOpen(columns(needed - 1), players), players .. " joueurs : pas à " .. needed - 1)
+		H.ok(PitRules.isTombOpen(needed, players), players .. " joueurs : ouvert à " .. needed)
+		H.ok(not PitRules.isTombOpen(needed - 1, players), players .. " joueurs : pas à " .. needed - 1)
 	end
 end)
 

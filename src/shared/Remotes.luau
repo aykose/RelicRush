@@ -61,8 +61,8 @@ Remotes.Names = {
 	PitDeposit = "PitDeposit", -- () vider le sac dans l'Atelier (le joueur doit être dans son musée)
 	PitBuy = "PitBuy", -- (kind: "pickaxe" | "backpack" | "table" | "speed") acheter le niveau suivant (le serveur décide du prix)
 	PitRequest = "PitRequest", -- () le client est prêt : demande l'état du Gouffre et de ses Gangues
-	PitState = "PitState", -- ({ site, seed, broken = { "x,y,z" }, rubble = { "x,y,z" }, ratio, reached, tombOpen }) état du Gouffre, à un joueur (réponse) ou à tous (nouvelle graine)
-	PitBroken = "PitBroken", -- ({ "x,y,z" }, byUserId, reached) blocs cassés, à tous ; reached = colonnes au fond (panneau de la porte)
+	PitState = "PitState", -- ({ site, seed, broken = { "x,y,z" }, rubble = { "x,y,z" }, reached, tombOpen }) état du Gouffre, à un joueur (réponse) ou à tous (nouvelle graine)
+	PitBroken = "PitBroken", -- ({ "x,y,z" }, byUserId, reached) blocs cassés, à tous ; reached = blocs du Noyau cassés (panneau de la porte)
 	PitRefill = "PitRefill", -- ({ "x,y,z" }) cases remplies par les éboulis (Pit.Rubble), à tous : blocs ordinaires
 	PitLoot = "PitLoot", -- ({ coins, fragments, size?, bagFull? }) butin d'un bloc, au joueur concerné ; affichage seulement
 	PitMine = "PitMine", -- ({ pickaxe, backpack, tables, speed, gangues = PitData.publicView }) état personnel, au joueur concerné

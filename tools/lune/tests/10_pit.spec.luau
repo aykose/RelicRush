@@ -161,19 +161,11 @@ end)
 H.test("blastArea et jauge du Tombeau", function()
 	H.eq(#PitRules.blastArea(0, 5, 0, 1), 26, "cube 3x3x3 sans le centre")
 	H.eq(#PitRules.blastArea(0, 1, 0, 1), 17, "pas au-dessus de la surface")
-	local deepest = {}
-	H.ok(not PitRules.isTombOpen(deepest), "fermé au début")
-	local count = 0
-	local r = Pit.Grid.radius
-	for x = -r, r do
-		for z = -r, r do
-			if x * x + z * z <= r * r and count < 89 then
-				deepest[x .. "," .. z] = PitRules.depth
-				count += 1
-			end
-		end
-	end
-	H.ok(PitRules.isTombOpen(deepest), "ouvert à 89/253 colonnes au fond (35 %)")
+	-- La dynamite n'entame pas le Noyau : juste au-dessus de lui, seules les 2 rangées du haut du cube sautent.
+	local coreTop = PitRules.depth - Pit.Layers[#Pit.Layers].rows + 1
+	H.eq(#PitRules.blastArea(0, coreTop - 1, 0, 1), 17, "le Noyau ne saute pas")
+	H.ok(not PitRules.isTombOpen(0, 1), "fermé au début")
+	H.ok(PitRules.isTombOpen(30, 1), "seul : ouvert à 30 blocs du Noyau")
 end)
 
 H.test("Outils : dégâts, prix, cadence", function()
@@ -227,7 +219,11 @@ H.test("Site du Gouffre : moyenne des Ailes des joueurs, égalité vers le bas",
 	H.eq(PitRules.siteForPlayers({ "Classic", "Egypt" }).id, "Classic", "1 et 2 : égalité, vers le bas")
 	H.eq(PitRules.siteForPlayers({ "Classic", "Egypt", "Egypt" }).id, "Egypt", "moyenne 1,67 : Égypte")
 	H.eq(PitRules.siteForPlayers({ "Classic", "Classic", "Egypt" }).id, "Classic", "moyenne 1,33 : Classique")
-	H.eq(PitRules.siteForPlayers({ "Aztec", "Aztec" }).id, "Egypt", "Site Aztèque désactivé : le plus haut actif en dessous")
+	H.eq(
+		PitRules.siteForPlayers({ "Aztec", "Aztec" }).id,
+		"Egypt",
+		"Site Aztèque désactivé : le plus haut actif en dessous"
+	)
 end)
 
 H.test("Tombeau : seuil selon les joueurs, annonce, ouverture forcée après 1 h, puits central", function()
@@ -235,24 +231,42 @@ H.test("Tombeau : seuil selon les joueurs, annonce, ouverture forcée après 1 h
 	local near = function(a, b)
 		return math.abs(a - b) < 1e-9
 	end
-	H.ok(near(PitRules.tombThreshold(8), 0.35), "8 joueurs : 35 %")
-	H.ok(near(PitRules.tombThreshold(11), 0.35), "11 joueurs : 35 % (pas plus)")
-	H.ok(near(PitRules.tombThreshold(4), 0.175), "4 joueurs : moitié")
-	H.ok(near(PitRules.tombThreshold(1), 0.35 * 0.35), "seul : 35 % du seuil")
-	H.ok(near(PitRules.tombThreshold(0), 0.35 * 0.35), "0 compte comme 1")
+	H.eq(PitRules.coreBlockCount(), 2 * PitRules.columnCount(), "Noyau : 2 rangées de 253 blocs")
+	H.eq(PitRules.tombNeeded(1), 30, "seul : 30 blocs")
+	H.eq(PitRules.tombNeeded(0), 30, "0 compte comme 1")
+	H.eq(PitRules.tombNeeded(4), 120, "4 joueurs : 120 blocs")
+	H.eq(PitRules.tombNeeded(11), 330, "11 joueurs : 330 blocs")
+	H.ok(PitRules.tombNeeded(11) <= PitRules.coreBlockCount() * Pit.Tomb.maxCoreShare, "jamais plus que le plafond")
+	H.ok(near(Pit.Tomb.soonFactor, 0.7), "annonce à 70 %")
 	H.ok(not PitRules.tombForced(100, 100 + 3599), "59 min 59 : pas encore")
 	H.ok(PitRules.tombForced(100, 100 + 3600), "1 h : forcé")
 	local shaft = PitRules.shaftColumns(12345)
 	H.eq(#shaft, 9, "puits 3 x 3")
-	-- Jauge : avec 1 joueur, 31 colonnes sur 253 au fond suffisent (12,25 %), avec 8 il en faut 89.
-	local deepest = {}
-	local lastLayerStart = PitRules.depth - Pit.Layers[#Pit.Layers].rows + 1
-	for i = 1, 31 do
-		deepest["c" .. i] = lastLayerStart
+	-- Jauge : 30 blocs du Noyau suffisent seul, pas à 8 joueurs (240) ; à 3 joueurs (90), 63 blocs = annonce « bientôt ».
+	H.ok(PitRules.isTombOpen(30, 1), "seul : ouvert à 30")
+	H.ok(not PitRules.isTombOpen(239, 8), "8 joueurs : pas à 239")
+	H.ok(PitRules.isTombOpen(240, 8), "8 joueurs : ouvert à 240")
+	H.ok(PitRules.isTombSoon(63, 3), "3 joueurs : bientôt à 63")
+	H.ok(not PitRules.isTombSoon(62, 3), "3 joueurs : pas encore à 62")
+end)
+
+H.test("Noyau : dernière couche, 60 coups quelle que soit la pioche, jamais de bloc spécial", function()
+	local core = Pit.Layers[#Pit.Layers]
+	H.ok(core.core == true, "la dernière couche est le Noyau")
+	H.eq(PitRules.depth, 36, "le Gouffre garde ses 36 rangées (coque de la place inchangée)")
+	for _, site in Pit.Sites do
+		for seed = 1, 20 do
+			local block = PitRules.blockAt(site, seed, seed % 5 - 2, PitRules.depth, 0)
+			H.eq(block.special, nil, "pas de bloc spécial dans le Noyau")
+			for level = core.minPickaxe, 12 do
+				local damage = ToolRules.hitDamage(level, site, 10, block.health, core.minHits)
+				H.eq(math.ceil(block.health / damage), 60, site.id .. " pioche " .. level .. " : 60 coups")
+			end
+		end
 	end
-	H.ok(PitRules.isTombOpen(deepest, 1), "seul : ouvert à 31 colonnes")
-	H.ok(not PitRules.isTombOpen(deepest, 8), "8 joueurs : pas encore")
-	H.ok(PitRules.isTombSoon(deepest, 3), "3 joueurs : bientôt")
+	H.ok(PitRules.isCoreRow(PitRules.depth), "rangée du fond")
+	H.ok(not PitRules.isCoreRow(PitRules.depth - core.rows), "rangée au-dessus : cristal")
+	H.ok(not PitRules.isCoreRow(0) and not PitRules.isCoreRow(PitRules.depth + 1), "hors du Gouffre")
 end)
 
 H.test("Tombeau : Fouille de l'Aile, compte à rebours de l'équipe", function()

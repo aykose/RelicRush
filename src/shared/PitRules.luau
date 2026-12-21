@@ -142,7 +142,7 @@ function PitRules.blockAt(site: Pit.Site, seed: number, x: number, y: number, z:
 	local special: Pit.Special? = nil
 	local cumulative = 0
 	for _, candidate in Pit.Specials do
-		if not plain and layerIndex >= candidate.fromLayer then
+		if not plain and not layer.core and layerIndex >= candidate.fromLayer then
 			cumulative += candidate.chance
 			if roll < cumulative then
 				special = candidate
@@ -257,7 +257,11 @@ function PitRules.blastArea(x: number, y: number, z: number, blast: number): { {
 	for dx = -blast, blast do
 		for dy = -blast, blast do
 			for dz = -blast, blast do
-				if not (dx == 0 and dy == 0 and dz == 0) and PitRules.inBounds(x + dx, y + dy, z + dz) then
+				if
+					not (dx == 0 and dy == 0 and dz == 0)
+					and PitRules.inBounds(x + dx, y + dy, z + dz)
+					and not PitRules.isCoreRow(y + dy) -- la dynamite n'entame pas le Noyau
+				then
 					table.insert(out, { x + dx, y + dy, z + dz })
 				end
 			end
@@ -266,45 +270,44 @@ function PitRules.blastArea(x: number, y: number, z: number, blast: number): { {
 	return out
 end
 
--- Part des colonnes qui ont atteint la dernière couche. `deepestByColumn` : clé "x,z" -> rangée la plus profonde cassée.
-function PitRules.bottomRatio(deepestByColumn: { [string]: number }): number
-	local lastLayerStart = PitRules.depth - Pit.Layers[#Pit.Layers].rows + 1
-	local reached = 0
-	for _, deepest in deepestByColumn do
-		if deepest >= lastLayerStart then
-			reached += 1
+-- Rangée du Noyau (couche « core », la dernière) : ses blocs cassés ouvrent le Tombeau (décision du propriétaire, 2026-12-21).
+function PitRules.isCoreRow(y: number): boolean
+	return y >= 1 and y <= PitRules.depth and Pit.Layers[PitRules.layerIndexAt(y)].core == true
+end
+
+-- Nombre de blocs du Noyau dans tout le Gouffre.
+function PitRules.coreBlockCount(): number
+	local rows = 0
+	for _, layer in Pit.Layers do
+		if layer.core then
+			rows += layer.rows
 		end
 	end
-	return reached / PitRules.columnCount()
+	return rows * PitRules.columnCount()
 end
 
--- Part de la couche du fond à creuser pour ouvrir le Tombeau, selon le nombre de joueurs du serveur (docs/PLAN_TOMBEAUX.md section 5) :
--- `openRatio` à `fullPlayers` joueurs ou plus, puis proportionnel, jamais moins de `minFactor` du seuil (un joueur seul doit quand même creuser).
-function PitRules.tombThreshold(playerCount: number?): number
+-- Blocs du Noyau à casser pour ouvrir le Tombeau : `blocksPerPlayer` par joueur présent (0 compte comme 1), jamais plus que
+-- `maxCoreShare` du Noyau. Proportionnel : le rythme ne dépend presque pas du nombre de joueurs (tools/lune/sim_tomb).
+function PitRules.tombNeeded(playerCount: number?): number
 	local tomb = Pit.Tomb
-	local players = math.max(1, playerCount or tomb.fullPlayers)
-	return tomb.openRatio * math.clamp(players / tomb.fullPlayers, tomb.minFactor, 1)
+	local players = math.max(1, math.floor(playerCount or 1))
+	local cap = math.floor(PitRules.coreBlockCount() * tomb.maxCoreShare)
+	return math.max(1, math.min(tomb.blocksPerPlayer * players, cap))
 end
 
-function PitRules.isTombOpen(deepestByColumn: { [string]: number }, playerCount: number?): boolean
-	return PitRules.bottomRatio(deepestByColumn) >= PitRules.tombThreshold(playerCount)
+-- `coreBroken` = blocs du Noyau cassés depuis la graine (compté par le serveur).
+function PitRules.isTombOpen(coreBroken: number, playerCount: number?): boolean
+	return coreBroken >= PitRules.tombNeeded(playerCount)
 end
 
--- Le fond approche : on prévient le serveur une fois (à `soonFactor` du seuil).
-function PitRules.isTombSoon(deepestByColumn: { [string]: number }, playerCount: number?): boolean
-	return PitRules.bottomRatio(deepestByColumn) >= PitRules.tombThreshold(playerCount) * Pit.Tomb.soonFactor
+-- Le Noyau est bien entamé : on prévient le serveur une fois (à `soonFactor` du seuil).
+function PitRules.isTombSoon(coreBroken: number, playerCount: number?): boolean
+	return coreBroken >= PitRules.tombNeeded(playerCount) * Pit.Tomb.soonFactor
 end
 
--- État de la porte scellée, pour le panneau du client (TombUI) : colonnes déjà creusées jusqu'à la dernière couche, colonnes à atteindre
--- (seuil selon le nombre de joueurs), secondes avant la fin du délai minimum. `broken` = clés « x,y,z » des blocs cassés ;
--- `minOpenAt` = heure serveur partagée (GetServerTimeNow) où le délai minimum se termine, envoyée par le serveur.
--- Colonnes dont la rangée la plus profonde jamais atteinte est dans la dernière couche (le serveur l'envoie à la porte).
-function PitRules.reachedColumns(deepestByColumn: { [string]: number }): number
-	return math.floor(PitRules.bottomRatio(deepestByColumn) * PitRules.columnCount() + 0.5)
-end
-
--- `reached` vient du serveur (PitRules.reachedColumns) : avec les éboulis, la liste des blocs cassés côté client peut perdre des cases
--- d'une colonne déjà creusée jusqu'au fond, alors que le Tombeau la compte toujours.
+-- État de la porte scellée, pour le panneau du client (TombUI) : blocs du Noyau cassés, blocs à casser (selon le nombre de joueurs),
+-- secondes avant la fin du délai minimum. `reached` vient du serveur (compte du Noyau, envoyé avec PitState et PitBroken) ;
+-- `minOpenAt` = heure serveur partagée (GetServerTimeNow) où le délai minimum se termine.
 function PitRules.tombDoorStatus(
 	reached: number,
 	playerCount: number,
@@ -313,7 +316,7 @@ function PitRules.tombDoorStatus(
 ): { reached: number, needed: number, waitSeconds: number }
 	return {
 		reached = math.max(0, math.floor(reached)),
-		needed = math.ceil(PitRules.tombThreshold(playerCount) * PitRules.columnCount() - 1e-9),
+		needed = PitRules.tombNeeded(playerCount),
 		waitSeconds = math.max(0, math.ceil(minOpenAt - now)),
 	}
 end
@@ -442,10 +445,15 @@ function PitRules.validate(): (boolean, string?)
 		if (layer.minHits or 0) < 1 then
 			return false, "couche " .. index .. " : minHits doit valoir au moins 1"
 		end
+		if layer.core and index ~= #Pit.Layers then
+			return false, "couche " .. index .. " : le Noyau (core) doit être la dernière couche"
+		end
+		-- Le Noyau est dur par ses coups (PV = minHits, 1 dégât utile par coup), pas par ses PV : on compare alors les coups.
 		if
 			previous ~= nil
 			and (
-				layer.health <= previous.health
+				(not layer.core and layer.health <= previous.health)
+				or (layer.core and layer.minHits <= previous.minHits)
 				or layer.minPickaxe < previous.minPickaxe
 				or layer.minHits < previous.minHits
 			)

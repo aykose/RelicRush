@@ -1077,6 +1077,18 @@ cette session) ; choix du propriétaire : A + C léger + délai minimum, et deux
   pioche 10 (couche cristal) : dès qu'un joueur l'a, le seuil se creuse en 2 ou 3 min, donc le Tombeau s'ouvrait presque toujours à 15 min
   (environ 3 par heure, jamais forcé). Options : A 15 min, B 20 min, C 25 min (environ 2 par heure, chaque Tombeau plus spécial).
   Joueur neuf seul : 1er Tombeau vers 50 min (pioche 10 seulement en Renommée 1) ; il garde l'ouverture forcée à 1 h.
+- 2026-12-21, même jour : le Noyau remplace le délai minimum (idée du propriétaire, choix A de ma reco). Constat : avec un minuteur, le fond
+  était prêt en 2 ou 3 min puis la porte restait scellée ~20 min (« moment creux », creuser ne servait plus). Variantes simulées
+  (`lune run tools/lune/sim_tomb 6 all`) : un fond plus dur avec l'ancien seuil (plafonné à 8 joueurs) ouvre en ~10 min sur un gros
+  serveur et ~40 min seul ; exiger la pioche 12 exclut les Renommées 0 et 1. Retenu :
+  - nouvelle dernière couche « Noyau » (2 rangées, le cristal passe de 10 à 8 : le Gouffre garde 36 rangées, coque de la place inchangée) ;
+    pioche 10, 60 coups par bloc QUELLE QUE SOIT la pioche (PV = minHits), jamais de bloc spécial, la dynamite ne l'entame pas ;
+  - seuil PROPORTIONNEL : 30 blocs du Noyau par joueur présent (`Pit.Tomb.blocksPerPlayer`), plafonné à 70 % du Noyau ;
+  - délai minimum de sécurité 10 min, ouverture forcée à 1 h inchangée ;
+  - butin du Noyau (6 000 pièces, 60 % de Gangue Légendaire ou mieux, 40 % de Fragment) : un peu plus que le cristal à la minute. PROVISOIRE.
+  Simulation (config réelle) : graine -> ouverture ~26 min sur serveur mélangé, ~31 min entre débutants, de 1 à 11 joueurs.
+  Point faible connu : un débutant (Renommée 0) n'a la pioche 10 que vers 25 min, il n'aide pas au Noyau. Le propriétaire veut une
+  récompense rapide pour que les joueurs restent : propositions en attente.
 - Fond rallongé : 22 -> 28 rangées (pierre 5, grès 5, obsidienne 6, cristal 5). Parois, bouchons et fond de la place ajustés par la nouvelle
   étape 2c de `tools/studio/build_pit.luau` (idempotente). Descente d'une colonne avec la meilleure pioche : 5 s -> environ 15 s (puis 36 rangées, ~30 s, plus bas).
 - Porte du Tombeau tirée par la graine (`PitRules.doorColumn`), plus toujours au centre ; le puits 3 x 3 s'effondre au-dessus d'elle.

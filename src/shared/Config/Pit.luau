@@ -17,6 +17,9 @@ export type Layer = {
 	-- on descendait les 22 rangées en 5 s). Le bloc fêlé (PV ramenés à 1) se casse toujours en un coup.
 	minHits: number,
 	rarityWeights: { [string]: number }, -- poids des raretés d'une Gangue (identifiants de Config/Relics.Rarities)
+	-- Le Noyau (décision du propriétaire, 2026-12-21) : ses blocs ouvrent le Tombeau. Jamais de bloc spécial, et la dynamite ne l'entame
+	-- pas : chaque bloc compté a été frappé jusqu'au bout. Une seule couche « core », la dernière (PitRules.validate).
+	core: boolean?,
 }
 
 export type Special = {
@@ -162,7 +165,7 @@ Pit.Layers = {
 	{
 		id = "crystal",
 		nameKey = "pit.layer.6",
-		rows = 10,
+		rows = 8, -- 10 -> 8 le 2026-12-21 : les 2 rangées du bas deviennent le Noyau (le Gouffre garde ses 36 rangées et sa coque)
 		health = 650,
 		coins = 560,
 		gangueChance = 16,
@@ -170,6 +173,22 @@ Pit.Layers = {
 		minPickaxe = 10,
 		minHits = 5,
 		rarityWeights = { Epic = 35, Legendary = 40, Mythic = 20, Divine = 4.6, Secret = 0.4 },
+	},
+	-- Le Noyau (2026-12-21, tools/lune/sim_tomb variante « prop60 ») : 60 coups par bloc QUELLE QUE SOIT la pioche (PV = minHits, donc
+	-- 1 dégât utile par coup), environ 15 s. Casser ses blocs ouvre le Tombeau (Pit.Tomb.blocksPerPlayer). Butin prévu pour qu'y creuser
+	-- rapporte un peu plus, à la minute, que le cristal : moins de Gangues, mais meilleures. PROVISOIRE, à régler avec la bêta.
+	{
+		id = "core",
+		nameKey = "pit.layer.7",
+		rows = 2,
+		health = 60,
+		coins = 6000,
+		gangueChance = 60,
+		fragmentChance = 40,
+		minPickaxe = 10,
+		minHits = 60,
+		rarityWeights = { Legendary = 55, Mythic = 35, Divine = 9, Secret = 1 },
+		core = true,
 	},
 } :: { Layer }
 
@@ -251,6 +270,7 @@ Pit.Sites = {
 			"pit.classic.4",
 			"pit.classic.5",
 			"pit.classic.6",
+			"pit.classic.7",
 		},
 		colors = {
 			Color3.fromRGB(124, 84, 52), -- terre
@@ -259,6 +279,7 @@ Pit.Sites = {
 			Color3.fromRGB(226, 182, 110), -- grès
 			Color3.fromRGB(58, 44, 86), -- obsidienne
 			Color3.fromRGB(92, 220, 235), -- cristal
+			Color3.fromRGB(240, 90, 200), -- noyau : magenta, il se voit de loin
 		},
 		look = {
 			materials = {
@@ -268,8 +289,9 @@ Pit.Sites = {
 				Enum.Material.Sandstone,
 				Enum.Material.Basalt,
 				Enum.Material.Ice,
+				Enum.Material.Neon, -- le Noyau brille : on voit de loin le but du Gouffre
 			},
-			surfaces = { "soft", "soft", "hard", "hard", "hard", "hard" },
+			surfaces = { "soft", "soft", "hard", "hard", "hard", "hard", "hard" },
 			-- Les Réserves du musée : caisses empilées et statues sous leur drap, entre les lanternes.
 			decor = {
 				{ kit = "Classic", piece = "crate_stack", radius = 43, angles = { 0, 180 }, scale = 1 },
@@ -297,7 +319,15 @@ Pit.Sites = {
 		enabled = true,
 		healthScale = 45,
 		coinScale = 45,
-		nameKeys = { "pit.egypt.1", "pit.egypt.2", "pit.egypt.3", "pit.egypt.4", "pit.egypt.5", "pit.egypt.6" },
+		nameKeys = {
+			"pit.egypt.1",
+			"pit.egypt.2",
+			"pit.egypt.3",
+			"pit.egypt.4",
+			"pit.egypt.5",
+			"pit.egypt.6",
+			"pit.egypt.7",
+		},
 		colors = {
 			Color3.fromRGB(236, 204, 140), -- sable
 			Color3.fromRGB(222, 214, 190), -- calcaire
@@ -305,6 +335,7 @@ Pit.Sites = {
 			Color3.fromRGB(150, 70, 70), -- granit rose
 			Color3.fromRGB(38, 70, 160), -- lapis-lazuli
 			Color3.fromRGB(255, 205, 60), -- or
+			Color3.fromRGB(60, 200, 170), -- noyau : turquoise (faïence égyptienne)
 		},
 		look = {
 			materials = {
@@ -314,8 +345,9 @@ Pit.Sites = {
 				Enum.Material.Granite,
 				Enum.Material.Marble,
 				Enum.Material.Foil,
+				Enum.Material.Neon, -- le Noyau brille : on voit de loin le but du Gouffre
 			},
-			surfaces = { "soft", "hard", "hard", "hard", "hard", "hard" },
+			surfaces = { "soft", "hard", "hard", "hard", "hard", "hard", "hard" },
 			-- Obélisques aux 4 points cardinaux, braseros à la place des lanternes, frise de hiéroglyphes sur la paroi.
 			decor = {
 				{ kit = "Egypt", piece = "obelisk", radius = 43, angles = { 0, 90, 180, 270 }, scale = 0.75 },
@@ -359,7 +391,15 @@ Pit.Sites = {
 		enabled = false,
 		healthScale = 1800,
 		coinScale = 1800,
-		nameKeys = { "pit.aztec.1", "pit.aztec.2", "pit.aztec.3", "pit.aztec.4", "pit.aztec.5", "pit.aztec.6" },
+		nameKeys = {
+			"pit.aztec.1",
+			"pit.aztec.2",
+			"pit.aztec.3",
+			"pit.aztec.4",
+			"pit.aztec.5",
+			"pit.aztec.6",
+			"pit.aztec.7",
+		},
 		colors = {
 			Color3.fromRGB(70, 120, 60), -- jungle
 			Color3.fromRGB(150, 100, 70), -- latérite
@@ -367,6 +407,7 @@ Pit.Sites = {
 			Color3.fromRGB(60, 160, 120), -- jade
 			Color3.fromRGB(30, 30, 35), -- basalte
 			Color3.fromRGB(255, 190, 40), -- or aztèque
+			Color3.fromRGB(200, 40, 50), -- noyau : rouge sang
 		},
 		look = {
 			materials = {
@@ -376,8 +417,9 @@ Pit.Sites = {
 				Enum.Material.Marble,
 				Enum.Material.Basalt,
 				Enum.Material.Foil,
+				Enum.Material.Neon, -- le Noyau brille : on voit de loin le but du Gouffre
 			},
-			surfaces = { "soft", "soft", "hard", "hard", "hard", "hard" },
+			surfaces = { "soft", "soft", "hard", "hard", "hard", "hard", "hard" },
 			decor = {}, -- Aile 3 pas encore faite : décor à venir avec ses modèles
 			door = {
 				frameMaterial = Enum.Material.Cobblestone,
@@ -423,22 +465,20 @@ Pit.Rubble = {
 	minEmptyShare = 0.4,
 }
 
--- Le Tombeau s'ouvre quand cette part des colonnes a atteint la DERNIÈRE couche (docs/REFONTE, section 6).
+-- Le Tombeau s'ouvre quand le serveur a cassé assez de blocs du Noyau (décision du propriétaire, 2026-12-21 : le creusage fixe le
+-- rythme, plus un minuteur). Seuil PROPORTIONNEL aux joueurs présents : chacun apporte en moyenne la même force de creusage, donc le
+-- rythme reste le même de 1 à 11 joueurs (tools/lune/sim_tomb : environ 27 min en jeu normal, de 15 à 60 min selon le serveur).
 Pit.Tomb = {
-	openRatio = 0.35, -- part de la couche du fond à creuser avec `fullPlayers` joueurs ou plus
-	-- Seuil selon le nombre de joueurs (PitRules.tombThreshold, docs/PLAN_TOMBEAUX.md section 5) : avec peu de joueurs, il faut creuser moins.
-	fullPlayers = 8,
-	minFactor = 0.35, -- un joueur seul : 35 % du seuil (environ 12 % de la couche du fond)
+	blocksPerPlayer = 30, -- blocs du Noyau à casser par joueur présent
+	maxCoreShare = 0.7, -- jamais plus que cette part des blocs du Noyau (11 x 30 = 330 sur 506)
 	soonFactor = 0.7, -- annonce « le Tombeau va bientôt s'ouvrir » à 70 % du seuil
 	maxWaitSeconds = 3600, -- décision du propriétaire : après 1 h sans ouverture, la terre tremble et le Tombeau s'ouvre quand même (un événement régulier)
 	shaftRadius = 1, -- à l'ouverture, le puits (3 x 3 colonnes autour de la porte) s'effondre jusqu'à elle, au fond
 	-- 2026-12-21 (demande du propriétaire) : la porte n'est plus toujours au centre ; sa colonne est tirée par la graine (PitRules.doorColumn),
 	-- donc elle change à chaque Gouffre et tout le monde la voit au même endroit.
-	-- Délai minimum (décision du 2026-12-21) : même si le fond est atteint, le Tombeau ne s'ouvre pas moins de 25 min après la graine.
-	-- Les grosses pioches ne raccourcissent plus le cycle : 25 min (minimum) à 1 h (ouverture forcée).
-	-- 15 -> 25 min (choix du propriétaire, 2026-12-21) : tools/lune/sim_tomb montre qu'avec la pioche 10 le seuil se creuse en 2 ou 3 min,
-	-- donc le délai minimum fixe presque seul le rythme ; à 15 min, environ 3 Tombeaux par heure (cible du plan : 20 à 40 min).
-	minWaitSeconds = 1500,
+	-- Délai minimum de sécurité : même Noyau creusé, pas d'ouverture moins de 10 min après la graine (un serveur très fort ne l'ouvre pas
+	-- en boucle). Historique 2026-12-21 : 15 min, puis 25 min, puis 10 min quand le Noyau est devenu le vrai verrou.
+	minWaitSeconds = 600,
 	refillSeconds = 12, -- durée de l'Effondrement (cinématique) avant la nouvelle graine
 	openSeconds = 240, -- le Tombeau reste ouvert 4 minutes : les Fouilles partent sans délai (ExpeditionLobbyService), puis le Gouffre se rebouche
 	-- Gangue du Tombeau (victoire seulement) : Légendaire ou mieux, déposée directement dans l'Atelier.
