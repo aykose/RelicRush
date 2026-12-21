@@ -434,9 +434,11 @@ Pit.Tomb = {
 	shaftRadius = 1, -- à l'ouverture, le puits (3 x 3 colonnes autour de la porte) s'effondre jusqu'à elle, au fond
 	-- 2026-12-21 (demande du propriétaire) : la porte n'est plus toujours au centre ; sa colonne est tirée par la graine (PitRules.doorColumn),
 	-- donc elle change à chaque Gouffre et tout le monde la voit au même endroit.
-	-- Délai minimum (décision du 2026-12-21) : même si le fond est atteint, le Tombeau ne s'ouvre pas moins de 15 min après la graine.
-	-- Les grosses pioches ne raccourcissent plus le cycle : 15 min (minimum) à 1 h (ouverture forcée).
-	minWaitSeconds = 900,
+	-- Délai minimum (décision du 2026-12-21) : même si le fond est atteint, le Tombeau ne s'ouvre pas moins de 25 min après la graine.
+	-- Les grosses pioches ne raccourcissent plus le cycle : 25 min (minimum) à 1 h (ouverture forcée).
+	-- 15 -> 25 min (choix du propriétaire, 2026-12-21) : tools/lune/sim_tomb montre qu'avec la pioche 10 le seuil se creuse en 2 ou 3 min,
+	-- donc le délai minimum fixe presque seul le rythme ; à 15 min, environ 3 Tombeaux par heure (cible du plan : 20 à 40 min).
+	minWaitSeconds = 1500,
 	refillSeconds = 12, -- durée de l'Effondrement (cinématique) avant la nouvelle graine
 	openSeconds = 240, -- le Tombeau reste ouvert 4 minutes : les Fouilles partent sans délai (ExpeditionLobbyService), puis le Gouffre se rebouche
 	-- Gangue du Tombeau (victoire seulement) : Légendaire ou mieux, déposée directement dans l'Atelier.

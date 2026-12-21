@@ -1073,6 +1073,10 @@ cette session) ; choix du propriétaire : A + C léger + délai minimum, et deux
 - Bonus de Renommée sur la puissance plafonné à +50 % (`Tools.Rules.renownPowerMax`) ; avant : +15 % par Renommée sans limite (x2,5 à 10).
 - Délai minimum : le Tombeau ne s'ouvre pas par le fond moins de 15 min après la graine (`Pit.Tomb.minWaitSeconds`). Fond atteint trop tôt :
   message « encore scellé, s'ouvre dans X min », puis ouverture par la boucle de 5 s. L'ouverture forcée à 1 h reste.
+  2026-12-21 (étape 3, `tools/lune/sim_tomb.luau`) : 15 -> 25 min, choix C du propriétaire. La simulation montre que le vrai verrou est la
+  pioche 10 (couche cristal) : dès qu'un joueur l'a, le seuil se creuse en 2 ou 3 min, donc le Tombeau s'ouvrait presque toujours à 15 min
+  (environ 3 par heure, jamais forcé). Options : A 15 min, B 20 min, C 25 min (environ 2 par heure, chaque Tombeau plus spécial).
+  Joueur neuf seul : 1er Tombeau vers 50 min (pioche 10 seulement en Renommée 1) ; il garde l'ouverture forcée à 1 h.
 - Fond rallongé : 22 -> 28 rangées (pierre 5, grès 5, obsidienne 6, cristal 5). Parois, bouchons et fond de la place ajustés par la nouvelle
   étape 2c de `tools/studio/build_pit.luau` (idempotente). Descente d'une colonne avec la meilleure pioche : 5 s -> environ 15 s (puis 36 rangées, ~30 s, plus bas).
 - Porte du Tombeau tirée par la graine (`PitRules.doorColumn`), plus toujours au centre ; le puits 3 x 3 s'effondre au-dessus d'elle.
