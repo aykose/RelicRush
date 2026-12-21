@@ -1088,3 +1088,23 @@ vite au début puis de plus en plus long ». Réponses :
   « SCELLÉ · x/14 colonnes au fond · s'ouvre au plus tôt dans mm:ss », calculé par la fonction pure `PitRules.tombDoorStatus` (testée).
   Sans AlwaysOnTop : à travers la roche, il trahirait l'endroit de la porte ; depuis la surface, l'annonce pit.tombSealed suffit.
 - Améliorations : pas de changement. Elles repartent déjà à zéro à chaque Renommée et leurs prix montent ; la pioche de test Studio revient à 1.
+
+## 2026-12-21 : Gouffre plus large (rayon 6 -> 9) et éboulis
+
+Crainte du propriétaire : sur un serveur plein, les couches du haut partent en une minute et un nouveau (petite pioche) n'a plus rien à
+casser jusqu'au prochain Gouffre (au moins 15 min). Calcul : 565 blocs faciles au rayon 6 ; ensuite la pioche 1 met 14 s par bloc en
+couche 3, 40 s en couche 4. Il proposait d'enlever le tapis et d'agrandir ; choix final du propriétaire : agrandir ET garder le tapis
+(il deviendra le Bazar et l'Échange, docs/REFONTE section 9), avec des éboulis.
+- Rayon 9 (`Pit.Grid.radius`) : 113 -> 253 colonnes. Bord des blocs à 38 studs, trou à 39, lèvre jusqu'à 40,6, tapis à 46 : il reste
+  une allée. La corde (rayon 30, dans le trou) est rangée. `tools/studio/build_pit.luau` calcule tout à partir du rayon et refait ce qui
+  a été construit pour un autre rayon (l'ancien va dans ServerStorage.PitFloorBackup). La Faille (Portal) n'est pas déplacée : elle est
+  retirée au lancement tant que `riftEntry = false` ; à déplacer si l'entrée par la Faille revient.
+- Éboulis (`Pit.Rubble`) : quand plus de 40 % des cases des 2 couches du haut sont vides, quelques cases se remplissent toutes les 2 s
+  (1 pour 3 joueurs), par le bas (jamais au-dessus d'un puits plus profond), jamais à moins de 7 studs d'un joueur, jamais pendant le
+  Tombeau. Bloc d'éboulis = bloc ordinaire de sa couche (pas de bloc spécial). Le seuil de 40 % vient d'un test en Play : sans lui, la
+  surface repoussait aussi vite qu'un joueur seul creusait.
+- Le compte du Tombeau ne change pas : le serveur garde la rangée la plus profonde jamais atteinte par colonne (`deepestByColumn`).
+  Le panneau de la porte affiche désormais ce compte du serveur (`reached`, envoyé avec PitState et PitBroken) au lieu de le recalculer.
+- Seuil du Tombeau inchangé en part (seul : 31 colonnes sur 253, 8 joueurs : 89). Le propriétaire le juge peu important : le Tombeau
+  revient de toute façon chaque heure. À revoir à l'étape 3 si besoin.
+- Tests : Lune 58 OK (éboulis, rayon), Studio 843/0, Renommée 1 = 27,4 min (inchangé).

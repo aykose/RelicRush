@@ -37,7 +37,7 @@ H.test("Config du Gouffre valide", function()
 	local ok, why = PitRules.validate()
 	H.ok(ok, why)
 	H.eq(PitRules.depth, 36, "profondeur (22 -> 36 le 2026-12-21)")
-	H.eq(PitRules.columnCount(), 113, "colonnes d'un disque de rayon 6")
+	H.eq(PitRules.columnCount(), 253, "colonnes d'un disque de rayon 9 (6 -> 9 le 2026-12-21)")
 end)
 
 H.test("Sites : Aztèque désactivé, Classique et Égypte actifs", function()
@@ -52,7 +52,8 @@ H.test("inBounds refuse le flou et le hors-grille", function()
 	H.ok(not PitRules.inBounds(0, 0, 0), "au-dessus")
 	H.ok(PitRules.inBounds(0, PitRules.depth, 0), "dernière rangée")
 	H.ok(not PitRules.inBounds(0, PitRules.depth + 1, 0), "sous le fond")
-	H.ok(not PitRules.inBounds(6, 1, 1), "hors du disque")
+	H.ok(PitRules.inBounds(Pit.Grid.radius, 1, 0), "bord du disque")
+	H.ok(not PitRules.inBounds(Pit.Grid.radius, 1, 1), "hors du disque")
 	H.ok(not PitRules.inBounds(0.5, 1, 0), "non entier")
 	H.ok(not PitRules.inBounds("0", 1, 0), "texte")
 	H.ok(not PitRules.inBounds(0 / 0, 1, 0), "NaN")
@@ -61,8 +62,9 @@ end)
 H.test("blockAt : déterministe, couche correcte, part de blocs spéciaux plausible", function()
 	local specials = 0
 	local total = 0
-	for x = -6, 6 do
-		for z = -6, 6 do
+	local r = Pit.Grid.radius
+	for x = -r, r do
+		for z = -r, r do
 			for y = 1, PitRules.depth do
 				if PitRules.inBounds(x, y, z) then
 					local a = PitRules.blockAt(classic, 777, x, y, z)
@@ -77,7 +79,7 @@ H.test("blockAt : déterministe, couche correcte, part de blocs spéciaux plausi
 			end
 		end
 	end
-	H.eq(total, 113 * PitRules.depth, "nombre de blocs")
+	H.eq(total, PitRules.columnCount() * PitRules.depth, "nombre de blocs")
 	H.near(specials / total, 0.11, 0.025, "part de spéciaux (~11 %)")
 end)
 
@@ -162,15 +164,16 @@ H.test("blastArea et jauge du Tombeau", function()
 	local deepest = {}
 	H.ok(not PitRules.isTombOpen(deepest), "fermé au début")
 	local count = 0
-	for x = -6, 6 do
-		for z = -6, 6 do
-			if x * x + z * z <= 36 and count < 40 then
+	local r = Pit.Grid.radius
+	for x = -r, r do
+		for z = -r, r do
+			if x * x + z * z <= r * r and count < 89 then
 				deepest[x .. "," .. z] = PitRules.depth
 				count += 1
 			end
 		end
 	end
-	H.ok(PitRules.isTombOpen(deepest), "ouvert à 40/113 colonnes au fond")
+	H.ok(PitRules.isTombOpen(deepest), "ouvert à 89/253 colonnes au fond (35 %)")
 end)
 
 H.test("Outils : dégâts, prix, cadence", function()
@@ -241,13 +244,13 @@ H.test("Tombeau : seuil selon les joueurs, annonce, ouverture forcée après 1 h
 	H.ok(PitRules.tombForced(100, 100 + 3600), "1 h : forcé")
 	local shaft = PitRules.shaftColumns(12345)
 	H.eq(#shaft, 9, "puits 3 x 3")
-	-- Jauge : avec 1 joueur, 14 colonnes sur 113 au fond suffisent (12,4 %), avec 8 il en faut 40.
+	-- Jauge : avec 1 joueur, 31 colonnes sur 253 au fond suffisent (12,25 %), avec 8 il en faut 89.
 	local deepest = {}
 	local lastLayerStart = PitRules.depth - Pit.Layers[#Pit.Layers].rows + 1
-	for i = 1, 14 do
+	for i = 1, 31 do
 		deepest["c" .. i] = lastLayerStart
 	end
-	H.ok(PitRules.isTombOpen(deepest, 1), "seul : ouvert à 14 colonnes")
+	H.ok(PitRules.isTombOpen(deepest, 1), "seul : ouvert à 31 colonnes")
 	H.ok(not PitRules.isTombOpen(deepest, 8), "8 joueurs : pas encore")
 	H.ok(PitRules.isTombSoon(deepest, 3), "3 joueurs : bientôt")
 end)

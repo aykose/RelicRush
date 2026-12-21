@@ -2278,7 +2278,7 @@ do
 	local shell = workspace:FindFirstChild("PitShell")
 	check("PitOrigin présent", origin ~= nil and origin:IsA("BasePart"), true)
 	check("PitShell présent", shell ~= nil, true)
-	check("113 colonnes", PitRules.columnCount(), 113)
+	check("253 colonnes (rayon 9)", PitRules.columnCount(), 253)
 	local size = PitCfg.Grid.blockSize
 	local rows = 0
 	for _, layer in PitCfg.Layers do

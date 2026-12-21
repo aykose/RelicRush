@@ -48,6 +48,8 @@ local seed = 0
 local broken: { [string]: boolean } = {}
 local damageByKey: { [string]: BlockDamage } = {}
 local deepestByColumn: { [string]: number } = {}
+-- Cases remplies par les éboulis (Pit.Rubble) et pas encore recassées : leur bloc est ordinaire (PitRules.blockAt, plain).
+local rubble: { [string]: boolean } = {}
 local tombOpen = false
 -- Heures (temps serveur partagé, Workspace:GetServerTimeNow) de fin du Tombeau puis de l'Effondrement : le client affiche le compte à rebours.
 local tombEndsAt = 0
@@ -75,6 +77,7 @@ local rng = Random.new()
 local notifyRemote: RemoteEvent
 local stateRemote: RemoteEvent
 local brokenRemote: RemoteEvent
+local refillRemote: RemoteEvent
 local lootRemote: RemoteEvent
 local mineRemote: RemoteEvent
 local revealRemote: RemoteEvent
@@ -186,12 +189,22 @@ local function brokenList(): { string }
 	return list
 end
 
+local function rubbleList(): { string }
+	local list: { string } = {}
+	for key in rubble do
+		table.insert(list, key)
+	end
+	return list
+end
+
 local function sendState(target: Player?)
 	local payload = {
 		site = site.id,
 		seed = seed,
 		broken = brokenList(),
+		rubble = rubbleList(),
 		ratio = PitRules.bottomRatio(deepestByColumn),
+		reached = PitRules.reachedColumns(deepestByColumn),
 		tombOpen = tombOpen,
 		collapsing = collapsing,
 		tombEndsAt = tombEndsAt,
@@ -299,7 +312,7 @@ end
 local function reseed()
 	site = siteForServer()
 	seed = rng:NextInteger(1, 2 ^ 31 - 1)
-	broken, damageByKey, deepestByColumn = {}, {}, {}
+	broken, damageByKey, deepestByColumn, rubble = {}, {}, {}, {}
 	tombOpen, collapsing = false, false
 	tombEndsAt, refillAt = 0, 0
 	tombEntered = {}
@@ -423,6 +436,7 @@ local function breakAt(x: number, y: number, z: number): boolean
 	end
 	broken[key] = true
 	damageByKey[key] = nil
+	rubble[key] = nil
 	local column = columnKey(x, z)
 	deepestByColumn[column] = math.max(deepestByColumn[column] or 0, y)
 	return true
@@ -439,7 +453,7 @@ local function collapseShaft()
 		end
 	end
 	if #keys > 0 then
-		brokenRemote:FireAllClients(keys, nil)
+		brokenRemote:FireAllClients(keys, nil, PitRules.reachedColumns(deepestByColumn))
 	end
 end
 
@@ -473,6 +487,48 @@ local function openTomb(forced: boolean)
 			reseed()
 		end
 	end)
+end
+
+-- Éboulis (Pit.Rubble) : quelques cases vides des couches du haut se remplissent, loin des joueurs. Rien pendant le Tombeau
+-- (le puits de la porte doit rester ouvert) ni sur un serveur vide.
+local function playerNear(position: Vector3): boolean
+	for _, player in Players:GetPlayers() do
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if root ~= nil and root:IsA("BasePart") and (root.Position - position).Magnitude < Pit.Rubble.clearance then
+			return true
+		end
+	end
+	return false
+end
+
+local function tickRubble()
+	if tombOpen or collapsing then
+		return
+	end
+	local count = PitRules.rubbleCount(#Players:GetPlayers(), PitRules.rubbleEmptyShare(broken))
+	if count <= 0 then
+		return
+	end
+	local candidates = PitRules.rubbleCandidates(broken)
+	local base = origin()
+	local keys: { string } = {}
+	while #keys < count and #candidates > 0 do
+		local index = rng:NextInteger(1, #candidates)
+		local cell = candidates[index]
+		candidates[index] = candidates[#candidates]
+		candidates[#candidates] = nil
+		local ox, oy, oz = PitRules.worldOffset(cell[1], cell[2], cell[3])
+		if not playerNear(base + Vector3.new(ox, oy, oz)) then
+			local key = PitRules.key(cell[1], cell[2], cell[3])
+			broken[key] = nil
+			damageByKey[key] = nil
+			rubble[key] = true
+			table.insert(keys, key)
+		end
+	end
+	if #keys > 0 then
+		refillRemote:FireAllClients(keys)
+	end
 end
 
 -- Après chaque bloc cassé : ouverture si le fond est assez creusé (seuil selon le nombre de joueurs), annonce « bientôt » une fois avant.
@@ -522,7 +578,7 @@ local function handleHit(player: Player, x: any, y: any, z: any)
 	if broken[key] or not PitRules.isExposed(broken, x, y, z) then
 		return
 	end
-	local block = PitRules.blockAt(site, seed, x, y, z)
+	local block = PitRules.blockAt(site, seed, x, y, z, rubble[key])
 	if not PitRules.canMine(data.pit.pickaxe, block) then
 		notifyRefusal(player, "pit.tooHard", block.layer.minPickaxe)
 		return
@@ -568,13 +624,15 @@ local function handleHit(player: Player, x: any, y: any, z: any)
 	-- Dynamite : les voisins sautent, leur butin va à celui qui l'a fait sauter.
 	if block.special ~= nil and block.special.blast > 0 then
 		for _, cell in PitRules.blastArea(x, y, z, block.special.blast) do
+			local cellKey = PitRules.key(cell[1], cell[2], cell[3])
+			local plain = rubble[cellKey] -- lu AVANT breakAt, qui l'efface
 			if breakAt(cell[1], cell[2], cell[3]) then
-				table.insert(keys, PitRules.key(cell[1], cell[2], cell[3]))
-				reward(player, PitRules.blockAt(site, seed, cell[1], cell[2], cell[3]))
+				table.insert(keys, cellKey)
+				reward(player, PitRules.blockAt(site, seed, cell[1], cell[2], cell[3], plain))
 			end
 		end
 	end
-	brokenRemote:FireAllClients(keys, player.UserId)
+	brokenRemote:FireAllClients(keys, player.UserId, PitRules.reachedColumns(deepestByColumn))
 	checkTomb()
 end
 
@@ -830,6 +888,7 @@ function PitService.init()
 	notifyRemote = Remotes.get(Remotes.Names.Notify)
 	stateRemote = Remotes.get(Remotes.Names.PitState)
 	brokenRemote = Remotes.get(Remotes.Names.PitBroken)
+	refillRemote = Remotes.get(Remotes.Names.PitRefill)
 	lootRemote = Remotes.get(Remotes.Names.PitLoot)
 	mineRemote = Remotes.get(Remotes.Names.PitMine)
 	revealRemote = Remotes.get(Remotes.Names.RestoreReveal)
@@ -898,6 +957,15 @@ function PitService.start()
 	end)
 	Players.PlayerRemoving:Connect(function()
 		task.defer(refreshFreshSite)
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(Pit.Rubble.intervalSeconds)
+			local ok, err = pcall(tickRubble)
+			if not ok then
+				warn("[PitService] éboulis : " .. tostring(err))
+			end
+		end
 	end)
 	task.spawn(function()
 		while true do

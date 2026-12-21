@@ -46,7 +46,10 @@ local Pit = {}
 
 Pit.Grid = {
 	blockSize = 4, -- studs
-	radius = 6, -- en blocs : les colonnes (x, z) avec x² + z² <= radius² existent (113 colonnes)
+	-- En blocs : les colonnes (x, z) avec x² + z² <= radius² existent. 2026-12-21 (décision du propriétaire) : 6 -> 9, soit 113 -> 253
+	-- colonnes, pour qu'un serveur plein ne vide pas les couches du haut en une minute. Le tapis (Settings.Conveyor.ring, 55 studs) reste
+	-- autour : 9 x 4 = 36 studs + le rebord. Après un changement, relancer tools/studio/build_pit.luau en Édition et sauvegarder la place.
+	radius = 9,
 	reach = 14, -- studs : distance max personnage - centre du bloc (marge de latence ajoutée côté serveur)
 	reachTolerance = 3,
 }
@@ -251,6 +254,21 @@ Pit.Sites = {
 		},
 	},
 } :: { Site }
+
+-- Éboulis (décision du propriétaire, 2026-12-21) : sur un serveur plein, les couches du haut partent en une minute et un nouveau
+-- joueur (petite pioche) n'a plus rien à sa portée jusqu'au prochain Gouffre. Les cases vides des `layers` premières couches se
+-- remplissent donc peu à peu, par le bas (jamais au-dessus d'un puits plus profond : on ne referme pas un trou sur quelqu'un), et jamais
+-- près d'un joueur. Un bloc d'éboulis est un bloc ordinaire de sa couche (pas de bloc spécial). Le compte du Tombeau n'en dépend pas :
+-- il garde la rangée la plus profonde jamais atteinte par colonne.
+Pit.Rubble = {
+	layers = 2, -- couches concernées, depuis le haut (2 = sable et terre : 5 rangées)
+	intervalSeconds = 2,
+	playersPerCell = 3, -- cases remplies à chaque passage : 1 pour 3 joueurs (arrondi au-dessus), soit 1 à 4 toutes les 2 s
+	clearance = 7, -- studs : aucune case remplie à moins de cette distance d'un joueur
+	-- Seulement quand les couches d'éboulis sont vraiment entamées (part de cases vides) : vu en Play, sans ce seuil, un joueur seul voyait
+	-- la surface repousser aussi vite qu'il creusait, et son trou se reboucher derrière lui.
+	minEmptyShare = 0.4,
+}
 
 -- Le Tombeau s'ouvre quand cette part des colonnes a atteint la DERNIÈRE couche (docs/REFONTE, section 6).
 Pit.Tomb = {

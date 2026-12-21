@@ -105,12 +105,21 @@ H.test("Panneau de la porte : colonnes au fond, colonnes à atteindre, délai re
 		end
 	end
 	broken[PitRules.key(4, 3, 0)] = true -- colonne commencée : ne compte pas
-	local status = PitRules.tombDoorStatus(broken, 1, 1000, 400)
-	H.eq(status.reached, 3, "3 colonnes au fond")
-	H.eq(status.needed, 14, "seul : 14 colonnes")
+	-- Le serveur compte la rangée la plus profonde par colonne (deepestByColumn) : 3 colonnes au fond, une commencée.
+	local deepest = {}
+	for key in broken do
+		local sx, sy, sz = string.match(key, "^(-?%d+),(-?%d+),(-?%d+)$")
+		local column = sx .. "," .. sz
+		deepest[column] = math.max(deepest[column] or 0, tonumber(sy) :: number)
+	end
+	local reached = PitRules.reachedColumns(deepest)
+	H.eq(reached, 3, "3 colonnes au fond")
+	local status = PitRules.tombDoorStatus(reached, 1, 1000, 400)
+	H.eq(status.reached, 3, "affiché : 3")
+	H.eq(status.needed, 31, "seul : 31 colonnes (rayon 9)")
 	H.eq(status.waitSeconds, 600, "10 min avant la fin du délai")
-	H.eq(PitRules.tombDoorStatus(broken, 8, 1000, 2000).waitSeconds, 0, "délai écoulé")
-	H.eq(PitRules.tombDoorStatus({}, 8, 0, 0).needed, 40, "8 joueurs : 40 colonnes")
+	H.eq(PitRules.tombDoorStatus(reached, 8, 1000, 2000).waitSeconds, 0, "délai écoulé")
+	H.eq(PitRules.tombDoorStatus(0, 8, 0, 0).needed, 89, "8 joueurs : 89 colonnes")
 	-- Cohérent avec la règle d'ouverture : needed colonnes au fond suffisent, une de moins non.
 	local function columns(n)
 		local deepest = {}
@@ -120,8 +129,63 @@ H.test("Panneau de la porte : colonnes au fond, colonnes à atteindre, délai re
 		return deepest
 	end
 	for _, players in { 1, 4, 8, 11 } do
-		local needed = PitRules.tombDoorStatus({}, players, 0, 0).needed
+		local needed = PitRules.tombDoorStatus(0, players, 0, 0).needed
 		H.ok(PitRules.isTombOpen(columns(needed), players), players .. " joueurs : ouvert à " .. needed)
 		H.ok(not PitRules.isTombOpen(columns(needed - 1), players), players .. " joueurs : pas à " .. needed - 1)
 	end
+end)
+
+H.test("Éboulis : remplissage par le bas, jamais au-dessus d'un puits, blocs ordinaires", function()
+	local rows = PitRules.rubbleRows()
+	H.eq(rows, Pit.Layers[1].rows + Pit.Layers[2].rows, "2 couches du haut")
+	local broken = {}
+	-- Colonne A (0,0) creusée sur 3 rangées : seule la case du fond de ce trou peut se remplir.
+	for y = 1, 3 do
+		broken[PitRules.key(0, y, 0)] = true
+	end
+	-- Colonne B (2,0) creusée jusqu'à rows + 2 : un puits plus profond, rien ne se remplit au-dessus.
+	for y = 1, rows + 2 do
+		broken[PitRules.key(2, y, 0)] = true
+	end
+	-- Colonne C (4,0) : un bloc cassé sous les couches d'éboulis, hors limite.
+	broken[PitRules.key(4, rows + 1, 0)] = true
+	local found = {}
+	for _, cell in PitRules.rubbleCandidates(broken) do
+		found[PitRules.key(cell[1], cell[2], cell[3])] = true
+	end
+	H.ok(found[PitRules.key(0, 3, 0)], "fond du trou peu profond")
+	H.ok(not found[PitRules.key(0, 2, 0)] and not found[PitRules.key(0, 1, 0)], "pas au-dessus d'une case vide")
+	for y = 1, rows + 2 do
+		H.ok(not found[PitRules.key(2, y, 0)], "puits profond intact (rangée " .. y .. ")")
+	end
+	H.ok(not found[PitRules.key(4, rows + 1, 0)], "rien sous les couches d'éboulis")
+	-- Remplir monte par le bas : après la case 3, la case 2 devient candidate.
+	broken[PitRules.key(0, 3, 0)] = nil
+	local again = {}
+	for _, cell in PitRules.rubbleCandidates(broken) do
+		again[PitRules.key(cell[1], cell[2], cell[3])] = true
+	end
+	H.ok(again[PitRules.key(0, 2, 0)], "puis la case au-dessus")
+	-- Nombre par passage.
+	H.eq(PitRules.rubbleCount(0, 1), 0, "serveur vide : rien")
+	H.eq(PitRules.rubbleCount(1, 1), 1, "seul : 1")
+	H.eq(PitRules.rubbleCount(11, 1), 4, "11 joueurs : 4")
+	H.eq(PitRules.rubbleCount(11, Pit.Rubble.minEmptyShare - 0.01), 0, "couches du haut encore assez pleines : rien")
+	-- Part de cases vides : seules les rangées d'éboulis comptent.
+	-- Colonne A : rangées 1 et 2 ; colonne B : les `rows` rangées d'éboulis (les 2 du dessous ne comptent pas) ; colonne C : hors limite.
+	H.near(PitRules.rubbleEmptyShare(broken), (2 + rows) / (PitRules.columnCount() * rows), 1e-9, "part de cases vides")
+	-- Blocs ordinaires : aucune case d'éboulis n'est spéciale, même là où la graine en mettait une.
+	local site = PitRules.getSite("Classic") :: any
+	local specialSeen = false
+	for x = -9, 9 do
+		for z = -9, 9 do
+			for y = 1, rows do
+				if PitRules.inBounds(x, y, z) and PitRules.blockAt(site, 777, x, y, z).special ~= nil then
+					specialSeen = true
+					H.eq(PitRules.blockAt(site, 777, x, y, z, true).special, nil, "éboulis ordinaire")
+				end
+			end
+		end
+	end
+	H.ok(specialSeen, "la graine a bien des spéciaux dans ces couches (sinon le test ne prouve rien)")
 end)

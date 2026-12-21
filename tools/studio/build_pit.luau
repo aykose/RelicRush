@@ -12,15 +12,22 @@
 -- 6. Place la Faille (Workspace.Portal) au bord nord, tournée vers le Gouffre, socle réduit pour ne pas mordre sur le tapis.
 -- 7. Habille le bord : lèvre de laiton (cache le bord polygonal du parquet) et 4 lanternes aux diagonales (« PitDecor »).
 -- Rien n'est détruit : toute pièce retirée va dans ServerStorage.PitFloorBackup (attribut OriginalParent). Idempotent.
+-- 2026-12-21 : tout se calcule à partir de GRID_RADIUS (Config/Pit.Grid.radius). Si le rayon change, la coque, la Baseplate, le parquet
+-- et la lèvre faits pour l'ancien rayon sont rangés dans la sauvegarde puis refaits ; la corde, alors dans le trou, est rangée aussi.
+-- La Faille (Workspace.Portal) n'est pas déplacée : elle est retirée au lancement tant que Settings.Features.riftEntry = false.
 -- Les blocs ne sont PAS dans la place : chaque client les dessine à partir de la graine du serveur.
 
 local ServerStorage = game:GetService("ServerStorage")
 
 local DEPTH_BLOCKS = 36 -- PitRules.depth (somme des rangées de Config/Pit.Layers ; 22 -> 28 -> 36 le 2026-12-21)
 local BLOCK = 4 -- Config/Pit.Grid.blockSize
-local HOLE = 27 -- rayon du trou visible (les blocs vont jusqu'à ~26)
-local WALL_INNER, WALL_THICK, SEGMENTS = 26.8, 18, 32
-local SQUARE = 31 -- demi-côté du trou carré dans la Baseplate
+local GRID_RADIUS = 9 -- Config/Pit.Grid.radius (6 -> 9 le 2026-12-21)
+local BLOCKS_EDGE = GRID_RADIUS * BLOCK + BLOCK / 2 -- bord extérieur des blocs les plus loin (26 au rayon 6, 38 au rayon 9)
+local HOLE = BLOCKS_EDGE + 1 -- rayon du trou visible
+local WALL_INNER, WALL_THICK, SEGMENTS = BLOCKS_EDGE + 0.8, 18, 32
+-- Demi-côté du trou carré dans la Baseplate : les parois épaisses (jusqu'à WALL_INNER + WALL_THICK) en couvrent les coins.
+local SQUARE = math.ceil(HOLE)
+assert(SQUARE * math.sqrt(2) < WALL_INNER + WALL_THICK, "parois trop minces pour couvrir les coins du trou carré")
 local PORTAL_Z = -38.5 -- la Faille entre la corde (rayon 30) et le tapis (rayon 47)
 
 local report = {}
@@ -62,10 +69,16 @@ end
 local top = origin.Position.Y
 local bottom = top - DEPTH_BLOCKS * BLOCK
 
--- 2. Parois épaisses + fond
+-- 2. Parois épaisses + fond. Coque faite pour un autre rayon (ou sans attribut : rayon 6) : rangée, puis refaite.
+local oldShell = workspace:FindFirstChild("PitShell")
+if oldShell ~= nil and oldShell:GetAttribute("GridRadius") ~= GRID_RADIUS then
+	stash(oldShell)
+	say("ancienne coque rangée (rayon " .. tostring(oldShell:GetAttribute("GridRadius") or 6) .. ")")
+end
 if workspace:FindFirstChild("PitShell") == nil then
 	local shell = Instance.new("Model")
 	shell.Name = "PitShell"
+	shell:SetAttribute("GridRadius", GRID_RADIUS)
 	local height = DEPTH_BLOCKS * BLOCK + BLOCK
 	local center = WALL_INNER + WALL_THICK / 2
 	local width = 2 * math.pi * (WALL_INNER + WALL_THICK) / SEGMENTS + 1
@@ -97,10 +110,9 @@ if workspace:FindFirstChild("PitShell") == nil then
 	say(("PitShell construit, fond à y = %.1f"):format(bottom))
 end
 
--- 2b. Bouchons (2026-12-20) : la grille de blocs est ronde « en escalier » (colonnes x² + z² <= 6², blocs de 4), la paroi est un cercle à 26,8 studs.
--- Entre les marches et la paroi, il restait des fentes de quelques studs sur toute la profondeur : on tombait jusqu'au fond (la Baseplate du
--- modèle Rojo, en trop, les cachait jusque-là). Une colonne de roche pleine par case hors de la grille qui touche le disque de la paroi.
-local GRID_RADIUS = 6 -- Config/Pit.Grid.radius
+-- 2b. Bouchons (2026-12-20) : la grille de blocs est ronde « en escalier » (colonnes x² + z² <= rayon², blocs de 4), la paroi est un cercle à
+-- WALL_INNER studs. Entre les marches et la paroi, il restait des fentes de quelques studs sur toute la profondeur : on tombait jusqu'au fond.
+-- Une colonne de roche pleine par case hors de la grille qui touche le disque de la paroi.
 local shellModel = workspace:FindFirstChild("PitShell")
 if shellModel ~= nil and shellModel:FindFirstChild("Fill") == nil then
 	local fill = Instance.new("Model")
@@ -162,7 +174,15 @@ if shellModel ~= nil then
 	end
 end
 
--- 3. Baseplate en 4 rectangles
+-- 3. Baseplate en 4 rectangles. Déjà découpée pour un autre trou : le modèle est rangé et on repart de l'originale (dans la sauvegarde).
+if base ~= nil and base:IsA("Model") and base:GetAttribute("Square") ~= SQUARE then
+	local original = backup:FindFirstChild("Baseplate")
+	if original ~= nil and original:IsA("BasePart") then
+		stash(base)
+		say("Baseplate découpée pour l'ancien trou rangée")
+		base = original:Clone()
+	end
+end
 if base and base:IsA("Part") then
 	local cf, half, h = base.CFrame, base.Size / 2, base.Size.Y
 	local pieces = {
@@ -173,6 +193,7 @@ if base and base:IsA("Part") then
 	}
 	local model = Instance.new("Model")
 	model.Name = "Baseplate"
+	model:SetAttribute("Square", SQUARE)
 	for _, p in pieces do
 		local part = base:Clone()
 		part.Name = p[1]
@@ -180,7 +201,9 @@ if base and base:IsA("Part") then
 		part.CFrame = CFrame.new(cf.X + (p[2] + p[3]) / 2, cf.Y, cf.Z + (p[4] + p[5]) / 2)
 		part.Parent = model
 	end
-	stash(base)
+	if base.Parent == workspace then
+		stash(base) -- la toute première fois ; sinon `base` est une copie de l'originale, déjà dans la sauvegarde
+	end
 	model.Parent = workspace
 	say("Baseplate remplacée par 4 rectangles (trou carré de " .. SQUARE * 2 .. ")")
 end
@@ -188,7 +211,9 @@ end
 -- 4. Parquet de la Rotonde (disques fins centrés)
 local rotunda = workspace:FindFirstChild("Rotunda")
 local rotundaFloor = rotunda and rotunda:FindFirstChild("Floor")
-if rotundaFloor and rotundaFloor:GetAttribute("CutForPit") ~= true then
+-- Rayon déjà percé : attribut CutRadius (avant le 2026-12-21, CutForPit = true voulait dire 27).
+local cutRadius = rotundaFloor and (rotundaFloor:GetAttribute("CutRadius") or (rotundaFloor:GetAttribute("CutForPit") and 27) or 0)
+if rotundaFloor and cutRadius < HOLE then
 	local cutter = Instance.new("Part")
 	cutter.Shape = Enum.PartType.Cylinder
 	cutter.Anchored = true
@@ -197,7 +222,7 @@ if rotundaFloor and rotundaFloor:GetAttribute("CutForPit") ~= true then
 	local n = 0
 	for _, part in rotundaFloor:GetChildren() do
 		if
-			part:IsA("Part")
+			part:IsA("BasePart") -- Part, ou disque déjà percé à un rayon plus petit (PartOperation)
 			and Vector2.new(part.Position.X, part.Position.Z).Magnitude < 1
 			and part.Size.Y > HOLE * 2
 		then
@@ -223,24 +248,30 @@ if rotundaFloor and rotundaFloor:GetAttribute("CutForPit") ~= true then
 	end
 	cutter:Destroy()
 	rotundaFloor:SetAttribute("CutForPit", true)
+	rotundaFloor:SetAttribute("CutRadius", HOLE)
 	say("parquet percé : " .. n .. " disques")
 end
 
--- 5. Passages dans la corde
+-- 5. Corde autour du trou (rayon 30). Au rayon 6 : passages ouverts au nord, au sud, à l'est et à l'ouest. Si le trou l'atteint
+-- (rayon 9 : trou à 39), elle est rangée en entier : entre la lèvre et le tapis (46), il ne reste que la place de marcher.
 local decor = rotunda and rotunda:FindFirstChild("Decor")
 local ropes = decor and decor:FindFirstChild("Ropes")
 if ropes then
 	local n = 0
 	for _, p in ropes:GetDescendants() do
-		if p:IsA("BasePart") and p.Size.Z > 5 then
+		if p:IsA("BasePart") and p.Parent ~= nil then
 			local x, z = p.Position.X, p.Position.Z
-			if (math.abs(z) > 28 and math.abs(x) < 6) or (math.abs(x) > 28 and math.abs(z) < 6) then
+			local inHole = Vector2.new(x, z).Magnitude < HOLE + 4
+			local gap = p.Size.Z > 5 and ((math.abs(z) > 28 and math.abs(x) < 6) or (math.abs(x) > 28 and math.abs(z) < 6))
+			if inHole or gap then
 				stash(p)
 				n += 1
 			end
 		end
 	end
-	say("corde : " .. n .. " segments retirés")
+	if n > 0 then
+		say("corde : " .. n .. " pièces rangées")
+	end
 end
 
 -- 6. La Faille au bord nord, tournée vers le Gouffre
@@ -259,10 +290,16 @@ if portal and portal:IsA("Model") and portal:GetAttribute("PlacedForPit") ~= tru
 end
 
 -- 7. Lèvre de laiton et lanternes (ajoutées le 2026-12-19 après un test en Play : le bord polygonal du parquet se voyait en gris).
--- La lèvre va de 25,6 à 28,6 et de y 0,02 à 1,52 : elle surplombe un peu les blocs (CanQuery = false, les clics de pioche la traversent).
+-- La lèvre va de HOLE - 1,4 à HOLE + 1,6 et de y 0,02 à 1,52 : elle surplombe un peu les blocs (CanQuery = false, les clics la traversent).
+local oldDecor = workspace:FindFirstChild("PitDecor")
+if oldDecor ~= nil and oldDecor:GetAttribute("GridRadius") ~= GRID_RADIUS then
+	stash(oldDecor)
+	say("ancienne lèvre rangée")
+end
 if workspace:FindFirstChild("PitDecor") == nil then
 	local decor = Instance.new("Model")
 	decor.Name = "PitDecor"
+	decor:SetAttribute("GridRadius", GRID_RADIUS)
 	local BRASS = Color3.fromRGB(201, 162, 74)
 	local DARK = Color3.fromRGB(60, 44, 30)
 	local function part(props)
@@ -276,7 +313,8 @@ if workspace:FindFirstChild("PitDecor") == nil then
 		made.Parent = decor
 		return made
 	end
-	local inner, outer, count = 25.6, 28.6, 48
+	local inner, outer = HOLE - 1.4, HOLE + 1.6
+	local count = math.ceil(48 * outer / 28.6) -- même longueur de segment qu'au rayon 6
 	local middle = (inner + outer) / 2
 	local length = 2 * math.pi * outer / count + 0.1
 	for i = 0, count - 1 do
@@ -294,7 +332,7 @@ if workspace:FindFirstChild("PitDecor") == nil then
 	local FLOOR = 1.1 -- dessus du parquet visible de la Rotonde
 	for i = 0, 3 do
 		local angle = math.rad(45 + i * 90)
-		local base = Vector3.new(math.cos(angle) * 33, FLOOR, math.sin(angle) * 33)
+		local base = Vector3.new(math.cos(angle) * (outer + 2.4), FLOOR, math.sin(angle) * (outer + 2.4))
 		local sideways = CFrame.Angles(0, 0, math.rad(90))
 		part({
 			Name = "LanternFoot",

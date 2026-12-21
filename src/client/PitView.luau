@@ -41,6 +41,7 @@ local originPos = Vector3.zero
 local broken: { [string]: boolean } = {}
 local parts: { [string]: BasePart } = {}
 local localDamage: { [string]: number } = {}
+local rubble: { [string]: boolean } = {} -- cases remplies par les éboulis (Pit.Rubble) : bloc ordinaire, comme côté serveur
 local pickaxeLevel = 1
 local renown = 0
 
@@ -64,7 +65,7 @@ local function makePart(x: number, y: number, z: number)
 	if parts[key] ~= nil or broken[key] or current == nil then
 		return
 	end
-	local block = PitRules.blockAt(current, seed, x, y, z)
+	local block = PitRules.blockAt(current, seed, x, y, z, rubble[key])
 	local ox, oy, oz = PitRules.worldOffset(x, y, z)
 	local size = Pit.Grid.blockSize
 	local part = Instance.new("Part")
@@ -182,6 +183,7 @@ end
 local function removeBlock(key: string)
 	broken[key] = true
 	localDamage[key] = nil
+	rubble[key] = nil
 	local part = parts[key]
 	if part ~= nil then
 		parts[key] = nil
@@ -204,14 +206,14 @@ local function removeBlock(key: string)
 	end
 end
 
--- Retour immédiat d'un coup : le bloc rétrécit un peu selon les dégâts prévus (le serveur confirmera la casse).
+-- Retour immédiat d'un coup : le bloc s'assombrit selon les dégâts prévus (le serveur confirmera la casse).
 local function crack(part: BasePart, key: string)
 	local current = site()
 	local x, y, z = cellOf(part)
 	if current == nil or x == nil then
 		return
 	end
-	local block = PitRules.blockAt(current, seed, x :: number, y :: number, z :: number)
+	local block = PitRules.blockAt(current, seed, x :: number, y :: number, z :: number, rubble[key])
 	-- Même dégâts que le serveur (coups minimum par couche compris), sinon la fissure annonce une casse qui n'arrive pas.
 	localDamage[key] = (localDamage[key] or 0)
 		+ ToolRules.hitDamage(pickaxeLevel, current, renown, block.health, block.layer.minHits)
@@ -270,6 +272,14 @@ function PitView.start()
 				end
 			end
 		end
+		rubble = {}
+		if type(state.rubble) == "table" then
+			for _, key in state.rubble do
+				if type(key) == "string" then
+					rubble[key] = true
+				end
+			end
+		end
 		rebuild()
 	end)
 	Remotes.get(Remotes.Names.PitBroken).OnClientEvent:Connect(function(keys: any)
@@ -279,6 +289,36 @@ function PitView.start()
 		for _, key in keys do
 			if type(key) == "string" then
 				removeBlock(key)
+			end
+		end
+	end)
+	-- Éboulis : la case redevient pleine. Le bloc tombe d'un demi-bloc et apparaît en fondu (le joueur voit d'où il vient).
+	Remotes.get(Remotes.Names.PitRefill).OnClientEvent:Connect(function(keys: any)
+		if type(keys) ~= "table" then
+			return
+		end
+		for _, key in keys do
+			if type(key) == "string" and broken[key] then
+				local sx, sy, sz = string.match(key, "^(-?%d+),(-?%d+),(-?%d+)$")
+				local x, y, z = tonumber(sx), tonumber(sy), tonumber(sz)
+				if x ~= nil and y ~= nil and z ~= nil then
+					broken[key] = nil
+					localDamage[key] = nil
+					rubble[key] = true
+					makePart(x, y, z)
+					local part = parts[key]
+					if part ~= nil then
+						local target = part.Position
+						part.Position = target + Vector3.new(0, Pit.Grid.blockSize / 2, 0)
+						part.Transparency = 1
+						TweenService
+							:Create(part, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+								Position = target,
+								Transparency = 0,
+							})
+							:Play()
+					end
+				end
 			end
 		end
 	end)
@@ -342,7 +382,14 @@ function PitView.start()
 		local tooHard = current ~= nil
 			and not PitRules.canMine(
 				pickaxeLevel,
-				PitRules.blockAt(current, seed, x :: number, y :: number, z :: number)
+				PitRules.blockAt(
+					current,
+					seed,
+					x :: number,
+					y :: number,
+					z :: number,
+					rubble[PitRules.key(x :: number, y :: number, z :: number)]
+				)
 			)
 		local tooFar = root ~= nil
 			and root:IsA("BasePart")

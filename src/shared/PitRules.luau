@@ -133,14 +133,15 @@ function PitRules.layerIndexAt(y: number): number
 end
 
 -- Bloc à la case (x, y, z) pour cette graine. Même résultat partout (serveur, clients, tests).
-function PitRules.blockAt(site: Pit.Site, seed: number, x: number, y: number, z: number): Block
+-- `plain` : bloc d'éboulis (Pit.Rubble), toujours ordinaire, sans bloc spécial (sinon les dynamites et blocs dorés renaîtraient).
+function PitRules.blockAt(site: Pit.Site, seed: number, x: number, y: number, z: number, plain: boolean?): Block
 	local layerIndex = PitRules.layerIndexAt(y)
 	local layer = Pit.Layers[layerIndex]
 	local roll = SeededRandom.at(seed, x, y, z, SPECIAL_SALT) * 100
 	local special: Pit.Special? = nil
 	local cumulative = 0
 	for _, candidate in Pit.Specials do
-		if layerIndex >= candidate.fromLayer then
+		if not plain and layerIndex >= candidate.fromLayer then
 			cumulative += candidate.chance
 			if roll < cumulative then
 				special = candidate
@@ -296,26 +297,70 @@ end
 -- État de la porte scellée, pour le panneau du client (TombUI) : colonnes déjà creusées jusqu'à la dernière couche, colonnes à atteindre
 -- (seuil selon le nombre de joueurs), secondes avant la fin du délai minimum. `broken` = clés « x,y,z » des blocs cassés ;
 -- `minOpenAt` = heure serveur partagée (GetServerTimeNow) où le délai minimum se termine, envoyée par le serveur.
+-- Colonnes dont la rangée la plus profonde jamais atteinte est dans la dernière couche (le serveur l'envoie à la porte).
+function PitRules.reachedColumns(deepestByColumn: { [string]: number }): number
+	return math.floor(PitRules.bottomRatio(deepestByColumn) * PitRules.columnCount() + 0.5)
+end
+
+-- `reached` vient du serveur (PitRules.reachedColumns) : avec les éboulis, la liste des blocs cassés côté client peut perdre des cases
+-- d'une colonne déjà creusée jusqu'au fond, alors que le Tombeau la compte toujours.
 function PitRules.tombDoorStatus(
-	broken: { [string]: boolean },
+	reached: number,
 	playerCount: number,
 	minOpenAt: number,
 	now: number
 ): { reached: number, needed: number, waitSeconds: number }
-	local deepest: { [string]: number } = {}
-	for key in broken do
-		local x, y, z = string.match(key, "^(-?%d+),(-?%d+),(-?%d+)$")
-		if x ~= nil then
-			local column = x .. "," .. z
-			deepest[column] = math.max(deepest[column] or 0, tonumber(y) :: number)
-		end
-	end
-	local reached = math.floor(PitRules.bottomRatio(deepest) * PitRules.columnCount() + 0.5)
 	return {
-		reached = reached,
+		reached = math.max(0, math.floor(reached)),
 		needed = math.ceil(PitRules.tombThreshold(playerCount) * PitRules.columnCount() - 1e-9),
 		waitSeconds = math.max(0, math.ceil(minOpenAt - now)),
 	}
+end
+
+-- Éboulis (Pit.Rubble) : rangées concernées, depuis le haut.
+function PitRules.rubbleRows(): number
+	local rows = 0
+	for index = 1, math.min(Pit.Rubble.layers, #Pit.Layers) do
+		rows += Pit.Layers[index].rows
+	end
+	return rows
+end
+
+-- Cases que les éboulis peuvent remplir : vides, dans les rangées d'éboulis, et posées sur du plein (la case du dessous n'est pas
+-- cassée). Le remplissage monte donc par le bas et ne bouche jamais l'entrée d'un puits plus profond.
+function PitRules.rubbleCandidates(broken: { [string]: boolean }): { { number } }
+	local limit = PitRules.rubbleRows()
+	local list: { { number } } = {}
+	for key in broken do
+		local sx, sy, sz = string.match(key, "^(-?%d+),(-?%d+),(-?%d+)$")
+		local x, y, z = tonumber(sx), tonumber(sy), tonumber(sz)
+		if x ~= nil and y ~= nil and z ~= nil and y <= limit and not broken[PitRules.key(x, y + 1, z)] then
+			table.insert(list, { x, y, z })
+		end
+	end
+	return list
+end
+
+-- Part des cases des rangées d'éboulis qui sont vides (0 à 1).
+function PitRules.rubbleEmptyShare(broken: { [string]: boolean }): number
+	local limit = PitRules.rubbleRows()
+	local empty = 0
+	for key in broken do
+		local _, sy = string.match(key, "^(-?%d+),(-?%d+),(-?%d+)$")
+		local y = tonumber(sy)
+		if y ~= nil and y <= limit then
+			empty += 1
+		end
+	end
+	return empty / (PitRules.columnCount() * limit)
+end
+
+-- Nombre de cases remplies à chaque passage des éboulis : 0 sans joueur, ou tant que les couches du haut restent assez pleines.
+function PitRules.rubbleCount(playerCount: number, emptyShare: number): number
+	if playerCount <= 0 or emptyShare < Pit.Rubble.minEmptyShare then
+		return 0
+	end
+	return math.ceil(playerCount / math.max(1, Pit.Rubble.playersPerCell))
 end
 
 -- Délai minimum (décision du 2026-12-21) : pas d'ouverture par le fond avant `minWaitSeconds` après la graine, même fond atteint.
@@ -411,6 +456,18 @@ function PitRules.validate(): (boolean, string?)
 		if #site.colors ~= #Pit.Layers or #site.nameKeys ~= #Pit.Layers then
 			return false, "Site " .. site.id .. " : une couleur et un nom par couche"
 		end
+	end
+	-- Éboulis : jamais dans la couche du fond (on reboucherait la porte du Tombeau et le compte deviendrait trompeur).
+	local rubble = Pit.Rubble
+	if
+		rubble.layers < 0
+		or rubble.layers >= #Pit.Layers
+		or rubble.intervalSeconds <= 0
+		or rubble.playersPerCell < 1
+		or rubble.minEmptyShare < 0
+		or rubble.minEmptyShare >= 1
+	then
+		return false, "Pit.Rubble : réglages hors limites"
 	end
 	return true, nil
 end
