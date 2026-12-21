@@ -2,9 +2,9 @@
 
 -- Récompense de connexion côté SERVEUR. Le client n'envoie qu'une intention (DailyClaim, sans paramètre) ; le serveur calcule le jour UTC avec os.time(), vérifie qu'aucune réclamation
 -- n'a eu lieu aujourd'hui, verse la récompense du jour du cycle puis la note comme réclamée dans la même section SANS yield (jamais l'une sans l'autre, jamais deux fois). Si la
--- récompense ne peut pas être versée (stock de caisses plein, plafond de tickets ou de pièces), RIEN n'est noté : le joueur réessaiera. Un jour raté ne fait rien perdre (pause sans perte).
--- Les Fragments, pièces, caisses et tickets passent par leurs services propriétaires (FragmentService, EconomyService, CrateService) ; la potion de chance par BoostService. Un jour peut contenir
--- plusieurs éléments (jour 2 : caisse + ticket ; jour 7 : caisse basique + caisse « Aile au choix ») : la réclamation reste tout ou rien (voir giveReward).
+-- récompense ne peut pas être versée (stock de caisses plein, plafond de pièces ou de Fragments), RIEN n'est noté : le joueur réessaiera. Un jour raté ne fait rien perdre (pause sans perte).
+-- Les Fragments, pièces et caisses passent par leurs services propriétaires (FragmentService, EconomyService, CrateService) ; la potion de chance par BoostService. Un jour peut contenir
+-- plusieurs éléments (jour 2 : caisse + Fragments ; jour 7 : caisse basique + caisse « Aile au choix ») : la réclamation reste tout ou rien (voir giveReward).
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -24,7 +24,6 @@ local EconomyService = require(script.Parent.EconomyService)
 local FragmentService = require(script.Parent.FragmentService)
 
 local CLAIM_COOLDOWN = 0.5 -- secondes entre deux demandes d'un même joueur
-local MAX_TICKETS = 9999
 
 local DailyService = {}
 
@@ -42,20 +41,18 @@ local function publish(player: Player, data: DataService.PlayerData)
 	player:SetAttribute("DailyBoost", DailyRules.pendingBoost(data.daily, os.time())) -- récompenses « Bon retour » à venir (affichage seulement)
 end
 
--- Verse une récompense (un ou plusieurs éléments) de façon ATOMIQUE : tout est vérifié AVANT de verser quoi que ce soit (caisses connues et place dans le stock, plafond de tickets, durée de la
+-- Verse une récompense (un ou plusieurs éléments) de façon ATOMIQUE : tout est vérifié AVANT de verser quoi que ce soit (caisses connues et place dans le stock, durée de la
 -- potion) ; ensuite l'élément qui peut être refusé (pièces ou Fragments, au plus un par jour : Config/DailyReward) est versé EN PREMIER, puis le reste, qui ne peut plus échouer. Rend true si
 -- tout a été versé ; sinon RIEN n'a changé. Aucun yield : l'appelant note « réclamé » dans la même section.
 local function giveReward(player: Player, data: DataService.PlayerData, reward: DailyReward.Reward): boolean
 	-- 1. Vérifications, sans rien écrire.
-	local crates, tickets = 0, 0
+	local crates = 0
 	for _, part in reward.parts do
 		if part.kind == "crate" then
 			if CrateRules.getCrate(part.crateId or "basic") == nil then
 				return false -- caisse inconnue : refus plutôt que de verser à moitié
 			end
 			crates += part.count or 1
-		elseif part.kind == "tickets" then
-			tickets += part.count or 0
 		elseif part.kind == "luck" then
 			if (part.minutes or 0) <= 0 then
 				return false
@@ -65,9 +62,6 @@ local function giveReward(player: Player, data: DataService.PlayerData, reward: 
 		end
 	end
 	if crates > 0 and not CrateService.canAddCrates(player, crates) then
-		return false
-	end
-	if tickets > 0 and (tickets < 1 or data.digs.tickets + tickets > MAX_TICKETS) then
 		return false
 	end
 	-- 2. L'élément refusable d'abord (pièces ou Fragments) : s'il est refusé, rien d'autre n'a encore été écrit.
@@ -93,9 +87,6 @@ local function giveReward(player: Player, data: DataService.PlayerData, reward: 
 			if not CrateService.addCrates(player, part.crateId or "basic", part.count or 1) then
 				warn(`[DailyService] caisse refusée après vérification pour {player.Name}`) -- ne devrait pas arriver
 			end
-		elseif part.kind == "tickets" then
-			data.digs.tickets += part.count or 0
-			player:SetAttribute("ExpeditionTickets", data.digs.tickets)
 		elseif part.kind == "luck" then
 			BoostService.activate(part.minutes or 0, part.multiplier or 1, DailyReward.maxLuckStackMinutes)
 			for _, other in Players:GetPlayers() do
@@ -131,7 +122,7 @@ local function handleClaim(player: Player)
 	local claimedDay = data.daily.next
 	-- Versement puis note « réclamé » dans la même section, sans yield.
 	if not giveReward(player, data, reward) then
-		notify(player, "err.daily.full") -- plafond atteint (caisses, tickets, pièces) : le joueur réessaiera
+		notify(player, "err.daily.full") -- plafond atteint (caisses, pièces, Fragments) : le joueur réessaiera
 		return
 	end
 	DailyRules.commitBoost(data.daily, now, startsBoost)

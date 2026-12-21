@@ -17,6 +17,7 @@ local ClubRules = require(ReplicatedStorage.Shared.ClubRules)
 local Pit = require(ReplicatedStorage.Shared.Config.Pit)
 local PitData = require(ReplicatedStorage.Shared.PitData)
 local PitRules = require(ReplicatedStorage.Shared.PitRules)
+local Quests = require(ReplicatedStorage.Shared.Config.Quests)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local RestoreRules = require(ReplicatedStorage.Shared.RestoreRules)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
@@ -368,6 +369,9 @@ local function reward(player: Player, block: PitRules.Block)
 	end
 	data.pit.blocks += 1
 	QuestService.onPitBlock(player)
+	if block.layerIndex >= Quests.deepLayerMin then
+		QuestService.onPitDeepBlock(player)
+	end
 	-- Tutoriel : la toute première Gangue d'un compte est garantie au premier bloc cassé (premier revenu avant 90 s, refonte section 12).
 	if loot.gangue == nil and data.pit.restored == 0 and PitData.total(data.pit) == 0 then
 		loot.gangue = { rarity = "Common", size = "small" }

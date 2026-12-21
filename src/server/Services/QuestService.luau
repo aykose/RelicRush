@@ -18,7 +18,6 @@ local EconomyService = require(script.Parent.EconomyService)
 local FragmentService = require(script.Parent.FragmentService)
 
 local CLAIM_COOLDOWN = 0.3 -- secondes entre deux demandes d'un même joueur
-local MAX_TICKETS = 9999
 local LOOP_INTERVAL = 1 -- publication des barres (au plus une fois par seconde par joueur) et contrôle du jour
 local SECONDS_PER_MINUTE = 60
 
@@ -94,9 +93,15 @@ function QuestService.onGangueRestored(player: Player)
 	progress(player, "gangueRestored", 1)
 end
 
--- Une expédition PAYÉE (appelée par RewardService, une seule fois par expédition grâce au journal).
+-- Une expédition PAYÉE (appelée par RewardService, une seule fois par expédition grâce au journal). Plus aucune quête ne compte cet
+-- événement depuis le 2026-12-21 (le Tombeau peut ne pas s'ouvrir pendant la session du joueur) ; gardé pour une future quête.
 function QuestService.onExpedition(player: Player)
 	progress(player, "expedition", 1)
+end
+
+-- Un bloc cassé dans une couche PROFONDE du Gouffre (couche Quests.deepLayerMin ou plus bas), appelé par PitService.
+function QuestService.onPitDeepBlock(player: Player)
+	progress(player, "pitDeepBlocks", 1)
 end
 
 -- Verse une récompense de quête. Rend true si elle a été versée en entier (sinon rien n'a changé).
@@ -161,13 +166,11 @@ local function handleClaimBonus(player: Player)
 		notify(player, "err.quest.notDone")
 		return
 	end
-	local count = Quests.allDoneTickets
-	if count < 1 or data.digs.tickets + count > MAX_TICKETS then
+	-- Versement puis note « réclamé » dans la même section, sans yield (FragmentService.add n'attend jamais).
+	if not FragmentService.add(player, Quests.allDoneFragments) then
 		notify(player, "err.quest.full")
 		return
 	end
-	data.digs.tickets += count
-	player:SetAttribute("ExpeditionTickets", data.digs.tickets)
 	QuestRules.markBonusClaimed(data.quests)
 	publish(player, data)
 	notify(player, "ok.quest.bonus")

@@ -250,7 +250,7 @@ Pit.Tomb = {
 	maxWaitSeconds = 3600, -- décision du propriétaire : après 1 h sans ouverture, la terre tremble et le Tombeau s'ouvre quand même (un événement régulier)
 	shaftRadius = 1, -- à l'ouverture, le puits central (colonnes |x|, |z| <= 1) s'effondre jusqu'à la porte, au fond
 	refillSeconds = 12, -- durée de l'Effondrement (cinématique) avant la nouvelle graine
-	openSeconds = 240, -- le Tombeau reste ouvert 4 minutes : les Fouilles partent sans ticket ni délai (ExpeditionLobbyService), puis le Gouffre se rebouche
+	openSeconds = 240, -- le Tombeau reste ouvert 4 minutes : les Fouilles partent sans délai (ExpeditionLobbyService), puis le Gouffre se rebouche
 	-- Gangue du Tombeau (victoire seulement) : Légendaire ou mieux, déposée directement dans l'Atelier.
 	rewardWeights = { Legendary = 80, Mythic = 17, Divine = 2.7, Secret = 0.3 } :: { [string]: number },
 }

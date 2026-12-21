@@ -23,7 +23,7 @@ export type Entry = {
 export type State = {
 	day: number, -- numéro de jour UTC du tirage (0 = jamais tiré)
 	entries: { Entry },
-	bonusClaimed: boolean, -- bonus « les 3 réclamées » (le ticket du jour)
+	bonusClaimed: boolean, -- bonus « les 3 réclamées » (les Fragments du jour)
 }
 
 local QUESTS_BY_ID: { [string]: Quests.Quest } = {}
@@ -40,7 +40,7 @@ function QuestRules.getQuest(id: string): Quests.Quest?
 end
 
 -- Faut-il tirer de nouvelles quêtes ? Oui si le jour UTC est plus récent que le dernier tirage. Une horloge qui reculerait (day dans le futur) ne retire PAS : pas de reroll à volonté.
--- Un tirage incomplet (pool modifié, entrée corrompue) est aussi retiré : jamais le ticket du jour avec moins de perDay quêtes.
+-- Un tirage incomplet (pool modifié, entrée corrompue) est aussi retiré : jamais le bonus du jour avec moins de perDay quêtes.
 function QuestRules.needsRoll(state: State, now: number): boolean
 	return state.day < DailyRules.dayNumber(now) or #state.entries < Quests.perDay
 end
@@ -126,7 +126,7 @@ function QuestRules.roll(state: State, rebirths: number, now: number, rng: Rando
 		})
 	end
 	local today = DailyRules.dayNumber(now)
-	-- Un nouveau tirage le MÊME jour (réparation d'une sauvegarde incomplète) garde le bonus déjà réclamé : jamais deux tickets le même jour.
+	-- Un nouveau tirage le MÊME jour (réparation d'une sauvegarde incomplète) garde le bonus déjà réclamé : jamais deux bonus le même jour.
 	state.bonusClaimed = state.day >= today and state.bonusClaimed
 	state.day = today
 	state.entries = entries
@@ -178,7 +178,7 @@ function QuestRules.allClaimed(state: State): boolean
 	return true
 end
 
--- Le bonus du jour (ticket) : toutes les quêtes réclamées, et une seule fois.
+-- Le bonus du jour (Fragments) : toutes les quêtes réclamées, et une seule fois.
 function QuestRules.canClaimBonus(state: State): boolean
 	return not state.bonusClaimed and QuestRules.allClaimed(state)
 end

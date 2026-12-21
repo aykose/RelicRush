@@ -2,12 +2,13 @@
 
 -- Quêtes quotidiennes : DONNÉES seulement. Décision (conseil, 2026-11-13) : option A + récompenses croissantes avec le niveau de Rebirth. 3 quêtes tirées par jour dans le pool,
 -- tirage stocké dans le profil, jour UTC calculé par le serveur. Aucune quête de vol ni de victime (pas de farm entre amis, pas de grief). La progression ne vient que d'événements
--- validés par le serveur. Les récompenses ne remplacent aucun achat Robux (ni potion de chance, ni alarme) ; 1 ticket par jour au maximum (bonus des 3 quêtes finies).
+-- validés par le serveur. Les récompenses ne remplacent aucun achat Robux (ni potion de chance, ni alarme). Bonus des 3 quêtes finies : des Fragments (un ticket de fouille
+-- avant le 2026-12-21, tickets supprimés).
 -- Ajouter une quête = ajouter une ligne dans Pool ; ajouter un palier de Rebirth = ajouter une ligne dans Bands. Valeurs de départ, à équilibrer à la bêta.
 
 export type Quest = {
 	id: string, -- clé stable (sauvegardée) ; sert aussi de clé de traduction « quest.<id> »
-	event: string, -- événement serveur compté : "relicBought", "rareBought", "coinsEarned", "expedition", "relicSold", "playMinutes"
+	event: string, -- événement serveur compté : "relicBought", "rareBought", "coinsEarned", "relicSold", "playMinutes", "pitBlocks", "pitDeepBlocks", "gangueRestored", "expedition" (plus utilisé)
 	base: number, -- objectif de départ (avant l'échelle du palier de Rebirth)
 	thresholdShare: number?, -- quête de pièces : l'objectif est cette part du seuil de pièces du prochain Rebirth (arrondi à 2 chiffres significatifs) ; `base` et targetMult sont alors ignorés
 	minRebirths: number?, -- la quête n'est tirée qu'à partir de ce niveau de Rebirth (ex. Fouilles)
@@ -25,7 +26,8 @@ export type Band = {
 local Quests = {}
 
 Quests.perDay = 3
-Quests.allDoneTickets = 1 -- bonus quand les 3 sont réclamées (le seul ticket du jour)
+Quests.allDoneFragments = 25 -- bonus quand les 3 sont réclamées (une fois par jour ; même valeur qu'un ancien ticket converti)
+Quests.deepLayerMin = 3 -- quête « creuse profond » : seuls comptent les blocs de cette couche ou plus bas (Config/Pit.Layers : 3 = la pierre, sous l'argile)
 
 -- Chaque tirage contient AU MOINS une de ces quêtes (longues et passives : revenu ou temps de jeu), pour qu'il y ait toujours un objectif qui tient le joueur en jeu (rétention).
 Quests.guaranteedAnyOf = { "earnCoins", "playTime" } :: { string }
@@ -43,10 +45,12 @@ Quests.Pool = {
 	-- Seuls comptent les pièces gagnées par le revenu (jamais les ventes, récompenses de quêtes, packs ou cadeaux).
 	{ id = "earnCoins", event = "coinsEarned", base = 0, thresholdShare = 1 / 35, weight = 25 },
 	{ id = "sellRelics", event = "relicSold", base = 2, weight = 15 },
-	{ id = "expedition", event = "expedition", base = 1, minRebirths = 10, weight = 20 },
+	-- 2026-12-21 : la quête « fais une expédition » est retirée (on n'entre plus que par le Tombeau, qui peut ne pas s'ouvrir pendant la session).
+	-- Elle est remplacée par une quête du Gouffre qui aide le serveur à atteindre le fond (donc le Tombeau).
 	-- Refonte 2026-12-19 (Gouffre) : tirées seulement si Settings.Features.pit est vrai.
 	{ id = "breakBlocks", event = "pitBlocks", base = 60, feature = "pit", weight = 35 },
 	{ id = "restoreGangues", event = "gangueRestored", base = 4, feature = "pit", weight = 30 },
+	{ id = "deepBlocks", event = "pitDeepBlocks", base = 15, feature = "pit", weight = 25 },
 	{ id = "playTime", event = "playMinutes", base = 20, weight = 25 }, -- longue quête passive : 1 minute par minute connectée, MÊME si le joueur est immobile (choix assumé : seule cette quête peut se faire sans jouer)
 } :: { Quest }
 

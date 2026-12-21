@@ -17,7 +17,6 @@ local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
 
 local CLAIM_COOLDOWN = 0.25 -- secondes entre deux réclamations d'un même joueur
-local MAX_TICKETS = 9999
 
 local SeasonService = {}
 
@@ -80,14 +79,6 @@ end
 local function giveReward(player: Player, data: DataService.PlayerData, reward: Season.Reward): boolean
 	if reward.kind == "coins" then
 		return EconomyService.add(player, SeasonRules.coinsFor(reward, EconomyService.getEffectiveIncome(player)))
-	elseif reward.kind == "tickets" then
-		local count = reward.count or 0
-		if count < 1 or data.digs.tickets + count > MAX_TICKETS then
-			return false
-		end
-		data.digs.tickets += count
-		player:SetAttribute("ExpeditionTickets", data.digs.tickets)
-		return true
 	elseif reward.kind == "crate" then
 		return CrateService.addCrates(player, "basic", reward.count or 1)
 	elseif reward.kind == "cosmetic" then

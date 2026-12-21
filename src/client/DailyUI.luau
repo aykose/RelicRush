@@ -38,7 +38,6 @@ local GRID_LEFT = (WIDTH - (3 * SMALL_W + 2 * GAP + GAP + TALL_W)) / 2 -- grille
 -- Couleur d'une tuile et icône selon le type de récompense.
 local KIND_STYLE: { [string]: { color: Color3, icon: string } } = {
 	coins = { color = C.YELLOW, icon = "coin" },
-	tickets = { color = C.BLUE, icon = "ticket" },
 	luck = { color = C.PURPLE, icon = "flask" },
 	fragments = { color = C.BLUE, icon = "gem" },
 	crate = { color = C.BORDEAUX, icon = "chest" },

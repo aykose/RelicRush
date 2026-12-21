@@ -216,7 +216,7 @@ function BuyUI.start()
 	new("UIScale", { Scale = 0.62 }, button)
 	BaseUI.skinButton(button, "bois")
 	-- Message temporaire (erreurs d'achat, bienvenue hors ligne), en haut au centre. Il vit dans son PROPRE écran, tout au-dessus des fenêtres (DisplayOrder 500) : une erreur
-	-- (« pas assez de tickets »...) ne doit jamais être cachée par une fenêtre ouverte.
+	-- (« pas assez de Fragments »...) ne doit jamais être cachée par une fenêtre ouverte.
 	local toastGui = new("ScreenGui", {
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		Name = "ToastGui",

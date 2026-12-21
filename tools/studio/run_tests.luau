@@ -924,8 +924,9 @@ for _, st in TutorialCfg.Steps do
 end
 check("tutoriel : identifiants d'étape uniques", dupSteps, 0)
 check("tutoriel : cibles connues", badTargets, 0)
--- Refonte : avec le Gouffre (Settings.Features.pit), le tutoriel a 8 étapes (Tutorial.PitSteps), sinon les 7 d'origine.
-local expectedSteps = if Settings.Features.pit then 8 else 7
+-- Refonte : avec le Gouffre (Settings.Features.pit), le tutoriel a 8 étapes (Tutorial.PitSteps), sinon les 7 d'origine. Sans entrée par la
+-- Faille (Settings.Features.riftEntry = false, décision du 2026-12-20), les 2 étapes de la Faille sont retirées : 6 étapes.
+local expectedSteps = if Settings.Features.pit then (if Settings.Features.riftEntry then 8 else 6) else 7
 check(
 	"tutoriel : " .. expectedSteps .. " étapes, la première est la bienvenue",
 	#TutorialCfg.Steps == expectedSteps and TutorialCfg.Steps[1].id,
@@ -943,16 +944,18 @@ check(
 	RelicInfo.getItem(TutorialCfg.GiftItem) ~= nil and RelicInfo.getItem(TutorialCfg.GiftItem).wing,
 	"Classic"
 )
+-- Sans entrée par la Faille, l'action « ui_rift » disparaît avec son étape : 2 actions client.
+local riftOn = Settings.Features.riftEntry == true
 check(
-	"tutoriel : actions client = 3 (ack_welcome, ui_rift, ack_end), jamais rift_done",
+	"tutoriel : actions client = ack_welcome, ack_end (+ ui_rift avec la Faille), jamais rift_done",
 	(function()
 		local n = 0
 		for _ in TutorialCfg.ClientActions do
 			n += 1
 		end
-		return n == 3
+		return n == (if riftOn then 3 else 2)
 			and TutorialCfg.ClientActions.ack_welcome
-			and TutorialCfg.ClientActions.ui_rift
+			and (TutorialCfg.ClientActions.ui_rift == true) == riftOn
 			and TutorialCfg.ClientActions.ack_end
 			and not TutorialCfg.ClientActions.rift_done
 			and not TutorialCfg.ClientActions.gift
@@ -981,11 +984,15 @@ for i, st in TutorialCfg.Steps do
 		riftRunIdx = i
 	end
 end
-check(
-	"tutoriel : plus d'étape de menu, la Faille puis « finis la Faille » d'affilée",
-	riftIdx ~= nil and riftRunIdx == riftIdx + 1 and TutorialCfg.Steps[riftRunIdx].completedBy == "rift_done",
-	true
-)
+if riftOn then
+	check(
+		"tutoriel : plus d'étape de menu, la Faille puis « finis la Faille » d'affilée",
+		riftIdx ~= nil and riftRunIdx == riftIdx + 1 and TutorialCfg.Steps[riftRunIdx].completedBy == "rift_done",
+		true
+	)
+else
+	check("tutoriel sans Faille : aucune étape de la Faille", riftIdx == nil and riftRunIdx == nil, true)
+end
 local LabT = require(Config.Labyrinth)
 local LabRulesT = require(RS.Shared.LabyrinthRules)
 local trainingOk, trainingCombat, trainingHidden = 0, 0, 0
@@ -1056,7 +1063,7 @@ check("joueur : 140 PV", require(Config.Combat).Player.maxHealth, 140)
 local CombatV = require(Config.Combat)
 check("scarabée : annonce 0,5 s (esquivable)", CombatV.Enemies[1].windup, 0.5)
 check("esquive : recharge 1,0 s", CombatV.Player.dodgeCooldown, 1.0)
-check("boss solo : 600 PV", CombatV.Boss.health, 600)
+check("boss solo : 360 PV (gardien court, mode B du 2026-12-20)", CombatV.Boss.health, 360)
 check("soin entre salles : aucun (décision du 2026-11-16)", CombatV.Player.roomClearHealFraction, 0)
 local CratesV = require(Config.Crates)
 local wsum = 0
@@ -1134,18 +1141,18 @@ local afterFree = ExpeditionRules.afterCompletion(digs0, t0, "free")
 check("gratuite prise : jour retenu", afterFree.freeDay, 10)
 check("délai de 30 min après l'expédition", afterFree.cooldownUntil, t0 + CombatCfg.Expedition.cooldownSeconds)
 local c1 = ExpeditionRules.check(afterFree, t0 + 60)
-check("pendant le délai sans ticket : refus", c1.ok, false)
+check("pendant le délai : refus", c1.ok, false)
 check("temps restant exact", c1.waitSeconds, CombatCfg.Expedition.cooldownSeconds - 60)
 check(
 	"délai écoulé : prête",
 	ExpeditionRules.check(afterFree, t0 + CombatCfg.Expedition.cooldownSeconds).kind,
 	"ready"
 )
-local withTicket = { freeDay = 10, cooldownUntil = t0 + 1000, tickets = 2, reserved = false }
-check("pendant le délai avec ticket : ticket", ExpeditionRules.check(withTicket, t0).kind, "ticket")
-local afterTicket = ExpeditionRules.afterCompletion(withTicket, t0, "ticket")
-check("ticket consommé à la fin", afterTicket.tickets, 1)
-check("la gratuite du jour n'est pas reprise par un ticket", afterTicket.freeDay, 10)
+-- Tickets supprimés le 2026-12-21 : un vieux stock ne permet plus de sauter le délai (il est converti en Fragments au chargement).
+local oldTickets = { freeDay = 10, cooldownUntil = t0 + 1000, tickets = 2, reserved = false }
+check("pendant le délai, vieux tickets : refus", ExpeditionRules.check(oldTickets, t0).ok, false)
+local afterReady = ExpeditionRules.afterCompletion(oldTickets, t0 + 1000, "ready")
+check("délai écoulé : la gratuite du jour n'est pas reprise", afterReady.freeDay, 10)
 check("nouveau jour : gratuite de nouveau", ExpeditionRules.check(afterFree, t0 + DAY).kind, "free")
 check(
 	"réservée : déjà en expédition",
@@ -1174,8 +1181,10 @@ check(
 
 check("boss phase 1 à pleine vie", CombatRules.bossPhase(1, CombatCfg.Boss.phases), 1)
 check("boss phase 1 juste au-dessus de 50 %", CombatRules.bossPhase(0.51, CombatCfg.Boss.phases), 1)
-check("boss phase 2 à 50 %", CombatRules.bossPhase(0.5, CombatCfg.Boss.phases), 2)
-check("boss phase 2 presque mort", CombatRules.bossPhase(0.05, CombatCfg.Boss.phases), 2)
+-- Mode B (2026-12-20) : gardien court, une seule phase (Config/Combat.Boss.phases = { 1 }) ; la règle à 2 phases reste testée à part.
+check("boss mode B : toujours phase 1 à 50 %", CombatRules.bossPhase(0.5, CombatCfg.Boss.phases), 1)
+check("règle : phase 2 à 50 % avec un seuil à 0,5", CombatRules.bossPhase(0.5, { 1, 0.5 }), 2)
+check("règle : phase 2 presque mort avec un seuil à 0,5", CombatRules.bossPhase(0.05, { 1, 0.5 }), 2)
 check("délai phase 1 inchangé", CombatRules.bossCooldownFactor(1), 1)
 near("délai phase 2 x0,7", CombatRules.bossCooldownFactor(2), 0.7, 1e-9)
 check("délai jamais sous x0,4", CombatRules.bossCooldownFactor(9), 0.4)
@@ -1548,7 +1557,7 @@ local kindCount = {}
 for _, room in cl.rooms do
 	kindCount[room.kind] = (kindCount[room.kind] or 0) + 1
 end
-check("Classique : 3 salles de combat", kindCount.combat, 3)
+check("Classique : 1 salle de combat (mode B du 2026-12-20)", kindCount.combat, 1)
 check("Classique : 2 salles à fouiller (départ + une)", (kindCount.search or 0) + (kindCount.start or 0), 2)
 check("Classique : un boss", kindCount.boss, 1)
 check("Classique : salles ouvertes", cl.openRooms, true)
@@ -1880,7 +1889,7 @@ for _, row in SeasonCfg.Tiers do
 	for _, trackName in { "free", "premium" } do
 		local r = row[trackName]
 		if r ~= nil then
-			if r.kind ~= "coins" and r.kind ~= "tickets" and r.kind ~= "crate" and r.kind ~= "cosmetic" then
+			if r.kind ~= "coins" and r.kind ~= "crate" and r.kind ~= "cosmetic" then
 				badKinds += 1
 			end
 			if trackName == "premium" and r.kind == "crate" then
@@ -1994,7 +2003,7 @@ local function partKinds(day)
 	end
 	return table.concat(kinds, "+")
 end
-check("J2 = caisse + ticket", partKinds(2), "crate+tickets")
+check("J2 = caisse + Fragments", partKinds(2), "crate+fragments")
 check("J7 = deux caisses", partKinds(7), "crate+crate")
 local d7 = (DailyRules.rewardAt(7) :: any).parts
 check("J7 : la caisse basique puis la caisse au choix", d7[1].crateId .. "+" .. d7[2].crateId, "basic+choice")
@@ -2051,11 +2060,6 @@ do
 		"Fragments multipliés",
 		DailyRules.scaledPart({ kind = "fragments", count = 30 }, cb.multiplier).count,
 		30 * cb.multiplier
-	)
-	check(
-		"tickets multipliés",
-		DailyRules.scaledPart({ kind = "tickets", count = 1 }, cb.multiplier).count,
-		cb.multiplier
 	)
 	check(
 		"potion : durée multipliée",
@@ -2346,7 +2350,13 @@ do
 		local intruders = 0
 		local params = OverlapParams.new()
 		params.FilterType = Enum.RaycastFilterType.Exclude
-		params.FilterDescendantsInstances = { shell, origin }
+		-- La porte du Tombeau est posée exprès au fond du Gouffre (étape 1 de docs/PLAN_TOMBEAUX.md) : ce n'est pas une intruse.
+		local exclude: { Instance } = { shell, origin }
+		local tombDoor = workspace:FindFirstChild("TombDoor")
+		if tombDoor ~= nil then
+			table.insert(exclude, tombDoor)
+		end
+		params.FilterDescendantsInstances = exclude
 		local probe = workspace:GetPartBoundsInBox(
 			CFrame.new(center - Vector3.new(0, rows * size / 2, 0)),
 			Vector3.new(r * size * 1.2, rows * size - 2, r * size * 1.2),

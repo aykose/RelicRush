@@ -71,13 +71,13 @@ function DailyRules.claimMultiplier(state: State, now: number): number
 	return if DailyRules.pendingBoost(state, now) > 0 then DailyReward.Comeback.multiplier else 1
 end
 
--- Élément multiplié (pièces, Fragments, tickets, potion) ; les caisses et tout élément inconnu restent identiques. Rend une COPIE.
+-- Élément multiplié (pièces, Fragments, potion) ; les caisses et tout élément inconnu restent identiques. Rend une COPIE.
 function DailyRules.scaledPart(part: DailyReward.Part, multiplier: number): DailyReward.Part
 	local copy: DailyReward.Part = table.clone(part)
 	if multiplier == multiplier and multiplier > 1 then
 		if part.kind == "coins" or part.kind == "luck" then
 			copy.minutes = (part.minutes or 0) * multiplier
-		elseif part.kind == "fragments" or part.kind == "tickets" then
+		elseif part.kind == "fragments" then
 			copy.count = (part.count or 0) * multiplier
 		end
 	end

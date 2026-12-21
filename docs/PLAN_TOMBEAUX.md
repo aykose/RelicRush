@@ -119,7 +119,7 @@ Règles :
 | # | Étape | Contenu | Durée estimée |
 | --- | --- | --- | --- |
 | 1 | Entrée par le Tombeau | porte au fond, regroupement et départ à la porte, interrupteur `riftEntry`, Faille retirée, Caisses dans la Boutique | 1 à 2 jours |
-| 2 | Ménage | tickets, fouille du jour, Fouilles Plus, quêtes, tutoriel sans Faille, conversion des tickets en sauvegarde | 1 jour |
+| 2 | Ménage (FAIT le 2026-12-21) | tickets, fouille du jour, Fouilles Plus, quêtes, tutoriel sans Faille, conversion des tickets en sauvegarde | 1 jour |
 | 3 | Fréquence du Tombeau | seuil selon le nombre de joueurs, attente maximale, simulation, message « bientôt » | 0,5 jour |
 | 4 | Tombeau Classique en mode B | 1 salle d'ennemis au lieu de 3, salle à énigme (dalles), gardien court, 5 min | 2 à 3 jours |
 | 5 | Gouffre habillé, Classique et Égypte | champ `look`, MaterialVariants, décor du bord, effets, sons, porte | 2 à 3 jours, plus Blender |

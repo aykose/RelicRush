@@ -47,7 +47,7 @@ end
 local function rewardText(reward: Season.Reward): string
 	if reward.kind == "coins" then
 		return text("daily.short.minutes", reward.minutes or 0)
-	elseif reward.kind == "tickets" or reward.kind == "crate" then
+	elseif reward.kind == "crate" then
 		return "x" .. tostring(reward.count or 0)
 	end
 	return text(reward.nameKey or "season.reward.unknown")
@@ -202,7 +202,7 @@ function SeasonUI.start()
 	end
 
 	-- Une cellule de récompense (une ligne) : icône + quantité à gauche, puis « Réclamer » (vert, touchable), « Fait » (jaune) ou un cadenas à droite.
-	local REWARD_ICON = { coins = "coin", tickets = "ticket", crate = "chest", cosmetic = "crown" }
+	local REWARD_ICON = { coins = "coin", crate = "chest", cosmetic = "crown" }
 	local function cell(parent: Instance, trackName: string, tier: number, x: number)
 		local reward = SeasonRules.rewardAt(trackName, tier)
 		local frame = new("Frame", {

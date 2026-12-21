@@ -1,9 +1,9 @@
 --!strict
 
 -- Départ en expédition par le PORTAIL (la « faille » de la plaza, Workspace.Portal) : l'invite du portail ouvre le panneau de départ (solo, file anonyme, quitter la
--- file), l'état (délai avant la prochaine expédition, tickets) et l'accès aux caisses ; pendant l'expédition, vague et temps restant s'affichent en haut. Si le portail
+-- file), l'état (délai avant la prochaine expédition) et l'accès aux caisses ; pendant l'expédition, vague et temps restant s'affichent en haut. Si le portail
 -- n'existe pas dans la place, un bouton provisoire prend le relais. Tout vient d'attributs écrits par le serveur ; le client n'envoie que ExpeditionJoin(mode) et
--- ExpeditionLeave, que le serveur contrôle (droit, délai, ticket). Les chiffres affichés sont une estimation : le serveur décide.
+-- ExpeditionLeave, que le serveur contrôle (droit, délai). Les chiffres affichés sont une estimation : le serveur décide.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -452,18 +452,13 @@ function ExpeditionUI.start()
 			local digs: ExpeditionRules.Digs = {
 				freeDay = number("ExpeditionFreeDay"),
 				cooldownUntil = number("ExpeditionCooldownUntil"),
-				tickets = number("ExpeditionTickets"),
+				tickets = 0,
 				reserved = false,
 			}
 			local check = ExpeditionRules.check(digs, os.time())
 			status.Text = if check.kind == "free"
 				then text("expedition.freeReady")
 				elseif check.kind == "ready" then text("expedition.ready")
-				elseif check.kind == "ticket" then text(
-					"expedition.waitOrTicket",
-					clock(check.waitSeconds),
-					digs.tickets
-				)
 				else text("expedition.wait", clock(check.waitSeconds))
 		end
 

@@ -5,7 +5,7 @@
 -- puis suit la progression : les portes du plan sont fermées ; la première porte (départ) s'ouvre tout de suite ; quand un joueur entre dans une salle
 -- de combat, la vague de cette salle apparaît (ennemis confinés à la salle) ; salle vaincue = portes voisines ouvertes ; entrer dans la salle du boss
 -- fait apparaître Anubis. Fins possibles : Anubis tué (victoire), temps écoulé, ou plus aucun joueur debout (défaite). Dans tous les cas AUCUNE relique
--- n'est perdue. L'expédition est « terminée » (ticket consommé, délai appliqué) via ExpeditionLobbyService.finish(groupId, true) ; si elle ne peut
+-- n'est perdue. L'expédition est « terminée » (délai appliqué) via ExpeditionLobbyService.finish(groupId, true) ; si elle ne peut
 -- pas démarrer, finish(groupId, false) l'annule sans coût. Les récompenses ne sont versées qu'à la fin validée. Tout est décidé ici, côté serveur :
 -- le client ne choisit ni la salle active, ni les portes, ni la graine.
 
@@ -169,7 +169,7 @@ local function buildWaveQueue(
 	return queue
 end
 
--- Termine l'expédition : tout le monde rentre chez soi sans perte, l'arène est libérée, le salon applique ticket / délai si elle est terminée.
+-- Termine l'expédition : tout le monde rentre chez soi sans perte, l'arène est libérée, le salon applique le délai si elle est terminée.
 local function endRun(run: Run, completed: boolean, messageKey: string?)
 	if run.ended then
 		return
@@ -869,14 +869,14 @@ function ExpeditionService.init()
 		local abandoned = abandoning[player] == true
 		notify(player, if abandoned then "ok.expedition.abandoned" else "err.expedition.eliminated")
 		abandoning[player] = nil
-		-- Il a joué : l'expédition compte pour lui (gratuite du jour, délai, ticket) et il quitte le groupe, donc « Maison » et la file lui sont rendus.
+		-- Il a joué : l'expédition compte pour lui (gratuite du jour, délai) et il quitte le groupe, donc « Maison » et la file lui sont rendus.
 		local groupId = ExpeditionLobbyService.getGroupId(player)
 		if groupId ~= nil then
 			ExpeditionLobbyService.releasePlayer(groupId, player, abandoned)
 		end
 	end)
 	-- ABANDON : le joueur peut quitter une Fouille en cours (bouton du HUD de combat, avec confirmation côté client). Le serveur vérifie qu'il est vraiment en expédition ; l'abandon suit la
-	-- règle d'un KO non relevé (l'expédition compte pour lui : gratuite du jour, délai ou ticket), donc on ne peut pas enchaîner les Fouilles gratuitement en abandonnant. Un message par seconde au plus.
+	-- règle d'un KO non relevé (l'expédition compte pour lui : gratuite du jour ou délai), donc on ne peut pas enchaîner les Fouilles gratuitement en abandonnant. Un message par seconde au plus.
 	local lastAbandon: { [Player]: number } = {}
 	Remotes.get(Remotes.Names.ExpeditionAbandon).OnServerEvent:Connect(function(player: Player)
 		local now = os.clock()

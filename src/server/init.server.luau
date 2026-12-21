@@ -108,6 +108,16 @@ if game:GetService("RunService"):IsStudio() then
 		openTomb = function()
 			return PitService.debugOpenTomb()
 		end,
+		-- Ménage du 2026-12-21 : met d'anciens tickets dans le profil de test, pour vérifier leur conversion en Fragments au Play suivant
+		-- (avec Settings.Dev.freshStudioProfile = false, sinon le profil repart à zéro).
+		legacyTickets = function(player: Player, count: number)
+			local data = DataService.get(player)
+			if data == nil then
+				return nil
+			end
+			data.digs.tickets = count
+			return data.digs.tickets
+		end,
 		pitState = function()
 			return PitService.debugState()
 		end,
@@ -149,7 +159,8 @@ if game:GetService("RunService"):IsStudio() then
 				table.insert(list, gangue.rarity .. "/" .. gangue.state)
 			end
 			return {
-				tickets = data.digs.tickets,
+				legacyTickets = data.digs.tickets,
+				fragments = data.loot.fragments,
 				freeDay = data.digs.freeDay,
 				cooldownUntil = data.digs.cooldownUntil,
 				gangues = list,

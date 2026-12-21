@@ -202,7 +202,6 @@ Settings.Dev = {
 	startEventSeconds = 900, -- durée de cet événement de test (secondes)
 	startEventDelay = 0, -- attente avant son démarrage (secondes) : le temps de voir la scène AVANT le début
 	studioPlayTime = 3600, -- Studio SEULEMENT : temps de jeu cumulé garanti au chargement (secondes), pour tester l'Échange et le Marché (30 min minimum) ; 0 = vrai début
-	studioTickets = 9999, -- tickets de fouille garantis au chargement du profil de test (0 = vrai début de partie ; 9999 = le plafond de DataService, pour enchaîner les Fouilles)
 }
 
 -- Matchmaking par niveau de Rebirth (MatchmakingService) : un serveur = un palier (nombre d'Ailes débloquées).

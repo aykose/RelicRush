@@ -1,8 +1,9 @@
 --!strict
 
--- Salle d'attente des Fouilles : le joueur demande à partir SEUL ou via la FILE ANONYME ; le serveur vérifie qu'il en a le droit (gratuite du jour, délai
--- écoulé ou ticket), constitue les groupes (ExpeditionRules.pickGroups) et prévient le service d'expédition (onGroupReady). Un TICKET n'est jamais
--- consommé au départ : l'expédition « réserve » seulement (data.digs.reserved), et la consommation n'a lieu qu'à la fin VALIDÉE (finish(groupId, true)).
+-- Salle d'attente des Fouilles : le joueur entre par la porte du Tombeau (ou, si Settings.Features.riftEntry, demande à partir SEUL ou via la FILE
+-- ANONYME de la Faille : gratuite du jour ou délai écoulé) ; le serveur constitue les groupes (ExpeditionRules.pickGroups) et prévient le service
+-- d'expédition (onGroupReady). Rien n'est compté au départ : l'expédition « réserve » seulement (data.digs.reserved), le délai ne repart qu'à la fin
+-- VALIDÉE (finish(groupId, true)). Les tickets sont supprimés depuis le 2026-12-21 : ceux d'une ancienne sauvegarde deviennent des Fragments au chargement.
 -- Une expédition annulée (serveur arrêté, tous partis) ne coûte rien et ne déclenche pas de délai. Le client n'envoie que deux intentions
 -- (ExpeditionJoin avec un mode, ExpeditionLeave) ; tout le reste est décidé ici.
 
@@ -15,7 +16,6 @@ local Combat = require(ReplicatedStorage.Shared.Config.Combat)
 local DigRules = require(ReplicatedStorage.Shared.DigRules)
 local Digs = require(ReplicatedStorage.Shared.Config.Digs)
 local ExpeditionRules = require(ReplicatedStorage.Shared.ExpeditionRules)
-local ProductRules = require(ReplicatedStorage.Shared.ProductRules)
 local RebirthRules = require(ReplicatedStorage.Shared.RebirthRules)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
@@ -62,9 +62,9 @@ local nextGroupId = 1
 local started = false
 local notifyRemote: RemoteEvent
 
-local function notify(player: Player, key: string)
+local function notify(player: Player, key: string, ...: any)
 	if player.Parent == Players then
-		notifyRemote:FireClient(player, key)
+		notifyRemote:FireClient(player, key, ...)
 	end
 end
 
@@ -87,7 +87,6 @@ local function publish(player: Player)
 	if data ~= nil then
 		player:SetAttribute("ExpeditionFreeDay", data.digs.freeDay)
 		player:SetAttribute("ExpeditionCooldownUntil", data.digs.cooldownUntil)
-		player:SetAttribute("ExpeditionTickets", data.digs.tickets)
 	end
 	local state: string? = nil
 	if playerGroup[player] ~= nil then
@@ -125,7 +124,7 @@ local function tutorialDigId(): string?
 end
 
 -- Le joueur peut-il partir maintenant ? Rend (ok, kind, clé de refus).
--- `tutorial` : départ de la Faille d'ENTRAÎNEMENT (étape du tutoriel) : ni gratuite du jour, ni délai, ni ticket (kind "tutorial").
+-- `tutorial` : départ de la Faille d'ENTRAÎNEMENT (étape du tutoriel) : ni gratuite du jour, ni délai (kind "tutorial").
 local function eligibility(player: Player, tutorial: boolean?, digId: string?): (boolean, string?, string?)
 	if not Settings.Features.expeditions then
 		return false, nil, "err.expedition.disabled"
@@ -160,8 +159,8 @@ local function eligibility(player: Player, tutorial: boolean?, digId: string?): 
 	if not DigRules.isUnlocked(digId, data.rebirths) then
 		return false, nil, "err.expedition.locked"
 	end
-	-- Refonte (Tombeau) : tant que le fond du Gouffre est ouvert, on part sans rien consommer (ni gratuite du jour, ni délai, ni ticket).
-	-- Un seul Tombeau par joueur et par ouverture : après, c'est une Fouille ordinaire (gratuite du jour, délai ou ticket).
+	-- Refonte (Tombeau) : tant que le fond du Gouffre est ouvert, on part sans rien consommer (ni gratuite du jour, ni délai).
+	-- Un seul Tombeau par joueur et par ouverture : après, c'est une Fouille ordinaire (gratuite du jour ou délai).
 	if PitService.canEnterTomb(player) then
 		return true, "tomb", nil
 	end
@@ -346,15 +345,10 @@ function ExpeditionLobbyService.finish(
 		local data = DataService.get(player)
 		if data ~= nil and player.Parent == Players then
 			if completed then
-				-- La Faille d'entraînement et le Tombeau ne consomment rien (ni gratuite du jour, ni délai, ni ticket).
+				-- La Faille d'entraînement et le Tombeau ne consomment rien (ni gratuite du jour, ni délai).
 				if group.kinds[player] ~= "tutorial" and group.kinds[player] ~= "tomb" then
-					data.digs = ExpeditionRules.afterCompletion(
-						data.digs,
-						now,
-						group.kinds[player] or "free",
-						group.startedAt,
-						ProductRules.digCooldownFactor(data.passes)
-					)
+					data.digs =
+						ExpeditionRules.afterCompletion(data.digs, now, group.kinds[player] or "free", group.startedAt)
 				else
 					data.digs.reserved = false
 				end
@@ -411,7 +405,7 @@ end
 
 -- Un joueur sort du groupe AVANT la fin (éliminé) : l'expédition est comptée comme terminée POUR LUI (il a joué), puis il peut de nouveau naviguer. Les
 -- autres membres continuent ; finish ne le comptera pas une seconde fois.
--- `abandoned` = abandon volontaire : le coût (gratuite du jour, délai, ticket) s'applique mais RIEN n'est versé (ni Fragments, ni progression de quêtes ou de saison).
+-- `abandoned` = abandon volontaire : le coût (gratuite du jour, délai) s'applique mais RIEN n'est versé (ni Fragments, ni progression de quêtes ou de saison).
 function ExpeditionLobbyService.releasePlayer(groupId: string, player: Player, abandoned: boolean?)
 	local group = active[groupId]
 	if group == nil then
@@ -426,13 +420,8 @@ function ExpeditionLobbyService.releasePlayer(groupId: string, player: Player, a
 	local data = DataService.get(player)
 	if data ~= nil and player.Parent == Players then
 		if group.kinds[player] ~= "tutorial" and group.kinds[player] ~= "tomb" then
-			data.digs = ExpeditionRules.afterCompletion(
-				data.digs,
-				os.time(),
-				group.kinds[player] or "free",
-				group.startedAt,
-				ProductRules.digCooldownFactor(data.passes)
-			)
+			data.digs =
+				ExpeditionRules.afterCompletion(data.digs, os.time(), group.kinds[player] or "free", group.startedAt)
 		else
 			data.digs.reserved = false
 		end
@@ -585,12 +574,19 @@ function ExpeditionLobbyService.init()
 	Remotes.get(Remotes.Names.ExpeditionLeave).OnServerEvent:Connect(handleLeave)
 	PitService.onTombDoor(enterTomb)
 	DataService.onLoaded(function(player)
-		-- Outil de test, JAMAIS en production : dans Studio seulement (profil "_Studio", séparé du vrai), un gros stock de tickets pour enchaîner les expéditions.
+		-- Ménage du 2026-12-21 : les tickets d'une ancienne sauvegarde deviennent des Fragments (seul FragmentService les écrit). Si l'ajout
+		-- échoue (plafond), les tickets restent et la conversion sera retentée à la prochaine connexion : rien n'est perdu.
+		local saved = DataService.get(player)
+		if saved ~= nil and saved.digs.tickets > 0 then
+			local tickets = saved.digs.tickets
+			if FragmentService.add(player, tickets * Combat.Expedition.legacyTicketFragments) then
+				saved.digs.tickets = 0
+				notify(player, "ok.tickets.converted", tickets, tickets * Combat.Expedition.legacyTicketFragments)
+			end
+		end
+		-- Outils de test, JAMAIS en production : dans Studio seulement (profil "_Studio", séparé du vrai).
 		if RunService:IsStudio() then
 			local data = DataService.get(player)
-			if data ~= nil and data.digs.tickets < Settings.Dev.studioTickets then
-				data.digs.tickets = Settings.Dev.studioTickets
-			end
 			if data ~= nil and data.rebirths < Settings.Dev.studioRebirths then
 				data.rebirths = Settings.Dev.studioRebirths -- Studio seulement : débloque les Ailes pour les voir
 				player:SetAttribute("Rebirths", data.rebirths) -- l'interface lit cet attribut (RebirthService l'a déjà posé à l'ancienne valeur)
@@ -624,13 +620,8 @@ function ExpeditionLobbyService.init()
 			and group.kinds[player] ~= "tutorial"
 			and os.clock() - group.startedClock >= Combat.Expedition.leaveCountsAfterSeconds
 		then
-			data.digs = ExpeditionRules.afterCompletion(
-				data.digs,
-				os.time(),
-				group.kinds[player] or "free",
-				group.startedAt,
-				ProductRules.digCooldownFactor(data.passes)
-			)
+			data.digs =
+				ExpeditionRules.afterCompletion(data.digs, os.time(), group.kinds[player] or "free", group.startedAt)
 		end
 		data.digs.reserved = false
 		playerGroup[player] = nil

@@ -92,14 +92,12 @@ function ShopUI.start()
 		vip = { icon = "crown", color = C.BORDEAUX },
 		speed20 = { icon = "bolt", color = C.FOREST },
 		vaults3 = { icon = "chest", color = C.PURPLE },
-		digsPlus = { icon = "clover", color = C.ORANGE },
 	}
 	local PACK_ICON: { [string]: string } = { coinsS = "coins_s", coinsM = "coins_m", coinsL = "coins_l" } -- une image par taille de pack
 	local SPECIAL_PASSES: { [string]: boolean } = { vip = true } -- carte mise en valeur (losanges, filet d'or, étincelles)
 	local ENTRY_STYLE: { [string]: { icon: string, color: Color3 } } = {
 		pack = { icon = "coin", color = C.YELLOW },
 		potion = { icon = "flask", color = C.PURPLE },
-		tickets = { icon = "ticket", color = C.BLUE },
 		alarm = { icon = "bell", color = C.BORDEAUX },
 		crates = { icon = "chest", color = C.FOREST },
 	}
@@ -180,7 +178,7 @@ function ShopUI.start()
 	local TABS = {
 		{ id = "passes", icon = "crown", textKey = "shop.tab.passes" },
 		{ id = "coins", icon = "coin", textKey = "shop.tab.coins" },
-		{ id = "items", icon = "ticket", textKey = "shop.tab.items" },
+		{ id = "items", icon = "flask", textKey = "shop.tab.items" },
 		{ id = "crates", icon = "chest", textKey = "shop.tab.crates" },
 	}
 	local tabBar = new("Frame", {
@@ -395,7 +393,7 @@ function ShopUI.start()
 		hideIfBought()
 	end
 
-	-- Packs, tickets, potions et caisses : triés par onglet (pièces / objets / caisses).
+	-- Packs, objets, potions et caisses : triés par onglet (pièces / objets / caisses).
 	local tabEntries: { [string]: { Entry } } = { coins = {}, items = {}, crates = {} }
 	for _, pack in Products.CoinPacks do
 		if not pack.oneTime then

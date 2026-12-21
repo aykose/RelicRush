@@ -59,8 +59,8 @@ export type LootData = {
 
 export type DigsData = {
 	freeDay: number, -- jour UTC de la dernière expédition gratuite
-	cooldownUntil: number, -- os.time() avant lequel la prochaine expédition (sans ticket) est refusée
-	tickets: number, -- tickets de fouille
+	cooldownUntil: number, -- os.time() avant lequel la prochaine expédition par la Faille est refusée
+	tickets: number, -- ANCIEN : tickets supprimés le 2026-12-21, convertis en Fragments au chargement (ExpeditionLobbyService), toujours 0 ensuite
 	reserved: boolean, -- une expédition est en cours avec réservation (jamais conservé d'une session à l'autre)
 }
 

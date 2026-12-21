@@ -1,6 +1,6 @@
 --!strict
 
--- Quêtes quotidiennes : fenêtre « mobile d'abord » avec trois lignes (icône, intitulé, BARRE de progression, récompense, bouton d'état) puis la ligne du bonus du jour (ticket) et le compte à rebours
+-- Quêtes quotidiennes : fenêtre « mobile d'abord » avec trois lignes (icône, intitulé, BARRE de progression, récompense, bouton d'état) puis la ligne du bonus du jour (Fragments) et le compte à rebours
 -- avant les prochaines quêtes. Tout est AFFICHAGE : la progression et les objectifs viennent d'attributs écrits par le serveur (QuestCount, Quest<i>Id / Progress / Target / Claimed,
 -- QuestBonusClaimed, QuestDay) ; le client n'envoie que QuestClaim (indice) et QuestClaimBonus (sans paramètre), et le serveur vérifie tout. Le client lit l'heure du SERVEUR
 -- (GetServerTimeNow) pour le compte à rebours seulement. S'ouvre en marchant sur la plaque « Quêtes » (BaseUI.bindPanel).
@@ -304,7 +304,7 @@ function QuestUI.start()
 			{ Color = if claimed then C.DISABLED elseif allClaimed then C.FOREST else C.BRASS_DARK, Thickness = 2 },
 			bonusRow
 		)
-		BaseUI.icon(bonusRow, "ticket", {
+		BaseUI.icon(bonusRow, "gem", {
 			AnchorPoint = Vector2.new(0, 0.5),
 			Position = UDim2.new(0, 10, 0.5, 0),
 			Size = UDim2.fromOffset(44, 44),
@@ -332,7 +332,7 @@ function QuestUI.start()
 				TextSize = 14,
 				TextXAlignment = Enum.TextXAlignment.Left,
 				TextColor3 = C.SEPIA,
-				Text = text("daily.reward.tickets", Quests.allDoneTickets),
+				Text = text("daily.reward.fragments", Quests.allDoneFragments),
 			}, bonusRow),
 			10
 		)

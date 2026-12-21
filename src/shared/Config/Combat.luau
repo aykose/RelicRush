@@ -255,7 +255,10 @@ Combat.Expedition = {
 	maxPlayers = 4,
 	arenas = 3, -- pool d'arènes (un serveur de 11 joueurs = 2 groupes de 4 + 3 joueurs ; 3 arènes suffisent)
 	reconnectSeconds = 60, -- une place est gardée si le joueur se reconnecte
-	cooldownSeconds = 1800, -- délai entre deux expéditions (30 min) ; un ticket permet de l'ignorer
+	cooldownSeconds = 1800, -- délai entre deux expéditions par la Faille (30 min ; seulement si Settings.Features.riftEntry). Plus de tickets depuis le 2026-12-21
+	-- Ménage du 2026-12-21 (docs/PLAN_TOMBEAUX.md, étape 2) : les tickets de fouille sont supprimés. Ceux qui restent dans une sauvegarde sont
+	-- convertis en Fragments à la connexion, à ce taux (environ une Fouille : victoire 40, défaite 10).
+	legacyTicketFragments = 25,
 	leaveCountsAfterSeconds = 60, -- quitter une expédition APRÈS ce délai compte comme terminée pour celui qui part (ni gratuite ni délai évités)
 	groupTimeoutMargin = 90, -- marge de sécurité au-delà de la durée : un groupe plus vieux est libéré d'office
 	minPlayersToStart = 1, -- l'expédition solo est possible

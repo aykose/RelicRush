@@ -21,7 +21,6 @@ export type Pass = {
 	offlineCapHours: number?, -- plafond du revenu hors ligne (remplace celui de Settings s'il est plus grand)
 	speedMultiplier: number?, -- vitesse de marche (appliquée par le serveur, SANS effet pendant le port d'une relique volée)
 	extraVaults: number?, -- coffres en plus dans la salle de coffres
-	digCooldownFactor: number?, -- multiplie le délai entre deux expéditions sans ticket (0,5 = moitié moins d'attente) ; jamais de fouille gratuite en plus
 }
 
 export type CoinPack = {
@@ -33,7 +32,6 @@ export type CoinPack = {
 	minutes: number, -- la valeur du pack = ce nombre de minutes de revenu actuel du joueur...
 	minCoins: number, -- ... avec un minimum, pour qu'un débutant (revenu proche de 0) reçoive quand même quelque chose
 	oneTime: boolean?, -- offre UNIQUE par compte (pack de départ) : la fenêtre d'achat est refusée une fois possédée (data.starterBought)
-	tickets: number?, -- tickets de fouille offerts en plus des pièces (versés avec le pack, jamais aléatoires)
 }
 
 local Products = {}
@@ -89,18 +87,8 @@ Products.Passes = {
 		badge = "+3",
 		extraVaults = 3,
 	},
-	-- « Fouilles Plus » (brief, 349 R$) : l'attente entre deux expéditions sans ticket est divisée par deux (30 min -> 15 min). Pas de fouille gratuite en plus, aucun avantage de combat.
-	-- À CRÉER dans le Creator Hub (game pass) puis coller son identifiant : à 0 l'article s'affiche « Bientôt ».
-	{
-		id = "digsPlus",
-		order = 7,
-		gamePassId = 0,
-		priceRobux = 349,
-		nameKey = "shop.pass.digsPlus",
-		descKey = "shop.pass.digsPlus.desc",
-		badge = "1/2",
-		digCooldownFactor = 0.5,
-	},
+	-- « Fouilles Plus » (brief, 349 R$) SUPPRIMÉ le 2026-12-21 (docs/PLAN_TOMBEAUX.md, Q2) : on n'entre plus que par le Tombeau, sans attente à réduire.
+	-- Jamais mis en vente (gamePassId à 0) : personne ne l'a acheté.
 	-- Refonte 2026-12-19 (Gouffre). Lus par identifiant (data.passes.bigBackpack, data.passes.restoreSpeed) : PitService et ToolRules/RestoreRules.
 	-- Du temps gagné, jamais une victoire sur un autre joueur. À créer dans le Creator Hub quand le Gouffre sera activé.
 	{
@@ -124,7 +112,8 @@ Products.Passes = {
 } :: { Pass }
 
 Products.CoinPacks = {
-	-- Pack de DÉPART (analyse du 2026-11-14 : aucun achat avant 99 R$) : offre unique par compte, à bas prix, déterministe (pièces + tickets, jamais de caisse : pas de contenu aléatoire payant).
+	-- Pack de DÉPART (analyse du 2026-11-14 : aucun achat avant 99 R$) : offre unique par compte, à bas prix, déterministe (pièces seulement, jamais de caisse : pas de contenu aléatoire payant).
+	-- Il donnait aussi 3 tickets de fouille : tickets supprimés le 2026-12-21 (jamais vendu : productId à 0).
 	-- À CRÉER dans le Creator Hub (produit répétable, 49 R$) puis coller son identifiant ici : tant que productId = 0, l'article s'affiche « Bientôt ».
 	{
 		id = "starter",
@@ -135,7 +124,6 @@ Products.CoinPacks = {
 		minutes = 30,
 		minCoins = 15000,
 		oneTime = true,
-		tickets = 3,
 	},
 	{
 		id = "coinsS",
@@ -166,8 +154,8 @@ Products.CoinPacks = {
 	},
 } :: { CoinPack }
 
--- Objets répétables « à effet immédiat » (brief) : tickets de fouille, alarme instantanée, caisses de reliques payantes. Même règle que les packs : identifiant 0 = « Bientôt ».
---   * tickets : `count` tickets de fouille (plafond de la sauvegarde) ;
+-- Objets répétables « à effet immédiat » (brief) : alarme instantanée, caisses de reliques payantes, fin de restauration. Même règle que les packs : identifiant 0 = « Bientôt ».
+-- (Les « 5 tickets de fouille » sont supprimés depuis le 2026-12-21, comme tous les tickets ; jamais vendus : productId à 0.)
 --   * alarm : remplace l'ATTENTE de la recharge gratuite de l'alarme (jamais une immunité en plus : le délai de recharge après le bouclier s'applique toujours) ; `maxPerHour` achats par heure ;
 --   * crates : `count` caisses basiques (contenu ALÉATOIRE payant : les chances sont affichées avant l'achat et l'article est masqué et refusé si PolicyService restreint les objets aléatoires payants).
 export type Item = {
@@ -177,23 +165,13 @@ export type Item = {
 	priceRobux: number,
 	nameKey: string,
 	descKey: string,
-	kind: string, -- "tickets" | "alarm" | "crates" | "restore"
+	kind: string, -- "alarm" | "crates" | "restore"
 	count: number?,
 	maxPerHour: number?,
 	random: boolean?, -- contenu aléatoire payant (soumis à PolicyService)
 }
 
 Products.Items = {
-	{
-		id = "tickets5",
-		order = 1,
-		productId = 0,
-		priceRobux = 99,
-		nameKey = "shop.item.tickets5",
-		descKey = "shop.item.tickets5.desc",
-		kind = "tickets",
-		count = 5,
-	},
 	{
 		id = "restoreNow", -- refonte : termine la restauration en cours la plus longue (PitService.finishLongestRestore)
 		order = 10,

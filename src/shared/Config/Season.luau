@@ -1,15 +1,15 @@
 --!strict
 
 -- Pass de Saison : DONNÉES seulement. Décision (conseil, 2026-11-02) : XP de saison PUR gagné en jouant (jamais lié au niveau de Rebirth), 60 paliers de 1 000 XP, piste gratuite + piste
--- premium (le premium est rétroactif : il débloque aussi les paliers déjà atteints). Récompenses réservées aux objets DÉTERMINISTES (pièces en minutes de revenu, tickets de Fouille,
+-- premium (le premium est rétroactif : il débloque aussi les paliers déjà atteints). Récompenses réservées aux objets DÉTERMINISTES (pièces en minutes de revenu,
 -- cosmétiques, une caisse basique GRATUITE par palier clé) : jamais d'immunité au vol, jamais de Fragments, aucune caisse dans la piste premium (pas de loterie payante), aucun revenu permanent.
 -- Anti-triche : tout l'XP est calculé côté serveur, avec des plafonds par jour et par source ; le vol et le simple temps passé ne donnent JAMAIS d'XP.
 -- Une saison dure 8 semaines ; après la fin, les récompenses atteintes restent réclamables pendant `claimGraceDays` jours, puis la saison est close. Saison suivante = une nouvelle ligne.
 
 export type Reward = {
-	kind: string, -- "coins" (minutes de revenu), "tickets", "crate" (caisse basique), "cosmetic"
+	kind: string, -- "coins" (minutes de revenu), "crate" (caisse basique), "cosmetic"
 	minutes: number?, -- coins : valeur en minutes du revenu actuel
-	count: number?, -- tickets, crate : quantité
+	count: number?, -- crate : quantité
 	id: string?, -- cosmetic : identifiant sauvegardé dans data.cosmetics
 	nameKey: string?, -- cosmetic : nom affiché
 }
@@ -74,9 +74,10 @@ Season.Tiers = {} :: { { free: Reward?, premium: Reward? } }
 for tier = 1, Season.tierCount do
 	local free: Reward? = reward("coins", { minutes = 3 })
 	local premium: Reward? = nil
-	-- Piste gratuite : tickets, caisses basiques gratuites et deux titres.
+	-- Piste gratuite : pièces, caisses basiques gratuites et deux titres. Les paliers 5, 15, 25... donnaient un ticket de fouille : tickets
+	-- supprimés le 2026-12-21, remplacés par plus de pièces (ni Fragments ni caisse en plus : règle de la Saison ci-dessus).
 	if tier % 10 == 5 then
-		free = reward("tickets", { count = 1 })
+		free = reward("coins", { minutes = 10 })
 	end
 	if tier == 20 or tier == 40 or tier == 60 then
 		free = reward("crate", { count = 1 })
@@ -87,15 +88,15 @@ for tier = 1, Season.tierCount do
 	if tier == 30 then
 		free = reward("cosmetic", { id = "season1_title_regular", nameKey = "cosmetic.season1.regular" })
 	end
-	-- Piste premium : cosmétiques exclusifs, tickets, un peu de pièces.
+	-- Piste premium : cosmétiques exclusifs et des pièces (les anciens paliers à tickets donnent plus de pièces depuis le 2026-12-21).
 	if tier % 3 == 0 then
 		premium = reward("coins", { minutes = 8 }) -- audit 2026-11-05 : 5 min était trop maigre pour 399 R$ (les caisses restent interdites dans la piste premium : pas de loterie payante)
 	end
 	if tier == 10 or tier == 25 or tier == 40 then
-		premium = reward("tickets", { count = 2 })
+		premium = reward("coins", { minutes = 15 })
 	end
 	if tier == 55 then
-		premium = reward("tickets", { count = 3 })
+		premium = reward("coins", { minutes = 20 })
 	end
 	if tier == 1 then
 		premium = reward("cosmetic", { id = "season1_title_patron", nameKey = "cosmetic.season1.patron" })

@@ -4,8 +4,9 @@
 -- Aucun accès au jeu ni à la sauvegarde : tout arrive par argument, donc tout est testable. Partagé serveur (qui décide) et client (qui affiche
 -- le délai restant). « Jour » = jour UTC (os.time() // 86400).
 --
--- Règle (brief) : 1 expédition GRATUITE par jour ; ensuite un DÉLAI de cooldownSeconds entre deux expéditions, qu'un TICKET permet d'ignorer.
--- Un ticket n'est consommé qu'à la fin VALIDÉE de l'expédition, jamais avant (voir ExpeditionLobbyService).
+-- Règle de l'entrée par la Faille (seulement si Settings.Features.riftEntry) : 1 expédition GRATUITE par jour, puis un DÉLAI de cooldownSeconds
+-- entre deux expéditions. Les tickets et le pass « Fouilles Plus » sont supprimés depuis le 2026-12-21 (docs/PLAN_TOMBEAUX.md, étape 2).
+-- Le délai ne repart qu'à la fin VALIDÉE de l'expédition, jamais avant (voir ExpeditionLobbyService).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -13,15 +14,15 @@ local Combat = require(ReplicatedStorage.Shared.Config.Combat)
 
 export type Digs = {
 	freeDay: number, -- numéro du jour de la dernière expédition gratuite
-	cooldownUntil: number, -- os.time() avant lequel la prochaine expédition (sans ticket) est refusée
-	tickets: number, -- tickets de fouille possédés
-	reserved: boolean, -- une expédition est en cours avec un ticket réservé (rien n'est encore consommé)
+	cooldownUntil: number, -- os.time() avant lequel la prochaine expédition est refusée
+	tickets: number, -- ANCIEN (tickets supprimés le 2026-12-21) : converti en Fragments au chargement, toujours 0 ensuite
+	reserved: boolean, -- une expédition est en cours (rien n'est encore compté)
 }
 
 export type Check = {
 	ok: boolean,
-	kind: string?, -- "free" (gratuite du jour), "ready" (délai écoulé), "ticket" (ticket nécessaire)
-	waitSeconds: number, -- secondes restantes avant la prochaine expédition sans ticket (0 si possible)
+	kind: string?, -- "free" (gratuite du jour), "ready" (délai écoulé)
+	waitSeconds: number, -- secondes restantes avant la prochaine expédition (0 si possible)
 }
 
 export type Waiting = { id: number, joinedAt: number }
@@ -32,7 +33,7 @@ function ExpeditionRules.dayNumber(now: number): number
 	return math.floor(now / 86400)
 end
 
--- Le joueur peut-il partir maintenant ? kind indique comment (la gratuite du jour est toujours préférée, puis le délai écoulé, puis un ticket).
+-- Le joueur peut-il partir maintenant ? kind indique comment (la gratuite du jour est toujours préférée, puis le délai écoulé).
 function ExpeditionRules.check(digs: Digs, now: number): Check
 	if digs.reserved then
 		return { ok = false, kind = nil, waitSeconds = 0 } -- déjà en expédition
@@ -44,26 +45,16 @@ function ExpeditionRules.check(digs: Digs, now: number): Check
 	if wait <= 0 then
 		return { ok = true, kind = "ready", waitSeconds = 0 }
 	end
-	if digs.tickets > 0 then
-		return { ok = true, kind = "ticket", waitSeconds = wait }
-	end
 	return { ok = false, kind = nil, waitSeconds = wait }
 end
 
--- État après une expédition TERMINÉE (validée) : la gratuite du jour est prise, le délai repart, un ticket est consommé s'il a servi.
--- `cooldownFactor` : facteur du délai (pass « Fouilles Plus » : 0,5), 1 par défaut.
-function ExpeditionRules.afterCompletion(
-	digs: Digs,
-	now: number,
-	kind: string,
-	startedAt: number?,
-	cooldownFactor: number?
-): Digs
+-- État après une expédition TERMINÉE (validée) : la gratuite du jour est prise, le délai repart.
+function ExpeditionRules.afterCompletion(digs: Digs, now: number, kind: string, startedAt: number?): Digs
 	return {
 		-- La gratuite compte pour le jour du DÉPART (une expédition qui franchit minuit ne se trompe pas de jour).
 		freeDay = if kind == "free" then ExpeditionRules.dayNumber(startedAt or now) else digs.freeDay,
-		cooldownUntil = now + math.floor(Combat.Expedition.cooldownSeconds * (cooldownFactor or 1)),
-		tickets = if kind == "ticket" then math.max(0, digs.tickets - 1) else digs.tickets,
+		cooldownUntil = now + Combat.Expedition.cooldownSeconds,
+		tickets = digs.tickets,
 		reserved = false,
 	}
 end

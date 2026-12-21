@@ -1046,3 +1046,19 @@ Après l'avertissement Roblox dû au Baiser, les 6 œuvres à risque (nu, violen
 - Gardiens courts, une seule phase : Conservateur 480 -> 300 PV, Anubis 600 -> 360 PV. Limite de durée 8 -> 6 min.
 - Bug corrigé le même jour : aucun coffre ne s'ouvrait (Roblox envoie HoldEnded avant Triggered).
 - Reste pour l'étape 6 : morceaux et relique spéciale de l'Égypte.
+
+## 2026-12-21 : ménage des Fouilles (étape 2 de docs/PLAN_TOMBEAUX.md)
+
+- Tickets de fouille supprimés partout (récompenses, boutique, sauvegarde). Aucun n'avait été vendu (identifiants Robux à 0).
+  Ceux qui restent dans une sauvegarde deviennent des Fragments à la connexion : 25 par ticket (`Combat.Expedition.legacyTicketFragments`,
+  environ une Fouille : victoire 40, défaite 10), avec un message. Si l'ajout échoue, les tickets restent et la conversion est retentée.
+  Le champ `digs.tickets` reste dans la sauvegarde (toujours 0 ensuite).
+- Remplacements : jour 2 de la récompense du jour = caisse + 25 Fragments ; bonus des 3 quêtes = 25 Fragments ;
+  Pass de Saison = des pièces (gratuit : 10 min aux paliers 5, 15, 25... ; premium : 15 min aux paliers 10 et 25, 20 min au 55).
+  Solo, à relire : la Saison ne donne ni Fragments ni caisse premium (règle du 2026-11-02), d'où les pièces plutôt que des Fragments.
+- Pass « Fouilles Plus » supprimé (Q2). Pack de départ : pièces seulement (il donnait 3 tickets) ; solo, à relire : son prix (49 R$) et ses 30 min
+  ne changent pas pour l'instant.
+- Quête « fais une expédition » retirée (le Tombeau peut ne pas s'ouvrir pendant la session). Remplacée par « Casse 15 blocs au fond du Gouffre »
+  (`deepBlocks`, couche 3 = la pierre ou plus bas, `Quests.deepLayerMin`), qui aide aussi le serveur à atteindre le Tombeau.
+- L'entrée par la Faille (si `riftEntry` revient à true) garde la gratuite du jour et le délai de 30 min, sans ticket.
+- Tests Studio remis à jour avec le mode B et le tutoriel sans Faille (843 vérifications, 0 échec) ; tests Lune du ménage (`50_menage.spec.luau`).

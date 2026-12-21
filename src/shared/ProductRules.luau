@@ -63,17 +63,6 @@ function ProductRules.getItemByProductId(productId: number): Products.Item?
 	return nil
 end
 
--- Facteur du délai entre deux expéditions (passes possédés ; 1 = aucun passe, jamais en dessous de 0,25).
-function ProductRules.digCooldownFactor(passes: Passes?): number
-	local factor = 1
-	for _, pass in Products.Passes do
-		if pass.digCooldownFactor ~= nil and ProductRules.owns(passes, pass.id) then
-			factor = math.min(factor, pass.digCooldownFactor)
-		end
-	end
-	return math.max(0.25, factor)
-end
-
 function ProductRules.getPotion(id: string): Products.Potion?
 	for _, potion in Products.Potions do
 		if potion.id == id then

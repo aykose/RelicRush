@@ -35,7 +35,6 @@ local MonetizationService = {}
 local lastPrompt: { [Player]: number } = {}
 local inFlight: { [string]: boolean } = {} -- reçus dont la sauvegarde est en cours (jamais confirmés deux fois en parallèle)
 local notifyRemote: RemoteEvent
-local MAX_TICKETS = 9999 -- plafond de tickets de la sauvegarde (le même que DailyService)
 local alarmBuys: { [number]: { number } } = {} -- par UserId : heures (os.time()) des « Alarme instantanée » achetées, pour la limite par heure
 local passSpeed: { [Player]: number } = {} -- vitesse payante (multiplicateur) de chaque joueur
 local passActive: { [Player]: boolean } = {} -- le multiplicateur est-il appliqué en ce moment ? (coupé près du tapis)
@@ -212,16 +211,7 @@ local function grantItem(player: Player, data: DataService.PlayerData, item: Pro
 	if item.random == true and player:GetAttribute("PaidRandomRestricted") ~= false then
 		return false
 	end
-	if item.kind == "tickets" then
-		local count = item.count or 0
-		if count < 1 then
-			return false
-		end
-		-- Pas de plafond ici : un achat DÉJÀ PAYÉ ne doit jamais rester bloqué (le plafond n'est qu'un garde-fou de la fenêtre d'achat, voir handleBuy).
-		data.digs.tickets += count
-		player:SetAttribute("ExpeditionTickets", data.digs.tickets)
-		return true
-	elseif item.kind == "alarm" then
+	if item.kind == "alarm" then
 		-- Remplace seulement l'ATTENTE de la recharge gratuite : le délai après un bouclier (AlarmService) reste appliqué, aucune immunité en plus.
 		data.alarmFreeAt = os.time()
 		local list = alarmBuys[player.UserId] or {}
@@ -279,12 +269,8 @@ local function processReceipt(info: { [string]: any }): Enum.ProductPurchaseDeci
 		if not EconomyService.add(player, amount) then
 			return Enum.ProductPurchaseDecision.NotProcessedYet
 		end
-		-- Offre unique : les tickets ne sont versés qu'à la PREMIÈRE fois (un second achat éventuel donne les pièces, mais plus de tickets), avec la marque « achetée » dans la même section.
+		-- Offre unique : la marque « achetée » est posée dans la même section que le versement.
 		if pack.oneTime == true then
-			if not data.starterBought and (pack.tickets or 0) > 0 then
-				data.digs.tickets += pack.tickets or 0
-				player:SetAttribute("ExpeditionTickets", data.digs.tickets)
-			end
 			data.starterBought = true
 			player:SetAttribute("StarterBought", true)
 		end
@@ -373,10 +359,7 @@ local function handleBuy(player: Player, kind: any, id: any)
 			notify(player, "err.shop.unavailable")
 		elseif item.random == true and player:GetAttribute("PaidRandomRestricted") ~= false then
 			notify(player, "err.shop.restricted") -- contenu aléatoire payant refusé (région restreinte) ou règles pas encore connues : jamais ouvert par défaut
-		elseif
-			(item.kind == "tickets" and data.digs.tickets + (item.count or 0) > MAX_TICKETS)
-			or (item.kind == "crates" and not CrateService.canAddCrates(player, item.count or 0))
-		then
+		elseif item.kind == "crates" and not CrateService.canAddCrates(player, item.count or 0) then
 			notify(player, "err.shop.full") -- plafond atteint : on ne laisse pas payer ce qui ne pourrait pas être versé
 		elseif item.kind == "restore" and not PitService.hasRestoring(player) then
 			notify(player, "err.shop.nothing") -- aucune restauration en cours : on ne laisse pas payer pour rien
