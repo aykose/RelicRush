@@ -1190,3 +1190,16 @@ Choix du propriétaire entre le masque et le sarcophage : le sarcophage.
 - 2026-12-21 : remise à zéro de TOUS les profils (demande du propriétaire) : `Settings.Data.storeName` passe à « PlayerData_v3 ».
   Rien n'est effacé : les données d'avant restent dans « PlayerData_v2 » (et v1) ; revenir à l'ancien nom les rend. Effet en jeu à la
   prochaine publication de la place.
+- 2026-12-22 : retours du propriétaire après avoir joué (liste complète dans ses notes).
+  - Bug du hub sur téléphone (un ami : marcher sur les guichets ne faisait rien) : avec StreamingEnabled, le modèle MenuHub n'était pas encore
+    chargé au démarrage du client ; PlatesView posait des plaques de secours ailleurs et les vrais guichets ne réagissaient plus. MenuHub passe
+    en « Persistent » dans la place, et le client l'attend (20 s) avant de brancher les plaques. Vérifié en Play avec un rayon de streaming de 64.
+  - Noyau : 45 coups par bloc au lieu de 60. sim_tomb : ouverture vers 20 à 24 min au lieu de 26 à 31 (même seuil de 30 blocs par joueur).
+  - Caisse basique : 100 Fragments au lieu de 120.
+
+  - Remplacer (musée plein, achat sur le tapis) : TOUTE relique du musée peut être remplacée, quelles que soient la rareté et la mutation
+    (avant : ni mutée, ni Légendaire+, ni exigée par le Rebirth). Restent exclues : les reliques des coffres et celles en train d'être volées.
+  - Choix pour la Réserve : Bazar gardé entre 50 % et 300 % de la valeur ; l'Atelier garde sa file, une relique raffinée va dans la Réserve
+    si le musée est plein ; la Réserve compte pour le Codex, pas pour les reliques exigées au Rebirth ; le Rebirth s'applique aussi à la Réserve.
+    Sélecteur d'Aile du butin du Gouffre : PERSONNEL, changement limité dans le temps. Reliques gardées au Rebirth selon le niveau (R1 : Épique+,
+    R5 : Légendaire+). À construire.

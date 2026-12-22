@@ -250,7 +250,7 @@ H.test("Tombeau : seuil selon les joueurs, annonce, ouverture forcée après 1 h
 	H.ok(not PitRules.isTombSoon(62, 3), "3 joueurs : pas encore à 62")
 end)
 
-H.test("Noyau : dernière couche, 60 coups quelle que soit la pioche, jamais de bloc spécial", function()
+H.test("Noyau : dernière couche, minHits coups quelle que soit la pioche, jamais de bloc spécial", function()
 	local core = Pit.Layers[#Pit.Layers]
 	H.ok(core.core == true, "la dernière couche est le Noyau")
 	H.eq(PitRules.depth, 36, "le Gouffre garde ses 36 rangées (coque de la place inchangée)")
@@ -260,7 +260,11 @@ H.test("Noyau : dernière couche, 60 coups quelle que soit la pioche, jamais de 
 			H.eq(block.special, nil, "pas de bloc spécial dans le Noyau")
 			for level = core.minPickaxe, 12 do
 				local damage = ToolRules.hitDamage(level, site, 10, block.health, core.minHits)
-				H.eq(math.ceil(block.health / damage), 60, site.id .. " pioche " .. level .. " : 60 coups")
+				H.eq(
+					math.ceil(block.health / damage),
+					core.minHits,
+					site.id .. " pioche " .. level .. " : minHits coups"
+				)
 			end
 		end
 	end

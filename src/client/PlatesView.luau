@@ -180,15 +180,17 @@ local function buildSign(sign: BasePart, def: typeof(PLATES[1]))
 	stroke.Parent = label
 end
 
-function PlatesView.start()
-	if Settings.UI.menuMode ~= "plates" then
-		return
-	end
+-- Le modèle MenuHub de la place peut arriver APRÈS le démarrage du script (StreamingEnabled : un téléphone ne reçoit d'abord que les alentours).
+-- Bug du 2026-12-22 (téléphone d'un ami) : le script ne le trouvait pas, posait des plaques de secours ailleurs, et les vrais guichets ne
+-- réagissaient plus. On l'attend donc (il est « Persistent » dans la place, envoyé à chaque joueur) ; le décor de secours n'est que pour une
+-- place sans MenuHub.
+local HUB_WAIT = 20
 
+local function setup()
 	type Plate = { part: BasePart, def: typeof(PLATES[1]), inside: boolean, lastAt: number, base: Color3 }
 	local plates: { Plate } = {}
 
-	local custom = workspace:FindFirstChild("MenuHub")
+	local custom = workspace:WaitForChild("MenuHub", HUB_WAIT)
 	local servicesMuseum = findServicesMuseum()
 	local servicesFloor = if servicesMuseum ~= nil then servicesMuseum:FindFirstChild("Floor") else nil
 	local folder: Instance
@@ -210,6 +212,14 @@ function PlatesView.start()
 
 	for _, def in PLATES do
 		local part = folder:FindFirstChild("Plate_" .. def.panel, true)
+		if part == nil and custom ~= nil then
+			-- Le modèle arrive en morceaux : on laisse un peu de temps à chaque guichet.
+			local deadline = os.clock() + 5
+			while part == nil and os.clock() < deadline do
+				task.wait(0.2)
+				part = folder:FindFirstChild("Plate_" .. def.panel, true)
+			end
+		end
 		if part == nil and custom == nil then
 			local created = Instance.new("Part")
 			created.Name = "Plate_" .. def.panel
@@ -306,6 +316,13 @@ function PlatesView.start()
 			end
 		end
 	end)
+end
+
+function PlatesView.start()
+	if Settings.UI.menuMode ~= "plates" then
+		return
+	end
+	task.spawn(setup) -- attend le MenuHub sans bloquer le reste du démarrage
 end
 
 return PlatesView

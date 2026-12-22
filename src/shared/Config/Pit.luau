@@ -174,19 +174,19 @@ Pit.Layers = {
 		minHits = 5,
 		rarityWeights = { Epic = 35, Legendary = 40, Mythic = 20, Divine = 4.6, Secret = 0.4 },
 	},
-	-- Le Noyau (2026-12-21, tools/lune/sim_tomb variante « prop60 ») : 60 coups par bloc QUELLE QUE SOIT la pioche (PV = minHits, donc
-	-- 1 dégât utile par coup), environ 15 s. Casser ses blocs ouvre le Tombeau (Pit.Tomb.blocksPerPlayer). Butin prévu pour qu'y creuser
+	-- Le Noyau (2026-12-21, tools/lune/sim_tomb variante « prop60 ») : 45 coups par bloc QUELLE QUE SOIT la pioche (PV = minHits, donc
+	-- 1 dégât utile par coup), environ 11 s (60 au départ, 45 demandé par le propriétaire le 2026-12-22 après avoir joué). Casser ses blocs ouvre le Tombeau (Pit.Tomb.blocksPerPlayer). Butin prévu pour qu'y creuser
 	-- rapporte un peu plus, à la minute, que le cristal : moins de Gangues, mais meilleures. PROVISOIRE, à régler avec la bêta.
 	{
 		id = "core",
 		nameKey = "pit.layer.7",
 		rows = 2,
-		health = 60,
+		health = 45,
 		coins = 6000,
 		gangueChance = 60,
 		fragmentChance = 40,
 		minPickaxe = 10,
-		minHits = 60,
+		minHits = 45,
 		rarityWeights = { Legendary = 55, Mythic = 35, Divine = 9, Secret = 1 },
 		core = true,
 	},

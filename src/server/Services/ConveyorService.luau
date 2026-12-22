@@ -11,7 +11,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ConveyorPath = require(ReplicatedStorage.Shared.ConveyorPath)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
-local RebirthRules = require(ReplicatedStorage.Shared.RebirthRules)
 local WingRules = require(ReplicatedStorage.Shared.WingRules)
 local MatchmakingRules = require(ReplicatedStorage.Shared.MatchmakingRules)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
@@ -113,8 +112,8 @@ local function spawnRelic()
 end
 
 -- Relique que le joueur propose de remplacer (musée plein). Rend (id, enregistrement, prix de revente) ou nil. Refus : vitrine
--- invalide ou vide, item différent de celui que le joueur croit voir, relique verrouillée (vol), mutée, Légendaire+ ou exigée
--- par le prochain Rebirth. Les coffres ne sont jamais concernés.
+-- invalide ou vide, item différent de celui que le joueur croit voir, relique verrouillée (vol). Toute rareté et toute mutation
+-- sont acceptées (décision du propriétaire, 2026-12-22 : avant, ni mutée, ni Légendaire+, ni exigée par le Rebirth). Les coffres ne sont jamais concernés.
 local function resolveReplacement(
 	data: DataService.PlayerData,
 	slot: any,
@@ -131,13 +130,7 @@ local function resolveReplacement(
 	end
 	for id, record in data.relics do
 		if record.slot == slot then
-			if
-				record.item ~= itemId
-				or record.mutation ~= nil
-				or RebirthRules.isKept(record.item)
-				or RebirthRules.isRequiredItem(record.item, data.rebirths)
-				or MuseumService.isLocked(id)
-			then
+			if record.item ~= itemId or MuseumService.isLocked(id) then
 				return nil, nil, 0
 			end
 			local sellPrice = RelicInfo.getSellPrice(record.item, record.mutation)

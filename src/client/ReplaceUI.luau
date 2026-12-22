@@ -3,7 +3,8 @@
 -- « Acheter et remplacer » : quand le musée est plein, le serveur répond err.museumFull à l'achat. Ce module ouvre alors une liste
 -- des reliques que le joueur peut sacrifier (vendues à 50 %), il en choisit une, et le client renvoie BuyRelic(id, vitrine, item).
 -- La liste n'est qu'une AIDE d'affichage (lue sur les attributs des socles) : le serveur revalide tout (protections, prix, fonds).
--- Sont proposées seulement les reliques sans mutation, sous Légendaire, non exigées par le prochain Rebirth, hors coffres et hors vol.
+-- Toutes les reliques du musée sont proposées, quelles que soient la rareté et la mutation (décision du propriétaire, 2026-12-22) ; seulement
+-- hors coffres et hors vol. Les moins rentables viennent en premier.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,7 +13,6 @@ local BaseUI = require(script.Parent.BaseUI)
 local ConveyorView = require(script.Parent.ConveyorView)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
-local RebirthRules = require(ReplicatedStorage.Shared.RebirthRules)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local VaultRules = require(ReplicatedStorage.Shared.VaultRules)
@@ -46,7 +46,6 @@ local function collectCandidates(): { Candidate }
 	if museums == nil then
 		return list
 	end
-	local rebirths = tonumber(player:GetAttribute("Rebirths")) or 0
 	for _, pedestal in museums:GetDescendants() do
 		local slot = pedestal:GetAttribute("Slot")
 		local itemId = pedestal:GetAttribute("ItemId")
@@ -55,13 +54,12 @@ local function collectCandidates(): { Candidate }
 			and type(itemId) == "string"
 			and pedestal:GetAttribute("OwnerUserId") == player.UserId
 			and pedestal:GetAttribute("Stolen") ~= true
-			and type(pedestal:GetAttribute("MutationId")) ~= "string"
 			and not VaultRules.isVaultSlot(slot)
-			and not RebirthRules.isKept(itemId)
-			and not RebirthRules.isRequiredItem(itemId, rebirths)
 		then
-			local description = ConveyorView.describe({ itemId = itemId })
-			local sellPrice = RelicInfo.getSellPrice(itemId, nil)
+			local rawMutation = pedestal:GetAttribute("MutationId")
+			local mutation = if type(rawMutation) == "string" then rawMutation else nil
+			local description = ConveyorView.describe({ itemId = itemId, mutationId = mutation })
+			local sellPrice = RelicInfo.getSellPrice(itemId, mutation)
 			if description ~= nil and sellPrice ~= nil then
 				table.insert(list, {
 					slot = slot,
