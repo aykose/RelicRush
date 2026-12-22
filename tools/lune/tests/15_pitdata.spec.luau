@@ -105,3 +105,24 @@ H.test("addToWorkshop : récompense directement dans la file, sac ignoré", func
 	H.eq(s.gangues.b.state, "bag", "le sac n'a pas bougé")
 	H.ok(not PitData.addToWorkshop(s, "t", gangue()), "identifiant déjà pris")
 end)
+
+H.test("Contenu du sac par taille : seulement l'état demandé, tailles inconnues ignorées", function()
+	local list = {
+		{ id = "a", size = "small", state = "bag" },
+		{ id = "b", size = "small", state = "bag" },
+		{ id = "c", size = "large", state = "bag" },
+		{ id = "d", size = "huge", state = "queued" },
+		{ id = "e", size = "giant??", state = "bag" },
+	}
+	local counts = PitData.sizeCounts(list, "bag")
+	H.eq(counts.small, 2, "2 petites")
+	H.eq(counts.medium, 0, "0 moyenne (la case existe quand même)")
+	H.eq(counts.large, 1, "1 grande")
+	H.eq(counts.huge, 0, "l'énorme est à l'Atelier, pas dans le sac")
+	H.eq(counts["giant??"], nil, "taille inconnue ignorée")
+	H.eq(#PitData.Sizes, 4, "4 tailles")
+	local Pit = H.shared("Config/Pit")
+	for rarity, size in Pit.GangueSizeByRarity do
+		H.ok(table.find(PitData.Sizes, size) ~= nil, rarity .. " a une taille affichable")
+	end
+end)

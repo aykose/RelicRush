@@ -16,6 +16,7 @@ in pixels on desktop; on phone everything is scaled by UIScale, so keep the same
 | Bottom centre | RelicRushHUD → BuyButton, only when a conveyor relic is targeted | bottom -16 · 136x34 | 5 |
 | Bottom centre | ToastGui → Toast (messages such as "Too far"): bottom -62, 240-420 x 34; on the Buy row (bottom -14) while the relic card shows; under the guide arrow (y 118) in a run. Never at the top: the character is in the middle of the screen | 500 |
 | Bottom right | Roblox touch jump button (phone) | keep free | - |
+| Centre | BagGui → Dim (« CONTENU DU SAC », 560x260, 4 tiles by Gangue size; opened by touching « Sac 3/5 » in the Pit column, invisible button OpenBag; 2026-12-22). Short window titles get hidden by the centred icon: use 2+ words | centre | 16 |
 | Centre | Windows / modals (centred on the WHOLE screen, same 12 px margin top and bottom, icon included; `options.height` must cover the content, e.g. Rift 496) (Shop, Catalogue, Season, Daily, Quest, Rebirth, Reserve, MyRelics, Upgrades, Security, Rift, Market, Trade): all `BaseUI.window`, fitted under the top bar | centre | 16-17 |
 | Centre | WelcomeBackGui, TutorialGui → Welcome | centre | 8-19 |
 | Run only | CombatGui (Power 1520,460; Dodge 1424,520; AbandonHolder bottom centre -12, 230x44 labelled pill « Quitter la Fouille » / « Appuie encore pour quitter », 2026-12-22) | - | 6 |

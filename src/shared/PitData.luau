@@ -292,6 +292,24 @@ export type PublicGangue = {
 	duration: number?,
 }
 
+-- Tailles de Gangue, de la plus petite à la plus grosse (Config/Pit.GangueSizeByRarity) : l'ordre d'affichage du contenu du sac.
+PitData.Sizes = { "small", "medium", "large", "huge" }
+
+-- Contenu du sac par taille (2026-12-22 : « voir ce qu'il y a dans le sac, combien de petites, moyennes... »). `list` : la vue publique
+-- (seule la taille y est, la rareté reste secrète), `which` : l'état compté ("bag" pour le sac). Taille inconnue : ignorée.
+function PitData.sizeCounts(list: { PublicGangue }, which: string): { [string]: number }
+	local counts: { [string]: number } = {}
+	for _, size in PitData.Sizes do
+		counts[size] = 0
+	end
+	for _, g in list do
+		if g.state == which and counts[g.size] ~= nil then
+			counts[g.size] += 1
+		end
+	end
+	return counts
+end
+
 -- Vue envoyée au client : AUCUNE rareté, relique ou mutation avant la fin de la restauration.
 function PitData.publicView(state: PitState): { PublicGangue }
 	local out: { PublicGangue } = {}

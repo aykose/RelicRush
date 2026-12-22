@@ -11,6 +11,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local BaseUI = require(script.Parent.BaseUI)
+local BagUI = require(script.Parent.BagUI)
 local ModelView = require(script.Parent.ModelView)
 local WorkshopView = require(script.Parent.WorkshopView)
 local ScreenFlow = require(script.Parent.ScreenFlow)
@@ -151,6 +152,18 @@ function PitUI.start()
 	updateNetShown()
 
 	local bagLabel = infoLabel(column, "Bag", 1, 34, 22)
+	-- Toucher le sac montre son contenu par taille de Gangue (BagUI, 2026-12-22).
+	BagUI.start()
+	local bagButton = new("TextButton", {
+		Name = "OpenBag",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Text = "",
+	}, bagLabel)
+	bagButton.Activated:Connect(function()
+		BaseUI.playClick()
+		BaseUI.openPanel("bag")
+	end)
 
 	-- Pastille « ami à côté » : le serveur pose l'attribut PitFriendBonus (un ami Roblox creuse à moins de 30 studs : +10 % de chance de Gangue).
 	local friendChip = new("TextLabel", {
@@ -219,6 +232,7 @@ function PitUI.start()
 				ready += 1
 			end
 		end
+		BagUI.update(mine.gangues or {})
 		bagLabel.Text = text("pit.ui.bag", bag, mine.capacity or ToolRules.capacity(mine.backpack, false))
 		bagLabel.BackgroundColor3 = if bag >= (mine.capacity or 5) then C.BORDEAUX else C.NIGHT
 		depositButton.Text = text("pit.ui.deposit")
