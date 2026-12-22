@@ -208,6 +208,7 @@ Settings.Features = {
 	-- Échange direct entre deux joueurs du serveur (refonte, section 9 ; TradeService + TradeUI). Écrit sans Studio : laisser false tant qu'il n'est pas testé à deux.
 	trade = false,
 	-- Marché du serveur (MarketService + MarketUI). Acheter demande deux joueurs : laisser false tant qu'il n'est pas testé à deux.
+	-- 2026-12-22 : branché à la Réserve (vente depuis la Réserve, acheteur au musée plein -> sa Réserve) ; mise en vente testée seul, ACHAT À TESTER À DEUX.
 	market = false,
 }
 

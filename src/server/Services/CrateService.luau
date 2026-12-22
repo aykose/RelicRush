@@ -140,9 +140,10 @@ function CrateService.grantRelic(
 	player: Player,
 	data: DataService.PlayerData,
 	itemId: string,
-	mutationId: string?
+	mutationId: string?,
+	paid: boolean?
 ): boolean
-	return placeOrReserve(player, data, itemId, mutationId)
+	return placeOrReserve(player, data, itemId, mutationId, paid)
 end
 
 -- Place pour `count` caisses de plus dans le stock : la même règle que addCrates, SANS rien écrire (la récompense de connexion vérifie tout avant de verser quoi que ce soit).

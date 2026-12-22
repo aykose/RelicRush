@@ -13,6 +13,7 @@ local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local RebirthRules = require(ReplicatedStorage.Shared.RebirthRules)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local ReserveRules = require(ReplicatedStorage.Shared.ReserveRules)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local TradeRules = require(ReplicatedStorage.Shared.TradeRules)
 
@@ -54,7 +55,7 @@ local function reference(itemId: string, mutationId: string?): number?
 	return TradeRules.referenceValue(price, if mutation ~= nil then mutation.multiplier else nil)
 end
 
-type Mine = { slot: number, itemId: string, mutationId: string? }
+type Mine = { slot: number, itemId: string, mutationId: string?, entryId: string? } -- entryId : relique de la Réserve (2026-12-22)
 
 -- Mes reliques, lues sur les socles de mon musée (sans les reliques exigées par la prochaine Renommée : elles ne se vendent pas).
 local function myRelics(): { Mine }
@@ -79,6 +80,12 @@ local function myRelics(): { Mine }
 				list,
 				{ slot = slot, itemId = itemId, mutationId = if type(mutationId) == "string" then mutationId else nil }
 			)
+		end
+	end
+	-- La Réserve aussi (2026-12-22 : « la réserve pourrait servir de stockage pour les ventes entre joueurs ») ; ses reliques ne sont jamais exigées.
+	for _, entry in ReserveRules.decode(player:GetAttribute("ReserveItems")) do
+		if entry.id ~= nil then
+			table.insert(list, { slot = 0, itemId = entry.item, mutationId = entry.mutation, entryId = entry.id })
 		end
 	end
 	table.sort(list, function(a: Mine, b: Mine)
@@ -334,7 +341,7 @@ function MarketUI.start()
 			BaseUI.skinButton(listButton, "vert")
 			listButton.Activated:Connect(function()
 				BaseUI.playClick()
-				listRemote:FireServer(current.slot, price())
+				listRemote:FireServer(current.entryId or current.slot, price())
 				selected = nil
 				render()
 			end)
@@ -357,7 +364,7 @@ function MarketUI.start()
 			local name, color = describe(mine.itemId, mine.mutationId)
 			local b = row(
 				index,
-				name,
+				if mine.entryId ~= nil then name .. " · " .. text("ui.reserve") else name,
 				color,
 				Format.number(reference(mine.itemId, mine.mutationId) or 0),
 				text("market.tab.sell"),

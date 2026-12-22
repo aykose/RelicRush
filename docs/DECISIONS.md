@@ -1235,3 +1235,7 @@ Choix du propriétaire entre le masque et le sarcophage : le sarcophage.
   caisses gagnées), pas la boutique Robux. Pour tenir entre les murs des musées voisins, les 7 guichets sont reconstruits à l'échelle
   1,15 (avant 1,35) par tools/studio/build_hub_booths.luau ; copie de l'ancien hub dans ServerStorage.MenuHub_backup_2026-12-22.
   MenuHub reste en ModelStreamingMode Persistent (fixé par le script). Place sauvegardée (à publier).
+- 2026-12-22 : BAZAR branché à la Réserve (phase 6) : on peut vendre une relique de sa Réserve (elle devient « rangée ») ; l'acheteur au
+  musée plein la reçoit dans SA Réserve au lieu d'un refus ; la marque « payée » suit (CrateService.grantRelic). Fourchette inchangée
+  (50 % à 300 % de la valeur). Mise en vente testée en Play (seul) ; l'ACHAT demande deux joueurs : Settings.Features.market reste
+  false jusqu'au test à deux (Studio, Test > Clients et serveurs, 2 joueurs), puis passer à true.

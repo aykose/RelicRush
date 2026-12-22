@@ -6,6 +6,8 @@
 -- À l'achat, TOUT est revérifié (relique encore là, pas en cours de vol, pas exigée pour la Renommée, place chez l'acheteur, pièces), puis
 -- pièces et relique bougent dans le même pas d'exécution, sans yield : rien ne peut être perdu ni dupliqué.
 -- Interrupteur : Settings.Features.market. ÉCRIT LE 2026-12-19 : l'achat demande deux joueurs, à tester à deux avant d'activer.
+-- RÉSERVE (2026-12-22) : on peut aussi vendre une relique de sa Réserve (`fromReserve`, identifiant d'entrée) ; l'acheteur au musée plein la
+-- reçoit dans SA Réserve (en attente d'une vitrine) au lieu d'un refus. Une entrée mise en vente devient « rangée » (ne part pas seule en vitrine).
 
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
@@ -16,11 +18,13 @@ local RebirthRules = require(ReplicatedStorage.Shared.RebirthRules)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
+local ReserveRules = require(ReplicatedStorage.Shared.ReserveRules)
 local TradeRules = require(ReplicatedStorage.Shared.TradeRules)
 
 local DataService = require(script.Parent.DataService)
 local AnalyticsHub = require(script.Parent.AnalyticsHub)
 local EconomyService = require(script.Parent.EconomyService)
+local CrateService = require(script.Parent.CrateService)
 local MuseumService = require(script.Parent.MuseumService)
 local PolicyService = require(script.Parent.PolicyService)
 
@@ -29,7 +33,8 @@ local MarketService = {}
 type Listing = {
 	id: string,
 	seller: Player,
-	relicId: string,
+	relicId: string, -- identifiant de la relique du musée, ou de l'entrée de Réserve si fromReserve
+	fromReserve: boolean,
 	itemId: string,
 	mutationId: string?,
 	price: number,
@@ -96,7 +101,16 @@ local function stillValid(listing: Listing): boolean
 		return false
 	end
 	local data = DataService.get(listing.seller)
-	local record = data and data.relics[listing.relicId]
+	if data == nil then
+		return false
+	end
+	local record: { item: string, mutation: string? }? = nil
+	if listing.fromReserve then
+		local index = ReserveRules.indexOf(data.loot.reserve, listing.relicId)
+		record = if index ~= nil then data.loot.reserve[index] else nil
+	else
+		record = data.relics[listing.relicId]
+	end
 	return record ~= nil and record.item == listing.itemId and record.mutation == listing.mutationId
 end
 
@@ -134,22 +148,34 @@ local function publish()
 end
 
 -- Le client désigne la relique par sa VITRINE (les socles affichent Slot, pas l'identifiant) ; le serveur retrouve la relique dans la sauvegarde.
+-- `slot` : un numéro de vitrine (relique du musée) OU l'identifiant d'une entrée de la Réserve (texte).
 local function handleList(player: Player, slot: any, price: any)
-	if not enabled() or type(slot) ~= "number" or not allowed(player) then
+	if not enabled() or (type(slot) ~= "number" and type(slot) ~= "string") or not allowed(player) then
+		return
+	end
+	if type(slot) == "string" and #slot > 64 then
 		return
 	end
 	local data = DataService.get(player)
 	if data == nil then
 		return
 	end
+	local fromReserve = type(slot) == "string"
 	local relicId: string? = nil
-	for id, candidate in data.relics do
-		if candidate.slot == slot then
-			relicId = id
-			break
+	local record: { item: string, mutation: string?, paid: boolean?, kept: boolean? }? = nil
+	if fromReserve then
+		local index = ReserveRules.indexOf(data.loot.reserve, slot)
+		if index ~= nil then
+			relicId, record = slot, data.loot.reserve[index]
+		end
+	else
+		for id, candidate in data.relics do
+			if candidate.slot == slot then
+				relicId, record = id, candidate
+				break
+			end
 		end
 	end
-	local record = if relicId ~= nil then data.relics[relicId] else nil
 	if relicId == nil or record == nil then
 		notify(player, "err.trade.notOwned")
 		return
@@ -165,11 +191,12 @@ local function handleList(player: Player, slot: any, price: any)
 	if listedRelic(relicId) ~= nil then
 		return
 	end
-	if MuseumService.isLocked(relicId) then
+	if not fromReserve and MuseumService.isLocked(relicId) then
 		notify(player, "err.trade.locked")
 		return
 	end
-	if RebirthRules.isRequiredItem(record.item, data.rebirths) then
+	-- Les reliques exigées par le Rebirth ne comptent que dans le musée : seules celles-là sont protégées de la vente.
+	if not fromReserve and RebirthRules.isRequiredItem(record.item, data.rebirths) then
 		notify(player, "err.trade.protected")
 		return
 	end
@@ -188,11 +215,16 @@ local function handleList(player: Player, slot: any, price: any)
 		id = id,
 		seller = player,
 		relicId = relicId,
+		fromReserve = fromReserve,
 		itemId = record.item,
 		mutationId = record.mutation,
 		price = price,
 		listedAt = os.time(),
 	}
+	if fromReserve then
+		record.kept = true -- en vente : elle ne part plus seule en vitrine
+		CrateService.publish(player)
+	end
 	notify(player, "ok.market.listed")
 	publish()
 end
@@ -227,12 +259,18 @@ local function handleBuy(player: Player, listingId: any)
 	if buyerData == nil or sellerData == nil then
 		return
 	end
-	local record = sellerData.relics[listing.relicId]
-	if MuseumService.isLocked(listing.relicId) then
+	local record: { item: string, mutation: string?, paid: boolean? }
+	if listing.fromReserve then
+		local index = ReserveRules.indexOf(sellerData.loot.reserve, listing.relicId) :: number -- stillValid l'a vérifié
+		record = sellerData.loot.reserve[index]
+	else
+		record = sellerData.relics[listing.relicId]
+	end
+	if not listing.fromReserve and MuseumService.isLocked(listing.relicId) then
 		notify(player, "err.trade.locked")
 		return
 	end
-	if RebirthRules.isRequiredItem(record.item, sellerData.rebirths) then
+	if not listing.fromReserve and RebirthRules.isRequiredItem(record.item, sellerData.rebirths) then
 		listings[listingId] = nil
 		notify(player, "err.market.gone")
 		publish()
@@ -240,10 +278,6 @@ local function handleBuy(player: Player, listingId: any)
 	end
 	if record.paid == true and not (PolicyService.mayTrade(player, true) and PolicyService.mayTrade(seller, true)) then
 		notify(player, "err.trade.paidBlocked")
-		return
-	end
-	if MuseumService.findFreeSlot(buyerData) == nil then
-		notify(player, "err.museumFull")
 		return
 	end
 	if buyerData.coins < listing.price then
@@ -255,12 +289,14 @@ local function handleBuy(player: Player, listingId: any)
 		notify(player, "err.trade.noCoins")
 		return
 	end
-	local ok, errorKey = MuseumService.transferData(sellerData, buyerData, listing.relicId)
-	if not ok then
-		EconomyService.add(player, listing.price)
-		notify(player, errorKey or "err.tryAgain")
-		return
+	-- Retrait chez le vendeur puis pose chez l'acheteur (vitrine libre, sinon SA Réserve : jamais de refus « musée plein »), sans yield.
+	local item, mutation, paid = record.item, record.mutation, record.paid
+	if listing.fromReserve then
+		ReserveRules.take(sellerData.loot.reserve, listing.relicId)
+	else
+		sellerData.relics[listing.relicId] = nil
 	end
+	local placed = CrateService.grantRelic(player, buyerData, item, mutation, paid) -- la marque « payée » suit (PolicyService)
 	EconomyService.add(seller, TradeRules.sellerProceeds(listing.price))
 	AnalyticsHub.event(player, "MarketBought", listing.price) -- valeur : prix payé (pour régler la fourchette et la taxe)
 	listings[listingId] = nil
@@ -268,7 +304,8 @@ local function handleBuy(player: Player, listingId: any)
 	MuseumService.refreshDisplay(seller)
 	EconomyService.refreshIncome(player)
 	EconomyService.refreshIncome(seller)
-	notify(player, "ok.market.bought")
+	CrateService.publish(seller)
+	notify(player, if placed then "ok.market.bought" else "ok.reserve.bought")
 	notify(seller, "ok.market.sold", Format.number(TradeRules.sellerProceeds(listing.price)))
 	publish()
 	task.spawn(function()
