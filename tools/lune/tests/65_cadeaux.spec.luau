@@ -94,7 +94,6 @@ end)
 H.test("Cadeaux de jeu : textes EN/FR", function()
 	for _, key in
 		{
-			"playgift.button",
 			"playgift.ready",
 			"playgift.caption",
 			"playgift.claim",

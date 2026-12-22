@@ -10,10 +10,12 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local Controls = require(ReplicatedStorage.Shared.Config.Controls)
 local BaseUI = require(script.Parent.BaseUI)
-local WingRules = require(ReplicatedStorage.Shared.WingRules)
+local Gamepad = require(script.Parent.Gamepad)
 local BagUI = require(script.Parent.BagUI)
 local DynamiteUI = require(script.Parent.DynamiteUI)
+local PitAltarView = require(script.Parent.PitAltarView)
 local PitWingUI = require(script.Parent.PitWingUI)
 local ModelView = require(script.Parent.ModelView)
 local WorkshopView = require(script.Parent.WorkshopView)
@@ -163,10 +165,12 @@ function PitUI.start()
 		BackgroundTransparency = 1,
 		Text = "",
 	}, bagLabel)
-	bagButton.Activated:Connect(function()
+	local function openBag()
 		BaseUI.playClick()
 		BaseUI.openPanel("bag")
-	end)
+	end
+	bagButton.Activated:Connect(openBag)
+	Gamepad.button("Bag", bagButton, Controls.Pad.bag, openBag, "left", 34, bagLabel)
 
 	-- Pastille « ami à côté » : le serveur pose l'attribut PitFriendBonus (un ami Roblox creuse à moins de 30 studs : +10 % de chance de Gangue).
 	local friendChip = new("TextLabel", {
@@ -192,14 +196,9 @@ function PitUI.start()
 	local upgradesButton = kitButton(column, "Upgrades", 2, "bordeaux", "arrow_up")
 	upgradesButton.Text = text("upgrades.open")
 	local depositButton = kitButton(column, "Deposit", 4, "vert", "flask")
-	-- Sélecteur d'Aile (2026-12-22) : visible dès qu'au moins deux Ailes sont débloquées.
+	-- Sélecteur d'Aile : plus de bouton ici (2026-12-22, « trop de boutons »), un autel au bord du Gouffre l'ouvre.
 	PitWingUI.start()
-	local wingButton = kitButton(column, "Wing", 3, "violet", "eg_pyramid")
-	wingButton.Visible = false
-	wingButton.Activated:Connect(function()
-		BaseUI.playClick()
-		BaseUI.openPanel("pitWing")
-	end)
+	PitAltarView.start()
 
 	-- Dynamite (2026-12-22) : visible près du Gouffre. Elle ouvre une fenêtre : jamais utilisée d'un seul toucher (elle est payée en Robux).
 	DynamiteUI.start()
@@ -213,14 +212,18 @@ function PitUI.start()
 	local workshopLabel = infoLabel(column, "Workshop", 7, 40, 17)
 
 	local depositRemote = Remotes.get(Remotes.Names.PitDeposit)
-	upgradesButton.Activated:Connect(function()
+	local function openUpgrades()
 		BaseUI.playClick()
 		BaseUI.openPanel("upgrades") -- UpgradesUI
-	end)
-	depositButton.Activated:Connect(function()
+	end
+	upgradesButton.Activated:Connect(openUpgrades)
+	Gamepad.button("Upgrades", upgradesButton, Controls.Pad.upgrades, openUpgrades, "left")
+	local function deposit()
 		BaseUI.playClick()
 		depositRemote:FireServer()
-	end)
+	end
+	depositButton.Activated:Connect(deposit)
+	Gamepad.button("Deposit", depositButton, Controls.Pad.deposit, deposit, "left")
 
 	-- Les prix des améliorations sont dans la page Améliorations (UpgradesUI).
 	local mine: any = nil
@@ -257,8 +260,6 @@ function PitUI.start()
 		dynamiteButton.Text = text("dynamite.button", DynamiteUI.owned())
 		dynamiteButton.Visible = DynamiteUI.nearPit() and DynamiteUI.useful()
 		PitWingUI.update(mine.lootWing, mine.wingReadyAt)
-		wingButton.Text = text("pit.wing.button", PitWingUI.wingName(PitWingUI.current()))
-		wingButton.Visible = #WingRules.unlocked(tonumber(player:GetAttribute("Rebirths")) or 0) > 1
 		bagLabel.Text = text("pit.ui.bag", bag, mine.capacity or ToolRules.capacity(mine.backpack, false))
 		bagLabel.BackgroundColor3 = if bag >= (mine.capacity or 5) then C.BORDEAUX else C.NIGHT
 		depositButton.Text = text("pit.ui.deposit")

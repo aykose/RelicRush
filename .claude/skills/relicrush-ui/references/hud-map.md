@@ -12,12 +12,12 @@ in pixels on desktop; on phone everything is scaled by UIScale, so keep the same
 | Top centre (stack) | TutorialGui (bubble, Well done), TutorialHints, EventGui, HeistGui, TombGui, FeedbackGui → Pop, EventGui → FriendToast: see "Top stack" below | centre | 8 / 12 / 500 |
 | Right, under the coins (theft) | DefenseHud → NetHolder.NetButton (« FILET ! », 180x84, UIScale width/1100 ≥ 0.68, only while a theft against you runs; takes the Pit column's place: PitUI hides the Column on the local attribute NetShown, 2026-12-22) | right -12, top 100 | - |
 | Right, under the coins | PitGui → Column (friend chip, Bag, Upgrades, Deposit when the bag is not empty, Workshop), top at y 100, kit buttons | right · 180x214, UIScale min(height fit, width/1100 ≥ 0.68) | 6 |
-| Bottom left (stack) | HomeGui → HomeHolder.Home (bottom `BaseUI.leftStackBottom()`: -150 on Touch, -110 otherwise, 2026-12-22: it sat on the joystick on phone; every stack button uses it), InviteGui → InviteHolder.Invite (above it), DailyGui → DailyHolder.DailyButton (« Cadeau du jour », same 150x44 kit button as Invite, red dot on the top-right corner, above Invite, only when a reward waits); PlayGiftGui → PlayGiftHolder.PlayGiftButton (« Cadeau 4:30 » / « Cadeau prêt ! », 2026-12-21: just above Invite, or above the Daily button when that one shows; hidden while ANY window is open, like the Daily button, because both ScreenGuis sit above windows); slot 3 TradeGui → TradeHolder, slot 3 or 4 MarketGui → MarketHolder (features off today) | 12 · 150x44 kit buttons, holder UIScale width/1100 ≥ 0.68 | 5 / 17 |
-| Bottom left, 2nd column | CodeGui → CodeHolder.CodeButton (« Codes », right of Invite, after the tutorial, hidden while any window is open; 2026-12-22) and its centred window « CODES CADEAUX » 480x232 | x 12 + 158 x scale · 112x44, UIScale width/1100 ≥ 0.68 | 16 |
+| Bottom left (stack) | HomeGui → HomeHolder.Home (bottom `BaseUI.leftStackBottom()`: -150 on Touch, -110 otherwise, 2026-12-22: it sat on the joystick on phone; every stack button uses it), InviteGui → InviteHolder.Invite (above it), DailyGui → DailyHolder.DailyButton (« Cadeau du jour », same 150x44 kit button as Invite, red dot on the top-right corner, above Invite, only when a reward waits); PlayGiftGui → PlayGiftHolder.PlayGiftButton (« Cadeau prêt ! », ONLY when a gift is ready since 2026-12-22, no countdown; above Invite, or above the Daily button when that one shows; hidden while any window is open); slot 3 TradeGui → TradeHolder (feature off). The Market has NO HUD button: it opens from its counter in the Services museum | 12 · 150x44 kit buttons, holder UIScale width/1100 ≥ 0.68 | 5 / 17 |
+| Centre | CodeGui → Dim (« CODES CADEAUX », 480x232), opened by the green « Codes » button at the end of the Shop tab bar (ShopUI → Tabs.OpenCodes); no HUD button any more (2026-12-22, « too many buttons ») | centre | 16 |
 | Bottom centre | RelicRushHUD → BuyButton, only when a conveyor relic is targeted | bottom -16 · 136x34 | 5 |
 | Bottom centre | ToastGui → Toast (messages such as "Too far"): bottom -62, 240-420 x 34; on the Buy row (bottom -14) while the relic card shows; under the guide arrow (y 118) in a run. Never at the top: the character is in the middle of the screen | 500 |
 | Bottom right | Roblox touch jump button (phone) | keep free | - |
-| Centre | PitWingGui → Dim (« AILE DU GOUFFRE », 520x280, one tile per unlocked wing; opened by the violet « Aile : … » button, order 3 of the Pit column, shown from 2 unlocked wings; 2026-12-22). Rebuild buttons only on real state changes, never every second (a click between down and up is lost) | centre | 16 |
+| Centre | PitWingGui → Dim (« AILE DU GOUFFRE », 520x280, one tile per unlocked wing; opened by the Wing Altar in the world, at the edge of the Pit (PitAltarView, key F), shown from 2 unlocked wings; no HUD button any more, 2026-12-22). Rebuild buttons only on real state changes, never every second (a click between down and up is lost) | centre | 16 |
 | Centre | BagGui → Dim (« CONTENU DU SAC », 560x260, 4 tiles by Gangue size; opened by touching « Sac 3/5 » in the Pit column, invisible button OpenBag; 2026-12-22). Short window titles get hidden by the centred icon: use 2+ words | centre | 16 |
 | Right, left of the Pit column | "Quest ready" badge (QuestBadgeGui, 64 px, at -206 / 100), below every window | top right | 6 |
 | Centre | Windows / modals (centred on the WHOLE screen, same 12 px margin top and bottom, icon included; `options.height` must cover the content, e.g. Rift 496) (Shop, Catalogue, Season, Daily, Quest, Rebirth, Reserve, MyRelics, Upgrades, Security, Rift, Market, Trade): all `BaseUI.window`, fitted under the top bar | centre | 16-17 |
@@ -66,3 +66,14 @@ in pixels on desktop; on phone everything is scaled by UIScale, so keep the same
 - Buttons: `BaseUI.skinButton` only (no flat TextButton with UICorner + UIStroke).
 - Banners and pills: night background (`PARCH` → `PARCH_LIGHT` gradient), `OUTLINE` stroke 3, `TEXT` colour. No sand cartouche.
 - Run screens build with `EgyptUI.Colors` (retinted by the dig theme): take kit colours from `BaseUI.Colors` (local `K`), because the Egypt palette has no PARCH, OUTLINE, SEPIA or INK_SOFT.
+
+## Fewer HUD buttons (owner's rule, 2026-12-22)
+
+- The owner finds the HUD too busy. A new feature gets an object in the world first (counter in the Services museum = a line in `PlatesView.PLATES` +
+  `tools/studio/build_hub_booths.luau`, or an altar like `PitAltarView`), or a place inside an existing window. Permanent HUD buttons: Home, Invite, Upgrades.
+## Gamepad (2026-12-23)
+
+- A new window needs NO gamepad code if its backdrop is named `Dim` and its cross `Close` (`Gamepad.luau` selects, confines, closes with B).
+  If closing has its own rule (lock, cancel), set `GamepadKeepOpen = true` on the backdrop.
+- A new HUD action: add its key in `Config/Controls`, then `Gamepad.button(name, button, key, action, side)` (shows the key image only on gamepad).
+- Test: Device Simulator `xbox` + Studio's Controller Emulator (click the pad picture). Keys sent by the keyboard tool count as a keyboard.

@@ -114,33 +114,7 @@ function MarketUI.start()
 	local cancelRemote = Remotes.get(Remotes.Names.MarketCancel)
 	local buyRemote = Remotes.get(Remotes.Names.MarketBuy)
 
-	-- Audit de style (2026-12-20) : bouton et fenêtre du kit, comme Maison / Inviter et les autres fenêtres.
-	-- Pile en bas à gauche : Maison, Inviter, cadeau, (Échange), Marché.
-	local slot = if Settings.Features.trade then 4 else 3
-	local openHolder = new("Frame", {
-		Name = "MarketHolder",
-		AnchorPoint = Vector2.new(0, 1),
-		Size = UDim2.fromOffset(150, 44),
-		BackgroundTransparency = 1,
-	}, gui)
-	local openScale = new("UIScale", {}, openHolder)
-	local function fitOpen()
-		openScale.Scale = math.clamp(gui.AbsoluteSize.X / 1100, 0.68, 1)
-		openHolder.Position = UDim2.new(0, 12, 1, BaseUI.leftStackBottom() - 52 * slot * openScale.Scale)
-	end
-	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitOpen)
-	BaseUI.onPreferredInputChanged(fitOpen)
-	fitOpen()
-	local open = new("TextButton", {
-		Name = "Market",
-		Size = UDim2.fromScale(1, 1),
-		TextSize = 18,
-		Text = text("market.button"),
-	}, openHolder)
-	BaseUI.skinButton(open, "orange")
-	BaseUI.buttonIcon(open, "coins_m", 26, -75 + 22)
-	BaseUI.insetText(open, 36)
-
+	-- Plus de bouton dans le HUD (2026-12-22, « trop de boutons ») : la fenêtre s'ouvre au guichet « Marché » du hub (PlatesView).
 	local dim = new("TextButton", {
 		Name = "Dim",
 		Size = UDim2.fromScale(1, 1),
@@ -430,13 +404,12 @@ function MarketUI.start()
 		BaseUI.playClick()
 		dim.Visible = false
 	end)
-	open.Activated:Connect(function()
-		BaseUI.playClick()
-		dim.Visible = not dim.Visible
-		if dim.Visible then
-			Remotes.get(Remotes.Names.MarketRequest):FireServer()
-			render()
-		end
+	-- Bouton FANTÔME pour BaseUI (comme CodeUI) : une seule fenêtre ouverte à la fois.
+	local proxy = new("TextButton", { Name = "MarketHudProxy", Visible = false, Size = UDim2.fromOffset(0, 0) }, gui)
+	BaseUI.bindPanel("market", dim, proxy, function()
+		dim.Visible = true
+		Remotes.get(Remotes.Names.MarketRequest):FireServer()
+		render()
 	end)
 
 	Remotes.get(Remotes.Names.MarketState).OnClientEvent:Connect(function(list: any)

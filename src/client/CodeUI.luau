@@ -1,6 +1,6 @@
 --!strict
 
--- Codes cadeaux (2026-12-22) : un bouton « Codes » à droite d'« Inviter des amis » et une petite fenêtre (un champ, un bouton). Le client
+-- Codes cadeaux (2026-12-22) : une petite fenêtre (un champ, un bouton), ouverte par « Codes » dans la Boutique (ShopUI). Le client
 -- n'envoie que le texte tapé ; le serveur (CodeService) décide et répond par un message (Notify).
 
 local Players = game:GetService("Players")
@@ -12,7 +12,6 @@ local CodeRules = require(ReplicatedStorage.Shared.CodeRules)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
-local Tutorial = require(ReplicatedStorage.Shared.Config.Tutorial)
 
 local C = BaseUI.Colors
 local new = BaseUI.new
@@ -37,33 +36,6 @@ function CodeUI.start()
 		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
 	}, player:WaitForChild("PlayerGui"))
 	BaseUI.hideInExpedition(gui)
-
-	-- Bouton : même gabarit et même échelle que la pile de gauche, dans la colonne d'à côté.
-	local holder = new("Frame", {
-		Name = "CodeHolder",
-		AnchorPoint = Vector2.new(0, 1),
-		Size = UDim2.fromOffset(112, 44),
-		BackgroundTransparency = 1,
-		Visible = false,
-	}, gui)
-	local holderScale = new("UIScale", {}, holder)
-	local button = new("TextButton", {
-		Name = "CodeButton",
-		Size = UDim2.fromScale(1, 1),
-		TextSize = 16,
-		Text = text("code.button"),
-	}, holder)
-	BaseUI.skinButton(button, "laiton")
-	BaseUI.buttonIcon(button, "ticket", 26, -56 + 22)
-	BaseUI.insetText(button, 36)
-	local function place()
-		local scale = math.clamp(gui.AbsoluteSize.X / 1100, 0.68, 1)
-		holderScale.Scale = scale
-		holder.Position = UDim2.new(0, 12 + 158 * scale, 1, BaseUI.leftStackBottom() - 52 * scale)
-	end
-	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
-	BaseUI.onPreferredInputChanged(place)
-	place()
 
 	local dim = new("TextButton", {
 		Name = "Dim",
@@ -141,25 +113,15 @@ function CodeUI.start()
 		end
 	end)
 
-	local function refreshButton()
-		local step = player:GetAttribute("TutorialStep")
-		local tutorialDone = type(step) == "number" and step > #Tutorial.Steps
-		holder.Visible = tutorialDone and not dim.Visible and not BaseUI.anyPanelOpen()
-	end
 	local function open()
 		dim.Visible = true
 	end
-	button.Activated:Connect(open)
 	closeButton.Activated:Connect(function()
 		dim.Visible = false
 	end)
 	-- Bouton FANTÔME pour BaseUI (comme PlayGiftUI) : une seule fenêtre ouverte à la fois.
 	local proxy = new("TextButton", { Name = "CodeHudProxy", Visible = false, Size = UDim2.fromOffset(0, 0) }, gui)
 	BaseUI.bindPanel("codes", dim, proxy, open)
-	dim:GetPropertyChangedSignal("Visible"):Connect(refreshButton)
-	BaseUI.panelsChanged:Connect(refreshButton)
-	player:GetAttributeChangedSignal("TutorialStep"):Connect(refreshButton)
-	refreshButton()
 end
 
 return CodeUI

@@ -17,7 +17,9 @@ local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Tutorial = require(ReplicatedStorage.Shared.Config.Tutorial)
 
+local Controls = require(ReplicatedStorage.Shared.Config.Controls)
 local BaseUI = require(script.Parent.BaseUI)
+local Gamepad = require(script.Parent.Gamepad)
 local MuseumView = require(script.Parent.MuseumView)
 local ScreenFlow = require(script.Parent.ScreenFlow)
 
@@ -199,6 +201,7 @@ local function createDummy(position: Vector3)
 		ObjectText = "",
 		ActionText = text("ui.steal"),
 		KeyboardKeyCode = Enum.KeyCode.G,
+		GamepadKeyCode = Controls.Prompt.steal,
 		HoldDuration = Settings.Steal.holdSeconds,
 		MaxActivationDistance = Settings.Steal.range,
 		RequiresLineOfSight = false,
@@ -543,7 +546,7 @@ function TutorialUI.start()
 			if step.id == "steal" and player:GetAttribute("TutorialCarry") == true
 				then "tutorial.deliver"
 				elseif step.id == "riftRun" and type(riftHint) == "string" then riftHint
-				else step.textKey
+				else Gamepad.textKey(step.textKey)
 		)
 		-- Pendant la Faille d'entraînement : la bulle descend en bas au centre (le haut porte la barre du gardien, la flèche « Vers le boss » et le temps) et « Passer » disparaît
 		-- (on ne saute pas une étape en plein combat).
@@ -578,12 +581,14 @@ function TutorialUI.start()
 			destroyDummy()
 		end
 	end
-	ackButton.Activated:Connect(function()
+	local function acknowledge()
 		local step = currentStep
 		if step ~= nil and step.ack == true then
 			Remotes.get(Remotes.Names.TutorialAction):FireServer(step.completedBy)
 		end
-	end)
+	end
+	ackButton.Activated:Connect(acknowledge)
+	Gamepad.button("TutorialOk", ackButton, Controls.Pad.tutorialOk, acknowledge, "left", 30)
 	-- Une fenêtre qui s'ouvre (plaque piétinée, Faille) valide l'étape « va voir cet écran » ; le serveur ne retient que les actions de la liste blanche et seulement si l'étape l'attend.
 	BaseUI.onPanelOpened(function(name)
 		local step = currentStep
@@ -837,7 +842,8 @@ function TutorialUI.start()
 		activeHint = id
 		-- Un moment de la file (ScreenFlow) : l'astuce attend qu'aucun autre écran ne soit affiché.
 		ScreenFlow.show("hint", function(done)
-			local message = text(textKey)
+			-- À la manette, l'astuce nomme la bonne touche (clé « .pad ») quand elle existe.
+			local message = text(Gamepad.textKey(textKey))
 			hintLabel.Text = message
 			hintBubble.Visible = true
 			-- Durée d'affichage : 6 s au moins, +0,05 s par lettre, 11 s au plus (avant : 8 à 20 s, trop long). On peut aussi TOUCHER l'astuce pour la fermer tout de suite.

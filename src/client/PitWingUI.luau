@@ -1,6 +1,6 @@
 --!strict
 -- SÉLECTEUR D'AILE du Gouffre (retour du propriétaire, 2026-12-22) : choisir l'Aile des reliques cachées dans ses Gangues, parmi les
--- Ailes débloquées, une fois par heure. Le bouton « Aile : … » de la colonne du Gouffre (PitUI) ouvre cette fenêtre. Le client n'envoie
+-- Ailes débloquées, une fois par heure. L'autel au bord du Gouffre (PitAltarView) ouvre cette fenêtre. Le client n'envoie
 -- que PitWing(aile) ; le serveur revalide tout (Aile débloquée, délai, WingRules.canChoose). L'état vient de PitMine (lootWing, wingReadyAt).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -42,6 +42,8 @@ local function clock(seconds: number): string
 end
 
 local current = "Classic"
+local changedEvent = Instance.new("BindableEvent")
+PitWingUI.changed = changedEvent.Event -- l'Aile actuelle a changé (autel)
 local readyAt = 0
 local dim: TextButton? = nil
 local tiles: Frame? = nil
@@ -123,12 +125,16 @@ end
 
 -- Appelé par PitUI à chaque état personnel reçu.
 function PitWingUI.update(lootWing: any, wingReadyAt: any)
+	local before = current
 	if type(lootWing) == "string" then
 		current = lootWing
 	end
 	readyAt = if type(wingReadyAt) == "number" then wingReadyAt else 0
 	if dim ~= nil and dim.Visible then
 		render()
+	end
+	if current ~= before then
+		changedEvent:Fire()
 	end
 end
 

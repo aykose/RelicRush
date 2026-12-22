@@ -1281,3 +1281,16 @@ Choix du propriétaire entre le masque et le sarcophage : le sarcophage.
   par échange entre au Catalogue. L'Échange direct passe le même test mais reste coupé (Settings.Features.trade), au choix du propriétaire.
 - 2026-12-22 : VOL testé avec deux clients (tools/studio/duo_steal_server.luau) : 15 contrôles, 0 échec (Nuit, distance, maintien, téléportation
   trichée, filet, livraison, protection, unique).
+- 2026-12-22 : AUTEL DES AILES (demande du propriétaire : « trop de boutons »). Le bouton « Aile : … » du HUD disparaît ; un petit autel au bord du
+  Gouffre, côté musée des Services, ouvre la même fenêtre (PitAltarView, Config/Pit.WingAltar). Local : chacun y voit son Aile. Touche F, car E achète
+  sur le tapis voisin. Règles serveur inchangées. Caché tant qu'une seule Aile est débloquée.
+  Emblèmes : Buste en plâtre (Classique), masque de Toutânkhamon (Égypte).
+- 2026-12-22 : MOINS DE BOUTONS (choix du propriétaire). Marché : 8e guichet du musée des Services ; Codes : bouton dans la Boutique ; cadeau de jeu :
+  bouton visible seulement quand il est prêt ; Maison et Inviter inchangés.
+- 2026-12-22 : HUB DES MENUS À ÉTAGE (demande du propriétaire). 2 niveaux de 4 guichets, agrandis (échelle 1,15 -> 1,6), deux escaliers. En bas les plus
+  utiles : Boutique, Marché, Quêtes, Rebirth ; en haut : Catalogue, Caisses, Pass de Saison, Récompense du jour. Pour changer un guichet de place :
+  LEVELS dans tools/studio/build_hub_booths.luau, relancer en Édition, sauvegarder la place. PlatesView lit la taille réelle des dalles.
+- 2026-12-22 : sur un écran étroit (moins de 900 px), la pile de bandeaux du haut est décalée de 36 px à gauche (ScreenFlow) : elle couvrait l'objectif.
+- 2026-12-23 : MANETTE (demande du propriétaire). Touches dans Config/Controls : R2 creuser / pouvoir, X acheter, B esquiver / fermer, L1 filet, R1 « Compris ! »,
+  croix = Maison, Améliorations, Sac, Tout raffiner. `Gamepad.luau` rend navigable toute fenêtre dont le fond s'appelle « Dim ». Au Gouffre on vise avec
+  la caméra (bloc entouré), sinon le bloc devant les pieds. Clavier, souris et tactile inchangés. Consoles à ne cocher qu'après un essai sur une vraie manette.

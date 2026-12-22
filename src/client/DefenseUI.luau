@@ -18,7 +18,9 @@ local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local REFRESH = 0.2 -- secondes entre deux mises à jour de l'affichage
 local PRESS_DEBOUNCE = 0.3
 
+local Controls = require(ReplicatedStorage.Shared.Config.Controls)
 local BaseUI = require(script.Parent.BaseUI)
+local Gamepad = require(script.Parent.Gamepad)
 
 local COLOR_PANEL = BaseUI.Colors.BORDEAUX
 local COLOR_ALERT = BaseUI.Colors.BORDEAUX_LIGHT
@@ -141,14 +143,16 @@ function DefenseUI.start()
 	end
 
 	local lastNet = -math.huge
-	netButton.Activated:Connect(function()
+	local function useNet()
 		local clock = os.clock()
 		if clock - lastNet < PRESS_DEBOUNCE then
 			return
 		end
 		lastNet = clock
 		Remotes.get(Remotes.Names.UseNet):FireServer()
-	end)
+	end
+	netButton.Activated:Connect(useNet)
+	Gamepad.button("Net", netButton, Controls.Pad.net, useNet, "left", 48, netHolder)
 
 	local lastAlarm = -math.huge
 	alarmButton.Activated:Connect(function()

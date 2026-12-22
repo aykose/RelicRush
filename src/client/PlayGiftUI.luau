@@ -1,7 +1,7 @@
 --!strict
 
--- Cadeaux de jeu (2026-12-21, Config/PlayGifts) : un bouton dans la pile en bas à gauche (« Cadeau 3:12 », puis « Cadeau prêt ! » avec une
--- pastille) et une fenêtre de 6 tuiles (5, 10, 20, 30, 45, 60 min de jeu aujourd'hui). Tout est AFFICHAGE : le serveur publie PlayGiftClaimed,
+-- Cadeaux de jeu (2026-12-21, Config/PlayGifts) : un bouton dans la pile en bas à gauche (« Cadeau prêt ! » avec une pastille, visible
+-- seulement quand un cadeau attend) et une fenêtre de 6 tuiles (5, 10, 20, 30, 45, 60 min de jeu aujourd'hui). Tout est AFFICHAGE : le serveur publie PlayGiftClaimed,
 -- PlayGiftSeconds et PlayGiftReadyAt (heure serveur partagée du prochain cadeau, -1 si tout est pris) ; le client n'envoie que PlayGiftClaim.
 -- Le bouton se range dans la pile : juste au-dessus d'« Inviter », ou au-dessus du « Cadeau du jour » quand celui-ci est affiché.
 -- Pas de fenêtre qui s'ouvre toute seule : un message (PlayGiftService) annonce chaque cadeau prêt.
@@ -108,7 +108,7 @@ function PlayGiftUI.start()
 		Size = UDim2.fromScale(1, 1),
 		TextSize = 16,
 		TextWrapped = true,
-		Text = "",
+		Text = text("playgift.ready"),
 	}, holder)
 	BaseUI.skinButton(button, "vert")
 	BaseUI.buttonIcon(button, "gift", 26, -75 + 22)
@@ -272,13 +272,10 @@ function PlayGiftUI.start()
 	local function refreshButton()
 		local left = secondsLeft()
 		local tutorialDone = number("TutorialStep", 1) > #Tutorial.Steps
-		holder.Visible = left ~= nil and tutorialDone and not dim.Visible and not BaseUI.anyPanelOpen()
-		if left == nil then
-			return
-		end
-		local ready = left <= 0
+		-- Affiché seulement quand un cadeau est PRÊT (2026-12-22, « trop de boutons ») : plus de compte à rebours dans le HUD.
+		local ready = left ~= nil and left <= 0
+		holder.Visible = ready and tutorialDone and not dim.Visible and not BaseUI.anyPanelOpen()
 		dot.Visible = ready
-		button.Text = if ready then text("playgift.ready") else text("playgift.button", clock(left))
 		place()
 	end
 

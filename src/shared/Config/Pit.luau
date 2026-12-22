@@ -503,6 +503,19 @@ Pit.WingChoice = {
 	cooldown = 3600, -- secondes entre deux changements d'Aile d'un même joueur
 }
 
+-- Autel des Ailes (client/PitAltarView) : au bord du Gouffre, du côté du musée des Services (-30°), entre les décors des Sites (0, 45, 90...).
+-- `emblems` : la relique qui flotte au-dessus selon l'Aile choisie (modèle de Config/RelicModels). Une nouvelle Aile = une ligne de plus.
+Pit.WingAltar = {
+	radius = 43, -- studs : milieu du passage entre le bord (39) et le rail du tapis (46)
+	angle = -30, -- degrés
+	hover = 1.7, -- hauteur du centre de l'emblème au-dessus du socle
+	emblemStuds = 2.8, -- plus grande dimension de l'emblème
+	emblems = {
+		Classic = { relic = "art_plaster_bust", light = Color3.fromRGB(255, 200, 140) },
+		Egypt = { relic = "egypt_mask_tut", light = Color3.fromRGB(255, 205, 80) },
+	} :: { [string]: { relic: string, light: Color3 } },
+}
+
 Pit.Fervor = {
 	steps = { 0.25, 0.5, 0.75 }, -- parts du seuil du Tombeau (PitRules.tombNeeded), croissantes
 	seconds = 120,

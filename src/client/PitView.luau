@@ -21,7 +21,9 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local ToolRules = require(ReplicatedStorage.Shared.ToolRules)
 
+local Controls = require(ReplicatedStorage.Shared.Config.Controls)
 local PitAudio = require(script.Parent.PitAudio)
+local Gamepad = require(script.Parent.Gamepad)
 local PitDecorView = require(script.Parent.PitDecorView)
 
 local PitView = {}
@@ -237,6 +239,42 @@ local function crack(part: BasePart, key: string)
 end
 
 local pointer: Vector2? = nil -- dernière position du doigt (tactile) ; nil = souris
+
+-- Manette (2026-12-23) : pas de curseur, on vise avec la caméra (centre de l'écran). Si le centre tombe hors de portée (on regarde l'horizon),
+-- on vise le bloc juste devant les pieds : R2 creuse toujours quelque chose. Le bloc visé est entouré (`padBox`).
+local function blockAlong(origin: Vector3, direction: Vector3): BasePart?
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { folder }
+	local result = Workspace:Raycast(origin, direction, params)
+	return if result ~= nil and result.Instance:IsA("BasePart") then result.Instance else nil
+end
+local function targetForPad(): BasePart?
+	local camera = Workspace.CurrentCamera
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if camera == nil or root == nil or not root:IsA("BasePart") then
+		return nil
+	end
+	local look = camera.CFrame.LookVector
+	local aimed = blockAlong(camera.CFrame.Position, look * 120)
+	if aimed ~= nil and (aimed.Position - root.Position).Magnitude <= Pit.Grid.reach then
+		return aimed
+	end
+	local flat = Vector3.new(look.X, 0, look.Z)
+	if flat.Magnitude < 0.01 then
+		return nil
+	end
+	local size = Pit.Grid.blockSize
+	local ahead = blockAlong(root.Position, flat.Unit * size * 1.5) -- un mur devant le joueur
+	-- Sinon le sol devant lui (même au fond d'un trou), puis le bloc sous ses pieds.
+	for _, start in { root.Position + flat.Unit * size, root.Position } do
+		if ahead ~= nil then
+			break
+		end
+		ahead = blockAlong(start, Vector3.new(0, -Pit.Grid.reach, 0))
+	end
+	return ahead
+end
 
 local function targetUnderPointer(): BasePart?
 	local camera = Workspace.CurrentCamera
@@ -580,6 +618,7 @@ function PitView.start()
 	-- Doigt (2026-12-22, bug « tourner la caméra casse un bloc ») : un doigt qui GLISSE tourne la caméra et ne creuse jamais ; un doigt
 	-- immobile creuse en continu après un court instant ; un appui bref et immobile donne un seul coup (ToolRules.touchDig).
 	local holding = false
+	local padZone = "out" -- zone d'ambiance, recopiée plus bas : on n'entoure un bloc que près du Gouffre
 	local digTouch: InputObject? = nil -- le doigt qui creuse (un autre doigt peut tenir le joystick)
 	local touchStart = Vector2.zero
 	local touchStartAt = 0
@@ -639,10 +678,28 @@ function PitView.start()
 			end
 		end
 	end)
+	local padHolding = false
+	Gamepad.bind("Dig", Controls.Pad.dig, function()
+		padHolding = true
+	end, function()
+		padHolding = false
+	end)
+	local padBox = Instance.new("SelectionBox")
+	padBox.Name = "PadTarget"
+	padBox.Color3 = Color3.new(1, 1, 1)
+	padBox.LineThickness = 0.06
+	padBox.Parent = player:WaitForChild("PlayerGui") -- pas dans `folder` : il est vidé à chaque reconstruction
+	RunService.Heartbeat:Connect(function()
+		local aiming = Gamepad.active() and padZone ~= "out" and not refilling and Gamepad.playing()
+		padBox.Adornee = if aiming then targetForPad() else nil
+		if padHolding and not Gamepad.playing() then
+			padHolding = false -- un menu s'est ouvert pendant le maintien
+		end
+	end)
 	local nextHit = 0
 	local nextRefused = 0 -- coup que le serveur refusera (pioche trop faible, bloc trop loin) : envoyé rarement, pour son message seulement
 	RunService.RenderStepped:Connect(function()
-		if (not holding and not tapPending) or refilling then
+		if (not holding and not tapPending and not padHolding) or refilling then
 			tapPending = false
 			return
 		end
@@ -651,7 +708,7 @@ function PitView.start()
 			return -- un appui bref pendant la recharge de la pioche attend la fin de la recharge
 		end
 		tapPending = false
-		local part = targetUnderPointer()
+		local part = if padHolding then targetForPad() else targetUnderPointer()
 		if part == nil then
 			return
 		end
@@ -720,6 +777,7 @@ function PitView.start()
 			end
 			if newZone ~= zone then
 				zone = newZone
+				padZone = newZone
 				setZone(newZone)
 			end
 			if below then

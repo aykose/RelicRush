@@ -121,6 +121,7 @@ function TradeUI.start()
 		Text = "",
 		Visible = false,
 	}, gui)
+	dim:SetAttribute("GamepadKeepOpen", true) -- manette : B va sur la croix, qui a ses propres règles
 	local _, content, closeX = BaseUI.window(dim, {
 		width = 640,
 		height = 470,

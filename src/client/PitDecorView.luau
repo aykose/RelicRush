@@ -21,7 +21,8 @@ local folder: Folder? = nil
 local builtFor: string? = nil
 local build = 0 -- numéro de construction : une construction dépassée (Site changé entre-temps) s'arrête
 
-local function template(mesh: string): MeshPart?
+-- Partagé avec PitAltarView (un seul chargement par maillage).
+function PitDecorView.template(mesh: string): MeshPart?
 	local cached = templates[mesh]
 	if cached ~= nil then
 		return if cached == false then nil else cached
@@ -78,7 +79,7 @@ local function place(current: Pit.Site, placement: Pit.DecorPlacement, origin: V
 	if resolved == nil then
 		return
 	end
-	local base = template(resolved.mesh)
+	local base = PitDecorView.template(resolved.mesh)
 	if base == nil or ticket ~= build then
 		return
 	end

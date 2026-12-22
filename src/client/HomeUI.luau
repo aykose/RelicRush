@@ -7,7 +7,9 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Controls = require(ReplicatedStorage.Shared.Config.Controls)
 local BaseUI = require(script.Parent.BaseUI)
+local Gamepad = require(script.Parent.Gamepad)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
@@ -55,10 +57,12 @@ function HomeUI.start()
 	fit()
 
 	local remote = Remotes.get(Remotes.Names.GoHome)
-	button.Activated:Connect(function()
+	local function goHome()
 		BaseUI.playClick()
 		remote:FireServer()
-	end)
+	end
+	button.Activated:Connect(goHome)
+	Gamepad.button("Home", button, Controls.Pad.home, goHome, "right")
 end
 
 return HomeUI

@@ -10,7 +10,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local Controls = require(ReplicatedStorage.Shared.Config.Controls)
 local BaseUI = require(script.Parent.BaseUI)
+local Gamepad = require(script.Parent.Gamepad)
 local EgyptUI = require(script.Parent.EgyptUI)
 local Combat = require(ReplicatedStorage.Shared.Config.Combat)
 local Icons = require(ReplicatedStorage.Shared.Config.Icons)
@@ -289,6 +291,8 @@ function CombatUI.start()
 	end
 	powerButton.Activated:Connect(usePower)
 	dodgeButton.Activated:Connect(useDodge)
+	Gamepad.button("Power", powerButton, Controls.Pad.power, usePower, "corner", 40)
+	Gamepad.button("Dodge", dodgeButton, Controls.Pad.dodge, useDodge, "corner", 36)
 
 	-- Élan de l'esquive : accordé par le serveur (direction, distance, durée), joué ICI à chaque image pour rester fluide et sans délai. Chaque image, on règle la
 	-- vitesse pour rejoindre la position visée (démarrage vif, freinage doux) : la distance accordée est atteinte malgré le frottement ; les murs arrêtent le

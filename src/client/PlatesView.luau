@@ -25,7 +25,8 @@ local player = Players.LocalPlayer
 -- Le hub est agrandi (x1,3, décision de l'utilisateur 2026-11-05) comme la Faille et le tapis ; il est reculé vers le sud pour ne pas toucher la Faille agrandie.
 local HUB_CENTER = Vector3.new(-80, 0, 34) -- hors de l'anneau du tapis (rayon 48), à côté de la Faille (-80, 0, -34)
 local PLATFORM_HEIGHT = 1
-local PLATE_SIZE = Vector3.new(7.5, 0.4, 7.5) -- = 6,5 x échelle des guichets (tools/studio/build_hub_booths.luau, SCALE 1,15) ; sert au déclenchement et au repli
+local PLATE_SIZE = Vector3.new(7.5, 0.4, 7.5) -- plaque de repli (sans modèle MenuHub) ; le déclenchement lit la taille de la vraie dalle
+local SIGN_WIDTH = 412 -- largeur d'un panneau en pixels : la mise en page reste la même quelle que soit l'échelle des guichets
 -- `z` : position de repli sur le hub provisoire (une seule rangée). `slotX`/`slotZ` : position sur le sol du musée des Services (repère du sol : X = largeur, Z = profondeur, la porte est du côté -Z) ;
 -- repli seulement (sans modèle MenuHub) : les mêmes places que les guichets, en ligne (de la gauche à la droite vue depuis l'entrée) ; en temps normal les dalles viennent du modèle MenuHub de la place.
 local PLATES = {
@@ -92,6 +93,16 @@ local PLATES = {
 		slotX = 31.74,
 		slotZ = 2.1,
 		color = Color3.fromRGB(255, 196, 40),
+	},
+	-- 8e guichet (2026-12-22, « trop de boutons ») : le Marché quitte le HUD.
+	{
+		panel = "market",
+		textKey = "market.button",
+		icon = "coins_m",
+		z = 29.5,
+		slotX = 31.74,
+		slotZ = 11,
+		color = Color3.fromRGB(40, 190, 180),
 	},
 }
 local TRIGGER_MARGIN = 0.3 -- tolérance autour de la plaque (studs)
@@ -161,7 +172,7 @@ local function buildSign(sign: BasePart, def: typeof(PLATES[1]))
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Front
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 52 -- = 60 / échelle des guichets (1,15) : le panneau garde la même mise en page en pixels
+	gui.PixelsPerStud = SIGN_WIDTH / sign.Size.X
 	gui.LightInfluence = 0
 	gui.Parent = sign
 	local image = Instance.new("ImageLabel")
@@ -313,7 +324,7 @@ local function setup()
 		local now = os.clock()
 		for _, plate in plates do
 			local local_ = plate.part.CFrame:PointToObjectSpace(root.Position)
-			local half = PLATE_SIZE.X / 2 + TRIGGER_MARGIN
+			local half = plate.part.Size.X / 2 + TRIGGER_MARGIN
 			local inside = math.abs(local_.X) <= half and math.abs(local_.Z) <= half and math.abs(local_.Y) <= 6
 			if inside ~= plate.inside then
 				plate.inside = inside

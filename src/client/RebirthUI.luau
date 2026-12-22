@@ -522,25 +522,25 @@ function RebirthUI.start()
 	cancel.Activated:Connect(close)
 
 	-- Maintien : la barre se remplit pendant HOLD_SECONDS ; relâcher avant la fin annule. Le serveur re-vérifie tout.
+	-- À la manette : A (ou R2) maintenu sur le bouton choisi.
+	local function holds(input: InputObject): boolean
+		return input.UserInputType == Enum.UserInputType.MouseButton1
+			or input.UserInputType == Enum.UserInputType.Touch
+			or input.KeyCode == Enum.KeyCode.ButtonA
+			or input.KeyCode == Enum.KeyCode.ButtonR2
+	end
 	confirm.InputBegan:Connect(function(input)
-		if
-			canConfirm
-			and (
-				input.UserInputType == Enum.UserInputType.MouseButton1
-				or input.UserInputType == Enum.UserInputType.Touch
-			)
-		then
+		if canConfirm and holds(input) then
 			holdingSince = os.clock()
 		end
 	end)
 	confirm.InputEnded:Connect(function(input)
-		if
-			input.UserInputType == Enum.UserInputType.MouseButton1
-			or input.UserInputType == Enum.UserInputType.Touch
-		then
+		if holds(input) then
 			stopHold()
 		end
 	end)
+	confirm.SelectionLost:Connect(stopHold)
+	dim:GetPropertyChangedSignal("Visible"):Connect(stopHold)
 	RunService.Heartbeat:Connect(function()
 		local since = holdingSince
 		if since == nil then

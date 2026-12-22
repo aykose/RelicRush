@@ -9,6 +9,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Controls = require(ReplicatedStorage.Shared.Config.Controls)
 local ConveyorView = require(script.Parent.ConveyorView)
 local EgyptUI = require(script.Parent.EgyptUI)
 local Format = require(ReplicatedStorage.Shared.Format)
@@ -83,6 +84,7 @@ local function createModel(): BasePart
 	prompt.Name = "SellPrompt"
 	prompt.HoldDuration = Settings.Museum.sellHold
 	prompt.KeyboardKeyCode = Enum.KeyCode.F
+	prompt.GamepadKeyCode = Controls.Prompt.sell
 	prompt.MaxActivationDistance = 9
 	prompt.RequiresLineOfSight = false
 	prompt.UIOffset = Vector2.new(0, -45) -- empilée au-dessus de l'invite de coffre (même socle)
@@ -102,6 +104,7 @@ local function createModel(): BasePart
 	move.Name = "MovePrompt"
 	move.HoldDuration = Settings.Vault.moveHold
 	move.KeyboardKeyCode = Enum.KeyCode.R
+	move.GamepadKeyCode = Controls.Prompt.move
 	move.MaxActivationDistance = Settings.Vault.moveRange
 	move.RequiresLineOfSight = false
 	move.Enabled = false
@@ -121,6 +124,7 @@ local function createModel(): BasePart
 	steal.Name = "StealPrompt"
 	steal.HoldDuration = Settings.Steal.holdSeconds
 	steal.KeyboardKeyCode = Enum.KeyCode.G
+	steal.GamepadKeyCode = Controls.Prompt.steal
 	steal.MaxActivationDistance = Settings.Steal.range
 	steal.RequiresLineOfSight = false
 	steal.Enabled = false

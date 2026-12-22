@@ -13,6 +13,7 @@ local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local PriceCache = require(script.Parent.PriceCache)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local CrateUI = require(script.Parent.CrateUI)
 
 local C = BaseUI.Colors
@@ -201,12 +202,33 @@ function ShopUI.start()
 	local tabScrolls: { [string]: ScrollingFrame } = {}
 	local tabGrids: { [string]: Frame } = {}
 	local selectedTab = "passes"
+	local TAB_WIDTH = if Settings.Features.codes then 122 else 140 -- cinq boutons au lieu de quatre avec « Codes »
+	-- « Codes » (2026-12-22, il quitte le HUD) : pas un onglet, il ferme la Boutique et ouvre la fenêtre des codes (CodeUI).
+	if Settings.Features.codes then
+		local codes = new("TextButton", {
+			Name = "OpenCodes",
+			LayoutOrder = #TABS + 1,
+			Size = UDim2.fromOffset(TAB_WIDTH, 40),
+			TextSize = 17,
+			Text = text("code.button"),
+		}, tabBar)
+		BaseUI.skinButton(codes, "vert")
+		BaseUI.insetText(codes, 30)
+		local codesIcon = BaseUI.buttonIcon(codes, "ticket", 28)
+		codesIcon.AnchorPoint = Vector2.new(0, 0.5)
+		codesIcon.Position = UDim2.new(0, 8, 0.5, -3)
+		codes.Activated:Connect(function()
+			BaseUI.playClick()
+			dim.Visible = false
+			BaseUI.openPanel("codes")
+		end)
+	end
 
 	for index, tab in TABS do
 		local button = new("TextButton", {
 			Name = "Tab_" .. tab.id,
 			LayoutOrder = index,
-			Size = UDim2.fromOffset(140, 40),
+			Size = UDim2.fromOffset(TAB_WIDTH, 40),
 			TextSize = 17,
 			Text = text(tab.textKey),
 		}, tabBar)

@@ -47,7 +47,9 @@ local InviteUI = require(script.InviteUI)
 local HomeUI = require(script.HomeUI)
 local TradeUI = require(script.TradeUI)
 local MarketUI = require(script.MarketUI)
+local Gamepad = require(script.Gamepad)
 
+Gamepad.start() -- manette : menus navigables (2026-12-23), avant les écrans
 ConveyorView.start()
 MuseumView.start()
 CarryView.start()

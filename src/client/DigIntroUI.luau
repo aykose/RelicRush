@@ -49,6 +49,7 @@ function DigIntroUI.start()
 		Text = "",
 		Visible = false,
 	}, gui)
+	dim:SetAttribute("GamepadKeepOpen", true) -- manette : B va sur la croix, qui a ses propres règles
 	local panel, content, closeButton = BaseUI.window(dim, {
 		width = WIDTH,
 		height = HEIGHT,

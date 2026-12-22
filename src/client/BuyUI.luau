@@ -22,7 +22,9 @@ local TARGET_STICKY = 1.5 -- studs : on garde la cible actuelle tant qu'une autr
 local PRESS_DEBOUNCE = 0.25 -- secondes entre deux demandes d'achat (le serveur limite aussi)
 local TOAST_SECONDS = 2.5
 
+local Controls = require(ReplicatedStorage.Shared.Config.Controls)
 local BaseUI = require(script.Parent.BaseUI)
+local Gamepad = require(script.Parent.Gamepad)
 local ReplaceUI = require(script.Parent.ReplaceUI)
 local ScreenFlow = require(script.Parent.ScreenFlow)
 
@@ -407,6 +409,7 @@ function BuyUI.start()
 	end
 
 	button.Activated:Connect(tryBuy)
+	Gamepad.button("Buy", button, Controls.Pad.buy, tryBuy, "left", 60)
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if not processed and input.KeyCode == Enum.KeyCode.E then
 			tryBuy()
