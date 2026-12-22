@@ -1239,3 +1239,7 @@ Choix du propriétaire entre le masque et le sarcophage : le sarcophage.
   musée plein la reçoit dans SA Réserve au lieu d'un refus ; la marque « payée » suit (CrateService.grantRelic). Fourchette inchangée
   (50 % à 300 % de la valeur). Mise en vente testée en Play (seul) ; l'ACHAT demande deux joueurs : Settings.Features.market reste
   false jusqu'au test à deux (Studio, Test > Clients et serveurs, 2 joueurs), puis passer à true.
+- 2026-12-22 : MUSÉE QUI GRANDIT (phase 7). Chaque musée démarre à 1 étage ; couronne, fronton et enseigne montent avec les étages, les
+  colonnes s'allongent (FacadeRules pur, MuseumFacade côté serveur, appelé par MuseumService). La place garde le dessin à 2 niveaux : le
+  serveur le mémorise au démarrage et repart toujours de lui. La salle des coffres ne monte pas.
+  default.project.json : Lighting.Brightness 2 -> 1.4, sinon chaque synchro Rojo annulait le réglage « musée trop lumineux ».

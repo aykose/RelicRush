@@ -21,6 +21,7 @@ local VaultRules = require(ReplicatedStorage.Shared.VaultRules)
 local MuseumLayout = require(ReplicatedStorage.Shared.MuseumLayout)
 local DataService = require(script.Parent.DataService)
 local MovementGuard = require(script.Parent.MovementGuard)
+local MuseumFacade = require(script.Parent.MuseumFacade)
 
 local SPAWN_LIFT = Vector3.new(0, 4, 0) -- le personnage apparaît un peu au-dessus du point d'apparition
 
@@ -223,6 +224,7 @@ local function release(player: Player)
 			end
 		end
 		model:SetAttribute("FloorCount", nil)
+		MuseumFacade.apply(model, 1)
 	end)
 	if not ok then
 		warn(`[MuseumService] libération partielle du musée de {player.Name} : {err}`)
@@ -475,6 +477,7 @@ local function buildFloors(model: Model, floorRoot: BasePart, count: number)
 	end
 	model:SetAttribute("FloorCount", math.max(count, current))
 	local total = math.max(count, current)
+	MuseumFacade.apply(model, total)
 	for floorIndex = 1, total do
 		buildLighting(model, floorRoot, floorIndex, floorIndex < total)
 	end
@@ -829,6 +832,9 @@ function MuseumService.start()
 	for _, child in folder:GetChildren() do
 		if child:IsA("Model") and child:GetAttribute("Services") ~= true then -- le musée des Services du musée n'a ni vitrine ni coffre
 			museumCount += 1
+			-- La façade de la place est dessinée pour 2 niveaux : tous les musées démarrent à 1 étage.
+			MuseumFacade.capture(child)
+			MuseumFacade.apply(child, 1)
 			local vitrines, vaults = 0, 0
 			for _, pedestal in getPedestals(child) do
 				local slot = pedestal:GetAttribute("Slot")
