@@ -19,6 +19,7 @@ local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local Relics = require(ReplicatedStorage.Shared.Config.Relics)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local ReserveRules = require(ReplicatedStorage.Shared.ReserveRules)
+local SecretRules = require(ReplicatedStorage.Shared.SecretRules)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local Wings = require(ReplicatedStorage.Shared.Config.Wings)
 local WingRules = require(ReplicatedStorage.Shared.WingRules)
@@ -298,6 +299,7 @@ local function handleOpen(player: Player, crateId: any, count: any, wingId: any)
 				error(`caisse {crateId} : aucune relique {rarityId} dans l'Aile {rollWing}`)
 			end
 			local itemId, mutationId, finalRarity = roll.itemId, roll.mutationId, rarityId
+			local required = table.find(missing, itemId) ~= nil -- exigée par le Rebirth : jamais remplacée par sa variante
 			if owned[itemId] ~= true and table.find(missing, itemId) ~= nil then
 				reqCounter = 0 -- une relique exigée est tombée naturellement
 			elseif #missing > 0 and pityGrants < pityCap then
@@ -326,6 +328,7 @@ local function handleOpen(player: Player, crateId: any, count: any, wingId: any)
 					if info ~= nil then
 						itemId = wanted
 						finalRarity = info.rarity
+						required = true
 						mutationId = RelicFactory.rollMutationOnly(info.wing, 1)
 						owned[wanted] = true
 						table.remove(missing, table.find(missing, wanted) :: number)
@@ -333,6 +336,9 @@ local function handleOpen(player: Player, crateId: any, count: any, wingId: any)
 						pityGrants += 1
 					end
 				end
+			end
+			if not required then
+				itemId = SecretRules.rollVariant(data.codex, itemId, rng:NextNumber())
 			end
 			table.insert(rolls, { itemId = itemId, mutationId = mutationId, rarityId = finalRarity })
 		end

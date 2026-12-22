@@ -221,6 +221,8 @@ local function grantItem(player: Player, data: DataService.PlayerData, item: Pro
 		return true
 	elseif item.kind == "crates" then
 		return CrateService.addCrates(player, "basic", item.count or 0, true) -- payées : reliques marquées pour PolicyService
+	elseif item.kind == "dynamite" then
+		return PitService.addDynamite(player, item.count or 1)
 	elseif item.kind == "restore" then
 		return PitService.finishLongestRestore(player) -- rien en restauration : rien versé, le reçu reste à traiter
 	end
@@ -359,7 +361,10 @@ local function handleBuy(player: Player, kind: any, id: any)
 			notify(player, "err.shop.unavailable")
 		elseif item.random == true and player:GetAttribute("PaidRandomRestricted") ~= false then
 			notify(player, "err.shop.restricted") -- contenu aléatoire payant refusé (région restreinte) ou règles pas encore connues : jamais ouvert par défaut
-		elseif item.kind == "crates" and not CrateService.canAddCrates(player, item.count or 0) then
+		elseif
+			(item.kind == "crates" and not CrateService.canAddCrates(player, item.count or 0))
+			or (item.kind == "dynamite" and not PitService.canAddDynamite(player, item.count or 1))
+		then
 			notify(player, "err.shop.full") -- plafond atteint : on ne laisse pas payer ce qui ne pourrait pas être versé
 		elseif item.kind == "restore" and not PitService.hasRestoring(player) then
 			notify(player, "err.shop.nothing") -- aucune restauration en cours : on ne laisse pas payer pour rien

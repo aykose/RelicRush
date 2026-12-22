@@ -13,6 +13,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local RebirthRules = require(ReplicatedStorage.Shared.RebirthRules)
+local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local Social2 = require(ReplicatedStorage.Shared.Config.Social2)
@@ -61,6 +62,7 @@ local function owner(player: Player): TradeRules.Owner?
 		relics[id] = {
 			slot = record.slot,
 			locked = MuseumService.isLocked(id),
+			unique = RelicInfo.isUnique(record.item),
 			protected = RebirthRules.isRequiredItem(record.item, data.rebirths),
 			paid = record.paid == true, -- sortie d'une caisse payée (CrateService) : bloquée si PolicyService l'interdit
 		}

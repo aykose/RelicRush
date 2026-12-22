@@ -13,6 +13,7 @@ local Workspace = game:GetService("Workspace")
 local BaseUI = require(script.Parent.BaseUI)
 local WingRules = require(ReplicatedStorage.Shared.WingRules)
 local BagUI = require(script.Parent.BagUI)
+local DynamiteUI = require(script.Parent.DynamiteUI)
 local PitWingUI = require(script.Parent.PitWingUI)
 local ModelView = require(script.Parent.ModelView)
 local WorkshopView = require(script.Parent.WorkshopView)
@@ -200,6 +201,15 @@ function PitUI.start()
 		BaseUI.openPanel("pitWing")
 	end)
 
+	-- Dynamite (2026-12-22) : visible près du Gouffre. Elle ouvre une fenêtre : jamais utilisée d'un seul toucher (elle est payée en Robux).
+	DynamiteUI.start()
+	local dynamiteButton = kitButton(column, "Dynamite", 5, "bordeaux", "bolt")
+	dynamiteButton.Visible = false
+	dynamiteButton.Activated:Connect(function()
+		BaseUI.playClick()
+		BaseUI.openPanel("dynamite")
+	end)
+
 	local workshopLabel = infoLabel(column, "Workshop", 7, 40, 17)
 
 	local depositRemote = Remotes.get(Remotes.Names.PitDeposit)
@@ -243,6 +253,9 @@ function PitUI.start()
 			end
 		end
 		BagUI.update(mine.gangues or {})
+		DynamiteUI.update(mine.dynamite)
+		dynamiteButton.Text = text("dynamite.button", DynamiteUI.owned())
+		dynamiteButton.Visible = DynamiteUI.nearPit() and DynamiteUI.useful()
 		PitWingUI.update(mine.lootWing, mine.wingReadyAt)
 		wingButton.Text = text("pit.wing.button", PitWingUI.wingName(PitWingUI.current()))
 		wingButton.Visible = #WingRules.unlocked(tonumber(player:GetAttribute("Rebirths")) or 0) > 1
@@ -322,7 +335,10 @@ function PitUI.start()
 		if type(loot.coins) == "number" and loot.coins > 0 then
 			popup("+" .. Format.number(loot.coins), C.GOLD_LIGHT, false)
 		end
-		if type(loot.size) == "string" then
+		if type(loot.blast) == "number" then
+			BaseUI.play("epic")
+			popup(text("dynamite.result", loot.blast), C.GOLD_LIGHT, true)
+		elseif type(loot.size) == "string" then
 			BaseUI.play("reward")
 			popup(text("pit.ui.gangueSize." .. loot.size), C.SILVER_LIGHT, true)
 		elseif loot.bagFull == true then
@@ -405,7 +421,19 @@ function PitUI.start()
 					ZIndex = 22,
 				}, card)
 			end
-			line(1, text("restore.reveal"), C.TEXT, 26)
+			line(
+				1,
+				text(
+					if type(reveal.titleKey) == "string"
+						then reveal.titleKey
+						elseif
+							type(reveal.itemId) == "string" and RelicInfo.isVariant(reveal.itemId)
+						then "secret.variant"
+						else "restore.reveal"
+				),
+				C.TEXT,
+				26
+			)
 			-- La relique en 3D ; sans modèle, une amphore dans un disque de la couleur de la rareté.
 			local picture = new("Frame", {
 				LayoutOrder = 2,

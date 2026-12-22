@@ -92,7 +92,10 @@ local function infoOf(itemId: string, mutationId: string?): CardInfo?
 		name = description.name,
 		color = description.color,
 		shown = EgyptUI.readable(description.color),
-		rarityName = description.rarityName,
+		-- Une variante secrète se dit partout où la rareté s'affiche (résultat, lot, révélation).
+		rarityName = if RelicInfo.isVariant(itemId)
+			then `{description.rarityName} · {text("secret.variant")}`
+			else description.rarityName,
 		order = rarity.order,
 		income = description.income,
 	}

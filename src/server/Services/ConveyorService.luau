@@ -13,6 +13,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local WingRules = require(ReplicatedStorage.Shared.WingRules)
 local MatchmakingRules = require(ReplicatedStorage.Shared.MatchmakingRules)
+local SecretRules = require(ReplicatedStorage.Shared.SecretRules)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local AnalyticsHub = require(script.Parent.AnalyticsHub)
 local BoostService = require(script.Parent.BoostService)
@@ -274,8 +275,10 @@ local function handleBuy(player: Player, relicId: any, replaceSlot: any, replace
 		notify(player, "err.notEnoughCoins")
 		return
 	end
+	-- Très rarement, la relique achetée est sa variante secrète : on ne le découvre qu'en la posant.
+	local gotId = SecretRules.rollVariant(data.codex, relic.itemId, math.random())
 	-- Pour le retour d'achat : l'item est-il nouveau au Catalogue, et est-ce la première fois de cette rareté ? (calculé AVANT la pose ; affichage seulement)
-	local newCodex = data.codex[relic.itemId] ~= true
+	local newCodex = data.codex[gotId] ~= true
 	local boughtRarity = RelicInfo.getItemRarity(relic.itemId)
 	local newRarity = boughtRarity ~= nil
 	for knownId in data.codex do
@@ -287,11 +290,11 @@ local function handleBuy(player: Player, relicId: any, replaceSlot: any, replace
 	end
 	local ownedId: string?, errorKey: string? = nil, nil
 	if toReserve then
-		CrateService.grantRelic(player, data, relic.itemId, relic.mutationId) -- jamais d'échec : vitrine libre sinon Réserve
+		CrateService.grantRelic(player, data, gotId, relic.mutationId) -- jamais d'échec : vitrine libre sinon Réserve
 		ownedId = "reserve"
 		notify(player, "ok.reserve.bought")
 	else
-		ownedId, errorKey = MuseumService.addRelic(player, relic.itemId, relic.mutationId)
+		ownedId, errorKey = MuseumService.addRelic(player, gotId, relic.mutationId)
 	end
 	if ownedId == nil then
 		-- Remboursement : ne devrait pas arriver après findFreeSlot (aucun yield). On journalise si ça échoue.
@@ -314,7 +317,7 @@ local function handleBuy(player: Player, relicId: any, replaceSlot: any, replace
 	-- Retour d'affichage : jamais bloquant pour la suite de l'achat (revenu, quêtes, annonce aux autres joueurs).
 	pcall(function()
 		boughtRemote:FireClient(player, {
-			itemId = relic.itemId,
+			itemId = gotId,
 			mutationId = relic.mutationId,
 			newCodex = newCodex,
 			newRarity = newRarity,

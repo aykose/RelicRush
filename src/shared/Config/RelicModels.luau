@@ -341,6 +341,118 @@ RelicModels.Meshes = {
 		size = Vector3.new(0.6765, 1.0000, 0.2774),
 		texture = RelicModels.Textures.CLA,
 	},
+	-- Aile Secrète (2026-12-22, tools/blender/relics5_secret.py) : palette v4, asset Model 130785425655464
+	secret_crown = {
+		mesh = "rbxassetid://71182274210578",
+		size = Vector3.new(0.9429, 1.0000, 0.9314),
+		texture = RelicModels.Textures.V4,
+	},
+	secret_key = {
+		mesh = "rbxassetid://132296461678953",
+		size = Vector3.new(0.5202, 1.0000, 0.1330),
+		texture = RelicModels.Textures.V4,
+	},
+	secret_mouse = {
+		mesh = "rbxassetid://100548162288239",
+		size = Vector3.new(0.4424, 0.5061, 1.0000),
+		texture = RelicModels.Textures.V4,
+	},
+	secret_owl = {
+		mesh = "rbxassetid://75467745934974",
+		size = Vector3.new(0.5791, 1.0000, 0.5435),
+		texture = RelicModels.Textures.V4,
+	},
+	secret_seed = {
+		mesh = "rbxassetid://92157650493259",
+		size = Vector3.new(0.5805, 1.0000, 0.5697),
+		texture = RelicModels.Textures.V4,
+	},
+	secret_sphinx = {
+		mesh = "rbxassetid://116211084320715",
+		size = Vector3.new(0.5652, 0.8587, 1.0000),
+		texture = RelicModels.Textures.V4,
+	},
+	-- Variantes secrètes (2026-12-22, tools/blender/relics6_variants.py) : palette v4, asset Model 97487906936476
+	variant_brush = {
+		mesh = "rbxassetid://135966417620561",
+		size = Vector3.new(0.4005, 1.0000, 0.3279),
+		texture = RelicModels.Textures.V4,
+	},
+	variant_amphora = {
+		mesh = "rbxassetid://136855213134458",
+		size = Vector3.new(0.4090, 1.0000, 0.4027),
+		texture = RelicModels.Textures.V4,
+	},
+	variant_wave = {
+		mesh = "rbxassetid://77699265104308",
+		size = Vector3.new(1.0000, 0.8802, 0.5592),
+		texture = RelicModels.Textures.V4,
+	},
+	variant_night = {
+		mesh = "rbxassetid://72919048977311",
+		size = Vector3.new(0.9173, 1.0000, 0.5496),
+		texture = RelicModels.Textures.V4,
+	},
+	variant_thinker = {
+		mesh = "rbxassetid://131401143082370",
+		size = Vector3.new(0.5986, 1.0000, 0.7199),
+		texture = RelicModels.Textures.V4,
+	},
+	variant_david = {
+		mesh = "rbxassetid://89618356594064",
+		size = Vector3.new(0.5944, 1.0000, 0.5145),
+		texture = RelicModels.Textures.V4,
+	},
+	variant_lady = {
+		mesh = "rbxassetid://115321341150823",
+		size = Vector3.new(0.6609, 1.0000, 0.4724),
+		texture = RelicModels.Textures.V4,
+	},
+	variant_mona = {
+		mesh = "rbxassetid://106436720043309",
+		size = Vector3.new(0.6257, 1.0000, 0.2935),
+		texture = RelicModels.Textures.V4,
+	},
+	variant_scarab = {
+		mesh = "rbxassetid://80132898530052",
+		size = Vector3.new(0.7612, 1.0000, 0.6551),
+		texture = RelicModels.Textures.V4,
+	},
+	variant_canopic = {
+		mesh = "rbxassetid://78022327060061",
+		size = Vector3.new(0.4138, 1.0000, 0.3379),
+		texture = RelicModels.Textures.V4,
+	},
+	variant_anubis = {
+		mesh = "rbxassetid://121014744468392",
+		size = Vector3.new(0.5870, 1.0000, 0.6892),
+		texture = RelicModels.Textures.V4,
+	},
+	variant_crook = {
+		mesh = "rbxassetid://73220387085938",
+		size = Vector3.new(0.4315, 1.0000, 0.3356),
+		texture = RelicModels.Textures.V4,
+	},
+	variant_mask = {
+		mesh = "rbxassetid://117626561424522",
+		size = Vector3.new(0.7609, 1.0000, 0.3549),
+		texture = RelicModels.Textures.V4,
+	},
+	variant_pschent = {
+		mesh = "rbxassetid://104969562012624",
+		size = Vector3.new(0.4563, 1.0000, 0.4808),
+		texture = RelicModels.Textures.V4,
+	},
+	variant_eye = {
+		mesh = "rbxassetid://111911853249722",
+		size = Vector3.new(0.7977, 1.0000, 0.3490),
+		texture = RelicModels.Textures.V4,
+	},
+	variant_book = {
+		mesh = "rbxassetid://129348296147957",
+		size = Vector3.new(0.8188, 1.0000, 0.5308),
+		texture = RelicModels.Textures.V4,
+	},
 } :: { [string]: Model }
 
 RelicModels.Canvases = {
@@ -467,6 +579,31 @@ RelicModels.Canvases = {
 		mesh = "rbxassetid://102802022796148",
 		size = Vector3.new(0.3613, 0.4903, 0.0010),
 		offset = Vector3.new(0.0, -0.0419, 0.0677),
+	},
+	-- Tableaux des variantes : la peinture de leur relique de base.
+	variant_wave = {
+		mesh = "rbxassetid://120652899206152",
+		size = Vector3.new(0.7733, 0.5236, 0.0010),
+		offset = Vector3.new(0.0052, 0.0700, 0.0728),
+		image = "rbxassetid://115434164377117",
+	},
+	variant_night = {
+		mesh = "rbxassetid://120652899206152",
+		size = Vector3.new(0.6774, 0.5443, 0.0010),
+		offset = Vector3.new(0.0000, -0.0090, 0.0883),
+		image = "rbxassetid://125654740246342",
+	},
+	variant_lady = {
+		mesh = "rbxassetid://120652899206152",
+		size = Vector3.new(0.4568, 0.6105, 0.0010),
+		offset = Vector3.new(0.0000, -0.0067, 0.0683),
+		image = "rbxassetid://134747823219246",
+	},
+	variant_mona = {
+		mesh = "rbxassetid://120652899206152",
+		size = Vector3.new(0.4006, 0.5955, 0.0010),
+		offset = Vector3.new(-0.0131, -0.0188, -0.0170),
+		image = "rbxassetid://120369807573591",
 	},
 } :: { [string]: Canvas }
 

@@ -94,7 +94,7 @@ Products.Passes = {
 	{
 		id = "bigBackpack",
 		order = 8,
-		gamePassId = 0,
+		gamePassId = 2129644877,
 		priceRobux = 199,
 		nameKey = "shop.pass.bigBackpack",
 		descKey = "shop.pass.bigBackpack.desc",
@@ -103,7 +103,7 @@ Products.Passes = {
 	{
 		id = "restoreSpeed",
 		order = 9,
-		gamePassId = 0,
+		gamePassId = 2132166838,
 		priceRobux = 299,
 		nameKey = "shop.pass.restoreSpeed",
 		descKey = "shop.pass.restoreSpeed.desc",
@@ -114,11 +114,11 @@ Products.Passes = {
 Products.CoinPacks = {
 	-- Pack de DÉPART (analyse du 2026-11-14 : aucun achat avant 99 R$) : offre unique par compte, à bas prix, déterministe (pièces seulement, jamais de caisse : pas de contenu aléatoire payant).
 	-- Il donnait aussi 3 tickets de fouille : tickets supprimés le 2026-12-21 (jamais vendu : productId à 0).
-	-- À CRÉER dans le Creator Hub (produit répétable, 49 R$) puis coller son identifiant ici : tant que productId = 0, l'article s'affiche « Bientôt ».
+	-- Créé dans le Creator Hub le 2026-12-22, comme les objets, « Sac XL » et « Restauration rapide » (tous sans image à eux).
 	{
 		id = "starter",
 		order = 0,
-		productId = 0,
+		productId = 3749967337,
 		priceRobux = 49,
 		nameKey = "shop.pack.starter",
 		minutes = 30,
@@ -165,7 +165,7 @@ export type Item = {
 	priceRobux: number,
 	nameKey: string,
 	descKey: string,
-	kind: string, -- "alarm" | "crates" | "restore"
+	kind: string, -- "alarm" | "crates" | "restore" | "dynamite"
 	count: number?,
 	maxPerHour: number?,
 	random: boolean?, -- contenu aléatoire payant (soumis à PolicyService)
@@ -173,9 +173,20 @@ export type Item = {
 
 Products.Items = {
 	{
+		id = "dynamite", -- 2026-12-22 : 27 blocs du Gouffre d'un coup, pièces ET Gangues (Pit.Dynamite). Prix aligné sur « 3 caisses » : ~4 Gangues.
+		order = 1,
+		productId = 3749967232,
+		priceRobux = 199,
+		nameKey = "shop.item.dynamite",
+		descKey = "shop.item.dynamite.desc",
+		kind = "dynamite",
+		count = 1,
+		random = true,
+	},
+	{
 		id = "restoreNow", -- refonte : termine la restauration en cours la plus longue (PitService.finishLongestRestore)
 		order = 10,
-		productId = 0,
+		productId = 3749967338,
 		priceRobux = 29,
 		nameKey = "shop.item.restoreNow",
 		descKey = "shop.item.restoreNow.desc",
@@ -184,7 +195,7 @@ Products.Items = {
 	{
 		id = "alarmNow",
 		order = 2,
-		productId = 0,
+		productId = 3749967340,
 		priceRobux = 25,
 		nameKey = "shop.item.alarmNow",
 		descKey = "shop.item.alarmNow.desc",
@@ -194,7 +205,7 @@ Products.Items = {
 	{
 		id = "crates1",
 		order = 3,
-		productId = 0,
+		productId = 3749967343,
 		priceRobux = 99,
 		nameKey = "shop.item.crates1",
 		descKey = "shop.item.crates.desc",
@@ -205,7 +216,7 @@ Products.Items = {
 	{
 		id = "crates3",
 		order = 4,
-		productId = 0,
+		productId = 3749967346,
 		priceRobux = 199,
 		nameKey = "shop.item.crates3",
 		descKey = "shop.item.crates.desc",
@@ -216,7 +227,7 @@ Products.Items = {
 	{
 		id = "crates5",
 		order = 5,
-		productId = 0,
+		productId = 3749967349,
 		priceRobux = 299,
 		nameKey = "shop.item.crates5",
 		descKey = "shop.item.crates.desc",

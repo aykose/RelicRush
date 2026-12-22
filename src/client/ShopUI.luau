@@ -100,6 +100,8 @@ function ShopUI.start()
 		potion = { icon = "flask", color = C.PURPLE },
 		alarm = { icon = "bell", color = C.BORDEAUX },
 		crates = { icon = "chest", color = C.FOREST },
+		dynamite = { icon = "bolt", color = C.ORANGE },
+		restore = { icon = "flask", color = C.FOREST },
 	}
 
 	-- Bouton d'achat d'une carte : « R$ 499 », « Possédé » ou « Bientôt ». Le prix affiché est celui lu chez Roblox (prix régional possible, tests de prix) ; le prix de la config n'est qu'un
@@ -435,6 +437,7 @@ function ShopUI.start()
 			style = "potion",
 		})
 	end
+	local randomCards: { GuiObject } = {}
 	for tabId, entries in tabEntries do
 		for index, entry in entries do
 			local base = ENTRY_STYLE[entry.style or "pack"] or ENTRY_STYLE.pack
@@ -460,8 +463,15 @@ function ShopUI.start()
 				BaseUI.skinButton(odds, "laiton")
 				odds.Activated:Connect(function()
 					dim.Visible = false
-					CrateUI.open()
+					if entry.id == "dynamite" then
+						BaseUI.openPanel("dynamite") -- ses chances dépendent de la profondeur (DynamiteUI)
+					else
+						CrateUI.open()
+					end
 				end)
+				if tabId ~= "crates" then
+					table.insert(randomCards, card) -- hors de l'onglet Caisses : la carte seule est masquée dans les régions restreintes
+				end
 			end
 			productButton(card, entry, {
 				AnchorPoint = Vector2.new(0.5, 1),
@@ -486,6 +496,9 @@ function ShopUI.start()
 	local function applyPolicy()
 		local allowed = player:GetAttribute("PaidRandomRestricted") == false
 		tabGrids.crates.Visible = allowed
+		for _, card in randomCards do
+			card.Visible = allowed
+		end
 		restrictedNote.Visible = not allowed
 		if #tabEntries.crates == 0 then
 			tabButtons.crates.Visible = false

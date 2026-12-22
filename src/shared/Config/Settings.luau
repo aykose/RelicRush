@@ -220,6 +220,7 @@ Settings.Features = {
 	-- Marché du serveur (MarketService + MarketUI). Acheter demande deux joueurs : laisser false tant qu'il n'est pas testé à deux.
 	-- 2026-12-22 : branché à la Réserve (vente depuis la Réserve, acheteur au musée plein -> sa Réserve) ; mise en vente testée seul, ACHAT À TESTER À DEUX.
 	market = false,
+	secretWing = true, -- Aile Secrète : cachettes et récompenses d'Aile finie (SecretService, Config/SecretWing)
 	codes = true, -- codes cadeaux en nombre limité (CodeService, docs/CODES.md)
 }
 

@@ -13,6 +13,7 @@ local CrateRules = require(ReplicatedStorage.Shared.CrateRules)
 local Crates = require(ReplicatedStorage.Shared.Config.Crates)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local Relics = require(ReplicatedStorage.Shared.Config.Relics)
+local SecretWing = require(ReplicatedStorage.Shared.Config.SecretWing)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local WingRules = require(ReplicatedStorage.Shared.WingRules)
 local Wings = require(ReplicatedStorage.Shared.Config.Wings)
@@ -316,7 +317,7 @@ function CrateUI.start()
 		local waiting = number("ReserveCount")
 		waitingLabel.Text = if waiting > 0 then text("ui.crates.waiting", waiting) else ""
 		waitingLabel.Visible = waiting > 0
-		oddsTitle.Text = text("ui.crates.odds")
+		oddsTitle.Text = text("ui.crates.odds.variant", SecretWing.variantOdds)
 		local maxWeight = 0
 		for _, rarity in Relics.Rarities do
 			maxWeight = math.max(maxWeight, crate.weights[rarity.id] or 0)

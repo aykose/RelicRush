@@ -34,6 +34,7 @@ local MonetizationService = require(Services.MonetizationService)
 local SeasonService = require(Services.SeasonService)
 local DailyService = require(Services.DailyService)
 local PlayGiftService = require(Services.PlayGiftService)
+local SecretService = require(script.Services.SecretService)
 local CodeService = require(Services.CodeService)
 local QuestService = require(Services.QuestService)
 local EventService = require(Services.EventService)
@@ -97,6 +98,7 @@ CrateService.start()
 PitService.start()
 PlayGiftService.start()
 CodeService.start()
+SecretService.start() -- Aile Secrète (2026-12-22)
 ReferralService.start()
 MarketService.start()
 EventService.run() -- événements de serveur (Heure Dorée, météorites)
@@ -113,6 +115,37 @@ if game:GetService("RunService"):IsStudio() then
 	local hooks = Instance.new("BindableFunction")
 	hooks.Name = "DevHooks"
 	local actions: { [string]: (...any) -> any } = {
+		-- Aile Secrète (2026-12-22) : découvre toutes les reliques tirables d'une Aile (la récompense suit au passage de SecretService).
+		fillCodex = function(player: Player, wingId: string)
+			local data = DataService.get(player)
+			if data == nil then
+				return nil
+			end
+			for _, item in require(game:GetService("ReplicatedStorage").Shared.Config.Relics).Items do
+				if item.wing == wingId and item.obtainable ~= false then
+					data.codex[item.id] = true
+				end
+			end
+			return true
+		end,
+		-- Variantes secrètes : change la chance (1 = toujours) le temps du test.
+		variantOdds = function(odds: number)
+			local config = require(game:GetService("ReplicatedStorage").Shared.Config.SecretWing) :: any
+			config.variantOdds = odds
+			return odds
+		end,
+		grantRelic = function(player: Player, itemId: string, mutationId: string?)
+			local data = DataService.get(player)
+			local placed = data ~= nil and CrateService.grantRelic(player, data, itemId, mutationId)
+			EconomyService.refreshIncome(player)
+			return placed
+		end,
+		addCrates = function(player: Player, crateId: string, count: number)
+			return CrateService.addCrates(player, crateId, count)
+		end,
+		addDynamite = function(player: Player, count: number)
+			return PitService.addDynamite(player, count)
+		end,
 		openTomb = function()
 			return PitService.debugOpenTomb()
 		end,

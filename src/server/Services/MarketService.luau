@@ -195,6 +195,10 @@ local function handleList(player: Player, slot: any, price: any)
 		notify(player, "err.trade.locked")
 		return
 	end
+	if RelicInfo.isUnique(record.item) then
+		notify(player, "err.trade.unique")
+		return
+	end
 	-- Les reliques exigées par le Rebirth ne comptent que dans le musée : seules celles-là sont protégées de la vente.
 	if not fromReserve and RebirthRules.isRequiredItem(record.item, data.rebirths) then
 		notify(player, "err.trade.protected")

@@ -256,6 +256,16 @@ Pit.Specials = {
 	},
 } :: { Special }
 
+-- DYNAMITE achetée en Robux (décision du propriétaire, 2026-12-22 : « il doit pouvoir avoir les pièces et les Gangues qui vont avec »). Contenu
+-- aléatoire payant : chances affichées avant l'achat (DynamiteUI), refusée si PolicyService l'interdit, reliques marquées « payées ».
+Pit.Dynamite = {
+	radius = 1, -- cube de 3 x 3 x 3 = 27 blocs au plus
+	minPickaxe = 2, -- force minimale : avec la pioche 1, seules 2 rangées (18 blocs) seraient permises et l'achat serait inutilisable
+	minBlocks = 20, -- moins de blocs autour du joueur : refus, rien n'est consommé
+	minGangues = 2, -- garanties par explosion (un achat ne donne jamais rien)
+	maxOwned = 50,
+}
+
 Pit.Sites = {
 	{
 		id = "Classic",

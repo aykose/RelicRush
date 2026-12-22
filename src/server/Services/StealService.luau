@@ -13,6 +13,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local DefenseRules = require(ReplicatedStorage.Shared.DefenseRules)
@@ -159,6 +160,9 @@ local function evaluate(thief: Player, victimUserId: any, slot: any, ignoredLock
 		return nil, "err.alreadyTaken"
 	end
 
+	if RelicInfo.isUnique(record.item) then
+		return nil, "err.steal.unique" -- Aile Secrète : une relique unique ne se regagne pas
+	end
 	if isAway(thief) then
 		return nil, "err.steal.busy"
 	end

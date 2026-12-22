@@ -184,6 +184,37 @@ def material(img):
 
 # ---------- assemblage ----------
 
+def face_outward(bm):
+    """2026-12-22 : recalc_face_normals laissait des morceaux entiers à l'envers, que Roblox n'affiche pas (l'anneau de la Couronne était
+    transparent). On retourne chaque morceau fermé dont le volume signé est négatif."""
+    seen, flip = set(), []
+    for f in bm.faces:
+        if f in seen:
+            continue
+        stack, island = [f], []
+        seen.add(f)
+        while stack:
+            g = stack.pop()
+            island.append(g)
+            for e in g.edges:
+                for h in e.link_faces:
+                    if h not in seen:
+                        seen.add(h)
+                        stack.append(h)
+        ref = island[0].verts[0].co.copy()
+        volume = 0.0
+        for g in island:
+            vs = [v.co - ref for v in g.verts]
+            for i in range(1, len(vs) - 1):
+                volume += vs[0].dot(vs[i].cross(vs[i + 1]))
+        if volume < 0:
+            flip += island
+    if flip:
+        bmesh.ops.reverse_faces(bm, faces=flip)
+    bm.normal_update()
+    return len(flip)
+
+
 def assemble(rid, parts, atlas, scene):
     bm_all = bmesh.new()
     uvl = bm_all.loops.layers.uv.new("UVMap")
@@ -208,6 +239,7 @@ def assemble(rid, parts, atlas, scene):
     for v in bm_all.verts:
         v.co = to_blender(v.co)
     bmesh.ops.recalc_face_normals(bm_all, faces=bm_all.faces[:])
+    face_outward(bm_all)
     lo = Vector([min(v.co[i] for v in bm_all.verts) for i in range(3)])
     hi = Vector([max(v.co[i] for v in bm_all.verts) for i in range(3)])
     center, dims = (lo + hi) / 2, hi - lo

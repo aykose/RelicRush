@@ -12,6 +12,8 @@ local Codex = require(ReplicatedStorage.Shared.Config.Codex)
 local CodexRules = require(ReplicatedStorage.Shared.CodexRules)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local Relics = require(ReplicatedStorage.Shared.Config.Relics)
+local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
+local SecretWing = require(ReplicatedStorage.Shared.Config.SecretWing)
 local Wings = require(ReplicatedStorage.Shared.Config.Wings)
 
 local C = BaseUI.Colors
@@ -29,6 +31,13 @@ local rarityById: { [string]: Relics.Rarity } = {}
 for _, rarity in Relics.Rarities do
 	rarityById[rarity.id] = rarity
 end
+
+-- Onglets : les Ailes de la config, puis l'Aile Secrète (elle n'est pas dans Config/Wings : ni Gouffre, ni caisse).
+local tabList: { Wings.Wing } = table.clone(Wings.List)
+table.insert(
+	tabList,
+	{ id = SecretWing.id, order = 99, nameKey = SecretWing.nameKey, requiredRebirth = 0, enabled = true } :: any
+)
 
 -- Reliques d'une Aile, de la plus commune à la plus rare (ordre stable : rareté, puis position dans la config).
 local function itemsOfWing(wingId: string): { Relics.Item }
@@ -118,22 +127,30 @@ function CatalogueUI.start()
 	local selectedWing = Wings.List[1].id
 	local tabsRow = new("Frame", {
 		Position = UDim2.fromOffset(16, 8),
-		Size = UDim2.fromOffset(588, 30),
+		Size = UDim2.fromOffset(452, 30), -- « Mes reliques » commence à 476
 		BackgroundTransparency = 1,
 	}, content)
 	new("UIListLayout", {
 		FillDirection = Enum.FillDirection.Horizontal,
-		HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		HorizontalAlignment = Enum.HorizontalAlignment.Left,
 		Padding = UDim.new(0, 6),
 		SortOrder = Enum.SortOrder.LayoutOrder,
 	}, tabsRow)
 	local tabs: { [string]: TextButton } = {}
-	for _, wing in Wings.List do
+	local soonShown = false
+	for _, wing in tabList do
+		-- Une seule Aile « Bientôt » (la prochaine) : la rangée s'arrête avant « Mes reliques » (les autres onglets passaient dessous).
+		if not wing.enabled then
+			if soonShown then
+				continue
+			end
+			soonShown = true
+		end
 		local tab = new("TextButton", {
 			LayoutOrder = wing.order,
-			Size = UDim2.fromOffset(if wing.enabled then 100 else 54, 30),
+			Size = UDim2.fromOffset(if wing.enabled then 100 else 34, 30),
 			TextSize = 14,
-			Text = if wing.enabled then text(wing.nameKey) else text("catalogue.wingTab", wing.order),
+			Text = if wing.enabled then text(wing.nameKey) else tostring(wing.order),
 		}, tabsRow)
 		BaseUI.skinButton(tab, "bois")
 		tabs[wing.id] = tab
@@ -224,11 +241,12 @@ function CatalogueUI.start()
 		TextColor3 = C.FOREST,
 		TextXAlignment = Enum.TextXAlignment.Center,
 	})
+	BaseUI.fit(bonusLabel, 10) -- les indices peuvent être longs
 
 	local function refresh()
 		local found = CodexRules.decode(player:GetAttribute("Codex"))
 		local wing
-		for _, candidate in Wings.List do
+		for _, candidate in tabList do
 			if candidate.id == selectedWing then
 				wing = candidate
 			end
@@ -247,6 +265,7 @@ function CatalogueUI.start()
 			end
 		end
 		local discovered = 0
+		local secret = selectedWing == SecretWing.id
 		for index, item in items do
 			local rarity = rarityById[item.rarity]
 			local known = found[item.id] == true
@@ -282,6 +301,27 @@ function CatalogueUI.start()
 				TextStrokeTransparency = 0.2,
 				Text = if known then text(item.nameKey) else "???",
 			})
+			local hintKey = SecretWing.Hints[item.id]
+			local baseItem = if item.base ~= nil then RelicInfo.getItem(item.base) else nil
+			if secret and (baseItem ~= nil or (not known and hintKey ~= nil)) then
+				new("TextButton", {
+					Name = "Hint",
+					Size = UDim2.fromScale(1, 1),
+					BackgroundTransparency = 1,
+					Text = "",
+				}, cell).Activated:Connect(function()
+					BaseUI.playClick()
+					if baseItem == nil then
+						bonusLabel.Text = text(hintKey :: string)
+					elseif found[baseItem.id] then
+						bonusLabel.Text = text("secret.hint.variant", text(baseItem.nameKey), SecretWing.variantOdds)
+					else
+						-- La base n'est pas encore découverte : on ne dit pas son nom, seulement où la chercher.
+						bonusLabel.Text =
+							text("secret.hint.base", text("wing." .. string.lower(baseItem.wing)), text(rarity.nameKey))
+					end
+				end)
+			end
 		end
 
 		local total = #items
@@ -290,6 +330,12 @@ function CatalogueUI.start()
 		wingLabel.Text = if wing ~= nil and wing.enabled
 			then text("catalogue.wingProgress", text(wing.nameKey), percent)
 			else ""
+		if secret then
+			setLabel.Text = text("secret.progress", discovered, total)
+			fill.Size = UDim2.fromScale(discovered / math.max(1, total), 1)
+			bonusLabel.Text = text("secret.touch")
+			return
+		end
 		local inSet = discovered % Codex.setSize
 		setLabel.Text = text("catalogue.nextSet", inSet, Codex.setSize)
 		fill.Size = UDim2.fromScale(inSet / Codex.setSize, 1)

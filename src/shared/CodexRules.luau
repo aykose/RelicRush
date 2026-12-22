@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Codex = require(ReplicatedStorage.Shared.Config.Codex)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
+local SecretWing = require(ReplicatedStorage.Shared.Config.SecretWing)
 
 local CodexRules = {}
 
@@ -48,6 +49,9 @@ end
 -- Bonus de revenu d'UNE Aile (0,2 = +20 %) : +5 % par set complet de CETTE Aile, applicable UNIQUEMENT au revenu des reliques de cette Aile (décision de l'utilisateur, 2026-11-04).
 -- Plafonné par Aile (`Codex.maxBonus`).
 function CodexRules.bonusForWing(codex: Codex, wingId: string): number
+	if wingId == SecretWing.id then
+		return 0 -- Aile Secrète : pour la collection, pas pour le revenu
+	end
 	local count = CodexRules.countByWing(codex)[wingId] or 0
 	return math.min(Codex.maxBonus, (count // Codex.setSize) * Codex.bonusPerSet)
 end
@@ -57,7 +61,7 @@ function CodexRules.bonuses(codex: Codex): { [string]: number }
 	local result: { [string]: number } = {}
 	for wingId, count in CodexRules.countByWing(codex) do
 		local sets = count // Codex.setSize
-		if sets > 0 then
+		if sets > 0 and wingId ~= SecretWing.id then
 			result[wingId] = math.min(Codex.maxBonus, sets * Codex.bonusPerSet)
 		end
 	end

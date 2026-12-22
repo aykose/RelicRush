@@ -144,6 +144,9 @@ function FeedbackUI.start()
 			return
 		end
 		local extras: { string } = {}
+		if RelicInfo.isVariant(payload.itemId) then
+			table.insert(extras, text("secret.variant"))
+		end
 		if mutationId ~= nil then
 			local mutation = RelicInfo.getMutation(mutationId)
 			if mutation ~= nil then
@@ -314,7 +317,7 @@ function FeedbackUI.start()
 		if type(codexText) == "string" then
 			for itemId in CodexRules.decode(codexText) do
 				local rarity = RelicInfo.getItemRarity(itemId)
-				if rarity ~= nil and rarity.order > highest then
+				if rarity ~= nil and rarity.order > highest and not RelicInfo.isUnique(itemId) then
 					highest = rarity.order
 				end
 			end

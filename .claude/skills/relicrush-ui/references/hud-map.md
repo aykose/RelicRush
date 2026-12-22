@@ -19,6 +19,7 @@ in pixels on desktop; on phone everything is scaled by UIScale, so keep the same
 | Bottom right | Roblox touch jump button (phone) | keep free | - |
 | Centre | PitWingGui → Dim (« AILE DU GOUFFRE », 520x280, one tile per unlocked wing; opened by the violet « Aile : … » button, order 3 of the Pit column, shown from 2 unlocked wings; 2026-12-22). Rebuild buttons only on real state changes, never every second (a click between down and up is lost) | centre | 16 |
 | Centre | BagGui → Dim (« CONTENU DU SAC », 560x260, 4 tiles by Gangue size; opened by touching « Sac 3/5 » in the Pit column, invisible button OpenBag; 2026-12-22). Short window titles get hidden by the centred icon: use 2+ words | centre | 16 |
+| Right, left of the Pit column | "Quest ready" badge (QuestBadgeGui, 64 px, at -206 / 100), below every window | top right | 6 |
 | Centre | Windows / modals (centred on the WHOLE screen, same 12 px margin top and bottom, icon included; `options.height` must cover the content, e.g. Rift 496) (Shop, Catalogue, Season, Daily, Quest, Rebirth, Reserve, MyRelics, Upgrades, Security, Rift, Market, Trade): all `BaseUI.window`, fitted under the top bar | centre | 16-17 |
 | Centre | WelcomeBackGui, TutorialGui → Welcome | centre | 8-19 |
 | Run only | CombatGui (Power 1520,460; Dodge 1424,520; AbandonHolder bottom centre -12, 230x44 labelled pill « Quitter la Fouille » / « Appuie encore pour quitter », 2026-12-22) | - | 6 |
@@ -34,6 +35,11 @@ in pixels on desktop; on phone everything is scaled by UIScale, so keep the same
   tutorial "Well done" (1), hints (0). The daily auto-open also waits until no window is open (`BaseUI.anyPanelOpen`, `BaseUI.panelsChanged`). The tutorial bubble hides while a moment shows; `cover` moves the top stack off screen.
   A new popup that appears on its own (not on a click) must be a moment.
   The bottom toast (ToastGui) is disabled while a moment shows, so it never covers a window.
+
+## Pit column: Dynamite (2026-12-22)
+
+- PitGui → Column → Dynamite (order 5, under "Refine all", above the Workshop line): only within 50 studs of the Pit, if the player owns one
+  or may buy one. Opens DynamiteGui (window 660x380, DisplayOrder 16, panel "dynamite"): use, buy, odds per depth.
 
 ## Known overlaps to watch
 

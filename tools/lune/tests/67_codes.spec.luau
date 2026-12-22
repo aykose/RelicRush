@@ -35,7 +35,8 @@ H.test("Codes : une ligne fausse est refusée en entier", function()
 	do
 		H.eq((CodeRules.parseEntry(bad)), nil, name)
 	end
-	local codes, problems = CodeRules.parse({ ["noel2026"] = { max = 1, fragments = 1 }, ["X"] = { max = 1, fragments = 1 } })
+	local codes, problems =
+		CodeRules.parse({ ["noel2026"] = { max = 1, fragments = 1 }, ["X"] = { max = 1, fragments = 1 } })
 	H.ok(codes.NOEL2026 ~= nil, "nom normalisé")
 	H.eq(#problems, 1, "le mauvais est signalé")
 	H.eq(next((CodeRules.parse(nil))), nil, "pas de configuration : aucun code")
@@ -59,8 +60,19 @@ end)
 H.test("Codes : textes EN et FR", function()
 	for _, key in
 		{
-			"code.button", "code.caption", "code.hint", "code.placeholder", "code.submit", "ok.code.claimed", "ok.code.relic",
-			"err.code.unknown", "err.code.used", "err.code.expired", "err.code.empty", "err.code.retry", "err.code.wait",
+			"code.button",
+			"code.caption",
+			"code.hint",
+			"code.placeholder",
+			"code.submit",
+			"ok.code.claimed",
+			"ok.code.relic",
+			"err.code.unknown",
+			"err.code.used",
+			"err.code.expired",
+			"err.code.empty",
+			"err.code.retry",
+			"err.code.wait",
 		}
 	do
 		H.ok(Locale.get("en-us", key) ~= key, key .. " EN")

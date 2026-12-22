@@ -25,6 +25,7 @@ export type Gangue = {
 	table: number?, -- table de restauration (état "restoring")
 	startedAt: number?,
 	duration: number?,
+	paid: boolean?, -- sortie d'une dynamite payée : la relique sera marquée « payée » (échange bloqué si PolicyService l'interdit)
 }
 
 export type Referral = {
@@ -43,6 +44,7 @@ export type PitState = {
 	nextOrder: number,
 	restored: number, -- Gangues restaurées dans la vie du compte (la première est rapide : tutoriel)
 	blocks: number, -- blocs cassés dans la vie du compte (quêtes, Clubs)
+	dynamite: number, -- dynamites achetées en Robux, pas encore utilisées
 	wing: string?, -- Aile choisie pour les reliques des Gangues (WingRules.lootWing) ; nil = la meilleure débloquée
 	wingChangedAt: number, -- dernier changement d'Aile (os.time), 0 = jamais : un changement par heure (Pit.WingChoice)
 	referral: Referral,
@@ -63,6 +65,7 @@ function PitData.newState(): PitState
 		nextOrder = 1,
 		restored = 0,
 		blocks = 0,
+		dynamite = 0,
 		wing = nil,
 		wingChangedAt = 0,
 		referral = { by = 0, rewarded = false, day = 0, count = 0 },
@@ -90,6 +93,7 @@ function PitData.sanitize(raw: any): PitState
 	clean.speed = wholeNumber(raw.speed, 1, 1, #Restore.SpeedLevels)
 	clean.restored = wholeNumber(raw.restored, 0, 0, 2 ^ 53)
 	clean.blocks = wholeNumber(raw.blocks, 0, 0, 2 ^ 53)
+	clean.dynamite = wholeNumber(raw.dynamite, 0, 0, 1000)
 	clean.wing = if type(raw.wing) == "string" and #raw.wing <= 32 then raw.wing else nil
 	clean.wingChangedAt = wholeNumber(raw.wingChangedAt, 0, 0, 2 ^ 53)
 	local referral: any = if type(raw.referral) == "table" then raw.referral else {}
@@ -122,6 +126,7 @@ function PitData.sanitize(raw: any): PitState
 					table = nil,
 					startedAt = nil,
 					duration = nil,
+					paid = if g.paid == true then true else nil,
 				}
 				if state == "restoring" then
 					local tableIndex = wholeNumber(g.table, 0, 0, 1000) -- pas de plafond silencieux : une table inexistante renvoie dans la file
@@ -174,6 +179,11 @@ function PitData.total(state: PitState): number
 		n += 1
 	end
 	return n
+end
+
+-- Place pour `count` Gangues de plus sous le garde-fou de la sauvegarde ?
+function PitData.hasRoom(state: PitState, count: number): boolean
+	return PitData.total(state) + count <= MAX_GANGUES
 end
 
 -- Met une Gangue trouvée dans le sac. Rend false si le sac est plein (la Gangue reste dans le bloc : le serveur ne la tire même pas)

@@ -56,7 +56,10 @@ end
 -- Cette relique survit au Rebirth de niveau `level`. Un item inconnu de la config est GARDÉ : on ne perd jamais une relique par erreur.
 function RebirthRules.isKept(itemId: string, level: number?): boolean
 	local rarity = RelicInfo.getItemRarity(itemId)
-	return rarity == nil or rarity.order >= RebirthRules.keepOrderFor(level)
+	return rarity == nil
+		or RelicInfo.isUnique(itemId)
+		or RelicInfo.isVariant(itemId)
+		or rarity.order >= RebirthRules.keepOrderFor(level)
 end
 
 -- Réserve après le Rebirth de niveau `level` (2026-12-22 : elle est remise à zéro comme le musée, mêmes raretés gardées ; les reliques
@@ -156,7 +159,12 @@ function RebirthRules.evaluateLevel(
 	-- Identifiants triés (résultat déterministe) ; les reliques mutées passent en premier (elles servent d'abord l'exigence de mutation).
 	local ids: { string } = {}
 	for id in records do
-		if isLocked == nil or not isLocked(id) then
+		-- Une relique unique ou une variante (Aile Secrète, toujours gardées) ne compte jamais comme « une Rare ou mieux » : elle est toujours là.
+		if
+			(isLocked == nil or not isLocked(id))
+			and not RelicInfo.isUnique(records[id].item)
+			and not RelicInfo.isVariant(records[id].item)
+		then
 			table.insert(ids, id)
 		end
 	end

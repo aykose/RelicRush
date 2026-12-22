@@ -87,14 +87,23 @@ function QuestUI.start()
 
 	-- Pastille « quête prête » : petit bouton rond (livre) sous le cadeau de la récompense de connexion, visible seulement quand une quête terminée attend et que la fenêtre est fermée.
 	-- Pas pendant le tutoriel. Ce n'est pas un bouton de menu du HUD (il ne se cache pas en mode plaques).
+	-- Calque à part, SOUS les fenêtres (16) : sur iPhone elle couvrait les boutons du Catalogue.
+	local badgeGui = new("ScreenGui", {
+		Name = "QuestBadgeGui",
+		ResetOnSpawn = false,
+		DisplayOrder = 6,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
+	}, player:WaitForChild("PlayerGui"))
+	BaseUI.hideInExpedition(badgeGui)
 	local badgeButton = new("TextButton", {
 		Name = "QuestButton",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -12, 0, 280),
+		Position = UDim2.new(1, -206, 0, 100), -- à GAUCHE de la colonne du Gouffre (180 px) : elle passait par-dessus ses boutons
 		Size = UDim2.fromOffset(64, 64),
 		Text = "",
 		Visible = false,
-	}, gui)
+	}, badgeGui)
 	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, badgeButton) -- avant skinButton : il garde ce coin rond
 	BaseUI.skinButton(badgeButton, "vert")
 	BaseUI.icon(badgeButton, "book", {

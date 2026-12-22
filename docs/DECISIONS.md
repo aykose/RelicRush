@@ -1250,3 +1250,22 @@ Choix du propriétaire entre le masque et le sarcophage : le sarcophage.
   (`promoCodes`, serveur seulement, modifiable sans publier), limite globale par compteur DataStore (UpdateAsync, place réservée AVANT de
   verser, rendue si le versement échoue), une fois par joueur (data.codes), pause d'une minute après 8 codes faux. CodeRules (pur),
   CodeService, CodeUI. Mode d'emploi : docs/CODES.md. Interrupteur : Settings.Features.codes.
+- 2026-12-22 : AILE SECRÈTE (demande du propriétaire). Pas de Gouffre, tapis ni caisse : elle n'est PAS dans Config/Wings mais dans
+  Config/SecretWing (reliques `wing = "Special"`, « Secret » étant déjà une rareté) et n'a qu'un onglet du Catalogue. 9 reliques : les 3
+  spéciales existantes + 6 UNIQUES (`unique = true`, 1 pièce/s) : 2 pour une Aile finie à 100 % (vérifié toutes les 3 s, vaut aussi pour les
+  anciens joueurs), 4 cachées dans la carte (construites par SecretService, invite « ??? »). Une fois par compte (data.secret.taken). Une unique
+  ne se regagne pas : ni vente, ni vol, ni échange, gardée à tout Rebirth, et elle ne compte ni comme « une Rare ou mieux » au Rebirth ni dans
+  l'objectif du HUD. Pas de bonus de set pour cette Aile. Interrupteur : Settings.Features.secretWing.
+  VARIANTES : par Aile, une relique de base par rareté (16 en tout) a un double secret (« Le Pinceau caca »), relique à part entière de l'Aile
+  Secrète (`base` dans Config/Relics). Quand la base est déjà au Catalogue, chaque exemplaire tiré (Gangue, caisse, tapis) a 1 chance sur 2000 d'être
+  la variante ; aucun boost ne change ce nombre. Même revenu et même prix que la base, vendable et volable comme elle, gardée au Rebirth, ne
+  remplace jamais une relique exigée par le Rebirth sortie d'une caisse. (Un premier essai en mutation « Fantôme » x10 a été abandonné : mal compris.)
+  Catalogue : une seule Aile « bientôt » affichée, les onglets passaient sous « Mes reliques ».
+  Modèles : tools/blender/relics5_secret.py -> assets/relics5 (palette v4 réutilisée, aucune image nouvelle).
+- 2026-12-22 : DYNAMITE EN ROBUX (demande du propriétaire). 199 R$ (aligné sur « 3 caisses » : ~3,8 Gangues mesurées par explosion). Elle s'ajoute
+  à un stock (data.pit.dynamite, gardé au Rebirth) et s'utilise depuis une fenêtre près du Gouffre, jamais d'un seul toucher. Le serveur choisit le
+  cube 3x3x3 le plus plein à 2 cases du joueur ; moins de 20 blocs = refus sans rien consommer. Jamais le Noyau ; elle suit la pioche du
+  joueur, avec au moins la force de la pioche 2 (sinon 18 blocs au plus : inutilisable pour un débutant qui a payé). Pièces, Fragments et
+  Gangues des blocs, 2 Gangues garanties, sac plein -> Atelier. Contenu aléatoire payant : chances par profondeur affichées avant l'achat
+  (DynamiteUI, bouton % de la Boutique), masquée et refusée si PaidRandomRestricted, reliques marquées `paid`.
+- 2026-12-22 : 7 produits et 2 passes créés dans le Creator Hub (accord du propriétaire), sans image à eux. Plus aucun identifiant à 0 dans Products.

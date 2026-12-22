@@ -281,6 +281,80 @@ function PitRules.blastArea(x: number, y: number, z: number, blast: number): { {
 	return out
 end
 
+-- Blocs qu'une dynamite ACHETÉE peut casser autour du centre (x, y, z), centre compris : encore là, hors Noyau, et permis par la pioche du joueur
+-- (la dynamite n'est pas un raccourci vers la profondeur).
+function PitRules.dynamiteCells(
+	broken: { [string]: boolean },
+	pickaxe: number,
+	x: number,
+	y: number,
+	z: number
+): { { number } }
+	local cells = PitRules.blastArea(x, y, z, Pit.Dynamite.radius)
+	if PitRules.inBounds(x, y, z) and not PitRules.isCoreRow(y) then
+		table.insert(cells, { x, y, z })
+	end
+	local out: { { number } } = {}
+	for _, cell in cells do
+		local layer = Pit.Layers[PitRules.layerIndexAt(cell[2])]
+		if
+			not broken[PitRules.key(cell[1], cell[2], cell[3])]
+			and math.max(pickaxe, Pit.Dynamite.minPickaxe) >= layer.minPickaxe
+		then
+			table.insert(out, cell)
+		end
+	end
+	return out
+end
+
+-- Meilleur endroit pour la dynamite près de la case (x, y, z) du joueur : le cube qui a le plus de blocs, le plus proche en cas d'égalité.
+-- Rend nil s'il n'y a pas assez de blocs (Pit.Dynamite.minBlocks).
+function PitRules.dynamiteSpot(
+	broken: { [string]: boolean },
+	pickaxe: number,
+	x: number,
+	y: number,
+	z: number
+): { { number } }?
+	local best: { { number } }? = nil
+	local bestCount, bestDistance = Pit.Dynamite.minBlocks - 1, math.huge
+	for dx = -2, 2 do
+		for dy = -2, 3 do
+			for dz = -2, 2 do
+				local cells = PitRules.dynamiteCells(broken, pickaxe, x + dx, y + dy, z + dz)
+				local distance = dx * dx + dy * dy + dz * dz
+				if #cells > bestCount or (#cells == bestCount and distance < bestDistance) then
+					best, bestCount, bestDistance = cells, #cells, distance
+				end
+			end
+		end
+	end
+	return if bestCount >= Pit.Dynamite.minBlocks then best else nil
+end
+
+-- Chances affichées avant l'achat, pour une couche : Gangue par bloc (en %), puis rareté d'une Gangue (somme 100 %), sans boost de chance.
+function PitRules.gangueOdds(layerIndex: number): (number, { { id: string, percent: number } })
+	local layer = Pit.Layers[layerIndex]
+	local total = 0
+	for _, weight in layer.rarityWeights do
+		total += weight
+	end
+	local list = {}
+	for _, rarity in Relics.Rarities do
+		local weight = layer.rarityWeights[rarity.id]
+		if weight ~= nil and weight > 0 then
+			table.insert(list, { id = rarity.id, percent = weight / total * 100 })
+		end
+	end
+	return layer.gangueChance, list
+end
+
+-- Case du Gouffre qui contient ce décalage par rapport à l'origine (inverse de worldOffset).
+function PitRules.cellAt(ox: number, oy: number, oz: number): (number, number, number)
+	local size = Pit.Grid.blockSize
+	return math.round(ox / size), math.round(-oy / size + 0.5), math.round(oz / size)
+end
+
 -- Rangée du Noyau (couche « core », la dernière) : ses blocs cassés ouvrent le Tombeau (décision du propriétaire, 2026-12-21).
 function PitRules.isCoreRow(y: number): boolean
 	return y >= 1 and y <= PitRules.depth and Pit.Layers[PitRules.layerIndexAt(y)].core == true

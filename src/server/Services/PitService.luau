@@ -22,6 +22,7 @@ local PitRules = require(ReplicatedStorage.Shared.PitRules)
 local Quests = require(ReplicatedStorage.Shared.Config.Quests)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local RestoreRules = require(ReplicatedStorage.Shared.RestoreRules)
+local SecretRules = require(ReplicatedStorage.Shared.SecretRules)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local Social2 = require(ReplicatedStorage.Shared.Config.Social2)
 local ToolRules = require(ReplicatedStorage.Shared.ToolRules)
@@ -184,6 +185,7 @@ local function publishMine(player: Player)
 		backpack = data.pit.backpack,
 		tables = data.pit.tables,
 		speed = data.pit.speed,
+		dynamite = data.pit.dynamite,
 		capacity = ToolRules.capacity(data.pit.backpack, data.passes.bigBackpack == true),
 		gangues = PitData.publicView(data.pit),
 		lootWing = WingRules.lootWing(data.pit.wing, data.rebirths), -- sélecteur d'Aile (2026-12-22)
@@ -494,7 +496,7 @@ local function rollGangue(player: Player, rarityId: string, luck: number): PitDa
 		local roll = RelicFactory.rollFixedRarity(wing, RARITY_FALLBACK[index], { wing = wing, rarityLuck = luck })
 		if roll ~= nil then
 			return {
-				item = roll.itemId,
+				item = SecretRules.rollVariant(data.codex, roll.itemId, rng:NextNumber()),
 				mutation = roll.mutationId,
 				rarity = roll.rarityId,
 				size = PitRules.sizeOf(roll.rarityId),
@@ -514,8 +516,11 @@ local function columnKey(x: number, z: number): string
 	return x .. "," .. z
 end
 
+-- Dynamite achetée : butin additionné et annoncé une seule fois ; sac plein -> Atelier (jamais perdu) ; `force` : Gangue garantie sur ce bloc.
+type Blast = { earned: number, fragments: number, gangues: number, force: boolean }
+
 -- Butin d'un bloc cassé pour ce joueur. Pièces et Fragments passent par leurs services : rien n'est écrit ici.
-local function reward(player: Player, block: PitRules.Block)
+local function reward(player: Player, block: PitRules.Block, blast: Blast?)
 	local data = DataService.get(player)
 	if data == nil then
 		return
@@ -527,7 +532,7 @@ local function reward(player: Player, block: PitRules.Block)
 	local fervor = PitRules.fervorActive(fervorUntil, Workspace:GetServerTimeNow())
 	local loot = PitRules.rollLoot(mine, block, luck, if fervor then 1 + Pit.Fervor.coinBonus else 1, function()
 		return rng:NextNumber()
-	end, if fervor then 1 + Pit.Fervor.gangueBonus else 1)
+	end, if blast ~= nil and blast.force then math.huge elseif fervor then 1 + Pit.Fervor.gangueBonus else 1)
 	if loot.coins > 0 then
 		EconomyService.add(player, loot.coins)
 	end
@@ -546,6 +551,19 @@ local function reward(player: Player, block: PitRules.Block)
 	local capacity = ToolRules.capacity(data.pit.backpack, data.passes.bigBackpack == true)
 	local size: string? = nil
 	local bagFull = false
+	if blast ~= nil then
+		blast.earned += loot.coins
+		blast.fragments += loot.fragments
+		local gangue = if loot.gangue ~= nil then rollGangue(player, loot.gangue.rarity, luck) else nil
+		if gangue ~= nil then
+			gangue.paid = true
+			local id = HttpService:GenerateGUID(false)
+			if PitData.addToBag(data.pit, id, gangue, capacity) or PitData.addToWorkshop(data.pit, id, gangue) then
+				blast.gangues += 1
+			end
+		end
+		return
+	end
 	if loot.gangue ~= nil then
 		if PitData.count(data.pit, "bag") >= capacity then
 			bagFull = true -- la Gangue reste dans la roche : le joueur est prévenu, il doit d'abord vider son sac
@@ -802,6 +820,61 @@ local function durationFor(data: DataService.PlayerData): (PitData.Gangue, boole
 	end
 end
 
+-- Dynamite achetée : le serveur choisit le cube de blocs le plus plein autour du joueur. Rien n'est consommé en cas de refus. Aucun yield.
+local function handleDynamite(player: Player)
+	if not enabled() or not actionAllowed(player) then
+		return
+	end
+	local data = DataService.get(player)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if data == nil or root == nil or not root:IsA("BasePart") or humanoid == nil or humanoid.Health <= 0 then
+		return
+	end
+	if data.pit.dynamite < 1 then
+		notify(player, "err.dynamite.none")
+		return
+	end
+	if refilling or collapsing then
+		notify(player, "err.dynamite.place")
+		return
+	end
+	local offset = root.Position - origin()
+	if not (offset.Magnitude <= 1000) then
+		return -- position NaN ou absurde
+	end
+	local px, py, pz = PitRules.cellAt(offset.X, offset.Y, offset.Z)
+	local cells = PitRules.dynamiteSpot(broken, data.pit.pickaxe, px, py, pz)
+	if cells == nil then
+		notify(player, "err.dynamite.place")
+		return
+	end
+	if not PitData.hasRoom(data.pit, #cells) then
+		notify(player, "err.dynamite.full")
+		return
+	end
+	data.pit.dynamite -= 1
+	local blast: Blast = { earned = 0, fragments = 0, gangues = 0, force = false }
+	local keys: { string } = {}
+	for index, cell in cells do
+		local key = PitRules.key(cell[1], cell[2], cell[3])
+		local plain = rubble[key] -- lu AVANT breakAt, qui l'efface
+		if breakAt(cell[1], cell[2], cell[3]) then
+			table.insert(keys, key)
+			-- Les derniers blocs donnent une Gangue à coup sûr si le minimum garanti n'est pas encore atteint.
+			blast.force = Pit.Dynamite.minGangues - blast.gangues > #cells - index
+			reward(player, PitRules.blockAt(site, seed, cell[1], cell[2], cell[3], plain), blast)
+		end
+	end
+	PitData.startJobs(data.pit, os.time(), durationFor(data))
+	publishMine(player)
+	TutorialService.complete(player, "pit_gangue")
+	brokenRemote:FireAllClients(keys, player.UserId, coreBroken)
+	lootRemote:FireClient(player, { coins = blast.earned, fragments = blast.fragments, blast = blast.gangues })
+	AnalyticsHub.event(player, "PitDynamiteUsed", blast.gangues)
+end
+
 -- Vide le sac dans la file de l'Atelier. Rend true si au moins une Gangue a été déposée.
 local function deposit(player: Player, data: DataService.PlayerData): boolean
 	if PitData.deposit(data.pit) > 0 then
@@ -902,9 +975,9 @@ local function tickRestores()
 			for id, gangue in data.pit.gangues do
 				if gangue.state == "ready" then
 					-- Musée plein : la relique va dans la Réserve (2026-12-22), la file de l'Atelier ne bloque plus jamais.
-					local relicId, err = MuseumService.addRelic(player, gangue.item, gangue.mutation)
+					local relicId, err = MuseumService.addRelic(player, gangue.item, gangue.mutation, gangue.paid)
 					if relicId == nil and err == "err.museumFull" then
-						CrateService.grantRelic(player, data, gangue.item, gangue.mutation)
+						CrateService.grantRelic(player, data, gangue.item, gangue.mutation, gangue.paid)
 						relicId, err = "reserve", nil
 						if not warnedFull[player] then
 							warnedFull[player] = true
@@ -1016,6 +1089,22 @@ function PitService.grantTombGangue(player: Player): boolean
 	return true
 end
 
+-- Produit « Dynamite » : ajoutée au stock du joueur (utilisée plus tard, dans le Gouffre).
+function PitService.canAddDynamite(player: Player, count: number): boolean
+	local data = DataService.get(player)
+	return data ~= nil and enabled() and data.pit.dynamite + count <= Pit.Dynamite.maxOwned
+end
+
+function PitService.addDynamite(player: Player, count: number): boolean
+	local data = DataService.get(player)
+	if data == nil or count < 1 then
+		return false
+	end
+	data.pit.dynamite += count -- déjà payée : versée même au-dessus du plafond (il ne bloque que l'achat)
+	publishMine(player)
+	return true
+end
+
 function PitService.hasRestoring(player: Player): boolean
 	local data = DataService.get(player)
 	return data ~= nil and PitData.count(data.pit, "restoring") > 0
@@ -1058,6 +1147,7 @@ function PitService.init()
 	Remotes.get(Remotes.Names.PitHit).OnServerEvent:Connect(handleHit)
 	Remotes.get(Remotes.Names.PitDeposit).OnServerEvent:Connect(handleDeposit)
 	Remotes.get(Remotes.Names.PitBuy).OnServerEvent:Connect(handleBuy)
+	Remotes.get(Remotes.Names.PitDynamite).OnServerEvent:Connect(handleDynamite)
 	Remotes.get(Remotes.Names.PitWing).OnServerEvent:Connect(handleWing)
 	local lastRequest: { [Player]: number } = {}
 	Remotes.get(Remotes.Names.PitRequest).OnServerEvent:Connect(function(player: Player)

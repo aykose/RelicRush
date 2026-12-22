@@ -18,6 +18,7 @@ export type RelicView = {
 	slot: number?, -- vitrine ou coffre où elle est posée (une relique exposée s'échange : elle quitte sa vitrine)
 	locked: boolean?, -- en cours de vol (MuseumService.isLocked) : jamais échangée tant que le vol n'est pas fini
 	paid: boolean?, -- obtenue avec des Robux (caisse payante) : bloquée si la politique du pays l'interdit
+	unique: boolean?, -- relique de l'Aile Secrète : elle ne se regagne pas, donc ne s'échange pas
 	protected: boolean?, -- exigée pour la prochaine Renommée (gardée, jamais échangée par erreur)
 }
 
@@ -73,6 +74,9 @@ function TradeRules.validateOffer(offer: any, owner: Owner, paidTradingAllowed: 
 		end
 		if relic.locked then
 			return "err.trade.locked"
+		end
+		if relic.unique then
+			return "err.trade.unique"
 		end
 		if relic.protected then
 			return "err.trade.protected"
