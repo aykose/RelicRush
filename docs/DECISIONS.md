@@ -1231,3 +1231,7 @@ Choix du propriétaire entre le masque et le sarcophage : le sarcophage.
   heure du serveur). Il ne change QUE l'Aile des reliques des Gangues (WingRules.lootWing) ; pièces et prix des améliorations restent
   ceux de la meilleure Aile (sinon : acheter bas dans une Aile basse puis revenir). Le Gouffre partagé garde son aspect (moyenne des
   meilleures Ailes du serveur). Bouton « Aile : … » dans la colonne du Gouffre dès deux Ailes débloquées.
+- 2026-12-22 : 7e GUICHET du hub « Caisses » (phase 5) : la dalle ouvre le panneau d'OUVERTURE des caisses (CrateUI, Fragments et
+  caisses gagnées), pas la boutique Robux. Pour tenir entre les murs des musées voisins, les 7 guichets sont reconstruits à l'échelle
+  1,15 (avant 1,35) par tools/studio/build_hub_booths.luau ; copie de l'ancien hub dans ServerStorage.MenuHub_backup_2026-12-22.
+  MenuHub reste en ModelStreamingMode Persistent (fixé par le script). Place sauvegardée (à publier).

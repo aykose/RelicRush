@@ -1,4 +1,4 @@
--- Construit le hub des menus dans le musée des Services : 6 GUICHETS EN LIGNE, séparés par des cloisons, sans murs ni piliers autour. Chaque guichet = un écran de fond (marbre, avec le panneau Sign_<menu> où
+-- Construit le hub des menus dans le musée des Services : 7 GUICHETS EN LIGNE (le 7e « Caisses » depuis le 2026-12-22), séparés par des cloisons, sans murs ni piliers autour. Chaque guichet = un écran de fond (marbre, avec le panneau Sign_<menu> où
 -- l'écran dessine l'icône et le nom), un tapis de la couleur du menu, un comptoir, une DALLE (Plate_<menu>, ce que PlatesView utilise pour ouvrir le menu), une AURA (halo néon, lumière, étincelles) et un
 -- GUIDE en 3D (rig R15 de Roblox, uniforme et casquette de la couleur du menu) debout derrière le comptoir sur une petite estrade. Le tout est dans le modèle Workspace.MenuHub (PlatesView le détecte et
 -- n'ajoute que les écrans). TOUTES les dimensions suivent le facteur SCALE (1 = taille d'origine) : PlatesView.PLATE_SIZE doit valoir 6,5 x SCALE et son panneau PixelsPerStud 60 / SCALE.
@@ -9,7 +9,9 @@
 local Players = game:GetService("Players")
 local ServerStorage = game:GetService("ServerStorage")
 
-local SCALE = 1.35 -- taille des guichets (décision de l'utilisateur 2026-11-13 : « grossis les stands ») ; 1 = première version
+-- Taille des guichets (1 = première version). 1,35 le 2026-11-13 (« grossis les stands ») ; 1,15 le 2026-12-22 : 7 guichets doivent tenir
+-- entre les murs des musées voisins (7 x 9,2 x 1,15 + 4 = 78 studs, la largeur du sol).
+local SCALE = 1.15
 
 local museum
 for _, m in workspace.Museums:GetChildren() do
@@ -49,7 +51,7 @@ local MARBLE = Color3.fromRGB(236, 226, 204)
 local GOLD = Color3.fromRGB(217, 162, 74)
 
 -- Le sol vert s'élargit pour porter toute la ligne (il reste centré : seule sa largeur change).
-floor.Size = Vector3.new(math.max(floor.Size.X, 6 * PITCH + 4), floor.Size.Y, floor.Size.Z)
+floor.Size = Vector3.new(math.max(floor.Size.X, 7 * PITCH + 4), floor.Size.Y, floor.Size.Z)
 
 local old = workspace:FindFirstChild("MenuHub")
 if old then
@@ -61,12 +63,13 @@ hub.Name = "MenuHub"
 -- Menus, de la GAUCHE à la DROITE vue depuis l'entrée. x = position le long de la ligne dans le repère du sol (le joueur qui entre a son +X à sa gauche).
 -- Couleurs = celles des plaques (PlatesView.PLATES).
 local BOOTHS = {
-	{ menu = "shop", x = 2.5 * PITCH, color = Color3.fromRGB(232, 60, 148), skin = Color3.fromRGB(255, 214, 176) },
-	{ menu = "season", x = 1.5 * PITCH, color = Color3.fromRGB(130, 84, 232), skin = Color3.fromRGB(255, 208, 170) },
-	{ menu = "catalogue", x = 0.5 * PITCH, color = Color3.fromRGB(66, 196, 92), skin = Color3.fromRGB(224, 172, 128) },
-	{ menu = "daily", x = -0.5 * PITCH, color = Color3.fromRGB(64, 172, 255), skin = Color3.fromRGB(255, 224, 190) },
-	{ menu = "quests", x = -1.5 * PITCH, color = Color3.fromRGB(255, 154, 31), skin = Color3.fromRGB(196, 138, 98) },
-	{ menu = "rebirth", x = -2.5 * PITCH, color = Color3.fromRGB(240, 76, 86), skin = Color3.fromRGB(236, 184, 140) },
+	{ menu = "crates", x = 3 * PITCH, color = Color3.fromRGB(255, 196, 40), skin = Color3.fromRGB(232, 180, 136) },
+	{ menu = "shop", x = 2 * PITCH, color = Color3.fromRGB(232, 60, 148), skin = Color3.fromRGB(255, 214, 176) },
+	{ menu = "season", x = 1 * PITCH, color = Color3.fromRGB(130, 84, 232), skin = Color3.fromRGB(255, 208, 170) },
+	{ menu = "catalogue", x = 0, color = Color3.fromRGB(66, 196, 92), skin = Color3.fromRGB(224, 172, 128) },
+	{ menu = "daily", x = -1 * PITCH, color = Color3.fromRGB(64, 172, 255), skin = Color3.fromRGB(255, 224, 190) },
+	{ menu = "quests", x = -2 * PITCH, color = Color3.fromRGB(255, 154, 31), skin = Color3.fromRGB(196, 138, 98) },
+	{ menu = "rebirth", x = -3 * PITCH, color = Color3.fromRGB(240, 76, 86), skin = Color3.fromRGB(236, 184, 140) },
 }
 
 -- Repère d'un guichet : X vers l'entrée (0 = l'écran de fond), Z le long de la ligne, Y vers le haut depuis le sol.
@@ -247,5 +250,7 @@ for _, spec in BOOTHS do
 	buildBooth(spec)
 end
 buildDividers()
+-- Toujours chargé sur les clients (StreamingEnabled) : sinon un téléphone qui démarre loin du hub ne trouve pas les dalles (bug du 2026-12-22).
+hub.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 hub.Parent = workspace
 return "MenuHub construit : " .. #hub:GetChildren() .. " éléments ; sol " .. tostring(floor.Size)

@@ -444,6 +444,12 @@ function CrateUI.start()
 	badge.Activated:Connect(function()
 		open(nil)
 	end)
+	-- 7e guichet du hub « Caisses » (2026-12-22, « un endroit où je peux les ouvrir ») : la dalle ouvre ce panneau. Bouton FANTÔME pour BaseUI.
+	local hubProxy =
+		new("TextButton", { Name = "CratesHudProxy", Visible = false, Size = UDim2.fromOffset(0, 0) }, dim.Parent)
+	BaseUI.bindPanel("crates", dim, hubProxy, function()
+		open(nil)
+	end)
 
 	local watched = { "Fragments", "ReserveCount", "Rebirths" }
 	for _, crate in Crates.List do
