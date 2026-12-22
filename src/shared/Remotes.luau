@@ -40,6 +40,7 @@ Remotes.Names = {
 	ShopBuy = "ShopBuy", -- (kind: "pass" | "pack", id: string) demande d'ouvrir la fenêtre d'achat Roblox d'un article de la boutique (le serveur vérifie l'article, l'identifiant Roblox et la possession)
 	SeasonClaim = "SeasonClaim", -- (track: "free" | "premium", tier: number) réclamer la récompense d'un palier du Pass de Saison (le serveur vérifie tout)
 	PlayGiftClaim = "PlayGiftClaim", -- () prendre le cadeau de jeu suivant (le serveur vérifie le temps joué aujourd'hui et l'ordre)
+	CodeRedeem = "CodeRedeem", -- (code: string) utiliser un code cadeau (le serveur vérifie le code, la limite globale et une fois par joueur)
 	DailyClaim = "DailyClaim", -- () réclamer la récompense de connexion du jour (le serveur vérifie le jour UTC, le jour du cycle et que rien n'a déjà été réclamé)
 	QuestClaim = "QuestClaim", -- (index: number) réclamer la récompense d'une quête quotidienne terminée (le serveur vérifie l'indice, la progression et que rien n'a déjà été réclamé)
 	QuestClaimBonus = "QuestClaimBonus", -- () réclamer le bonus du jour (des Fragments) quand les 3 quêtes sont réclamées

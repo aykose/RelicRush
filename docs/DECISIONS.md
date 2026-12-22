@@ -1246,3 +1246,7 @@ Choix du propriétaire entre le masque et le sarcophage : le sarcophage.
 - 2026-12-22 : la PORTE DU TOMBEAU fait 3 x 3 blocs (12 studs, avant 10), toute la largeur du puits : PitRules.doorSize suit
   Pit.Tomb.shaftRadius ; sceau, moulure et relief grandissent avec elle. Cadres d'enseigne orphelins (Rotunda.Decor.SignFrames, ils
   flottaient devant les musées) déplacés dans ServerStorage.SignFrames_backup_2026-12-22 (place sauvée v431).
+- 2026-12-22 : CODES CADEAUX (demande du propriétaire : codes limités, pour le Discord et les concours). Liste dans ConfigService
+  (`promoCodes`, serveur seulement, modifiable sans publier), limite globale par compteur DataStore (UpdateAsync, place réservée AVANT de
+  verser, rendue si le versement échoue), une fois par joueur (data.codes), pause d'une minute après 8 codes faux. CodeRules (pur),
+  CodeService, CodeUI. Mode d'emploi : docs/CODES.md. Interrupteur : Settings.Features.codes.

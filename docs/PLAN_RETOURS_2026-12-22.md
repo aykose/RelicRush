@@ -40,7 +40,7 @@ avec ses réponses dans la conversation du 2026-12-22. Légende : FAIT, DÉCIDÉ
 | C5 | Aile Musique | idée de nouvelle Aile | PLUS TARD |
 | C6 | Remplacer une relique exposée par n'importe laquelle | = point 8 et échange musée <-> Réserve | FAIT en partie ; reste phase 2 |
 | C7 | Acheter les reliques du tapis et les mettre en Réserve | = achat musée plein : remplacer OU Réserve | DÉCIDÉ (phase 2) |
-| C8 | Codes promo | idée | PLUS TARD |
+| C8 | Codes promo | codes limités (Discord, concours) : docs/CODES.md | FAIT |
 
 Autres décisions du jour : Bazar gardé entre 50 % et 300 % de la valeur ; l'Atelier garde sa file d'attente ; la Réserve compte pour le
 Codex mais pas pour les reliques exigées au Rebirth ; le Rebirth s'applique aussi à la Réserve ; reliques gardées au Rebirth : R1 à R4
