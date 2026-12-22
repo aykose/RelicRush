@@ -488,6 +488,11 @@ Pit.Tomb = {
 -- Ferveur du Noyau (décision du propriétaire, 2026-12-21, idée « B ») : à 25, 50 et 75 % des blocs du Noyau à casser, TOUT le serveur gagne
 -- pendant `seconds` un petit bonus de pièces et de chance de Gangue dans le Gouffre. Les débutants (pas encore la pioche 10) en profitent
 -- aussi : la progression du Tombeau devient l'affaire de tous. Temporaire, donc l'économie ne bouge pas durablement. PROVISOIRE.
+-- Sélecteur d'Aile personnel (2026-12-22) : un changement par heure.
+Pit.WingChoice = {
+	cooldown = 3600, -- secondes entre deux changements d'Aile d'un même joueur
+}
+
 Pit.Fervor = {
 	steps = { 0.25, 0.5, 0.75 }, -- parts du seuil du Tombeau (PitRules.tombNeeded), croissantes
 	seconds = 120,

@@ -1227,3 +1227,7 @@ Choix du propriétaire entre le masque et le sarcophage : le sarcophage.
   plus, Légendaire et plus. La Réserve est remise à zéro avec la même règle (les reliques exigées n'y sont pas protégées : elles ne
   comptent que dans le musée). L'écran du Rebirth affiche la rareté gardée et les reliques de Réserve perdues.
   Tapis, musée plein : « Mettre en Réserve » achète sans rien vendre (en attente d'une vitrine).
+- 2026-12-22 : SÉLECTEUR D'AILE du Gouffre (phase 4). Personnel (data.pit.wing), un changement par heure (Pit.WingChoice.cooldown,
+  heure du serveur). Il ne change QUE l'Aile des reliques des Gangues (WingRules.lootWing) ; pièces et prix des améliorations restent
+  ceux de la meilleure Aile (sinon : acheter bas dans une Aile basse puis revenir). Le Gouffre partagé garde son aspect (moyenne des
+  meilleures Ailes du serveur). Bouton « Aile : … » dans la colonne du Gouffre dès deux Ailes débloquées.

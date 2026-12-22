@@ -61,6 +61,7 @@ Remotes.Names = {
 	PitHit = "PitHit", -- (x: number, y: number, z: number) un coup de pioche sur le bloc de cette case (le serveur vérifie case, exposition, portée, cadence, niveau)
 	PitDeposit = "PitDeposit", -- () vider le sac dans l'Atelier (le joueur doit être dans son musée)
 	PitBuy = "PitBuy", -- (kind: "pickaxe" | "backpack" | "table" | "speed") acheter le niveau suivant (le serveur décide du prix)
+	PitWing = "PitWing", -- (wingId: string) choisir l'Aile des reliques de ses Gangues (une Aile débloquée, un changement par heure)
 	PitRequest = "PitRequest", -- () le client est prêt : demande l'état du Gouffre et de ses Gangues
 	PitState = "PitState", -- ({ site, seed, broken = { "x,y,z" }, rubble = { "x,y,z" }, reached, tombOpen }) état du Gouffre, à un joueur (réponse) ou à tous (nouvelle graine)
 	PitBroken = "PitBroken", -- ({ "x,y,z" }, byUserId, reached) blocs cassés, à tous ; reached = blocs du Noyau cassés (panneau de la porte)

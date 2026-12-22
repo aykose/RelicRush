@@ -26,7 +26,6 @@ local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local Social2 = require(ReplicatedStorage.Shared.Config.Social2)
 local ToolRules = require(ReplicatedStorage.Shared.ToolRules)
 local Tools = require(ReplicatedStorage.Shared.Config.Tools)
-local Wings = require(ReplicatedStorage.Shared.Config.Wings)
 local WingRules = require(ReplicatedStorage.Shared.WingRules)
 
 local BoostService = require(script.Parent.BoostService)
@@ -129,13 +128,7 @@ end
 
 -- Aile la plus avancée débloquée par ce joueur (ordre de Config/Wings).
 local function bestWing(rebirths: number): string
-	local best, bestOrder = "Classic", -math.huge
-	for _, wing in Wings.List do
-		if wing.enabled and wing.order > bestOrder and WingRules.isUnlocked(wing.id, rebirths) then
-			best, bestOrder = wing.id, wing.order
-		end
-	end
-	return best
+	return WingRules.best(rebirths)
 end
 
 -- Site du joueur : celui de SA meilleure Aile, quel que soit le Site du Gouffre (décision du 2026-12-20). Il décide de ses reliques, de ses pièces
@@ -192,7 +185,39 @@ local function publishMine(player: Player)
 		speed = data.pit.speed,
 		capacity = ToolRules.capacity(data.pit.backpack, data.passes.bigBackpack == true),
 		gangues = PitData.publicView(data.pit),
+		lootWing = WingRules.lootWing(data.pit.wing, data.rebirths), -- sélecteur d'Aile (2026-12-22)
+		wingReadyAt = WingRules.nextChangeAt(data.pit.wingChangedAt, Pit.WingChoice.cooldown),
 	})
+end
+
+-- Sélecteur d'Aile : (wingId). Une Aile débloquée, un changement par heure (WingRules.canChoose). Le temps vient du serveur.
+local lastWingRequest: { [Player]: number } = {}
+local function handleWing(player: Player, wingId: any)
+	if not enabled() or type(wingId) ~= "string" or #wingId > 32 then
+		return
+	end
+	local clock = os.clock()
+	if clock - (lastWingRequest[player] or -math.huge) < 1 then
+		return
+	end
+	lastWingRequest[player] = clock
+	local data = DataService.get(player)
+	if data == nil then
+		return
+	end
+	local now = os.time()
+	local ok, err =
+		WingRules.canChoose(wingId, data.pit.wing, data.rebirths, data.pit.wingChangedAt, now, Pit.WingChoice.cooldown)
+	if not ok then
+		if err ~= nil then
+			notify(player, err)
+		end
+		return
+	end
+	data.pit.wing = wingId
+	data.pit.wingChangedAt = now
+	notify(player, "ok.pit.wingChosen")
+	publishMine(player)
 end
 
 local function brokenList(): { string }
@@ -460,7 +485,8 @@ local function rollGangue(player: Player, rarityId: string, luck: number): PitDa
 	if data == nil then
 		return nil
 	end
-	local wing = playerSite(data.rebirths).wing
+	-- Aile CHOISIE par le joueur (sélecteur, 2026-12-22) ; les pièces et les prix restent ceux de sa meilleure Aile (playerSite).
+	local wing = WingRules.lootWing(data.pit.wing, data.rebirths)
 	local start = table.find(RARITY_FALLBACK, rarityId) or #RARITY_FALLBACK
 	for index = start, #RARITY_FALLBACK do
 		local roll = RelicFactory.rollFixedRarity(wing, RARITY_FALLBACK[index], { wing = wing, rarityLuck = luck })
@@ -1030,6 +1056,7 @@ function PitService.init()
 	Remotes.get(Remotes.Names.PitHit).OnServerEvent:Connect(handleHit)
 	Remotes.get(Remotes.Names.PitDeposit).OnServerEvent:Connect(handleDeposit)
 	Remotes.get(Remotes.Names.PitBuy).OnServerEvent:Connect(handleBuy)
+	Remotes.get(Remotes.Names.PitWing).OnServerEvent:Connect(handleWing)
 	local lastRequest: { [Player]: number } = {}
 	Remotes.get(Remotes.Names.PitRequest).OnServerEvent:Connect(function(player: Player)
 		local now = os.clock()
@@ -1047,6 +1074,7 @@ function PitService.init()
 		lastRefusal[player] = nil
 		lastAction[player] = nil
 		warnedFull[player] = nil
+		lastWingRequest[player] = nil
 		lastRequest[player] = nil
 	end)
 end

@@ -11,7 +11,9 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local BaseUI = require(script.Parent.BaseUI)
+local WingRules = require(ReplicatedStorage.Shared.WingRules)
 local BagUI = require(script.Parent.BagUI)
+local PitWingUI = require(script.Parent.PitWingUI)
 local ModelView = require(script.Parent.ModelView)
 local WorkshopView = require(script.Parent.WorkshopView)
 local ScreenFlow = require(script.Parent.ScreenFlow)
@@ -189,6 +191,14 @@ function PitUI.start()
 	local upgradesButton = kitButton(column, "Upgrades", 2, "bordeaux", "arrow_up")
 	upgradesButton.Text = text("upgrades.open")
 	local depositButton = kitButton(column, "Deposit", 4, "vert", "flask")
+	-- Sélecteur d'Aile (2026-12-22) : visible dès qu'au moins deux Ailes sont débloquées.
+	PitWingUI.start()
+	local wingButton = kitButton(column, "Wing", 3, "violet", "eg_pyramid")
+	wingButton.Visible = false
+	wingButton.Activated:Connect(function()
+		BaseUI.playClick()
+		BaseUI.openPanel("pitWing")
+	end)
 
 	local workshopLabel = infoLabel(column, "Workshop", 7, 40, 17)
 
@@ -233,6 +243,9 @@ function PitUI.start()
 			end
 		end
 		BagUI.update(mine.gangues or {})
+		PitWingUI.update(mine.lootWing, mine.wingReadyAt)
+		wingButton.Text = text("pit.wing.button", PitWingUI.wingName(PitWingUI.current()))
+		wingButton.Visible = #WingRules.unlocked(tonumber(player:GetAttribute("Rebirths")) or 0) > 1
 		bagLabel.Text = text("pit.ui.bag", bag, mine.capacity or ToolRules.capacity(mine.backpack, false))
 		bagLabel.BackgroundColor3 = if bag >= (mine.capacity or 5) then C.BORDEAUX else C.NIGHT
 		depositButton.Text = text("pit.ui.deposit")
