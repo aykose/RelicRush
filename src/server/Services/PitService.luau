@@ -79,6 +79,7 @@ local doorSeal: BasePart? = nil
 local doorPrompt: ProximityPrompt? = nil
 local doorDressedFor: string? = nil -- Site dont la porte porte l'habillage (étape 5d)
 local doorDress = 0 -- numéro d'habillage : un habillage dépassé (Site changé pendant le chargement du maillage) ne se pose pas
+local DOOR_ART_SEAL = 7 -- côté du sceau pour lequel les échelles des reliefs (Config/Pit look.door.art.scale) ont été réglées
 local doorListeners: { (Player) -> () } = {}
 
 local lastHit: { [Player]: number } = {}
@@ -297,10 +298,11 @@ local function buildDoor()
 		piece.Parent = model
 		return piece
 	end
-	local frame = part("Frame", Vector3.new(10, 1, 10), 0.5)
+	local frameSide, sealSide = PitRules.doorSize()
+	local frame = part("Frame", Vector3.new(frameSide, 1, frameSide), 0.5)
 	frame.Material = Enum.Material.Slate
 	frame.Color = Color3.fromRGB(70, 62, 56)
-	local seal = part("Seal", Vector3.new(7, 0.4, 7), 1.2)
+	local seal = part("Seal", Vector3.new(sealSide, 0.4, sealSide), 1.2)
 	seal.Material = Enum.Material.Slate
 	local anchor = Instance.new("Attachment")
 	anchor.Name = "PromptAnchor"
@@ -407,7 +409,7 @@ local function dressDoor()
 		piece.CanQuery = false
 		piece.CanTouch = false
 		piece.TextureID = resolved.texture
-		piece.Size = resolved.size * art.scale
+		piece.Size = resolved.size * art.scale * (seal.Size.X / DOOR_ART_SEAL)
 		-- À plat sur le sceau : la face avant (-Z) regarde vers le haut, l'épaisseur (Z) devient la hauteur.
 		local top = seal.Position.Y + seal.Size.Y / 2 + piece.Size.Z / 2
 		piece.CFrame = CFrame.new(seal.Position.X, top, seal.Position.Z) * CFrame.Angles(math.rad(90), 0, 0)

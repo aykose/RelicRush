@@ -1243,3 +1243,6 @@ Choix du propriétaire entre le masque et le sarcophage : le sarcophage.
   colonnes s'allongent (FacadeRules pur, MuseumFacade côté serveur, appelé par MuseumService). La place garde le dessin à 2 niveaux : le
   serveur le mémorise au démarrage et repart toujours de lui. La salle des coffres ne monte pas.
   default.project.json : Lighting.Brightness 2 -> 1.4, sinon chaque synchro Rojo annulait le réglage « musée trop lumineux ».
+- 2026-12-22 : la PORTE DU TOMBEAU fait 3 x 3 blocs (12 studs, avant 10), toute la largeur du puits : PitRules.doorSize suit
+  Pit.Tomb.shaftRadius ; sceau, moulure et relief grandissent avec elle. Cadres d'enseigne orphelins (Rotunda.Decor.SignFrames, ils
+  flottaient devant les musées) déplacés dans ServerStorage.SignFrames_backup_2026-12-22 (place sauvée v431).

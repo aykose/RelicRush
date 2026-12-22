@@ -184,3 +184,10 @@ H.test(
 		H.eq(ToolRules.touchDig(14, 0.2, false, D, T), "hold", "pile au seuil : encore immobile")
 	end
 )
+
+H.test("Tombeau : la porte fait 3 x 3 blocs, comme le puits", function()
+	local frame, seal = PitRules.doorSize()
+	H.eq(frame, 3 * Pit.Grid.blockSize, "cadre de 3 blocs")
+	H.eq(frame * frame, #PitRules.shaftColumns(1) * Pit.Grid.blockSize ^ 2, "couvre exactement le puits")
+	H.ok(seal > 0 and seal < frame, "sceau dans le cadre")
+end)

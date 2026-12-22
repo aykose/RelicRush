@@ -449,6 +449,13 @@ function PitRules.shaftColumns(seed: number): { { number } }
 	return columns
 end
 
+-- Côté de la porte du Tombeau, en studs : toute la largeur du puits (3 x 3 blocs, demande du propriétaire du 2026-12-22).
+-- Rend le côté du cadre, puis celui du sceau (le cadre dépasse de 1,5 stud de chaque côté pour porter la moulure).
+function PitRules.doorSize(): (number, number)
+	local side = (2 * Pit.Tomb.shaftRadius + 1) * Pit.Grid.blockSize
+	return side, side - 3
+end
+
 -- Position monde (centre du bloc) à partir de l'origine du Gouffre (haut de la surface, au centre).
 function PitRules.worldOffset(x: number, y: number, z: number): (number, number, number)
 	local size = Pit.Grid.blockSize

@@ -27,14 +27,14 @@ avec ses réponses dans la conversation du 2026-12-22. Légende : FAIT, DÉCIDÉ
 | 18 | Bug Noyau : on traverse le bloc du haut | casque invisible dans le Gouffre | FAIT (2125c74) |
 | 19 | Pas d'auto-clicker | le serveur limite déjà la cadence ; reste l'AFK | À PRÉCISER (phase 8) |
 | 20 | Bouton Maison un peu plus haut | oui | DÉCIDÉ (phase 1) |
-| 21 | Portail 3x3 | à préciser : le Portail des Fouilles en 3x3 ? | À PRÉCISER |
+| 21 | Portail 3x3 | la porte du Tombeau fait 3 x 3 blocs (12 studs), comme le puits | FAIT |
 | 22 | Objectif « Rebirth dispo » alors qu'il manque une relique | bug | DÉCIDÉ (phase 1) |
 | 23 | Moins de coups pour un bloc du Noyau | 45 coups (au lieu de 60) | FAIT (Tombeau vers 20 à 24 min) |
 | 24 | Téléphone : bouger la caméra casse un bloc | bug | DÉCIDÉ (phase 1) |
 | 25 | Coffre : pas de délai entre deux déplacements de reliques | ajouter un délai | DÉCIDÉ (phase 1) |
 | 26 | Musée et reliques trop lumineux | baisser | DÉCIDÉ (phase 1) |
 | C1 | Objet Commun rare (shiny, ou dur à trouver) | idée | PLUS TARD |
-| C2 | « Ne pas se faire out » | son ami expulsé après quelques minutes AFK : le jeu n'expulse jamais ; Roblox (20 min) ou téléphone en veille | À PRÉCISER (message exact) |
+| C2 | « Ne pas se faire out » | son ami expulsé après quelques minutes AFK : le jeu n'expulse jamais ; Roblox (20 min) ou téléphone en veille | ABANDONNÉ (choix du propriétaire) |
 | C3 | Afficher les petites Gangues | voir le contenu du sac : combien de petites, moyennes, grandes, énormes Gangues | DÉCIDÉ (phase 1) |
 | C4 | Dynamite achetable | idée | PLUS TARD |
 | C5 | Aile Musique | idée de nouvelle Aile | PLUS TARD |
