@@ -209,7 +209,7 @@ function MyRelicsUI.start()
 				TextSize = 17,
 				TextXAlignment = Enum.TextXAlignment.Left,
 				TextTruncate = Enum.TextTruncate.AtEnd,
-				TextColor3 = entry.color,
+				TextColor3 = BaseUI.readable(entry.color),
 				Text = (if entry.required then "★ " else "") .. entry.name,
 			}, row)
 			new("TextLabel", {

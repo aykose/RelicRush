@@ -106,6 +106,25 @@ H.test("Aile Secrète : tirage d'une variante", function()
 	H.eq(SecretRules.rollVariant(codex, "art_palette", 0), "art_palette", "pas de variante")
 end)
 
+H.test("Aile Secrète : une relique exigée par le Rebirth n'est pas remplacée", function()
+	local base, level = nil, nil
+	for candidate = 0, 60 do
+		for _, item in Relics.Items do
+			if base == nil and item.base ~= nil and RebirthRules.isRequiredItem(item.base, candidate) then
+				base, level = item.base, candidate
+			end
+		end
+	end
+	H.ok(base ~= nil, "au moins une base est exigée à un niveau")
+	local data = { codex = { [base] = true }, rebirths = level, relics = {}, loot = { reserve = {} } }
+	H.eq(SecretRules.rollFor(data, base, 0), base, "exigée et manquante : la vraie relique")
+	data.loot.reserve = { { item = base } }
+	H.eq(SecretRules.rollFor(data, base, 0), RelicInfo.variantOf(base), "déjà en Réserve : la variante peut sortir")
+	data.loot.reserve = {}
+	data.relics = { a = { item = base } }
+	H.eq(SecretRules.rollFor(data, base, 0), RelicInfo.variantOf(base), "déjà au musée : la variante peut sortir")
+end)
+
 H.test("Aile Secrète : sauvegarde et bonus", function()
 	local clean = SecretRules.sanitize({ taken = { secret_key = true, inconnue = true, secret_owl = "oui" } })
 	H.eq(CodexRules.encode(clean.taken), "secret_key", "seulement les vraies")

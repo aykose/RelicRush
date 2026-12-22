@@ -345,7 +345,7 @@ function BuyUI.start()
 		targetPrice = description.price
 		nameLabel.Text = description.name
 		rarityLabel.Text = "·  " .. description.rarityName .. "  ·"
-		rarityLabel.TextColor3 = BaseUI.onParchment(description.color)
+		rarityLabel.TextColor3 = BaseUI.readable(description.color)
 		cardStroke.Color = BaseUI.Colors.OUTLINE
 		priceLabel.Text = Format.number(description.price)
 		cardIncomeLabel.Text = text("ui.perSecond", Format.number(description.income))
@@ -439,7 +439,7 @@ function BuyUI.start()
 		})
 		if description ~= nil then
 			BaseUI.play("epic") -- Divine ou Secrète sur le tapis
-			showToast(text("ui.announce", description.rarityName, description.name), description.color)
+			showToast(text("ui.announce", description.rarityName, description.name), BaseUI.readable(description.color))
 		end
 	end)
 

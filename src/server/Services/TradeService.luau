@@ -12,6 +12,7 @@ local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local CodexRules = require(ReplicatedStorage.Shared.CodexRules)
 local RebirthRules = require(ReplicatedStorage.Shared.RebirthRules)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -103,7 +104,9 @@ local function publish(trade: Trade)
 		local myRelics = {}
 		if data ~= nil then
 			for id, record in data.relics do
-				if not RebirthRules.isRequiredItem(record.item, data.rebirths) then
+				if
+					not RebirthRules.isRequiredItem(record.item, data.rebirths) and not RelicInfo.isUnique(record.item)
+				then
 					table.insert(myRelics, { id = id, itemId = record.item, mutationId = record.mutation })
 				end
 			end
@@ -252,6 +255,13 @@ local function execute(trade: Trade): string?
 	if MuseumService.freeSlotCount(dataB) + #offerB.relics < #offerA.relics then
 		return "err.trade.full"
 	end
+	-- Au plafond de pièces, un crédit serait refusé et les pièces perdues : on refuse avant.
+	if
+		(offerA.coins > 0 and not EconomyService.canReceive(b, offerA.coins))
+		or (offerB.coins > 0 and not EconomyService.canReceive(a, offerB.coins))
+	then
+		return "err.tryAgain"
+	end
 	-- Pièces : débit des deux, puis crédit croisé. Un débit refusé annule tout (remboursement du premier).
 	if offerA.coins > 0 and not EconomyService.spend(a, offerA.coins) then
 		return "err.trade.noCoins"
@@ -284,6 +294,7 @@ local function execute(trade: Trade): string?
 	end
 	local function place(data: DataService.PlayerData, list: { Moving })
 		for _, entry in list do
+			CodexRules.discover(data.codex, entry.item) -- une relique reçue compte au Catalogue, comme un achat
 			local slot = MuseumService.findFreeSlot(data)
 			if slot ~= nil then
 				data.relics[entry.id] = { item = entry.item, mutation = entry.mutation, slot = slot, paid = entry.paid }

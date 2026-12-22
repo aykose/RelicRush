@@ -775,14 +775,8 @@ function BaseUI.pill(parent: Instance, props: { [string]: any }, color: Color3, 
 	return label
 end
 
--- Couleur de rareté lisible SUR PARCHEMIN : les teintes claires (Commune grise, Divine dorée…) sont assombries, les foncées restent telles quelles.
-function BaseUI.onParchment(color: Color3): Color3
-	local luminance = 0.299 * color.R + 0.587 * color.G + 0.114 * color.B
-	if luminance > 0.4 then
-		return color:Lerp(Color3.new(0, 0, 0), math.clamp((luminance - 0.3) * 0.9, 0, 0.6))
-	end
-	return color
-end
+-- Couleur de rareté ou de mutation utilisée pour du TEXTE : les fonds sont bleu nuit, une couleur presque noire (Secrète, Du Vide) est éclaircie.
+BaseUI.readable = EgyptUI.readable
 
 -- Filet fin d'or (séparateur de cartel). `props.Size` doit avoir une hauteur de 1.
 function BaseUI.rule(parent: Instance, props: { [string]: any }): Frame

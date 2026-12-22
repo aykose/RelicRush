@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local ConveyorView = require(script.Parent.ConveyorView)
+local EgyptUI = require(script.Parent.EgyptUI)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local RebirthRules = require(ReplicatedStorage.Shared.RebirthRules)
@@ -216,7 +217,7 @@ local function update(pedestal: Instance)
 	label.Text = if stolen
 		then description.name .. " " .. Locale.get(Players.LocalPlayer.LocaleId, "ui.stolen")
 		else description.name
-	label.TextColor3 = description.color
+	label.TextColor3 = EgyptUI.readable(description.color)
 	model.Parent = folder
 	model:SetAttribute("OwnerUserId", pedestal:GetAttribute("OwnerUserId"))
 	model:SetAttribute("Stolen", if stolen then true else nil)
@@ -352,7 +353,7 @@ function MuseumView.showStatic(pedestal: BasePart, itemId: string)
 	local gui = model:FindFirstChild("Label") :: BillboardGui
 	local label = gui:FindFirstChild("Text") :: TextLabel
 	label.Text = description.name
-	label.TextColor3 = description.color
+	label.TextColor3 = EgyptUI.readable(description.color)
 	model.Parent = folder
 	model.CFrame = CFrame.new(pedestal.Position + Vector3.new(0, DISPLAY_HEIGHT, 0))
 	model:SetAttribute("ItemId", itemId)

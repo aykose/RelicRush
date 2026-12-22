@@ -618,7 +618,7 @@ local function playReveal(station: Station, gangue: Gangue, reveal: Reveal)
 		name.BackgroundTransparency = 1
 		name.Font = Enum.Font.GothamBlack
 		name.TextScaled = true
-		name.TextColor3 = description.color
+		name.TextColor3 = BaseUI.readable(description.color)
 		name.TextStrokeTransparency = 0.2
 		name.Text = description.name
 		name.Parent = gui

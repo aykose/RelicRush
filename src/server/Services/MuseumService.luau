@@ -328,7 +328,16 @@ end
 -- ÉCLAIRAGE des étages (le monde a une lumière ambiante nulle : tout ce que la dalle du dessus couvre est NOIR sans lampes). Un étage COUVERT (il y a un étage au-dessus) reçoit des dalles
 -- lumineuses collées sous le plafond (cinq : quatre au-dessus des socles, une au-dessus de l'escalier) ; l'étage du HAUT (à ciel ouvert) reçoit deux lampadaires. Les lumières n'ont pas d'ombres
 -- (peu coûteuses sur téléphone) et leurs positions suivent la taille réelle du sol. Quand un étage est construit au-dessus, l'ancien étage du haut passe de lampadaires à dalles.
-local function lightPart(group: Model, name: string, size: Vector3, cf: CFrame, shape: Enum.PartType?): BasePart
+-- `downOnly` (dalles, 2026-12-22) : la lumière part vers le bas seulement. En PointLight elle traversait la dalle : aux étages, les lampes du
+-- dessous et du dessus s'additionnaient et les reliques dorées ou blanches étaient brûlées.
+local function lightPart(
+	group: Model,
+	name: string,
+	size: Vector3,
+	cf: CFrame,
+	shape: Enum.PartType?,
+	downOnly: boolean?
+): BasePart
 	local bulb = Instance.new("Part")
 	bulb.Name = name
 	if shape ~= nil then
@@ -344,10 +353,21 @@ local function lightPart(group: Model, name: string, size: Vector3, cf: CFrame, 
 	bulb.Color = Color3.fromRGB(255, 232, 190)
 	bulb.CFrame = cf
 	bulb.Parent = group
-	local light = Instance.new("PointLight")
+	local light: Light
+	if downOnly then
+		local panel = Instance.new("SurfaceLight")
+		panel.Face = Enum.NormalId.Bottom
+		panel.Angle = 160
+		panel.Range = 30
+		panel.Brightness = 1.1
+		light = panel
+	else
+		local lamp = Instance.new("PointLight")
+		lamp.Range = 34
+		lamp.Brightness = 1.6
+		light = lamp
+	end
 	light.Color = Color3.fromRGB(255, 232, 190)
-	light.Brightness = 1.6
-	light.Range = 34
 	light.Shadows = false
 	light.Parent = bulb
 	return bulb
@@ -396,7 +416,9 @@ local function buildLighting(model: Model, floorRoot: BasePart, floorIndex: numb
 				group,
 				"Panel" .. index,
 				Vector3.new(6, 0.3, 6),
-				floorRoot.CFrame * CFrame.new(spot.X, ceilingY, spot.Y)
+				floorRoot.CFrame * CFrame.new(spot.X, ceilingY, spot.Y),
+				nil,
+				true
 			)
 		end
 	else

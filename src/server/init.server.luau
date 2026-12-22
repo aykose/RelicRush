@@ -128,6 +128,9 @@ if game:GetService("RunService"):IsStudio() then
 			end
 			return true
 		end,
+		spawnBelt = function(itemId: string)
+			ConveyorService.debugSpawn(itemId)
+		end,
 		-- Variantes secrètes : change la chance (1 = toujours) le temps du test.
 		variantOdds = function(odds: number)
 			local config = require(game:GetService("ReplicatedStorage").Shared.Config.SecretWing) :: any
@@ -187,6 +190,20 @@ if game:GetService("RunService"):IsStudio() then
 			return EconomyService.add(player, amount)
 		end,
 		-- Remplit les vitrines libres avec `itemId` (tests du musée plein, de la Réserve). Rend le nombre de reliques posées.
+		playTime = function(player: Player, seconds: number)
+			local data = DataService.get(player)
+			if data ~= nil then
+				data.playTime = seconds
+			end
+		end,
+		-- Copie de ce que possède un joueur (tests à deux : rien de perdu ni dupliqué).
+		snapshot = function(player: Player)
+			local data = DataService.get(player)
+			if data == nil then
+				return nil
+			end
+			return { coins = data.coins, relics = table.clone(data.relics), reserve = table.clone(data.loot.reserve) }
+		end,
 		fillMuseum = function(player: Player, itemId: string)
 			local placed = 0
 			while placed < 100 and MuseumService.addRelic(player, itemId, nil) ~= nil do

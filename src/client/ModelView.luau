@@ -186,7 +186,15 @@ end
 
 -- Aperçu 3D d'une relique dans un ViewportFrame (écran de révélation) : la pièce tourne doucement. Rend nil si la relique n'a pas de modèle (l'appelant garde son icône) ; sinon le cadre
 -- est créé tout de suite et se remplit quand le maillage est chargé (ou reste vide si le chargement échoue).
-function ModelView.preview(parent: GuiObject, itemId: string, color: Color3, props: { [string]: any }): ViewportFrame?
+-- `onStill` (Catalogue, 2026-12-22) : la relique reste IMMOBILE, de face un peu tournée (une grille de 32 aperçus ne coûte rien, Roblox ne les
+-- redessine pas) ; appelée quand le modèle est là, pour retirer l'icône d'attente.
+function ModelView.preview(
+	parent: GuiObject,
+	itemId: string,
+	color: Color3,
+	props: { [string]: any },
+	onStill: (() -> ())?
+): ViewportFrame?
 	local def = RelicModels.get(itemId)
 	if def == nil then
 		return nil
@@ -220,7 +228,8 @@ function ModelView.preview(parent: GuiObject, itemId: string, color: Color3, pro
 			mesh.Color = color
 		end
 		mesh.Anchored = true
-		mesh.CFrame = CFrame.new()
+		-- L'avant des modèles est à -Z et la caméra à +Z : un demi-tour montre la face.
+		mesh.CFrame = if onStill ~= nil then CFrame.Angles(0, math.pi, 0) else CFrame.new()
 		mesh.Parent = viewport
 		-- Tableau : la toile tourne avec le cadre.
 		local canvasDef = RelicModels.canvasOf(itemId)
@@ -233,6 +242,7 @@ function ModelView.preview(parent: GuiObject, itemId: string, color: Color3, pro
 					made.Color = if canvasDef.image ~= nil then Color3.new(1, 1, 1) else RelicModels.canvasColor
 					made.TextureID = canvasDef.image or ""
 					made.Anchored = true
+					made.CFrame = mesh.CFrame * CFrame.new(canvasDef.offset)
 					made.Parent = viewport
 					canvasMesh = made
 				end
@@ -243,9 +253,14 @@ function ModelView.preview(parent: GuiObject, itemId: string, color: Color3, pro
 				made.Color = if canvasDef.image ~= nil then Color3.new(1, 1, 1) else RelicModels.canvasColor
 				made.TextureID = canvasDef.image or ""
 				made.Anchored = true
+				made.CFrame = mesh.CFrame * CFrame.new(canvasDef.offset)
 				made.Parent = viewport
 				canvasMesh = made
 			end
+		end
+		if onStill ~= nil then
+			onStill()
+			return
 		end
 		local angle = 0
 		local connection: RBXScriptConnection

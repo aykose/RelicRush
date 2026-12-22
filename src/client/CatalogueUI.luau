@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BaseUI = require(script.Parent.BaseUI)
 local Codex = require(ReplicatedStorage.Shared.Config.Codex)
 local CodexRules = require(ReplicatedStorage.Shared.CodexRules)
+local ModelView = require(script.Parent.ModelView)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local Relics = require(ReplicatedStorage.Shared.Config.Relics)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
@@ -281,14 +282,24 @@ function CatalogueUI.start()
 			local base = if known then color else Color3.fromRGB(96, 84, 128)
 			new("UIGradient", { Color = ColorSequence.new(base:Lerp(C.WHITE, 0.3), base), Rotation = 90 }, cell)
 			BaseUI.brass(cell, 1.5)
-			-- Image de la relique (silhouette sombre tant qu'elle est inconnue), nom court dessous.
-			BaseUI.icon(cell, "amphora", {
+			-- Découverte : son modèle 3D (l'amphore attend pendant le chargement) ; inconnue : silhouette sombre. Nom court dessous.
+			local icon = BaseUI.icon(cell, "amphora", {
 				Name = "Gem",
 				AnchorPoint = Vector2.new(0.5, 0),
 				Position = UDim2.new(0.5, 0, 0, 5),
 				Size = UDim2.fromOffset(44, 44),
 				ImageColor3 = if known then C.WHITE else Color3.fromRGB(46, 34, 66),
 			})
+			if known then
+				ModelView.preview(cell, item.id, color, {
+					Name = "Model",
+					AnchorPoint = Vector2.new(0.5, 0),
+					Position = UDim2.new(0.5, 0, 0, 1),
+					Size = UDim2.fromOffset(64, 60),
+				}, function()
+					icon:Destroy()
+				end)
+			end
 			label(cell, {
 				AnchorPoint = Vector2.new(0.5, 1),
 				Position = UDim2.new(0.5, 0, 1, -3),
@@ -373,7 +384,6 @@ function CatalogueUI.start()
 			end
 		end)
 	end
-	refresh()
 end
 
 return CatalogueUI

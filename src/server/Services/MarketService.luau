@@ -5,7 +5,7 @@
 -- Les annonces vivent dans la mémoire du serveur : elles disparaissent quand le vendeur s'en va (la relique n'a jamais quitté sa sauvegarde).
 -- À l'achat, TOUT est revérifié (relique encore là, pas en cours de vol, pas exigée pour la Renommée, place chez l'acheteur, pièces), puis
 -- pièces et relique bougent dans le même pas d'exécution, sans yield : rien ne peut être perdu ni dupliqué.
--- Interrupteur : Settings.Features.market. ÉCRIT LE 2026-12-19 : l'achat demande deux joueurs, à tester à deux avant d'activer.
+-- Interrupteur : Settings.Features.market. Testé à deux clients le 2026-12-22 (tools/studio/duo_server.luau).
 -- RÉSERVE (2026-12-22) : on peut aussi vendre une relique de sa Réserve (`fromReserve`, identifiant d'entrée) ; l'acheteur au musée plein la
 -- reçoit dans SA Réserve (en attente d'une vitrine) au lieu d'un refus. Une entrée mise en vente devient « rangée » (ne part pas seule en vitrine).
 
@@ -288,7 +288,12 @@ local function handleBuy(player: Player, listingId: any)
 		notify(player, "err.trade.noCoins")
 		return
 	end
-	-- Section sans yield : débit, transfert, crédit. Un transfert refusé rembourse l'acheteur.
+	-- Vendeur au plafond de pièces : il ne serait pas payé, donc la vente est refusée avant de toucher à quoi que ce soit.
+	if not EconomyService.canReceive(seller, TradeRules.sellerProceeds(listing.price)) then
+		notify(player, "err.tryAgain")
+		return
+	end
+	-- Section sans yield : débit, transfert, crédit (tout ce qui peut refuser est vérifié au-dessus).
 	if not EconomyService.spend(player, listing.price) then
 		notify(player, "err.trade.noCoins")
 		return

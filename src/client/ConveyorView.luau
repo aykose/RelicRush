@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local ModelView = require(script.Parent.ModelView)
+local EgyptUI = require(script.Parent.EgyptUI)
 local ConveyorPath = require(ReplicatedStorage.Shared.ConveyorPath)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -150,7 +151,7 @@ local function add(payload: any)
 	local gui = model:FindFirstChild("Label") :: BillboardGui
 	local label = gui:FindFirstChild("Text") :: TextLabel
 	label.Text = description.name
-	label.TextColor3 = description.color
+	label.TextColor3 = EgyptUI.readable(description.color)
 	model.Parent = folder
 	model:SetAttribute("ItemId", relic.itemId)
 	ModelView.apply(model, relic.itemId, description.color, 0, RelicModels.beltScale, relic.mutationId)

@@ -1259,7 +1259,7 @@ Choix du propriétaire entre le masque et le sarcophage : le sarcophage.
   VARIANTES : par Aile, une relique de base par rareté (16 en tout) a un double secret (« Le Pinceau caca »), relique à part entière de l'Aile
   Secrète (`base` dans Config/Relics). Quand la base est déjà au Catalogue, chaque exemplaire tiré (Gangue, caisse, tapis) a 1 chance sur 2000 d'être
   la variante ; aucun boost ne change ce nombre. Même revenu et même prix que la base, vendable et volable comme elle, gardée au Rebirth, ne
-  remplace jamais une relique exigée par le Rebirth sortie d'une caisse. (Un premier essai en mutation « Fantôme » x10 a été abandonné : mal compris.)
+  remplace jamais une relique exigée par le prochain Rebirth que le joueur n'a pas encore. (Un premier essai en mutation « Fantôme » x10 a été abandonné : mal compris.)
   Catalogue : une seule Aile « bientôt » affichée, les onglets passaient sous « Mes reliques ».
   Modèles : tools/blender/relics5_secret.py -> assets/relics5 (palette v4 réutilisée, aucune image nouvelle).
 - 2026-12-22 : DYNAMITE EN ROBUX (demande du propriétaire). 199 R$ (aligné sur « 3 caisses » : ~3,8 Gangues mesurées par explosion). Elle s'ajoute
@@ -1269,3 +1269,15 @@ Choix du propriétaire entre le masque et le sarcophage : le sarcophage.
   Gangues des blocs, 2 Gangues garanties, sac plein -> Atelier. Contenu aléatoire payant : chances par profondeur affichées avant l'achat
   (DynamiteUI, bouton % de la Boutique), masquée et refusée si PaidRandomRestricted, reliques marquées `paid`.
 - 2026-12-22 : 7 produits et 2 passes créés dans le Creator Hub (accord du propriétaire), sans image à eux. Plus aucun identifiant à 0 dans Products.
+- 2026-12-22 : LUMIÈRE DES MUSÉES. Les dalles du plafond sont des SurfaceLight vers le bas (portée 30, intensité 1,1), plus des PointLight : ceux-ci
+  traversaient les planchers, s'additionnaient aux étages et brûlaient les reliques dorées et blanches. L'étage ouvert garde ses lampes.
+- 2026-12-22 : COULEUR DE RARETÉ EN TEXTE : toujours `BaseUI.readable(couleur)` (Secrète et Du Vide, presque noires, étaient illisibles sur les fonds
+  bleu nuit). `onParchment` (ancien thème clair) supprimé.
+- 2026-12-22 : CATALOGUE : une relique découverte montre son modèle 3D immobile (ModelView.preview avec `onStill`) ; inconnue, elle reste en silhouette.
+- 2026-12-22 : 56 modèles v4 renvoyés (Model 115802109795258) : beaucoup de faces étaient à l'envers, donc invisibles.
+- 2026-12-22 : MARCHÉ ACTIVÉ (phase 6 du plan : « tester à deux, puis l'activer »). Test automatique avec deux vrais clients : 30 contrôles, 0 échec
+  (tools/studio/duo_server.luau). Corrigé au passage : vendeur au plafond de pièces = vente refusée (il perdait la relique sans être payé, même cas
+  dans l'Échange) ; achat en deux touchers (la liste se retrie toute seule) ; uniques absentes des listes de vente et d'échange ; une relique reçue
+  par échange entre au Catalogue. L'Échange direct passe le même test mais reste coupé (Settings.Features.trade), au choix du propriétaire.
+- 2026-12-22 : VOL testé avec deux clients (tools/studio/duo_steal_server.luau) : 15 contrôles, 0 échec (Nuit, distance, maintien, téléportation
+  trichée, filet, livraison, protection, unique).

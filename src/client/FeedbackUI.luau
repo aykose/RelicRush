@@ -108,7 +108,7 @@ function FeedbackUI.start()
 				return
 			end
 			popTitle.Text = title
-			popTitle.TextColor3 = color
+			popTitle.TextColor3 = BaseUI.readable(color)
 			popSub.Text = sub
 			popStroke.Color = color
 			pop.Visible = true

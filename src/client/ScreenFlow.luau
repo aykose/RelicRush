@@ -129,6 +129,8 @@ end
 -- PILE DU HAUT ------------------------------------------------------------------------------------------------------------------
 
 type Stacked = { element: GuiObject, order: number, gui: ScreenGui }
+local PHONE_WIDTH = 900 -- écran plus étroit que cela : téléphone en paysage
+local PHONE_SHIFT = -36
 local stacked: { Stacked } = {}
 local scheduled = false
 
@@ -148,7 +150,9 @@ layout = function()
 	for index, item in stacked do
 		if item.element:GetAttribute("FlowFree") ~= true then
 			local y = if covering then OFF_SCREEN else positions[index] - item.gui.AbsolutePosition.Y
-			local target = UDim2.new(0.5, 0, 0, y)
+			-- Téléphone : la pile glisse à gauche, sinon elle passe sur la ligne « Objectif » de la colonne de droite.
+			local shift = if item.gui.AbsoluteSize.X < PHONE_WIDTH then PHONE_SHIFT else 0
+			local target = UDim2.new(0.5, shift, 0, y)
 			if item.element.Position ~= target then
 				item.element.Position = target
 			end
@@ -182,6 +186,7 @@ function ScreenFlow.stack(element: GuiObject, order: number)
 	element:GetAttributeChangedSignal("FlowFree"):Connect(schedule)
 	gui:GetPropertyChangedSignal("Enabled"):Connect(schedule)
 	gui:GetPropertyChangedSignal("AbsolutePosition"):Connect(schedule)
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(schedule)
 	element.Destroying:Once(function()
 		for index, item in stacked do
 			if item.element == element then

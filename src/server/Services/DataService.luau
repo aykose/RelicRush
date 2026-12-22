@@ -82,7 +82,7 @@ export type PlayerData = {
 	cosmetics: { [string]: boolean }, -- cosmétiques possédés (id -> true), jamais perdus au Rebirth
 	season: SeasonRules.State, -- progression du Pass de Saison (XP, paliers réclamés, plafonds du jour) ; remise à zéro quand une nouvelle saison commence
 	playGifts: PlayGiftRules.State, -- cadeaux de jeu : temps joué aujourd'hui (jour UTC) et cadeaux pris (PlayGiftService est le seul à l'écrire)
-	secret: SecretRules.State, -- Aile Secrète : reliques uniques versées, variantes Fantôme vues (SecretService est le seul à l'écrire)
+	secret: SecretRules.State, -- Aile Secrète : reliques uniques déjà versées (SecretService est le seul à l'écrire)
 	codes: { [string]: boolean }, -- codes cadeaux déjà utilisés (CodeService est le seul à l'écrire), jamais retirés
 	daily: DailyRules.State, -- récompense de connexion : jour du cycle à réclamer et dernier jour UTC réclamé (DailyService est le seul à l'écrire)
 	quests: QuestRules.State, -- quêtes quotidiennes : jour du tirage, 3 quêtes (progression, objectif figé, réclamée) et bonus du jour (QuestService est le seul à l'écrire)

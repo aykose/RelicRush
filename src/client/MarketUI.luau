@@ -24,6 +24,8 @@ local MarketUI = {}
 
 local player = Players.LocalPlayer
 
+local CONFIRM_SECONDS = 3 -- le bouton « Confirmer » redevient « Acheter » après ce délai
+
 local function text(key: string, ...: any): string
 	return Locale.get(player.LocaleId, key, ...)
 end
@@ -43,7 +45,7 @@ local function describe(itemId: string, mutationId: string?): (string, Color3)
 			name = text(mutation.nameKey) .. " " .. name
 		end
 	end
-	return name, if rarity ~= nil then rarity.color else C.TEXT
+	return name, if rarity ~= nil then BaseUI.readable(rarity.color) else C.TEXT
 end
 
 local function reference(itemId: string, mutationId: string?): number?
@@ -74,6 +76,7 @@ local function myRelics(): { Mine }
 			and pedestal:GetAttribute("OwnerUserId") == player.UserId
 			and pedestal:GetAttribute("Stolen") ~= true
 			and not RebirthRules.isRequiredItem(itemId, rebirths)
+			and not RelicInfo.isUnique(itemId)
 		then
 			local mutationId = pedestal:GetAttribute("MutationId")
 			table.insert(
@@ -84,7 +87,7 @@ local function myRelics(): { Mine }
 	end
 	-- La Réserve aussi (2026-12-22 : « la réserve pourrait servir de stockage pour les ventes entre joueurs ») ; ses reliques ne sont jamais exigées.
 	for _, entry in ReserveRules.decode(player:GetAttribute("ReserveItems")) do
-		if entry.id ~= nil then
+		if entry.id ~= nil and not RelicInfo.isUnique(entry.item) then
 			table.insert(list, { slot = 0, itemId = entry.item, mutationId = entry.mutation, entryId = entry.id })
 		end
 	end
@@ -202,6 +205,9 @@ function MarketUI.start()
 	local listings: { any } = {}
 	local tab = "buy"
 	local selected: Mine? = nil
+	-- Achat en deux touchers : la liste se retrie toute seule, un seul toucher pouvait acheter la mauvaise relique.
+	local armedId: string? = nil
+	local armedAt = -math.huge
 
 	local function clearBody()
 		for _, child in body:GetChildren() do
@@ -283,21 +289,39 @@ function MarketUI.start()
 		for index, listing in listings do
 			local name, color = describe(listing.itemId, listing.mutationId)
 			local mine = listing.sellerUserId == player.UserId
+			local armed = armedId == listing.id and os.clock() - armedAt <= CONFIRM_SECONDS
 			local b = row(
 				index,
 				name,
 				color,
 				text("market.by", tostring(listing.seller)) .. "  ·  " .. Format.number(listing.price),
-				if mine then text("market.remove") else text("market.buy", Format.number(listing.price)),
-				if mine then "velours" else "vert"
+				if mine
+					then text("market.remove")
+					elseif armed then text("market.confirm", Format.number(listing.price))
+					else text("market.buy", Format.number(listing.price)),
+				if mine then "velours" elseif armed then "orange" else "vert"
 			)
 			if b ~= nil then
 				b.Activated:Connect(function()
 					BaseUI.playClick()
 					if mine then
 						cancelRemote:FireServer(listing.id)
-					else
+					elseif armedId == listing.id and os.clock() - armedAt <= CONFIRM_SECONDS then
+						armedId = nil
 						buyRemote:FireServer(listing.id)
+						render()
+					else
+						local at = os.clock()
+						armedId, armedAt = listing.id, at
+						render()
+						task.delay(CONFIRM_SECONDS, function()
+							if armedAt == at and armedId ~= nil then
+								armedId = nil
+								if dim.Visible and tab == "buy" then
+									render()
+								end
+							end
+						end)
 					end
 				end)
 			end

@@ -496,7 +496,7 @@ local function rollGangue(player: Player, rarityId: string, luck: number): PitDa
 		local roll = RelicFactory.rollFixedRarity(wing, RARITY_FALLBACK[index], { wing = wing, rarityLuck = luck })
 		if roll ~= nil then
 			return {
-				item = SecretRules.rollVariant(data.codex, roll.itemId, rng:NextNumber()),
+				item = SecretRules.rollFor(data :: any, roll.itemId, rng:NextNumber()),
 				mutation = roll.mutationId,
 				rarity = roll.rarityId,
 				size = PitRules.sizeOf(roll.rarityId),

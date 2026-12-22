@@ -168,7 +168,9 @@ end)
 function EgyptUI.readable(color: Color3): Color3
 	local luminance = 0.299 * color.R + 0.587 * color.G + 0.114 * color.B
 	if luminance < 0.28 then
-		return color:Lerp(Color3.new(1, 1, 1), 0.7)
+		-- Même teinte, très claire : éclaircie vers le blanc, la Secrète devenait le gris des Communes.
+		local hue = color:ToHSV()
+		return Color3.fromHSV(hue, 0.32, 1)
 	end
 	return color
 end

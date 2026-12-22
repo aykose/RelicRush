@@ -171,7 +171,7 @@ local function open(relic: ConveyorView.ViewRelic)
 			TextSize = 17,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextTruncate = Enum.TextTruncate.AtEnd,
-			TextColor3 = candidate.color,
+			TextColor3 = BaseUI.readable(candidate.color),
 			Text = candidate.name,
 		}, row)
 		new("TextLabel", {

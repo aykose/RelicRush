@@ -468,9 +468,9 @@ function PitUI.start()
 				})
 			end
 			line(3, text(item.nameKey), C.SAND_LIGHT, 38)
-			line(4, text(rarity.nameKey), rarity.color, 28)
+			line(4, text(rarity.nameKey), BaseUI.readable(rarity.color), 28)
 			if mutation ~= nil then
-				line(5, text(mutation.nameKey), mutation.color, 26)
+				line(5, text(mutation.nameKey), BaseUI.readable(mutation.color), 26)
 			end
 			local income = RelicInfo.getIncome(reveal.itemId, if mutation ~= nil then reveal.mutationId else nil)
 			if income ~= nil then

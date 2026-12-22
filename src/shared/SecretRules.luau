@@ -4,6 +4,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local RebirthRules = require(ReplicatedStorage.Shared.RebirthRules)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local Relics = require(ReplicatedStorage.Shared.Config.Relics)
 local SecretWing = require(ReplicatedStorage.Shared.Config.SecretWing)
@@ -75,6 +76,34 @@ function SecretRules.rollVariant(codex: Set, itemId: string, random: number): st
 		return itemId
 	end
 	return if random * SecretWing.variantOdds < 1 then variant else itemId
+end
+
+-- Le même tirage pour un joueur : une relique EXIGÉE par son prochain Rebirth et qu'il n'a pas encore n'est jamais remplacée.
+function SecretRules.rollFor(
+	data: {
+		codex: Set,
+		rebirths: number,
+		relics: { [string]: { item: string } },
+		loot: { reserve: { { item: string } } },
+	},
+	itemId: string,
+	random: number
+): string
+	local got = SecretRules.rollVariant(data.codex, itemId, random)
+	if got == itemId or not RebirthRules.isRequiredItem(itemId, data.rebirths) then
+		return got
+	end
+	for _, record in data.relics do
+		if record.item == itemId then
+			return got
+		end
+	end
+	for _, entry in data.loot.reserve do
+		if entry.item == itemId then
+			return got
+		end
+	end
+	return itemId
 end
 
 return SecretRules

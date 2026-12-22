@@ -63,7 +63,7 @@ local function relicName(entry: any): (string, Color3)
 			name = text(mutation.nameKey) .. " " .. name
 		end
 	end
-	return name, if rarity ~= nil then rarity.color else C.TEXT
+	return name, if rarity ~= nil then BaseUI.readable(rarity.color) else C.TEXT
 end
 
 function TradeUI.start()

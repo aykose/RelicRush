@@ -93,13 +93,13 @@ local function pickWing(): string
 	return MatchmakingRules.pickWing(common, Settings.Conveyor.newestWingShare, math.random())
 end
 
-local function spawnRelic()
+local function spawnRelic(forcedItem: string?)
 	local now = workspace:GetServerTimeNow()
 	removeExpired(now)
 	local roll = RelicFactory.roll({ wing = pickWing(), rarityLuck = BoostService.rarityLuck() })
 	local relic: BeltRelic = {
 		id = HttpService:GenerateGUID(false),
-		itemId = roll.itemId,
+		itemId = forcedItem or roll.itemId,
 		mutationId = roll.mutationId,
 		spawnTime = now,
 		phase = if Settings.Conveyor.randomStart then math.random() * 360 else 0,
@@ -276,7 +276,7 @@ local function handleBuy(player: Player, relicId: any, replaceSlot: any, replace
 		return
 	end
 	-- Très rarement, la relique achetée est sa variante secrète : on ne le découvre qu'en la posant.
-	local gotId = SecretRules.rollVariant(data.codex, relic.itemId, math.random())
+	local gotId = SecretRules.rollFor(data :: any, relic.itemId, math.random())
 	-- Pour le retour d'achat : l'item est-il nouveau au Catalogue, et est-ce la première fois de cette rareté ? (calculé AVANT la pose ; affichage seulement)
 	local newCodex = data.codex[gotId] ~= true
 	local boughtRarity = RelicInfo.getItemRarity(relic.itemId)
@@ -345,6 +345,11 @@ local function handleSnapshotRequest(player: Player)
 		end
 	end
 	snapshotRemote:FireClient(player, list)
+end
+
+-- Tests Studio (DevHooks) : pose cette relique au début du tapis.
+function ConveyorService.debugSpawn(itemId: string)
+	spawnRelic(itemId)
 end
 
 -- À appeler après Remotes.create(). Branche les messages du client.

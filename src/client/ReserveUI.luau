@@ -237,7 +237,7 @@ function ReserveUI.start()
 				Position = UDim2.fromOffset(10, 4),
 				Size = UDim2.new(1, -150, 0, 24),
 				TextSize = 17,
-				TextColor3 = relic.color,
+				TextColor3 = BaseUI.readable(relic.color),
 				Text = relic.name,
 			})
 			label(row, {
@@ -271,7 +271,7 @@ function ReserveUI.start()
 				Position = UDim2.fromOffset(10, 4),
 				Size = UDim2.new(1, -290, 0, 24),
 				TextSize = 17,
-				TextColor3 = entry.color,
+				TextColor3 = BaseUI.readable(entry.color),
 				Text = entry.name,
 			})
 			label(row, {

@@ -96,6 +96,12 @@ function EconomyService.spend(player: Player, amount: number): boolean
 	return true
 end
 
+-- Le crédit passerait-il ? (plafond de pièces) À vérifier AVANT de retirer une relique vendue à un autre joueur.
+function EconomyService.canReceive(player: Player, amount: number): boolean
+	local data = DataService.get(player)
+	return data ~= nil and EconomyService.isValidAmount(amount) and data.coins + amount <= MAX_COINS
+end
+
 -- Crédite le joueur. Rend true si le crédit a eu lieu.
 function EconomyService.add(player: Player, amount: number): boolean
 	local data = DataService.get(player)
