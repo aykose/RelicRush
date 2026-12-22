@@ -150,6 +150,15 @@ if game:GetService("RunService"):IsStudio() then
 		addCoins = function(player: Player, amount: number)
 			return EconomyService.add(player, amount)
 		end,
+		-- Remplit les vitrines libres avec `itemId` (tests du musée plein, de la Réserve). Rend le nombre de reliques posées.
+		fillMuseum = function(player: Player, itemId: string)
+			local placed = 0
+			while placed < 100 and MuseumService.addRelic(player, itemId, nil) ~= nil do
+				placed += 1
+			end
+			EconomyService.refreshIncome(player)
+			return placed
+		end,
 		-- Téléporte le joueur sans que le garde de mouvement le ramène (tests du Tombeau, au fond du Gouffre).
 		teleport = function(player: Player, position: Vector3)
 			local character = player.Character

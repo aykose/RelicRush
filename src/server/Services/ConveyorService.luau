@@ -16,6 +16,7 @@ local MatchmakingRules = require(ReplicatedStorage.Shared.MatchmakingRules)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local AnalyticsHub = require(script.Parent.AnalyticsHub)
 local BoostService = require(script.Parent.BoostService)
+local CrateService = require(script.Parent.CrateService)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
 local MovementGuard = require(script.Parent.MovementGuard)
@@ -208,7 +209,18 @@ local function handleBuy(player: Player, relicId: any, replaceSlot: any, replace
 	local replaceId: string? = nil
 	local replaceRecord: DataService.RelicRecord? = nil
 	local refund = 0
-	if MuseumService.findFreeSlot(data) == nil then
+	-- « Mettre en Réserve » (2026-12-22) : musée plein, achat sans rien vendre ; la relique attend une vitrine dans la Réserve.
+	local toReserve = replaceSlot == "reserve" and MuseumService.findFreeSlot(data) == nil
+	if toReserve then
+		if #data.loot.reserve >= Settings.Reserve.maxEntries then
+			notify(player, "err.reserve.full")
+			return
+		end
+		if not EconomyService.canAfford(player, price) then
+			notify(player, "err.notEnoughCoins")
+			return
+		end
+	elseif MuseumService.findFreeSlot(data) == nil then
 		if replaceSlot == nil then
 			notify(player, "err.museumFull")
 			return
@@ -273,7 +285,14 @@ local function handleBuy(player: Player, relicId: any, replaceSlot: any, replace
 			break
 		end
 	end
-	local ownedId, errorKey = MuseumService.addRelic(player, relic.itemId, relic.mutationId)
+	local ownedId: string?, errorKey: string? = nil, nil
+	if toReserve then
+		CrateService.grantRelic(player, data, relic.itemId, relic.mutationId) -- jamais d'échec : vitrine libre sinon Réserve
+		ownedId = "reserve"
+		notify(player, "ok.reserve.bought")
+	else
+		ownedId, errorKey = MuseumService.addRelic(player, relic.itemId, relic.mutationId)
+	end
 	if ownedId == nil then
 		-- Remboursement : ne devrait pas arriver après findFreeSlot (aucun yield). On journalise si ça échoue.
 		if not EconomyService.add(player, price) then

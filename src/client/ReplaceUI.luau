@@ -2,6 +2,7 @@
 
 -- « Acheter et remplacer » : quand le musée est plein, le serveur répond err.museumFull à l'achat. Ce module ouvre alors une liste
 -- des reliques que le joueur peut sacrifier (vendues à 50 %), il en choisit une, et le client renvoie BuyRelic(id, vitrine, item).
+-- Ou bien « Mettre en Réserve » : BuyRelic(id, "reserve") achète sans rien vendre, la relique va dans la Réserve (2026-12-22).
 -- La liste n'est qu'une AIDE d'affichage (lue sur les attributs des socles) : le serveur revalide tout (protections, prix, fonds).
 -- Toutes les reliques du musée sont proposées, quelles que soient la rareté et la mutation (décision du propriétaire, 2026-12-22) ; seulement
 -- hors coffres et hors vol. Les moins rentables viennent en premier.
@@ -105,7 +106,12 @@ local function open(relic: ConveyorView.ViewRelic)
 	current = gui
 
 	local buttons = BaseUI.buttonBar(card, BUTTON_HEIGHT)
-	BaseUI.button(buttons, text("ui.replace.cancel"), false, 1, 1).Activated:Connect(ReplaceUI.close)
+	BaseUI.button(buttons, text("ui.replace.cancel"), false, 1, 0.4).Activated:Connect(ReplaceUI.close)
+	-- Deuxième choix (2026-12-22) : acheter sans rien vendre, la relique va dans la Réserve (sans revenu tant qu'elle n'est pas exposée).
+	BaseUI.button(buttons, text("ui.replace.reserve"), true, 2, 0.6).Activated:Connect(function()
+		ReplaceUI.close()
+		Remotes.get(Remotes.Names.BuyRelic):FireServer(relic.id, "reserve", nil)
+	end)
 
 	new("TextLabel", {
 		Position = UDim2.fromOffset(18, 80),
