@@ -77,4 +77,22 @@ function ToolRules.minLevelForLayer(layerIndex: number): number
 	return if layer ~= nil then layer.minPickaxe else math.huge
 end
 
+-- Geste d'un doigt dans le Gouffre (2026-12-22). `moved` : distance parcourue depuis l'appui (pixels), `elapsed` : secondes depuis l'appui,
+-- `ended` : le doigt vient de se lever. Rend "drag" (caméra : jamais de coup), "hold" (creuser en continu), "tap" (un seul coup) ou "wait".
+function ToolRules.touchDig(
+	moved: number,
+	elapsed: number,
+	ended: boolean,
+	dragPixels: number,
+	holdSeconds: number
+): string
+	if moved > dragPixels then
+		return "drag"
+	end
+	if elapsed >= holdSeconds then
+		return if ended then "wait" else "hold"
+	end
+	return if ended then "tap" else "wait"
+end
+
 return ToolRules

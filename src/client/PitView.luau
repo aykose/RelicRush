@@ -577,7 +577,24 @@ function PitView.start()
 	end)
 
 	-- Creuser : tant que le bouton (ou le doigt) est appuyé, un coup sur le bloc visé à la cadence de la pioche.
+	-- Doigt (2026-12-22, bug « tourner la caméra casse un bloc ») : un doigt qui GLISSE tourne la caméra et ne creuse jamais ; un doigt
+	-- immobile creuse en continu après un court instant ; un appui bref et immobile donne un seul coup (ToolRules.touchDig).
 	local holding = false
+	local digTouch: InputObject? = nil -- le doigt qui creuse (un autre doigt peut tenir le joystick)
+	local touchStart = Vector2.zero
+	local touchStartAt = 0
+	local touchDragged = false
+	local tapPending = false
+	local function touchGesture(position: Vector2, ended: boolean): string
+		local moved = (position - touchStart).Magnitude
+		return ToolRules.touchDig(
+			if touchDragged then math.huge else moved,
+			os.clock() - touchStartAt,
+			ended,
+			Settings.UI.touchDragPixels,
+			Settings.UI.touchHoldSeconds
+		)
+	end
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed then
 			return
@@ -585,34 +602,55 @@ function PitView.start()
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
 			holding = true
 			pointer = nil
-		elseif input.UserInputType == Enum.UserInputType.Touch then
-			holding = true
-			pointer = Vector2.new(input.Position.X, input.Position.Y)
+		elseif input.UserInputType == Enum.UserInputType.Touch and digTouch == nil then
+			digTouch = input
+			touchStart = Vector2.new(input.Position.X, input.Position.Y)
+			touchStartAt = os.clock()
+			touchDragged = false
+			pointer = touchStart
 		end
 	end)
 	UserInputService.InputChanged:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.Touch and holding then
-			pointer = Vector2.new(input.Position.X, input.Position.Y)
+		if input == digTouch then
+			local position = Vector2.new(input.Position.X, input.Position.Y)
+			if touchGesture(position, false) == "drag" then
+				touchDragged = true -- caméra : ce doigt ne creusera plus jusqu'à ce qu'il se lève
+				holding = false
+			end
+			pointer = position
 		end
 	end)
 	UserInputService.InputEnded:Connect(function(input)
-		if
-			input.UserInputType == Enum.UserInputType.MouseButton1
-			or input.UserInputType == Enum.UserInputType.Touch
-		then
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
 			holding = false
+		elseif input == digTouch then
+			if touchGesture(Vector2.new(input.Position.X, input.Position.Y), true) == "tap" then
+				tapPending = true -- un seul coup, au prochain image
+			end
+			digTouch = nil
+			holding = false
+		end
+	end)
+	-- Le doigt immobile devient un creusage continu après touchHoldSeconds.
+	RunService.Heartbeat:Connect(function()
+		if digTouch ~= nil and not holding and not touchDragged then
+			if touchGesture(Vector2.new(digTouch.Position.X, digTouch.Position.Y), false) == "hold" then
+				holding = true
+			end
 		end
 	end)
 	local nextHit = 0
 	local nextRefused = 0 -- coup que le serveur refusera (pioche trop faible, bloc trop loin) : envoyé rarement, pour son message seulement
 	RunService.RenderStepped:Connect(function()
-		if not holding or refilling then
+		if (not holding and not tapPending) or refilling then
+			tapPending = false
 			return
 		end
 		local now = os.clock()
 		if now < nextHit then
-			return
+			return -- un appui bref pendant la recharge de la pioche attend la fin de la recharge
 		end
+		tapPending = false
 		local part = targetUnderPointer()
 		if part == nil then
 			return

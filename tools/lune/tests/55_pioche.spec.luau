@@ -169,3 +169,18 @@ H.test("Éboulis : remplissage par le bas, jamais au-dessus d'un puits, blocs or
 	end
 	H.ok(specialSeen, "la graine a bien des spéciaux dans ces couches (sinon le test ne prouve rien)")
 end)
+
+H.test(
+	"Doigt dans le Gouffre : glisser = caméra (jamais de coup), immobile = creuser, appui bref = un coup",
+	function()
+		local D, T = 14, 0.15
+		H.eq(ToolRules.touchDig(30, 0.05, false, D, T), "drag", "glisse vite : caméra")
+		H.eq(ToolRules.touchDig(30, 2, false, D, T), "drag", "glisse après un long appui : caméra aussi")
+		H.eq(ToolRules.touchDig(30, 0.05, true, D, T), "drag", "lever après un glissement : pas de coup")
+		H.eq(ToolRules.touchDig(3, 0.05, false, D, T), "wait", "doigt posé à l'instant : on attend")
+		H.eq(ToolRules.touchDig(3, 0.2, false, D, T), "hold", "doigt immobile : creuse en continu")
+		H.eq(ToolRules.touchDig(3, 0.08, true, D, T), "tap", "appui bref immobile : un coup")
+		H.eq(ToolRules.touchDig(3, 0.5, true, D, T), "wait", "lever après avoir creusé : pas de coup en plus")
+		H.eq(ToolRules.touchDig(14, 0.2, false, D, T), "hold", "pile au seuil : encore immobile")
+	end
+)

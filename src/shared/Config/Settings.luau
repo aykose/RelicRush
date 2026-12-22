@@ -36,6 +36,11 @@ Settings.UI = {
 	digIntroLockSeconds = 6,
 	-- Recul maximal de la caméra sous la surface du Gouffre (studs) : elle reste dans le puits au lieu de passer dans la roche (PitView).
 	pitCameraZoom = 9,
+	-- Doigt sur l'écran dans le Gouffre (bug du 2026-12-22 : tourner la caméra tapait un bloc). Un doigt qui glisse de plus de
+	-- touchDragPixels est un mouvement de caméra (jamais un coup) ; un doigt immobile creuse en continu après touchHoldSeconds ;
+	-- un appui bref et immobile donne un seul coup. Règles : ToolRules.touchDig.
+	touchDragPixels = 14,
+	touchHoldSeconds = 0.15,
 	welcomeBackMinCoins = 1000, -- gain hors ligne à partir duquel l'écran « Bon retour » remplace le simple message
 	-- Paliers de revenu (pièces par seconde) fêtés par un message quand on les franchit pour la première fois de la session. Une ligne de plus = un palier de plus.
 	incomeMilestones = {
