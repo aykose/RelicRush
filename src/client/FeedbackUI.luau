@@ -15,6 +15,7 @@ local TweenService = game:GetService("TweenService")
 
 local BaseUI = require(script.Parent.BaseUI)
 local ConveyorView = require(script.Parent.ConveyorView)
+local RebirthUI = require(script.Parent.RebirthUI)
 local ScreenFlow = require(script.Parent.ScreenFlow)
 local CodexRules = require(ReplicatedStorage.Shared.CodexRules)
 local Cosmetics = require(ReplicatedStorage.Shared.Config.Cosmetics)
@@ -325,8 +326,12 @@ function FeedbackUI.start()
 				target = rarity
 			end
 		end
-		if coins >= threshold then
+		-- Bug du 2026-12-22 : « Rebirth disponible » s'affichait avec les pièces seulement, alors qu'une relique exigée manquait.
+		local relicsReady = coins >= threshold and RebirthRules.evaluate(RebirthUI.readRecords(), rebirths).ok
+		if coins >= threshold and relicsReady then
 			message = text("ui.goal.rebirthReady")
+		elseif coins >= threshold then
+			message = text("ui.goal.rebirthRelics")
 		elseif target ~= nil then
 			message = if coins >= target.price
 				then text("ui.goal.rarityReady", text(target.nameKey))

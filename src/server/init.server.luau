@@ -144,6 +144,10 @@ if game:GetService("RunService"):IsStudio() then
 		tombDoor = function(player: Player)
 			return PitService.debugTriggerDoor(player)
 		end,
+		-- Pièces de test (objectif du Rebirth, achats) : passe par EconomyService, le seul qui écrit les pièces.
+		addCoins = function(player: Player, amount: number)
+			return EconomyService.add(player, amount)
+		end,
 		-- Téléporte le joueur sans que le garde de mouvement le ramène (tests du Tombeau, au fond du Gouffre).
 		teleport = function(player: Player, position: Vector3)
 			local character = player.Character

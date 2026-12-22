@@ -6,6 +6,7 @@
 return {
 	en = {
 		-- Cadeaux de jeu (2026-12-21, Config/PlayGifts) et Ferveur du Noyau (Pit.Fervor).
+		["ui.goal.rebirthRelics"] = "Goal: Rebirth, relics missing",
 		["playgift.button"] = "Gift {0}",
 		["playgift.ready"] = "Gift ready!",
 		["playgift.caption"] = "PLAY GIFTS",
@@ -232,6 +233,7 @@ return {
 	},
 	fr = {
 		-- Cadeaux de jeu (2026-12-21, Config/PlayGifts) et Ferveur du Noyau (Pit.Fervor).
+		["ui.goal.rebirthRelics"] = "Objectif : Rebirth, reliques manquantes",
 		["playgift.button"] = "Cadeau {0}",
 		["playgift.ready"] = "Cadeau prêt !",
 		["playgift.caption"] = "CADEAUX DE JEU",

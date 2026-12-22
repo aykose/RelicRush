@@ -55,7 +55,8 @@ local function number(name: string): number
 end
 
 -- Reliques posées dans MON musée (vitrines et coffres), lues sur les socles : identifiant de socle -> { item, mutation }.
-local function readRecords(): { [string]: RebirthRules.Record }
+-- Aussi utilisé par l'objectif du HUD (FeedbackUI) : « Rebirth disponible » seulement si les reliques exigées sont là.
+function RebirthUI.readRecords(): { [string]: RebirthRules.Record }
 	local records: { [string]: RebirthRules.Record } = {}
 	local museums = workspace:FindFirstChild("Museums")
 	if museums == nil then
@@ -386,7 +387,7 @@ function RebirthUI.start()
 		local level = number("Rebirths")
 		local threshold = RebirthRules.threshold(level)
 		local coins = number("Coins")
-		local records = readRecords()
+		local records = RebirthUI.readRecords()
 		local evaluation = RebirthRules.evaluate(records, level)
 		canConfirm = coins >= threshold and level < Settings.Rebirth.maxLevel and evaluation.available and evaluation.ok
 
