@@ -94,6 +94,16 @@ Settings.Museum = {
 	-- et MuseumLayout multiplie ses positions. 1 = taille d'origine.
 	scale = 1.35,
 	baseFloorDepth = 38, -- profondeur du sol d'ORIGINE (échelle 1) : MuseumLayout est exprimé dans ce repère ; un sol allongé (tools/studio/extend_player_museums.luau) déplace son centre, le serveur compense
+	-- Façade qui suit les étages (FacadeRules, 2026-12-22) : hauteurs dans le repère du sol de la place (dessinée pour 2 niveaux).
+	facade = {
+		designFloors = 2, -- niveaux pour lesquels la façade de la place est dessinée
+		groundTop = 19.6, -- haut des murs du rez-de-chaussée
+		designTop = 42.5, -- haut du bandeau du 2e niveau (bas de la corniche)
+		upperFrom = 19.5, -- une pièce qui commence ici ou plus haut appartient au bandeau du 2e niveau
+		crownFrom = 42.4, -- ... ou à la couronne (corniche, fronton) si elle commence ici ou plus haut
+		shaftSlack = 6, -- un fût de colonne finit à moins de ça sous la couronne
+		vaultDepth = 3, -- au-delà du mur du fond de plus de ça : salle des coffres (ne monte pas)
+	},
 }
 
 -- Salle de coffres (tranche 2c). Les coffres sont des socles numérotés vaultBase + 1, + 2... (la vitrine 1..30 n'est jamais confondue
