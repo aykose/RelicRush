@@ -96,7 +96,7 @@ Settings.Vault = {
 	startingVaults = 2, -- coffres au départ (le pass Coffres +3 en ajoutera, étape 4)
 	maxVaults = 5, -- nombre de socles construits dans la salle (2 + 3 du pass)
 	incomeRate = 0.5, -- part du revenu d'une relique en coffre
-	moveCooldown = 20, -- secondes entre deux déplacements vitrine <-> coffre d'un même joueur (anti-esquive d'un vol)
+	moveCooldown = 20, -- secondes entre deux déplacements vitrine <-> coffre d'un même joueur (anti-esquive d'un vol), SEULEMENT pendant la Nuit des Voleurs et sa minute d'alerte (2026-12-22)
 	moveRange = 8 * Settings.Museum.scale, -- distance max joueur - socle, vérifiée par le serveur (8 studs à l'échelle 1 ; suit l'échelle des musées)
 	moveHold = 1.5, -- secondes de maintien (confirmation côté client)
 }

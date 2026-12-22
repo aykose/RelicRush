@@ -35,6 +35,7 @@ end
 export type MoveContext = {
 	now: number, -- os.clock() du serveur
 	lastMoveAt: number, -- dernier déplacement réussi du joueur (-math.huge si jamais)
+	stealRisk: boolean?, -- on peut voler en ce moment (Nuit des Voleurs ou sa minute d'alerte) : le délai entre deux déplacements s'applique
 	relicLocked: boolean, -- la relique est visée ou portée par un voleur
 	beingRobbed: boolean, -- un vol est en cours contre ce joueur
 	distance: number, -- joueur - socle de départ (NaN si inconnue)
@@ -47,7 +48,9 @@ function VaultRules.checkMove(ctx: MoveContext): string?
 	if ctx.relicLocked or ctx.beingRobbed then
 		return "err.vault.underAttack"
 	end
-	if not (ctx.now - ctx.lastMoveAt >= Settings.Vault.moveCooldown) then
+	-- Délai seulement quand on peut voler (retour du propriétaire, 2026-12-22 : attendre 20 s entre chaque relique pour ranger son coffre
+	-- était pénible). Il sert à empêcher d'esquiver un vol ; hors de la Nuit, personne ne peut voler. nil = on applique le délai (prudence).
+	if ctx.stealRisk ~= false and not (ctx.now - ctx.lastMoveAt >= Settings.Vault.moveCooldown) then
 		return "err.vault.cooldown"
 	end
 	if not (ctx.distance <= Settings.Vault.moveRange) then

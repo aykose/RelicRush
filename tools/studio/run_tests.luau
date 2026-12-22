@@ -515,6 +515,16 @@ check("refus : relique visée", move({ relicLocked = true }), "err.vault.underAt
 check("refus : vol en cours", move({ beingRobbed = true }), "err.vault.underAttack")
 check("refus : délai", move({ lastMoveAt = 100 - Settings.Vault.moveCooldown + 1 }), "err.vault.cooldown")
 check("permis : délai écoulé", move({ lastMoveAt = 100 - Settings.Vault.moveCooldown }), nil)
+check(
+	"permis : pas de délai hors de la Nuit des Voleurs",
+	move({ lastMoveAt = 100 - Settings.Vault.moveCooldown + 1, stealRisk = false }),
+	nil
+)
+check(
+	"refus : délai pendant la Nuit",
+	move({ lastMoveAt = 100 - Settings.Vault.moveCooldown + 1, stealRisk = true }),
+	"err.vault.cooldown"
+)
 check("refus : trop loin", move({ distance = Settings.Vault.moveRange + 1 }), "err.vault.tooFar")
 check("refus : distance NaN", move({ distance = 0 / 0 }), "err.vault.tooFar")
 check("refus : coffre plein", move({ destinationFree = false }), "err.vault.full")

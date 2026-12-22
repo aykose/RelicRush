@@ -7,7 +7,9 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
+local HeistRules = require(ReplicatedStorage.Shared.HeistRules)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local VaultRules = require(ReplicatedStorage.Shared.VaultRules)
@@ -87,6 +89,7 @@ local function handleMove(player: Player, slot: any, itemId: any)
 	local refusal = VaultRules.checkMove({
 		now = clock,
 		lastMoveAt = lastMove[player.UserId] or -math.huge,
+		stealRisk = HeistRules.alarmUseful(Workspace:GetServerTimeNow(), Settings.Features.heistNight == true, false),
 		relicLocked = MuseumService.isLocked(relicId),
 		beingRobbed = StealService.isBeingRobbed(player),
 		distance = distance,
