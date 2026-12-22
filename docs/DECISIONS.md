@@ -1214,3 +1214,12 @@ Choix du propriétaire entre le masque et le sarcophage : le sarcophage.
   Autres retours faits le même jour : tourner la caméra sur téléphone ne casse plus de bloc (ToolRules.touchDig), objectif « Rebirth
   disponible » seulement avec les reliques exigées, coffre sans délai hors de la Nuit des Voleurs, pile en bas à gauche plus haute
   (BaseUI.leftStackBottom), Filet à la place de la colonne du Gouffre, bouton « Quitter la Fouille » explicite.
+- 2026-12-22 : RÉSERVE (plan des retours, phase 2). data.loot.reserve devient la Réserve du musée (ReserveRules, ReserveService) :
+  illimitée (plafond technique Settings.Reserve.maxEntries = 1000), sans revenu, jamais volée, comptée par le Codex. Deux sortes
+  d'entrées : « en attente » (caisse, échange, Atelier quand le musée est plein) posées toutes seules dès qu'une vitrine se libère,
+  et « rangées » (kept, par le joueur) qui n'en sortent que sur demande. Actions : Ranger (Mes reliques), Exposer (première vitrine
+  libre ou ÉCHANGE avec une relique posée), Vendre (deux appuis). L'Atelier ne bloque plus : musée plein -> Réserve.
+  Vente : TOUTE relique se vend (moitié du prix de base, la mutation ne change pas le prix) ; maintien de 2,5 s au socle pour une
+  Légendaire+ ou une mutée. Corrige « remplacer n'importe quelle relique » (b563712) qui refusait encore ces reliques (prix nil).
+  Sac : plus de dépôt automatique en entrant au musée (sauf à l'étape « rapporte-la » du tutoriel) ; le bouton devient
+  « Tout raffiner » (toujours dans son musée : sinon la capacité du sac ne voudrait plus rien dire).

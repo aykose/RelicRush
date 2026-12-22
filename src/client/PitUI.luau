@@ -188,7 +188,7 @@ function PitUI.start()
 
 	local upgradesButton = kitButton(column, "Upgrades", 2, "bordeaux", "arrow_up")
 	upgradesButton.Text = text("upgrades.open")
-	local depositButton = kitButton(column, "Deposit", 4, "vert", "chest")
+	local depositButton = kitButton(column, "Deposit", 4, "vert", "flask")
 
 	local workshopLabel = infoLabel(column, "Workshop", 7, 40, 17)
 

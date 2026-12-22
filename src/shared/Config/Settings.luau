@@ -66,12 +66,19 @@ Settings.UI = {
 	coinOfferEvery = 120, -- secondes minimum entre deux propositions
 }
 
+-- Réserve du musée (2026-12-22, ReserveRules) : stockage hors vitrine, sans revenu, jamais volé.
+Settings.Reserve = {
+	maxEntries = 1000, -- plafond TECHNIQUE (la Réserve est « illimitée » pour le joueur) : au-delà, ranger est refusé ; une relique gagnée n'est jamais refusée
+	actionCooldown = 0.4, -- secondes entre deux actions de Réserve d'un même joueur
+}
+
 Settings.Museum = {
 	count = 11, -- musées de JOUEURS préconstruits attendus dans Workspace.Museums (11 joueurs max par serveur) ; le 12e musée (attribut Services = true) est le lieu des Services du musée
 	sellRate = 0.5, -- part du prix de base rendue à la vente d'une relique (jamais la valeur d'une mutation)
-	unsellableFromOrder = 5, -- les raretés d'ordre >= 5 (Légendaire et plus) ne se vendent pas
 	sellCooldown = 1.5, -- secondes entre deux ventes d'un même joueur
 	sellHold = 1.5, -- secondes de maintien sur le socle pour vendre (c'est la confirmation)
+	sellHoldPrecious = 2.5, -- maintien plus long pour vendre une Légendaire ou plus, ou une relique mutée (toutes se vendent depuis 2026-12-22 : pas de vente par mégarde)
+	preciousFromOrder = 5, -- ordre de rareté à partir duquel une relique est « précieuse » (Légendaire)
 	homeCooldown = 3, -- secondes entre deux téléportations « Maison » d'un même joueur
 	startingSlots = 6,
 	slotsPerFloor = 6, -- un ÉTAGE = 6 socles ; dès qu'un étage est plein, le suivant est construit (MuseumLayout, MuseumService.ensurePedestals)

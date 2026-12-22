@@ -7,15 +7,19 @@
 --   * les caisses non ouvertes et la réserve sont plafonnées pour borner la taille du profil, et on refuse d'ouvrir si la réserve ne peut pas tout contenir ;
 --   * les chances sont celles de Config/Crates (affichées par le client avant l'ouverture) ; aucune caisse ne se paie en Robux.
 
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local CodexRules = require(ReplicatedStorage.Shared.CodexRules)
 local CrateRules = require(ReplicatedStorage.Shared.CrateRules)
 local Crates = require(ReplicatedStorage.Shared.Config.Crates)
 local RebirthRules = require(ReplicatedStorage.Shared.RebirthRules)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local Relics = require(ReplicatedStorage.Shared.Config.Relics)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local ReserveRules = require(ReplicatedStorage.Shared.ReserveRules)
+local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local Wings = require(ReplicatedStorage.Shared.Config.Wings)
 local WingRules = require(ReplicatedStorage.Shared.WingRules)
 local DataService = require(script.Parent.DataService)
@@ -24,7 +28,6 @@ local FragmentService = require(script.Parent.FragmentService)
 local MuseumService = require(script.Parent.MuseumService)
 local RelicFactory = require(script.Parent.RelicFactory)
 
-local MAX_RESERVE = 200 -- relique en attente de vitrine, au plus
 local ACTION_THROTTLE = 1 -- secondes entre deux achats / ouvertures d'un même joueur
 local FLUSH_INTERVAL = 5
 
@@ -73,15 +76,12 @@ function CrateService.publish(player: Player)
 		)
 	end
 	player:SetAttribute("ReserveCount", #data.loot.reserve)
-	-- Contenu de la réserve pour la plaque « Réserve » du client (affichage seulement) : « relique|mutation » séparés par « ; », 60 entrées au plus.
-	local parts: { string } = {}
-	for index, entry in data.loot.reserve do
-		if index > 60 then
-			break
-		end
-		table.insert(parts, entry.item .. "|" .. (entry.mutation or ""))
-	end
-	player:SetAttribute("ReserveItems", table.concat(parts, ";"))
+	-- Contenu de la Réserve pour sa fenêtre (ReserveUI) : « id|relique|mutation|rangée » (ReserveRules.encode). Les entrées ajoutées
+	-- ailleurs (échange, Atelier) reçoivent ici leur identifiant.
+	ReserveRules.ensureIds(data.loot.reserve, function(): string
+		return HttpService:GenerateGUID(false)
+	end)
+	player:SetAttribute("ReserveItems", ReserveRules.encode(data.loot.reserve, Settings.Reserve.maxEntries))
 end
 
 local function totalUnopened(data: DataService.PlayerData): number
@@ -123,7 +123,14 @@ local function placeOrReserve(
 	if relicId ~= nil then
 		return true
 	end
-	table.insert(data.loot.reserve, { item = itemId, mutation = mutationId, paid = if paid == true then true else nil })
+	table.insert(data.loot.reserve, {
+		id = HttpService:GenerateGUID(false),
+		item = itemId,
+		mutation = mutationId,
+		paid = if paid == true then true else nil,
+	})
+	CodexRules.discover(data.codex, itemId)
+	CrateService.publish(player)
 	return false
 end
 
@@ -152,11 +159,17 @@ function CrateService.flushReserve(player: Player)
 	if data == nil or #data.loot.reserve == 0 or not MuseumService.hasMuseum(player) then
 		return
 	end
+	-- Entrées ajoutées sans identifiant (échange, ancienne sauvegarde) : on les publie pour que la fenêtre puisse les désigner.
+	local fresh = ReserveRules.ensureIds(data.loot.reserve, function(): string
+		return HttpService:GenerateGUID(false)
+	end) > 0
 	local moved = 0
-	local remaining: { { item: string, mutation: string?, paid: boolean? } } = {}
+	local remaining: { { id: string?, item: string, mutation: string?, paid: boolean?, kept: boolean? } } = {}
 	for _, entry in data.loot.reserve do
+		-- Seules les entrées EN ATTENTE sont posées toutes seules : une relique rangée par le joueur reste dans la Réserve.
 		if
-			MuseumService.findFreeSlot(data) ~= nil
+			ReserveRules.isPending(entry)
+			and MuseumService.findFreeSlot(data) ~= nil
 			and MuseumService.addRelic(player, entry.item, entry.mutation, entry.paid) ~= nil
 		then
 			moved += 1
@@ -170,6 +183,8 @@ function CrateService.flushReserve(player: Player)
 		EconomyService.refreshIncome(player)
 		CrateService.publish(player)
 		notify(player, "ok.crate.reserveFlushed")
+	elseif fresh then
+		CrateService.publish(player)
 	end
 end
 
@@ -243,7 +258,7 @@ local function handleOpen(player: Player, crateId: any, count: any, wingId: any)
 		return
 	end
 	-- La réserve doit pouvoir tout contenir au pire (aucune vitrine libre) : sinon une relique pourrait être perdue.
-	if #data.loot.reserve + math.max(0, count - MuseumService.freeSlotCount(data)) > MAX_RESERVE then
+	if #data.loot.reserve + math.max(0, count - MuseumService.freeSlotCount(data)) > Settings.Reserve.maxEntries then
 		notify(player, "err.crate.reserveFull")
 		return
 	end

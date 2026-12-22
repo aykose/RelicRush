@@ -51,15 +51,13 @@ function RelicInfo.getPrice(itemId: string): number?
 	return if rarity then rarity.price else nil
 end
 
--- Prix de revente depuis une vitrine, nil si la relique n'est pas vendable. Règle unique, utilisée par le serveur (qui
--- décide) et le client (qui affiche) : une fraction du prix de base de la rareté, jamais la valeur d'une mutation
--- (acheter puis revendre perd toujours de l'argent). Les reliques mutées et les raretés élevées ne se vendent pas.
-function RelicInfo.getSellPrice(itemId: string, mutationId: string?): number?
+-- Prix de revente, nil seulement si l'item est inconnu. Règle unique, utilisée par le serveur (qui décide) et le client (qui
+-- affiche) : une fraction du prix de base de la rareté, jamais la valeur d'une mutation (acheter puis revendre perd toujours de
+-- l'argent). TOUTE relique se vend, quelles que soient sa rareté et sa mutation (décision du propriétaire, 2026-12-22 ; avant, les
+-- mutées et les Légendaire+ étaient refusées). `mutationId` est gardé pour les appelants : il ne change pas le prix.
+function RelicInfo.getSellPrice(itemId: string, _mutationId: string?): number?
 	local rarity = RelicInfo.getItemRarity(itemId)
-	if rarity == nil or mutationId ~= nil then
-		return nil
-	end
-	if rarity.order >= Settings.Museum.unsellableFromOrder then
+	if rarity == nil then
 		return nil
 	end
 	return math.floor(rarity.price * Settings.Museum.sellRate)

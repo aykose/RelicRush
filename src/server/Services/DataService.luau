@@ -49,7 +49,9 @@ export type LootData = {
 	fragments: number, -- monnaie des Fouilles (FragmentService est le seul à la modifier)
 	crates: { [string]: number }, -- caisses non ouvertes par identifiant de caisse
 	pity: { [string]: { number } }, -- compteurs de pitié par caisse
-	reserve: { { item: string, mutation: string?, paid: boolean? } }, -- reliques gagnées qui attendent une vitrine libre (jamais perdues)
+	-- RÉSERVE (2026-12-22, ReserveRules) : reliques hors vitrine, illimitée (plafond technique), sans revenu, jamais volée. `kept` = rangée par
+	-- le joueur (n'en sort que sur demande) ; sinon en attente d'une vitrine libre (posée toute seule). `id` : donné par CrateService.publish.
+	reserve: { { id: string?, item: string, mutation: string?, paid: boolean?, kept: boolean? } },
 	paidCrates: { [string]: number }, -- parmi les caisses non ouvertes, combien ont été PAYÉES (ouvertes en premier ; leurs reliques sont marquées paid)
 	log: { string }, -- identifiants des dernières expéditions payées (idempotence)
 	history: { { item: string, mutation: string?, at: number } }, -- dernières ouvertures
@@ -278,14 +280,16 @@ local function sanitize(data: PlayerData)
 			end
 		end
 	end
-	local reserve: { { item: string, mutation: string?, paid: boolean? } } = {}
+	local reserve: { { id: string?, item: string, mutation: string?, paid: boolean?, kept: boolean? } } = {}
 	if type(loot.reserve) == "table" then
 		for _, entry in loot.reserve do
 			if type(entry) == "table" and type(entry.item) == "string" then -- jamais tronquée : une relique en attente ne se perd pas
 				table.insert(reserve, {
+					id = if type(entry.id) == "string" and #entry.id <= 64 then entry.id else nil,
 					item = entry.item,
 					mutation = if type(entry.mutation) == "string" then entry.mutation else nil,
 					paid = if entry.paid == true then true else nil,
+					kept = if entry.kept == true then true else nil,
 				})
 			end
 		end

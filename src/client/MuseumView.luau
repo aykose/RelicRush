@@ -245,6 +245,10 @@ local function update(pedestal: Instance)
 			if requiredNow then "ui.sell.required" else "ui.sell",
 			Format.number(sellPrice)
 		)
+		local rarity = RelicInfo.getItemRarity(itemId)
+		local precious = type(mutationId) == "string"
+			or (rarity ~= nil and rarity.order >= Settings.Museum.preciousFromOrder)
+		prompt.HoldDuration = if precious then Settings.Museum.sellHoldPrecious else Settings.Museum.sellHold
 		prompt.Enabled = true
 	else
 		prompt.Enabled = false

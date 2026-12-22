@@ -82,6 +82,10 @@ Remotes.Names = {
 	MarketBuy = "MarketBuy", -- (listingId: string) acheter
 	MarketRequest = "MarketRequest", -- () redemander la liste
 	MarketState = "MarketState", -- ({ { id, seller, sellerUserId, relicId, itemId, mutationId, price } }) à tous les joueurs
+	-- Réserve (2026-12-22). Le serveur revalide tout ; une action = une écriture sans yield.
+	ReserveStore = "ReserveStore", -- (slot: number, itemId: string) ranger dans la Réserve la relique de cette vitrine (ou de ce coffre)
+	ReserveExpose = "ReserveExpose", -- (entryId: string, slot: number?) exposer cette entrée : vitrine libre, ou ÉCHANGE avec la relique de `slot`
+	ReserveSell = "ReserveSell", -- (entryId: string, itemId: string) vendre cette entrée de la Réserve
 	Milestone = "Milestone", -- (kind: string, a: any, b: any) palier atteint (ex. "codexSet", ailes, bonus) : message de félicitation ; affichage seulement
 }
 

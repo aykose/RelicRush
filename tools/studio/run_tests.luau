@@ -147,8 +147,8 @@ check("revenu mutation inconnue ignorée", RelicInfo.getIncome("egypt_scarab", "
 check("revenu item inconnu", RelicInfo.getIncome("nope"), nil)
 check("prix Épique", RelicInfo.getPrice("egypt_was"), 25000)
 check("revente Commune", RelicInfo.getSellPrice("egypt_scarab"), 125)
-check("revente Légendaire refusée", RelicInfo.getSellPrice("egypt_mask_tut"), nil)
-check("revente mutée refusée", RelicInfo.getSellPrice("egypt_scarab", "Golden"), nil)
+check("revente Légendaire acceptée (moitié du prix)", RelicInfo.getSellPrice("egypt_mask_tut"), 60000)
+check("revente mutée : même prix que sans mutation", RelicInfo.getSellPrice("egypt_scarab", "Golden"), 125)
 check("revente item inconnu", RelicInfo.getSellPrice("nope"), nil)
 for _, id in { "egypt_scarab", "egypt_oudjat", "egypt_book_dead", "egypt_was" } do
 	local sell, buy = RelicInfo.getSellPrice(id), RelicInfo.getPrice(id)

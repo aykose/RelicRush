@@ -32,7 +32,7 @@ local function text(key: string, ...: any): string
 	return Locale.get(player.LocaleId, key, ...)
 end
 
-type Entry = {
+export type Entry = {
 	slot: number,
 	itemId: string,
 	mutationId: string?,
@@ -44,7 +44,7 @@ type Entry = {
 	required: boolean,
 }
 
-local function collect(): { Entry }
+function MyRelicsUI.collect(): { Entry }
 	local list: { Entry } = {}
 	local museums = workspace:FindFirstChild("Museums")
 	if museums == nil then
@@ -117,9 +117,29 @@ function MyRelicsUI.start()
 		color = C.FOREST,
 	})
 
+	-- Lien vers la Réserve (2026-12-22) : les reliques rangées et celles qui attendent une vitrine.
+	local reserveLink = new("TextButton", {
+		Name = "OpenReserve",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -16, 0, 0),
+		Size = UDim2.fromOffset(150, 30),
+		Font = Enum.Font.GothamBold,
+		TextSize = 15,
+		Text = text("ui.reserve.open", 0),
+	}, content)
+	BaseUI.skinButton(reserveLink, "violet")
+	reserveLink.Activated:Connect(function()
+		BaseUI.playClick()
+		BaseUI.openPanel("reserve")
+	end)
+	local function refreshLink()
+		reserveLink.Text = text("ui.reserve.open", tonumber(player:GetAttribute("ReserveCount")) or 0)
+	end
+	player:GetAttributeChangedSignal("ReserveCount"):Connect(refreshLink)
+	refreshLink()
 	local hint = new("TextLabel", {
 		Position = UDim2.fromOffset(20, 6),
-		Size = UDim2.new(1, -40, 0, 22),
+		Size = UDim2.new(1, -200, 0, 22),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamBold,
 		TextSize = 14,
@@ -127,6 +147,7 @@ function MyRelicsUI.start()
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Text = text("ui.myRelics.hint"),
 	}, content)
+	BaseUI.fit(hint, 10)
 	local list = new("ScrollingFrame", {
 		Position = UDim2.fromOffset(16, 32),
 		Size = UDim2.new(1, -32, 1, -44),
@@ -155,7 +176,7 @@ function MyRelicsUI.start()
 	local signature = ""
 
 	local function render()
-		local entries = collect()
+		local entries = MyRelicsUI.collect()
 		-- Pas de reconstruction si rien n'a changé (la liste se rafraîchit toutes les 0,5 s tant que la fenêtre est ouverte).
 		local parts: { string } = { tostring(armedSlot) }
 		for _, entry in entries do
@@ -182,7 +203,7 @@ function MyRelicsUI.start()
 			new("UIStroke", { Color = entry.color, Thickness = 2 }, row)
 			new("TextLabel", {
 				Position = UDim2.fromOffset(10, 4),
-				Size = UDim2.new(1, -160, 0, 24),
+				Size = UDim2.new(1, -262, 0, 24),
 				BackgroundTransparency = 1,
 				Font = Enum.Font.GothamBold,
 				TextSize = 17,
@@ -193,7 +214,7 @@ function MyRelicsUI.start()
 			}, row)
 			new("TextLabel", {
 				Position = UDim2.fromOffset(10, 29),
-				Size = UDim2.new(1, -160, 0, 20),
+				Size = UDim2.new(1, -262, 0, 20),
 				BackgroundTransparency = 1,
 				Font = Enum.Font.GothamMedium,
 				TextSize = 14,
@@ -203,6 +224,24 @@ function MyRelicsUI.start()
 					.. "  ·  "
 					.. text(if entry.vault then "ui.myRelics.vault" else "ui.myRelics.case", entry.slot),
 			}, row)
+			-- Ranger dans la Réserve (2026-12-22) : un appui, la relique quitte la vitrine (sans revenu, jamais volée).
+			local store = new("TextButton", {
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, -150, 0.5, 0),
+				Size = UDim2.fromOffset(96, 40),
+				Font = Enum.Font.GothamBold,
+				TextSize = 15,
+				TextWrapped = true,
+				Text = text("ui.reserve.store"),
+			}, row)
+			BaseUI.skinButton(store, "bleu")
+			store.Activated:Connect(function()
+				if os.clock() < lockedUntil then
+					return
+				end
+				lockedUntil = os.clock() + Settings.Reserve.actionCooldown + 0.1
+				Remotes.get(Remotes.Names.ReserveStore):FireServer(entry.slot, entry.itemId)
+			end)
 			local price = entry.sellPrice
 			if price ~= nil and price > 0 then
 				local armed = armedSlot == entry.slot

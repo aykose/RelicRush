@@ -35,6 +35,7 @@ local EconomyService = require(script.Parent.EconomyService)
 local FragmentService = require(script.Parent.FragmentService)
 local FriendService = require(script.Parent.FriendService)
 local MuseumService = require(script.Parent.MuseumService)
+local CrateService = require(script.Parent.CrateService)
 local AnalyticsHub = require(script.Parent.AnalyticsHub)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local QuestService = require(script.Parent.QuestService)
@@ -859,15 +860,29 @@ local function tickRestores()
 		-- Bonus d'ami affiché (attribut lu par PitUI) : sans pastille, personne ne découvre qu'on creuse mieux à deux.
 		player:SetAttribute("PitFriendBonus", friendNearby(player))
 		if data ~= nil then
-			-- Dépôt automatique : entrer dans son musée vide le sac (plus simple pour les enfants que de chercher un bouton).
-			if PitData.count(data.pit, "bag") > 0 and MuseumService.isInsideOwnMuseum(player) then
+			-- Dépôt automatique SEULEMENT pendant l'étape « rapporte-la » du tutoriel (plus simple pour un débutant). Ensuite les Gangues
+			-- restent dans le sac jusqu'au bouton « Tout raffiner » (retour du propriétaire, 2026-12-22 : « enlève vider son sac »).
+			if
+				PitData.count(data.pit, "bag") > 0
+				and TutorialService.currentStep(player) == "deposit"
+				and MuseumService.isInsideOwnMuseum(player)
+			then
 				deposit(player, data)
 			end
 			local changed = #PitData.finishJobs(data.pit, now) > 0
 			local reveals: { { id: string, i: string, m: string? } } = {}
 			for id, gangue in data.pit.gangues do
 				if gangue.state == "ready" then
+					-- Musée plein : la relique va dans la Réserve (2026-12-22), la file de l'Atelier ne bloque plus jamais.
 					local relicId, err = MuseumService.addRelic(player, gangue.item, gangue.mutation)
+					if relicId == nil and err == "err.museumFull" then
+						CrateService.grantRelic(player, data, gangue.item, gangue.mutation)
+						relicId, err = "reserve", nil
+						if not warnedFull[player] then
+							warnedFull[player] = true
+							notify(player, "ok.reserve.refined")
+						end
+					end
 					if relicId ~= nil then
 						PitData.consume(data.pit, id)
 						table.insert(reveals, { id = id, i = gangue.item, m = gangue.mutation })
@@ -880,9 +895,6 @@ local function tickRestores()
 							{ itemId = gangue.item, mutationId = gangue.mutation, rarityId = gangue.rarity }
 						)
 						changed = true
-					elseif err == "err.museumFull" and not warnedFull[player] then
-						warnedFull[player] = true -- la Gangue attend sur l'Atelier, jamais perdue
-						notify(player, "err.museumFull")
 					end
 				end
 			end
