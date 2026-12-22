@@ -37,22 +37,54 @@ function RebirthRules.canRebirth(coins: number, level: number): boolean
 	return coins >= RebirthRules.threshold(level)
 end
 
--- Cette relique survit au Rebirth. Un item inconnu de la config est GARDÉ : on ne perd jamais une relique par erreur.
-function RebirthRules.isKept(itemId: string): boolean
+-- Ordre de rareté à partir duquel une relique survit au Rebirth de niveau `level` (celui qu'on FAIT : 1 pour le premier).
+-- Sans niveau : Settings.Rebirth.keepFromOrder.
+function RebirthRules.keepOrderFor(level: number?): number
+	if level == nil then
+		return Settings.Rebirth.keepFromOrder
+	end
+	local order = Settings.Rebirth.keepFromOrder
+	local best = -math.huge
+	for _, rule in Settings.Rebirth.keepByLevel do
+		if level >= rule.fromLevel and rule.fromLevel > best then
+			best, order = rule.fromLevel, rule.order
+		end
+	end
+	return order
+end
+
+-- Cette relique survit au Rebirth de niveau `level`. Un item inconnu de la config est GARDÉ : on ne perd jamais une relique par erreur.
+function RebirthRules.isKept(itemId: string, level: number?): boolean
 	local rarity = RelicInfo.getItemRarity(itemId)
-	return rarity == nil or rarity.order >= Settings.Rebirth.keepFromOrder
+	return rarity == nil or rarity.order >= RebirthRules.keepOrderFor(level)
+end
+
+-- Réserve après le Rebirth de niveau `level` (2026-12-22 : elle est remise à zéro comme le musée, mêmes raretés gardées ; les reliques
+-- exigées n'y sont jamais protégées, elles ne comptent que dans le musée). Rend la liste gardée (nouvelle table) et le nombre perdu.
+function RebirthRules.planReserve(list: { any }, level: number?): ({ any }, number)
+	local keptList: { any } = {}
+	local lost = 0
+	for _, entry in list do
+		if RebirthRules.isKept(entry.item, level) then
+			table.insert(keptList, entry)
+		else
+			lost += 1
+		end
+	end
+	return keptList, lost
 end
 
 -- Reliques qui seront perdues, et nombre de reliques gardées. relics : table de sauvegarde (id -> { item = ... }). `protected` : identifiants de reliques
 -- exigées par le Rebirth, GARDÉES même sous Légendaire (nil = aucune).
 function RebirthRules.plan(
 	relics: { [string]: { item: string } },
-	protected: { [string]: boolean }?
+	protected: { [string]: boolean }?,
+	level: number?
 ): ({ string }, number)
 	local lost: { string } = {}
 	local kept = 0
 	for id, record in relics do
-		if RebirthRules.isKept(record.item) or (protected ~= nil and protected[id] == true) then
+		if RebirthRules.isKept(record.item, level) or (protected ~= nil and protected[id] == true) then
 			kept += 1
 		else
 			table.insert(lost, id)

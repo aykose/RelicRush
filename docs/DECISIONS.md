@@ -1223,3 +1223,7 @@ Choix du propriétaire entre le masque et le sarcophage : le sarcophage.
   Légendaire+ ou une mutée. Corrige « remplacer n'importe quelle relique » (b563712) qui refusait encore ces reliques (prix nil).
   Sac : plus de dépôt automatique en entrant au musée (sauf à l'étape « rapporte-la » du tutoriel) ; le bouton devient
   « Tout raffiner » (toujours dans son musée : sinon la capacité du sac ne voudrait plus rien dire).
+- 2026-12-22 : Rebirth, reliques gardées SELON LE NIVEAU (Settings.Rebirth.keepByLevel) : Rebirth 1 à 4, Épique et plus ; Rebirth 5 et
+  plus, Légendaire et plus. La Réserve est remise à zéro avec la même règle (les reliques exigées n'y sont pas protégées : elles ne
+  comptent que dans le musée). L'écran du Rebirth affiche la rareté gardée et les reliques de Réserve perdues.
+  Tapis, musée plein : « Mettre en Réserve » achète sans rien vendre (en attente d'une vitrine).

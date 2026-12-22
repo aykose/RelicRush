@@ -13,6 +13,8 @@ local Format = require(ReplicatedStorage.Shared.Format)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local MuseumLayout = require(ReplicatedStorage.Shared.MuseumLayout)
 local RebirthRules = require(ReplicatedStorage.Shared.RebirthRules)
+local Relics = require(ReplicatedStorage.Shared.Config.Relics)
+local ReserveRules = require(ReplicatedStorage.Shared.ReserveRules)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
@@ -83,10 +85,11 @@ end
 -- Ce qui sera perdu (par rareté) et le nombre de reliques gardées, en tenant compte des reliques exigées (protégées).
 local function readMuseum(
 	records: { [string]: RebirthRules.Record },
-	protected: { [string]: boolean }
+	protected: { [string]: boolean },
+	level: number
 ): ({ { name: string, order: number, count: number } }, number)
 	local lostByRarity: { [string]: { name: string, order: number, count: number } } = {}
-	local lostIds, kept = RebirthRules.plan(records, protected)
+	local lostIds, kept = RebirthRules.plan(records, protected, level)
 	for _, id in lostIds do
 		local rarity = RelicInfo.getItemRarity(records[id].item)
 		if rarity ~= nil then
@@ -466,12 +469,25 @@ function RebirthUI.start()
 			setChip(index, nil, false)
 		end
 
-		local lost, kept = readMuseum(records, evaluation.protect)
+		-- Ce qui survit dépend du Rebirth qu'on fait (Settings.Rebirth.keepByLevel) ; la Réserve suit la même règle.
+		local nextLevel = level + 1
+		local lost, kept = readMuseum(records, evaluation.protect, nextLevel)
+		local reserveKept, reserveLost =
+			RebirthRules.planReserve(ReserveRules.decode(player:GetAttribute("ReserveItems")), nextLevel)
 		local parts = {}
 		for _, entry in lost do
 			table.insert(parts, `{entry.count} {entry.name}`)
 		end
-		keepRows[1].Text = text("ui.rebirth.keepRelics", kept)
+		if reserveLost > 0 then
+			table.insert(parts, text("ui.rebirth.loseReserve", reserveLost))
+		end
+		local keepRarity = nil
+		for _, rarity in Relics.Rarities do
+			if rarity.order == RebirthRules.keepOrderFor(nextLevel) then
+				keepRarity = text(rarity.nameKey)
+			end
+		end
+		keepRows[1].Text = text("ui.rebirth.keepRelicsFrom", keepRarity or "?", kept + #reserveKept)
 		keepRows[2].Text = text("ui.rebirth.keepCodex")
 		loseRows[1].Text = text("ui.rebirth.loseCoins")
 		loseRows[2].Text = text("ui.rebirth.loseRelics", if #parts > 0 then table.concat(parts, ", ") else "0")

@@ -3,7 +3,7 @@
 -- Rebirth : le client envoie seulement l'intention (RequestRebirth, sans argument). Le serveur vérifie le seuil de pièces avec
 -- SES données, refuse tant que le joueur est impliqué dans un vol ou qu'une relique est verrouillée, sauvegarde, revérifie, puis
 -- applique le reset en une seule section SANS yield (pièces, reliques perdues, niveau, vitrines, cosmétique) : un plantage ou un
--- double clic ne peut produire ni reset à moitié fait ni double Rebirth. Les reliques gardées (Légendaire et plus) et les reliques EXIGÉES par ce Rebirth ne sont jamais
+-- double clic ne peut produire ni reset à moitié fait ni double Rebirth. Les reliques gardées (selon le niveau : Settings.Rebirth.keepByLevel) et les reliques EXIGÉES par ce Rebirth ne sont jamais
 -- touchées. Une seconde sauvegarde suit immédiatement.
 
 local Players = game:GetService("Players")
@@ -101,8 +101,9 @@ local function handleRequest(player: Player)
 		-- les mutations de DONNÉES se font ensuite d'une traite ; l'affichage (attributs, socles, notification) est séparé dans son propre pcall : une erreur d'affichage ne laisse
 		-- jamais un reset à moitié fait dans la sauvegarde (audit 2026-11-05).
 		local evaluation = RebirthRules.evaluate(data.relics, data.rebirths, MuseumService.isLocked)
-		local lost = RebirthRules.plan(data.relics, evaluation.protect) -- les reliques exigées sont gardées
 		local newLevel = data.rebirths + 1
+		local lost = RebirthRules.plan(data.relics, evaluation.protect, newLevel) -- les reliques exigées sont gardées
+		local keptReserve = RebirthRules.planReserve(data.loot.reserve, newLevel)
 		local reward = RebirthRules.rewardFor(newLevel)
 		local bonus = RebirthRules.bonusRelicAt(newLevel)
 		local bonusMutation: string? = nil
@@ -115,6 +116,7 @@ local function handleRequest(player: Player)
 			return
 		end
 		EconomyService.resetCoins(player)
+		data.loot.reserve = keptReserve
 		data.rebirths = newLevel
 		data.slots = math.max(data.slots, RebirthRules.slotsFor(newLevel))
 		if reward ~= nil then
@@ -130,6 +132,7 @@ local function handleRequest(player: Player)
 			MuseumService.ensurePedestals(player)
 			MuseumService.refreshDisplay(player)
 			EconomyService.refreshIncome(player)
+			CrateService.publish(player) -- la Réserve a changé
 			SeasonService.onRebirth(player)
 			PitService.onRenown(player) -- refonte : pioche et sac reviennent au niveau 1 (sans effet si le Gouffre est désactivé)
 		end)

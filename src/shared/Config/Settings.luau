@@ -109,12 +109,18 @@ Settings.Vault = {
 }
 
 -- Rebirth (étape 3). Les seuils de pièces et les reliques exigées vivent dans Config/Rebirth ; chaque Rebirth : +8 % de revenu permanent, +2 vitrines, un cosmétique.
--- Reset des pièces et des reliques d'ordre < keepFromOrder (jusqu'à Épique), en vitrine comme en coffre, sauf les reliques exigées. Valeurs à régler après un
+-- Reset des pièces, des reliques et de la Réserve sous la rareté gardée (keepByLevel), en vitrine comme en coffre, sauf les reliques exigées. Valeurs à régler après un
 -- test chronométré (cible : Rebirth 1 en 30 à 40 min).
 Settings.Rebirth = {
 	incomeBonus = 0.08, -- par Rebirth, additif : revenu x (1 + 0,08 x niveau) = x3,4 au niveau 30 (option C du conseil, 2026-11-04)
 	slotsPerRebirth = 2,
-	keepFromOrder = 5, -- les raretés d'ordre >= 5 (Légendaire et plus) survivent au Rebirth
+	keepFromOrder = 5, -- sans niveau connu : les raretés d'ordre >= 5 (Légendaire et plus) survivent au Rebirth
+	-- Ce qui survit selon le Rebirth QU'ON FAIT (retour du propriétaire, 2026-12-22 : « R1 les Épiques et + sont conservées, R5 les Légendaires
+	-- et + ») : la dernière ligne dont `fromLevel` <= niveau s'applique. Vaut pour le musée ET la Réserve.
+	keepByLevel = {
+		{ fromLevel = 1, order = 4 }, -- Rebirth 1 à 4 : Épique et plus
+		{ fromLevel = 5, order = 5 }, -- Rebirth 5 et plus : Légendaire et plus
+	},
 	cooldown = 5, -- secondes entre deux demandes d'un même joueur
 	maxLevel = 100, -- plafond du niveau (évite tout dépassement numérique) ; le jouable est limité par les lignes de Config/Rebirth
 }

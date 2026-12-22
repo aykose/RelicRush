@@ -64,7 +64,10 @@ end)
 
 H.test("Plafond du bonus : tous les coffres, l'énigme et les 3 morceaux", function()
 	local chests = Labyrinth.Chests
-	local expected = chests.treasure.fragments + chests.trap.fragments + Labyrinth.Puzzle.fragments + 3 * chests.piece.fragments
+	local expected = chests.treasure.fragments
+		+ chests.trap.fragments
+		+ Labyrinth.Puzzle.fragments
+		+ 3 * chests.piece.fragments
 	H.eq(LabyrinthRules.maxBonusFragments(), expected, "40 Fragments au plus")
 	-- L'Égypte peut vraiment tout donner : coffre + piège + énigme + 3 morceaux, rien n'est plus rogné.
 	H.ok(LabyrinthRules.maxBonusFragments() >= 10 + 5 + 10 + 15, "rien de perdu en Égypte")
