@@ -1203,3 +1203,7 @@ Choix du propriétaire entre le masque et le sarcophage : le sarcophage.
     si le musée est plein ; la Réserve compte pour le Codex, pas pour les reliques exigées au Rebirth ; le Rebirth s'applique aussi à la Réserve.
     Sélecteur d'Aile du butin du Gouffre : PERSONNEL, changement limité dans le temps. Reliques gardées au Rebirth selon le niveau (R1 : Épique+,
     R5 : Légendaire+). À construire.
+- 2026-12-22 : bug « on traverse le bloc du haut du Noyau » : la tête R15 n'a pas de collision et le corps solide tient dans 4 studs ;
+  dans un tunnel d'un bloc de haut, la tête et la caméra entraient dans le bloc du dessus. PitView soude une boîte invisible et solide
+  à la tête du joueur dans le Gouffre (vérifié en Play : le personnage s'arrête devant le tunnel). Sélecteur d'Aile du Gouffre :
+  un changement par HEURE (choix du propriétaire). Rebirth : R1 à R4 gardent Épique+, R5 et après Légendaire+ (validé).

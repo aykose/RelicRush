@@ -394,6 +394,45 @@ local function buildRimFalls(current: Pit.Site)
 end
 
 -- Zones d'ambiance : "out" (musée), "near" (abords, jusqu'au tapis), "inside" (sous la surface du Gouffre). La teinte change en douceur.
+-- Casque invisible (bug du 2026-12-22, vu par le propriétaire dans le Noyau) : la tête d'un personnage R15 n'a PAS de collision, et le corps
+-- solide tient dans 4 studs. Dans un tunnel d'un seul bloc de haut (on casse le bloc du bas, celui du haut reste), le joueur avançait donc
+-- avec la tête et la caméra DANS le bloc du dessus : il le « traversait ». Une boîte solide, invisible et sans masse, soudée à la tête,
+-- rend le personnage trop grand pour ces tunnels (vérifié en Play : il s'arrête devant). Seulement dans le Gouffre, et seulement pour son
+-- propre personnage (sa physique est calculée ici, sur ce client).
+local HEAD_GUARD = "PitHeadGuard"
+local function setHeadGuard(on: boolean)
+	local character = player.Character
+	local head = if character ~= nil then character:FindFirstChild("Head") else nil
+	if head == nil or not head:IsA("BasePart") then
+		return
+	end
+	local existing = (character :: Model):FindFirstChild(HEAD_GUARD)
+	if not on then
+		if existing ~= nil then
+			existing:Destroy()
+		end
+		return
+	end
+	if existing ~= nil then
+		return
+	end
+	local guard = Instance.new("Part")
+	guard.Name = HEAD_GUARD
+	guard.Size = Vector3.new(1.4, 1.4, 1.4)
+	guard.Transparency = 1
+	guard.CanCollide = true
+	guard.CanQuery = false -- ne gêne ni le pointage des blocs ni les rayons de la caméra
+	guard.CanTouch = false
+	guard.Massless = true
+	guard.CastShadow = false
+	guard.CFrame = head.CFrame
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = head
+	weld.Part1 = guard
+	weld.Parent = guard
+	guard.Parent = character
+end
+
 local function setZone(zone: string)
 	ensureAmbience()
 	local current = site()
@@ -645,8 +684,14 @@ function PitView.start()
 				zone = newZone
 				setZone(newZone)
 			end
+			if below then
+				setHeadGuard(true) -- aussi après une réapparition (nouveau personnage) ; ne fait rien s'il est déjà là
+			end
 			if below ~= insidePit then
 				insidePit = below
+				if not below then
+					setHeadGuard(false)
+				end
 				if below then
 					normalZoom = player.CameraMaxZoomDistance
 					player.CameraMaxZoomDistance = math.min(normalZoom, Settings.UI.pitCameraZoom)
