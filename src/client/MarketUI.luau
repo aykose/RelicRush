@@ -116,9 +116,10 @@ function MarketUI.start()
 	local openScale = new("UIScale", {}, openHolder)
 	local function fitOpen()
 		openScale.Scale = math.clamp(gui.AbsoluteSize.X / 1100, 0.68, 1)
-		openHolder.Position = UDim2.new(0, 12, 1, -94 - 52 * slot * openScale.Scale)
+		openHolder.Position = UDim2.new(0, 12, 1, BaseUI.leftStackBottom() - 52 * slot * openScale.Scale)
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitOpen)
+	BaseUI.onPreferredInputChanged(fitOpen)
 	fitOpen()
 	local open = new("TextButton", {
 		Name = "Market",

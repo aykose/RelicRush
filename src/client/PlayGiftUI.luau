@@ -97,11 +97,12 @@ function PlayGiftUI.start()
 	local function place()
 		local scale = math.clamp(gui.AbsoluteSize.X / 1100, 0.68, 1)
 		holderScale.Scale = scale
-		-- Accueil en bas (-94), puis Inviter, puis (si affiché) Cadeau du jour : chaque place = 44 + 8 d'écart, à l'échelle.
+		-- Accueil en bas (BaseUI.leftStackBottom), puis Inviter, puis (si affiché) Cadeau du jour : chaque place = 44 + 8 d'écart, à l'échelle.
 		local slot = if dailyShown() then 3 else 2
-		holder.Position = UDim2.new(0, 12, 1, -94 - 52 * slot * scale)
+		holder.Position = UDim2.new(0, 12, 1, BaseUI.leftStackBottom() - 52 * slot * scale)
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+	BaseUI.onPreferredInputChanged(place)
 	local button = new("TextButton", {
 		Name = "PlayGiftButton",
 		Size = UDim2.fromScale(1, 1),

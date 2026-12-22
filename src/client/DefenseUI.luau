@@ -75,19 +75,32 @@ function DefenseUI.start()
 	BaseUI.brass(banner)
 	new("UISizeConstraint", { MaxSize = Vector2.new(460, 56) }, banner)
 
-	-- Filet : gros bouton colonne droite, sous Rebirth (loin du joystick en bas à gauche et du saut en bas à droite), visible seulement pendant un vol.
+	-- Filet (retour du 2026-12-22 : « boutons filet mal placés ») : il était posé sur les pièces et la colonne du Gouffre, sans réduction
+	-- sur téléphone. Il prend maintenant la place de la colonne du Gouffre (à droite, sous les pièces, sous le pouce droit qui ne tient
+	-- pas le joystick), et cette colonne se cache pendant un vol (attribut local NetShown, lu par PitUI). Porteur + UIScale comme le HUD.
+	local netHolder = new("Frame", {
+		Name = "NetHolder",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -12, 0, 100),
+		Size = UDim2.fromOffset(180, 84),
+		BackgroundTransparency = 1,
+		Visible = false,
+	}, gui)
+	local netScale = new("UIScale", {}, netHolder)
+	local function fitNet()
+		netScale.Scale = math.clamp(gui.AbsoluteSize.X / 1100, 0.68, 1)
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitNet)
+	fitNet()
 	local netButton = new("TextButton", {
 		Name = "NetButton",
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -12, 0, 62),
-		Size = UDim2.fromOffset(150, 84),
+		Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = COLOR_ALERT,
 		Font = Enum.Font.GothamBold,
 		TextScaled = true,
 		TextColor3 = COLOR_TEXT,
 		Text = text("ui.net"),
-		Visible = false,
-	}, gui)
+	}, netHolder)
 	new("UIPadding", { PaddingLeft = UDim.new(0, 68) }, netButton)
 	BaseUI.skinButton(netButton, "velours")
 	BaseUI.icon(netButton, "net", {
@@ -160,7 +173,10 @@ function DefenseUI.start()
 		local stealUntil = number("StealUntil")
 		local underAttack = type(stealer) == "string" and stealUntil ~= nil and stealUntil > serverNow
 		banner.Visible = underAttack
-		netButton.Visible = underAttack
+		netHolder.Visible = underAttack
+		if player:GetAttribute("NetShown") ~= underAttack then
+			player:SetAttribute("NetShown", underAttack) -- local : PitUI cache sa colonne pendant ce temps
+		end
 		if underAttack then
 			banner.Text = text("ui.stealAlert", stealer) .. "  " .. math.ceil((stealUntil :: number) - serverNow) .. "s"
 		end

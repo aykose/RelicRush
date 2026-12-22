@@ -143,6 +143,13 @@ function PitUI.start()
 		end
 	end)
 
+	-- Pendant un vol contre soi, le gros bouton Filet prend cette place (DefenseUI, attribut local NetShown).
+	local function updateNetShown()
+		column.Visible = player:GetAttribute("NetShown") ~= true
+	end
+	player:GetAttributeChangedSignal("NetShown"):Connect(updateNetShown)
+	updateNetShown()
+
 	local bagLabel = infoLabel(column, "Bag", 1, 34, 22)
 
 	-- Pastille « ami à côté » : le serveur pose l'attribut PitFriendBonus (un ami Roblox creuse à moins de 30 studs : +10 % de chance de Gangue).

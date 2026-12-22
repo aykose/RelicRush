@@ -14,6 +14,7 @@ local TweenService = game:GetService("TweenService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
+local UserInputService = game:GetService("UserInputService")
 
 local EgyptUI = require(script.Parent.EgyptUI)
 local Icons = require(ReplicatedStorage.Shared.Config.Icons)
@@ -883,6 +884,17 @@ local platesMode = Settings.UI.menuMode == "plates"
 local panelsChangedEvent = Instance.new("BindableEvent")
 -- Une fenêtre s'ouvre ou se ferme (le cadeau du jour s'en sert pour ne jamais s'ouvrir PAR-DESSUS une fenêtre déjà ouverte).
 BaseUI.panelsChanged = panelsChangedEvent.Event
+-- Bas de la pile de boutons en bas à gauche (Maison, puis Inviter, Cadeaux...). Retour du 2026-12-22 : « bouton Maison un peu plus
+-- haut » ; sur téléphone il était sur la zone du joystick. Écran tactile : plus haut ; ailleurs : un peu plus haut qu'avant (-94).
+function BaseUI.leftStackBottom(): number
+	return if UserInputService.PreferredInput == Enum.PreferredInput.Touch then -150 else -110
+end
+
+-- Rappelle `callback` quand l'appareil principal change (tactile, clavier, manette) : les écrans recalent leur pile en bas à gauche.
+function BaseUI.onPreferredInputChanged(callback: () -> ())
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(callback)
+end
+
 function BaseUI.anyPanelOpen(): boolean
 	for _, open in panelOpen do
 		if open then

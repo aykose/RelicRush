@@ -201,25 +201,42 @@ function CombatUI.start()
 		BorderSizePixel = 0,
 	}, downedLabel)
 
-	-- ABANDON : petit bouton en bas au centre. Deux appuis (le premier passe le bouton au rouge pendant 3 s) pour ne pas quitter par accident ; le serveur vérifie tout et applique
-	-- la règle d'un KO non relevé (l'expédition compte pour le joueur).
-	local abandonButton = new("TextButton", {
-		Name = "AbandonButton",
+	-- ABANDON : bouton en bas au centre. Deux appuis (le premier le passe au rouge pendant 3 s) pour ne pas quitter par accident ; le serveur
+	-- vérifie tout et applique la règle d'un KO non relevé (l'expédition compte pour le joueur).
+	-- Retour du 2026-12-22 (« bouton quitter la Fouille mal renseigné ») : ce n'était qu'une icône ronde. Il dit maintenant « Quitter la
+	-- Fouille », puis « Appuie encore pour quitter » au premier appui.
+	local abandonHolder = new("Frame", {
+		Name = "AbandonHolder",
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -12), -- bas centre : libre (joystick à gauche, saut à droite), loin des compteurs du haut
-		Size = UDim2.fromOffset(48, 48),
-		Text = "",
+		Size = UDim2.fromOffset(230, 44),
+		BackgroundTransparency = 1,
 	}, gui)
-	new("UICorner", { CornerRadius = UDim.new(1, 0) }, abandonButton)
-	-- Icône seule (téléporteur = sortir). Au premier appui le bouton passe au rouge (« velours ») pendant 3 s ; au second le serveur est prévenu.
+	local abandonScale = new("UIScale", {}, abandonHolder)
+	local function fitAbandon()
+		abandonScale.Scale = math.clamp(gui.AbsoluteSize.X / 1100, 0.68, 1)
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitAbandon)
+	fitAbandon()
+	local abandonButton = new("TextButton", {
+		Name = "AbandonButton",
+		Size = UDim2.fromScale(1, 1),
+		TextSize = 18,
+		Text = text("ui.abandon.long"),
+	}, abandonHolder)
+	local function abandonSkin(confirming: boolean)
+		abandonButton.Text = text(if confirming then "ui.abandon.again" else "ui.abandon.long")
+		BaseUI.skinButton(abandonButton, if confirming then "velours" else "violet")
+		BaseUI.insetText(abandonButton, 36)
+	end
 	local function abandonRest()
-		roundSkin(abandonButton, "violet")
+		abandonSkin(false)
 	end
 	local function abandonAsk()
-		roundSkin(abandonButton, "velours")
+		abandonSkin(true)
 	end
 	abandonRest()
-	BaseUI.buttonIcon(abandonButton, "home", 32) -- la maison : rentrer chez soi
+	BaseUI.buttonIcon(abandonButton, "home", 26, -115 + 22) -- la maison : rentrer chez soi
 	local abandonFace = abandonButton
 	local abandonToken = 0
 	abandonButton.Activated:Connect(function()

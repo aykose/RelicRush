@@ -127,9 +127,10 @@ function DailyUI.start()
 		local scale = math.clamp(gui.AbsoluteSize.X / 1100, 0.68, 1)
 		giftScale.Scale = scale
 		-- au-dessus d'« Inviter » : deux boutons de 44 + 8 d'écart, à l'échelle
-		giftHolder.Position = UDim2.new(0, 12, 1, -94 - 104 * scale)
+		giftHolder.Position = UDim2.new(0, 12, 1, BaseUI.leftStackBottom() - 104 * scale)
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitGift)
+	BaseUI.onPreferredInputChanged(fitGift)
 	fitGift()
 	local giftButton = new("TextButton", {
 		Name = "DailyButton",

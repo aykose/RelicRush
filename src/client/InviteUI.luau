@@ -36,7 +36,7 @@ function InviteUI.start()
 	local holder = new("Frame", {
 		Name = "InviteHolder",
 		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 12, 1, -94),
+		Position = UDim2.new(0, 12, 1, BaseUI.leftStackBottom()),
 		Size = UDim2.fromOffset(150, 44),
 		BackgroundTransparency = 1,
 	}, gui)
@@ -54,9 +54,10 @@ function InviteUI.start()
 	local function fit()
 		scale.Scale = math.clamp(gui.AbsoluteSize.X / 1100, 0.68, 1)
 		-- juste au-dessus de « Maison » (44 + 8 d'écart, à l'échelle)
-		holder.Position = UDim2.new(0, 12, 1, -94 - 52 * scale.Scale)
+		holder.Position = UDim2.new(0, 12, 1, BaseUI.leftStackBottom() - 52 * scale.Scale)
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	BaseUI.onPreferredInputChanged(fit)
 	fit()
 
 	button.Activated:Connect(function()

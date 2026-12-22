@@ -32,7 +32,7 @@ function HomeUI.start()
 	local holder = new("Frame", {
 		Name = "HomeHolder",
 		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 12, 1, -94),
+		Position = UDim2.new(0, 12, 1, BaseUI.leftStackBottom()),
 		Size = UDim2.fromOffset(150, 44),
 		BackgroundTransparency = 1,
 	}, gui)
@@ -48,9 +48,10 @@ function HomeUI.start()
 	BaseUI.insetText(button, 36)
 	local function fit()
 		scale.Scale = math.clamp(gui.AbsoluteSize.X / 1100, 0.68, 1)
-		holder.Position = UDim2.new(0, 12, 1, -94)
+		holder.Position = UDim2.new(0, 12, 1, BaseUI.leftStackBottom())
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	BaseUI.onPreferredInputChanged(fit)
 	fit()
 
 	local remote = Remotes.get(Remotes.Names.GoHome)
