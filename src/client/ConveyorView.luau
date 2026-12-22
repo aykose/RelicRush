@@ -153,7 +153,7 @@ local function add(payload: any)
 	label.TextColor3 = description.color
 	model.Parent = folder
 	model:SetAttribute("ItemId", relic.itemId)
-	ModelView.apply(model, relic.itemId, description.color, 0, RelicModels.beltScale)
+	ModelView.apply(model, relic.itemId, description.color, 0, RelicModels.beltScale, relic.mutationId)
 
 	relics[relic.id] = relic
 	models[relic.id] = model

@@ -606,7 +606,7 @@ local function playReveal(station: Station, gangue: Gangue, reveal: Reveal)
 		Color = if description ~= nil then description.color else GLOW,
 	}, station.model)
 	relic:SetAttribute("ItemId", reveal.i)
-	ModelView.apply(relic, reveal.i, relic.Color, 0, 0.55)
+	ModelView.apply(relic, reveal.i, relic.Color, 0, 0.55, reveal.m)
 	if description ~= nil then
 		local gui = Instance.new("BillboardGui")
 		gui.Size = UDim2.fromScale(7, 1.3)

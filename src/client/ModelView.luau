@@ -9,6 +9,7 @@ local AssetService = game:GetService("AssetService")
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RelicModels = require(ReplicatedStorage.Shared.Config.RelicModels)
+local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 
 local ModelView = {}
 
@@ -62,7 +63,17 @@ end
 
 -- Habille `root` pour la relique `itemId`. `transparency` : celle voulue pour la relique (fantôme pendant un vol). Sans modèle prêt, la gemme garde cette transparence.
 -- `scale` (optionnel, 1 par défaut) : multiplie la taille d'affichage (une relique portée est plus petite).
-function ModelView.apply(root: BasePart, itemId: string, color: Color3, transparency: number, scale: number?)
+-- `mutationId` (optionnel) : relique mutée -> aura à la couleur de la mutation. Retour du 2026-12-22 (« musée trop lumineux, et les
+-- reliques dedans » + « aura pour les reliques mutées ») : l'aura de RARETÉ sur chaque relique (insensible à la lumière) éclairait tout
+-- le musée ; elle n'existe plus que sur les reliques mutées, et elle y est un peu plus nette pour se voir de loin.
+function ModelView.apply(
+	root: BasePart,
+	itemId: string,
+	color: Color3,
+	transparency: number,
+	scale: number?,
+	mutationId: string?
+)
 	ModelView.clear(root)
 	root.Transparency = transparency
 	local def = RelicModels.get(itemId)
@@ -103,26 +114,32 @@ function ModelView.apply(root: BasePart, itemId: string, color: Color3, transpar
 		weld.Parent = skin
 		skin.Parent = root
 		root.Transparency = 1 -- la gemme s'efface derrière le modèle
-		-- Aura très légère à la couleur de la rareté (un seul ImageLabel : pas de limite de nombre, contrairement à Highlight).
-		local aura = Instance.new("BillboardGui")
-		aura.Name = "Aura"
-		aura.Size = UDim2.fromScale(
-			RelicModels.displayStuds * (scale or 1) * RelicModels.auraScale,
-			RelicModels.displayStuds * (scale or 1) * RelicModels.auraScale
-		)
-		aura.AlwaysOnTop = false
-		aura.LightInfluence = 0
-		aura.MaxDistance = 70
-		aura.Adornee = skin
-		local glow = Instance.new("ImageLabel")
-		glow.Size = UDim2.fromScale(1, 1)
-		glow.BackgroundTransparency = 1
-		glow.Image = RelicModels.auraImage
-		glow.ImageColor3 = color
-		glow.ImageTransparency =
-			math.clamp(RelicModels.auraTransparency + transparency * (1 - RelicModels.auraTransparency), 0, 1)
-		glow.Parent = aura
-		aura.Parent = skin
+		-- Aura des reliques mutées seulement (un seul ImageLabel : pas de limite de nombre, contrairement à Highlight).
+		local mutation = if mutationId ~= nil then RelicInfo.getMutation(mutationId) else nil
+		if mutation ~= nil then
+			local aura = Instance.new("BillboardGui")
+			aura.Name = "Aura"
+			aura.Size = UDim2.fromScale(
+				RelicModels.displayStuds * (scale or 1) * RelicModels.auraScale,
+				RelicModels.displayStuds * (scale or 1) * RelicModels.auraScale
+			)
+			aura.AlwaysOnTop = false
+			aura.LightInfluence = 0
+			aura.MaxDistance = 70
+			aura.Adornee = skin
+			local glow = Instance.new("ImageLabel")
+			glow.Size = UDim2.fromScale(1, 1)
+			glow.BackgroundTransparency = 1
+			glow.Image = RelicModels.auraImage
+			glow.ImageColor3 = mutation.color
+			glow.ImageTransparency = math.clamp(
+				RelicModels.mutationAuraTransparency + transparency * (1 - RelicModels.mutationAuraTransparency),
+				0,
+				1
+			)
+			glow.Parent = aura
+			aura.Parent = skin
+		end
 		-- Tableau : la toile plane (avec sa peinture en TextureID quand elle en a une) est une pièce séparée soudée au cadre.
 		local canvasDef = RelicModels.canvasOf(itemId)
 		if canvasDef ~= nil then

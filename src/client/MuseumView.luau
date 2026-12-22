@@ -226,7 +226,14 @@ local function update(pedestal: Instance)
 	local prompt = model:FindFirstChild("SellPrompt") :: ProximityPrompt
 	model:SetAttribute("Slot", pedestal:GetAttribute("Slot"))
 	model:SetAttribute("ItemId", itemId)
-	ModelView.apply(model, itemId, description.color, if stolen then 0.75 else 0, RelicModels.beltScale)
+	ModelView.apply(
+		model,
+		itemId,
+		description.color,
+		if stolen then 0.75 else 0,
+		RelicModels.beltScale,
+		if type(mutationId) == "string" then mutationId else nil
+	)
 	local sellPrice = RelicInfo.getSellPrice(itemId, if type(mutationId) == "string" then mutationId else nil)
 	if sellPrice ~= nil and pedestal:GetAttribute("OwnerUserId") == Players.LocalPlayer.UserId then
 		prompt.ObjectText = description.name

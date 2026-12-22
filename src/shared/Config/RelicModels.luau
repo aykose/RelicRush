@@ -33,6 +33,7 @@ RelicModels.Textures = {
 -- Halo doux (dégradé radial blanc) posé derrière chaque relique, teinté par la rareté : l'aura très légère qui remplace la teinte du modèle.
 RelicModels.auraImage = "rbxassetid://106228008021591"
 RelicModels.auraTransparency = 0.72
+RelicModels.mutationAuraTransparency = 0.5 -- aura des reliques MUTÉES (2026-12-22 : seules les mutées en ont une, à la couleur de la mutation)
 RelicModels.auraScale = 1.5 -- taille de l'aura par rapport à la taille d'affichage du modèle
 RelicModels.canvasColor = Color3.fromRGB(242, 230, 208) -- toile sans peinture : ivoire (palette Classique)
 

@@ -54,7 +54,7 @@ local function update(player: Player)
 	part.Color = description.color
 	part.Parent = folder
 	part:SetAttribute("ItemId", itemId)
-	ModelView.apply(part, itemId, description.color, 0, 0.75)
+	ModelView.apply(part, itemId, description.color, 0, 0.75, if type(mutationId) == "string" then mutationId else nil)
 	models[player] = part
 end
 

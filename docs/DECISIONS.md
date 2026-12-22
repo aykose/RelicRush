@@ -1207,3 +1207,10 @@ Choix du propriétaire entre le masque et le sarcophage : le sarcophage.
   dans un tunnel d'un bloc de haut, la tête et la caméra entraient dans le bloc du dessus. PitView soude une boîte invisible et solide
   à la tête du joueur dans le Gouffre (vérifié en Play : le personnage s'arrête devant le tunnel). Sélecteur d'Aile du Gouffre :
   un changement par HEURE (choix du propriétaire). Rebirth : R1 à R4 gardent Épique+, R5 et après Légendaire+ (validé).
+- 2026-12-22 : « musée trop lumineux, et les reliques dedans » + « aura pour les reliques mutées ». L'aura de RARETÉ sur chaque relique
+  (BillboardGui insensible à la lumière) ne reste que sur les reliques MUTÉES, à la couleur de la mutation (ModelView, RelicModels.
+  mutationAuraTransparency 0.5). Éclairage de la PLACE (Lighting, réglé dans Studio, pas dans src/) : Brightness 2 -> 1.4,
+  ExposureCompensation 0 -> -0.25, Bloom 1 -> 0.45 (seuil 2 -> 2.4), WarmBloom 0.3 -> 0.15. À sauvegarder avec la place.
+  Autres retours faits le même jour : tourner la caméra sur téléphone ne casse plus de bloc (ToolRules.touchDig), objectif « Rebirth
+  disponible » seulement avec les reliques exigées, coffre sans délai hors de la Nuit des Voleurs, pile en bas à gauche plus haute
+  (BaseUI.leftStackBottom), Filet à la place de la colonne du Gouffre, bouton « Quitter la Fouille » explicite.
