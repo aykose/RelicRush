@@ -56,11 +56,12 @@ local function furnish(room, center, kind, sides)
 	local folder = Instance.new("Folder")
 	folder.Name = "Furniture"
 	local count = 0
-	local function place(name, dx, dz, lift)
+	-- `facing` : direction de la face avant (meubles contre un mur : droit vers l'intérieur) ; sans elle, vers le centre de la salle.
+	local function place(name, dx, dz, lift, facing, scale)
 		local piece = ClassicDecor.Pieces[name]
 		local mesh = template(piece):Clone()
 		mesh.Name = name
-		mesh.Size = piece.size
+		mesh.Size = piece.size * (scale or Vector3.one)
 		mesh.TextureID = ClassicDecor.texture
 		mesh.Anchored = true
 		mesh.CanCollide = false
@@ -69,7 +70,9 @@ local function furnish(room, center, kind, sides)
 		mesh.CastShadow = false
 		local position = center + Vector3.new(dx, FLOOR_TOP + piece.size.Y / 2 + (lift or 0), dz)
 		-- face avant (-Z local) tournée vers le centre de la salle
-		mesh.CFrame = CFrame.lookAt(position, Vector3.new(center.X, position.Y, center.Z))
+		local inward = facing or Vector3.new(-dx, 0, -dz)
+		if inward.Magnitude < 0.01 then inward = -Vector3.zAxis end -- au centre exact, lookAt donnait une position invalide : le tapis disparaissait
+		mesh.CFrame = CFrame.lookAt(position, position + inward)
 		mesh.Parent = folder
 		count += 1
 	end
@@ -78,18 +81,18 @@ local function furnish(room, center, kind, sides)
 	end
 
 	-- Murs : rayonnages tous les ~12 studs (côté long), pilastres de part et d'autre des passages, cadres vides accrochés en hauteur.
-	for _, d in { -30, -18, 18, 30 } do
-		if free("N", d) then place("shelf", d, -WALL_INNER_Z + 1.4) end
-		if free("S", d) then place("shelf", d, WALL_INNER_Z - 1.4) end
+	for _, d in { -29, -9.5, 9.5, 29 } do -- entre les pilastres (19) et le cadre (0), sans les cacher
+		if free("N", d) then place("shelf", d, -WALL_INNER_Z + 1.4, 0, Vector3.zAxis) end
+		if free("S", d) then place("shelf", d, WALL_INNER_Z - 1.4, 0, -Vector3.zAxis) end
 	end
-	for _, d in { -22, 0, 22 } do
-		if free("W", d) then place("shelf", -WALL_INNER_X + 1.4, d) end
-		if free("E", d) then place("shelf", WALL_INNER_X - 1.4, d) end
+	for _, d in { -27, -9.5, 9.5, 27 } do
+		if free("W", d) then place("shelf", -WALL_INNER_X + 1.4, d, 0, Vector3.xAxis) end
+		if free("E", d) then place("shelf", WALL_INNER_X - 1.4, d, 0, -Vector3.xAxis) end
 	end
 	for _, side in { "N", "S" } do
 		local z = if side == "N" then -WALL_INNER_Z + 0.9 else WALL_INNER_Z - 0.9
 		for _, d in { -DOOR_CLEAR + 1, DOOR_CLEAR - 1 } do
-			place("pilaster", d, z)
+			place("pilaster", d, z, 0, if side == "N" then Vector3.zAxis else -Vector3.zAxis)
 		end
 		if not sides[side] then
 			place("empty_frame", 0, z + (if side == "N" then 0.4 else -0.4), 3)
@@ -98,7 +101,7 @@ local function furnish(room, center, kind, sides)
 	for _, side in { "W", "E" } do
 		local x = if side == "W" then -WALL_INNER_X + 0.9 else WALL_INNER_X - 0.9
 		for _, d in { -DOOR_CLEAR + 1, DOOR_CLEAR - 1 } do
-			place("pilaster", x, d)
+			place("pilaster", x, d, 0, if side == "W" then Vector3.xAxis else -Vector3.xAxis)
 		end
 		if not sides[side] then
 			place("empty_frame", x + (if side == "W" then 0.4 else -0.4), 0, 3)
@@ -106,7 +109,7 @@ local function furnish(room, center, kind, sides)
 	end
 
 	-- Intérieur selon le type de salle (le tapis au centre, du désordre autour).
-	place("rug", 0, 0)
+	place("rug", 0, 0, 0, nil, Vector3.new(2.2, 1, 2.2)) -- 22 x 13 studs : à la taille de la salle (80 x 70)
 	if kind == "combat" then
 		place("dust_sheet", -24, -16) place("dust_sheet", 24, 16)
 		place("crate_stack", -28, 20) place("crate", -24.5, 20) place("crate_stack", 28, -22)

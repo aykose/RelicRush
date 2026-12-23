@@ -13,6 +13,8 @@ local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local LightingMood = require(script.Parent.LightingMood)
+
 local MeteorView = {}
 
 local EVENT_ID = "meteorShower"
@@ -277,6 +279,7 @@ local function turnOn()
 		end
 	end
 	TweenService:Create(Lighting, FADE, NIGHT):Play()
+	LightingMood.setDaylight(false)
 	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
 	if atmosphere ~= nil then
 		TweenService:Create(atmosphere, FADE, { Density = 0.08, Haze = 0, Glare = 0 }):Play()
@@ -300,6 +303,7 @@ end
 local function turnOff(restoreLighting: boolean, newMode: string)
 	mode = newMode
 	showDome()
+	LightingMood.setDaylight(true)
 	if folder ~= nil then
 		folder:Destroy()
 		folder = nil

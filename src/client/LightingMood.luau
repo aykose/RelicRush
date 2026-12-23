@@ -1,58 +1,66 @@
 --!strict
 
--- Ambiance SOMBRE pendant une expédition (2026-11-10, demande de l'utilisateur : « baisse la luminosité, qu'on s'éclaire avec des torches murales »). Purement CLIENT : l'éclairage du musée (Lighting, effets)
--- est mémorisé au démarrage puis rétabli en douceur à la fin de l'expédition. Sous le toit des labyrinthes il ne reste que l'ambiance générale et les lumières des torches : on baisse donc l'ambiance,
--- la lueur (Bloom), la saturation et la brume. Le serveur n'est pas concerné.
+-- Éclairage général, purement CLIENT : le rendu du musée (Config/Look.hub) et celui des Fouilles (Config/Look.dig, éclairées par le feu et les
+-- lampes), avec un fondu entre les deux. Le serveur n'est pas concerné.
 
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+
+local Look = require(ReplicatedStorage.Shared.Config.Look)
 
 local player = Players.LocalPlayer
 local FADE = TweenInfo.new(1.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
 
 local LightingMood = {}
 
-local MOOD = {
-	Brightness = 0.25,
-	Ambient = Color3.fromRGB(9, 7, 6),
-	OutdoorAmbient = Color3.fromRGB(16, 12, 10),
-	EnvironmentDiffuseScale = 0.04,
-	EnvironmentSpecularScale = 0.04,
-	ExposureCompensation = -0.15,
-}
+-- Décor reflété par les matières et rayons des fenêtres. Coupés pendant la pluie de météorites : il fait nuit, la coupole s'ouvre et on verrait
+-- ces images à la place du ciel.
+function LightingMood.setDaylight(on: boolean)
+	local rotunda = Workspace:FindFirstChild("Rotunda")
+	local golden = rotunda and rotunda:FindFirstChild("GoldenLight")
+	if golden ~= nil then
+		for _, item in golden:GetDescendants() do
+			if item:IsA("Beam") or item:IsA("Light") then
+				item.Enabled = on
+			end
+		end
+	end
+	local sky = Lighting:FindFirstChildOfClass("Sky")
+	if sky == nil then
+		return
+	end
+	for property, image in Look.sky do
+		(sky :: any)[property] = if on then image else ""
+	end
+end
 
 function LightingMood.start()
-	local rest: { [string]: any } = {}
-	for property in MOOD do
-		rest[property] = (Lighting :: any)[property]
+	for property, value in Look.hub do
+		(Lighting :: any)[property] = value
 	end
-	-- Effets de l'éclairage du musée : lueur, étalonnage, rayons de soleil, brume.
-	local bloomRest: { [Instance]: number } = {}
-	local colorRest: { [Instance]: { number } } = {}
-	for _, effect in Lighting:GetChildren() do
-		if effect:IsA("BloomEffect") then
-			bloomRest[effect] = effect.Intensity
-		elseif effect:IsA("ColorCorrectionEffect") then
-			colorRest[effect] = { effect.Saturation, effect.Brightness }
-		end
+	LightingMood.setDaylight(true)
+
+	local bloom = Lighting:FindFirstChild("Bloom")
+	local grade = Lighting:FindFirstChild("WarmTone")
+	if bloom ~= nil and bloom:IsA("BloomEffect") then
+		bloom.Threshold = Look.bloomThreshold
 	end
 
-	local function apply(dark: boolean)
-		local goal: { [string]: any } = if dark then MOOD else rest
-		TweenService:Create(Lighting, FADE, goal):Play()
-		for effect, intensity in bloomRest do
-			TweenService:Create(effect, FADE, { Intensity = if dark then intensity * 0.25 else intensity }):Play()
+	-- Au retour, on rend TOUT l'éclairage du musée (l'heure aussi : une pluie de météorites a pu finir pendant la Fouille).
+	local function apply(dig: boolean)
+		TweenService:Create(Lighting, FADE, if dig then Look.dig else Look.hub):Play()
+		if bloom ~= nil then
+			TweenService:Create(bloom, FADE, { Intensity = if dig then Look.digBloom else Look.hubBloom }):Play()
 		end
-		for effect, values in colorRest do
-			TweenService:Create(effect, FADE, {
-				Saturation = if dark then values[1] - 0.12 else values[1],
-				Brightness = if dark then values[2] - 0.05 else values[2],
-			}):Play()
+		if grade ~= nil then
+			TweenService:Create(grade, FADE, if dig then Look.digGrade else Look.hubGrade):Play()
 		end
 		for _, effect in Lighting:GetChildren() do
 			if effect:IsA("SunRaysEffect") then
-				effect.Enabled = not dark
+				effect.Enabled = not dig
 			end
 		end
 	end

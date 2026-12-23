@@ -16,6 +16,7 @@ local Wings = require(ReplicatedStorage.Shared.Config.Wings)
 local ProductRules = require(ReplicatedStorage.Shared.ProductRules)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
+local Look = require(ReplicatedStorage.Shared.Config.Look)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local VaultRules = require(ReplicatedStorage.Shared.VaultRules)
 local MuseumLayout = require(ReplicatedStorage.Shared.MuseumLayout)
@@ -421,6 +422,24 @@ local function buildLighting(model: Model, floorRoot: BasePart, floorIndex: numb
 				true
 			)
 		end
+		local soft = Look.bounce.museum
+		local bounce = Instance.new("Part")
+		bounce.Name = "Bounce"
+		bounce.Anchored = true
+		bounce.CanCollide = false
+		bounce.CanQuery = false
+		bounce.CanTouch = false
+		bounce.CastShadow = false
+		bounce.Transparency = 1
+		bounce.Size = Vector3.one
+		bounce.CFrame = floorRoot.CFrame * CFrame.new(0, ceilingY - soft.below, 0)
+		local glow = Instance.new("PointLight")
+		glow.Range = soft.range
+		glow.Brightness = soft.brightness
+		glow.Color = soft.color
+		glow.Shadows = false
+		glow.Parent = bounce
+		bounce.Parent = group
 	else
 		local spots = { Vector2.new(halfW - 5, -(halfD - 8)), Vector2.new(halfW - 5, halfD - 8) }
 		for index, spot in spots do

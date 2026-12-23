@@ -299,7 +299,7 @@ Pit.Sites = {
 				Enum.Material.Sandstone,
 				Enum.Material.Basalt,
 				Enum.Material.Ice,
-				Enum.Material.Neon, -- le Noyau brille : on voit de loin le but du Gouffre
+				Enum.Material.Foil, -- le Noyau scintille (2026-12-23 ; avant : Neon, un aplat sans relief)
 			},
 			surfaces = { "soft", "soft", "hard", "hard", "hard", "hard", "hard" },
 			-- Les Réserves du musée : caisses empilées et statues sous leur drap, entre les lanternes.
@@ -355,7 +355,7 @@ Pit.Sites = {
 				Enum.Material.Granite,
 				Enum.Material.Marble,
 				Enum.Material.Foil,
-				Enum.Material.Neon, -- le Noyau brille : on voit de loin le but du Gouffre
+				Enum.Material.Foil, -- le Noyau scintille (2026-12-23 ; avant : Neon, un aplat sans relief)
 			},
 			surfaces = { "soft", "hard", "hard", "hard", "hard", "hard", "hard" },
 			-- Obélisques aux 4 points cardinaux, braseros à la place des lanternes, frise de hiéroglyphes sur la paroi.
@@ -427,7 +427,7 @@ Pit.Sites = {
 				Enum.Material.Marble,
 				Enum.Material.Basalt,
 				Enum.Material.Foil,
-				Enum.Material.Neon, -- le Noyau brille : on voit de loin le but du Gouffre
+				Enum.Material.Foil, -- le Noyau scintille (2026-12-23 ; avant : Neon, un aplat sans relief)
 			},
 			surfaces = { "soft", "soft", "hard", "hard", "hard", "hard", "hard" },
 			decor = {}, -- Aile 3 pas encore faite : décor à venir avec ses modèles

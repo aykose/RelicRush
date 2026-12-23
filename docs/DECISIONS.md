@@ -1309,3 +1309,13 @@ Choix du propriétaire entre le masque et le sarcophage : le sarcophage.
   (on y arrive blessé, sans soin). Nouveau : les dégâts ennemis montent de 25 % par joueur en plus (`Scaling.damagePerExtraPlayer`). Entraînement : mêmes vagues douces.
   Réglé avec `lune run tools/lune/sim_combat [combats] [bonus %]`. Victoires solo simulées, joueur moyen : 72 % Classique, 49 % Égypte. Un bonus de relique de +10 % (dégâts et PV)
   donne déjà 93 % et 85 %, +25 % rend tout gagné : les futures reliques de combat devront donner de PETITS bonus, ou de nouvelles Fouilles plus dures.
+- 2026-12-23 : RENDU « COMME LES MINIATURES » (demande du propriétaire). Tous les réglages dans `Config/Look`. Éclairage `Realistic` (avant `Soft`) :
+  il ne s'écrit que dans la PLACE, un script en jeu n'en a pas le droit. Hub : soleil bas et doré, 8 projecteurs, rayons aux fenêtres, or et parquet
+  réfléchissants. Reflets : le Sky contient des images livrées avec Roblox (`indoor512`, `white.png`), jamais visibles ; le ciel bleu verdissait l'or.
+  Fouilles : pavés et calcaire (Égypte), parquet ciré (Classique), braseros en feu, ombres pour les 2 lampes les plus proches seulement
+  (`client/RoomLights`, mobile). Noyau du Gouffre : Foil au lieu de Neon. Matières et lumières de la place : `tools/studio/polish_graphics.luau`
+  (réexécutable). `default.project.json` ne fixe plus Ambient, Brightness ni Technology : la synchro Rojo écrasait le rendu.
+  Remplace les valeurs « musée trop lumineux » du 2026-12-22. Mesuré sur PC : 1,5 ms de GPU au maximum, 0,4 ms en qualité basse. Pas testé sur téléphone.
+- 2026-12-23 : FOUILLE CLASSIQUE, coins de lumière (accord du propriétaire) : appliques sur les pilastres, lanternes sur les caisses, projecteurs sur les
+  statues et le Grand Cadre, plafonniers plus faibles, poussière (client/RoomLights, aussi en Égypte). Bug corrigé dans `decorate_classic_arena.luau` :
+  le tapis (posé au centre exact) partait à y = -1 000 000 et les étagères étaient de travers. Ordre des scripts : decorate_classic_arena, PUIS polish_graphics.
