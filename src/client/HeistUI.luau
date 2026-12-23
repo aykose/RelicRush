@@ -104,18 +104,19 @@ function HeistUI.start()
 	task.spawn(function()
 		while gui.Parent ~= nil do
 			local phase = HeistRules.phase(Workspace:GetServerTimeNow())
-			if phase.active then
+			local ready = BaseUI.tutorialDone() -- un débutant ne peut pas être volé : rien pendant le tutoriel
+			if phase.active and ready then
 				banner.Visible = true
 				banner.Size = UDim2.fromOffset(500, 60) -- deux lignes lisibles sur téléphone (vu en Play : 44 px rendait le texte minuscule)
 				banner.BackgroundColor3 = C.BORDEAUX
 				stroke.Color = C.OUTLINE
 				banner.Text = text("heist.active", clock(phase.endsIn))
-			elseif phase.warning then
+			elseif phase.warning and ready then
 				banner.Visible = true
 				banner.Size = UDim2.fromOffset(500, 60)
 				banner.BackgroundColor3 = C.VELVET
 				banner.Text = text("heist.warning", clock(phase.startsIn))
-			elseif phase.startsIn <= NEXT_SHOWN_BELOW then
+			elseif phase.startsIn <= NEXT_SHOWN_BELOW and not phase.active and ready then
 				banner.Visible = true
 				banner.Size = UDim2.fromOffset(300, 34)
 				banner.BackgroundColor3 = C.PARCH
@@ -123,7 +124,7 @@ function HeistUI.start()
 			else
 				banner.Visible = false
 			end
-			setNight(phase.active)
+			setNight(phase.active and ready)
 			task.wait(0.5)
 		end
 	end)

@@ -258,7 +258,7 @@ function PitUI.start()
 		BagUI.update(mine.gangues or {})
 		DynamiteUI.update(mine.dynamite)
 		dynamiteButton.Text = text("dynamite.button", DynamiteUI.owned())
-		dynamiteButton.Visible = DynamiteUI.nearPit() and DynamiteUI.useful()
+		dynamiteButton.Visible = BaseUI.tutorialDone() and DynamiteUI.nearPit() and DynamiteUI.useful()
 		PitWingUI.update(mine.lootWing, mine.wingReadyAt)
 		bagLabel.Text = text("pit.ui.bag", bag, mine.capacity or ToolRules.capacity(mine.backpack, false))
 		bagLabel.BackgroundColor3 = if bag >= (mine.capacity or 5) then C.BORDEAUX else C.NIGHT

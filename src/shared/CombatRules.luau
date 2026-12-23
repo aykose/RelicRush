@@ -19,6 +19,12 @@ function CombatRules.scaledHealth(baseHealth: number, players: number): number
 	return math.ceil(baseHealth * CombatRules.healthScale(players))
 end
 
+-- Dégâts des ennemis et du gardien selon le groupe (à plusieurs, les coups se partagent et on se relève).
+function CombatRules.scaledDamage(baseDamage: number, players: number): number
+	local count = math.clamp(math.floor(players), 1, Combat.Expedition.maxPlayers)
+	return math.ceil(baseDamage * (1 + Combat.Scaling.damagePerExtraPlayer * (count - 1)))
+end
+
 -- Nombre d'ennemis d'une vague de base selon le groupe, plafonné.
 function CombatRules.enemyCount(baseCount: number, players: number): number
 	local count = math.clamp(math.floor(players), 1, Combat.Expedition.maxPlayers)
@@ -26,32 +32,6 @@ function CombatRules.enemyCount(baseCount: number, players: number): number
 	return math.min(scaled, Combat.Scaling.maxEnemiesPerGroup)
 end
 
--- Le coup au contact touche : la cible est à portée (distance horizontale) ET dans le cône devant l'attaquant.
--- forward : direction du regard (la composante verticale est ignorée).
-function CombatRules.inArc(
-	origin: Vector3,
-	forward: Vector3,
-	target: Vector3,
-	range: number,
-	halfAngleDegrees: number
-): boolean
-	local toTarget = Vector3.new(target.X - origin.X, 0, target.Z - origin.Z)
-	local distance = toTarget.Magnitude
-	if not (distance <= range) then
-		return false
-	end
-	if distance < 0.001 then
-		return true -- sur l'attaquant lui-même
-	end
-	local flatForward = Vector3.new(forward.X, 0, forward.Z)
-	if not (flatForward.Magnitude > 0.001) then
-		return false
-	end
-	local cosine = toTarget.Unit:Dot(flatForward.Unit)
-	return cosine >= math.cos(math.rad(halfAngleDegrees))
-end
-
--- Le délai est écoulé (prêt à agir). lastAt = -math.huge si jamais utilisé.
 function CombatRules.isReady(now: number, lastAt: number, cooldown: number): boolean
 	return now - lastAt >= cooldown
 end

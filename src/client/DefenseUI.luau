@@ -188,11 +188,12 @@ function DefenseUI.start()
 		-- Alarme : active (compte à rebours), gratuite, ou prix estimé (le serveur décide du vrai prix).
 		local alarmUntil = number("AlarmUntil")
 		-- Ménage du HUD (2026-12-20) : on ne vole que pendant la Nuit des Voleurs, le bouton n'apparaît que quand il sert.
-		alarmButton.Visible = HeistRules.alarmUseful(
-			serverNow,
-			Settings.Features.heistNight == true,
-			alarmUntil ~= nil and alarmUntil > serverNow
-		)
+		alarmButton.Visible = BaseUI.tutorialDone()
+			and HeistRules.alarmUseful(
+				serverNow,
+				Settings.Features.heistNight == true,
+				alarmUntil ~= nil and alarmUntil > serverNow
+			)
 		if alarmUntil ~= nil and alarmUntil > serverNow then
 			alarmButton.Text = text("ui.alarmActive", math.ceil(alarmUntil - serverNow))
 			setAlarmSkin("vert")

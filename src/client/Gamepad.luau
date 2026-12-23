@@ -173,10 +173,14 @@ function Gamepad.bind(name: string, keyCode: Enum.KeyCode, pressed: () -> (), re
 	end
 end
 
--- Texte propre à la manette (clé « .pad ») quand il existe, sinon le texte normal.
+-- Texte propre à l'appareil quand il existe (« .pad » manette, « .mouse » souris), sinon le texte normal (tactile).
 function Gamepad.textKey(key: string): string
-	local padKey = key .. ".pad"
-	return if Gamepad.active() and Locale.Strings.en[padKey] ~= nil then padKey else key
+	local input = UserInputService.PreferredInput
+	local variant = if input == Enum.PreferredInput.Gamepad
+		then key .. ".pad"
+		elseif input == Enum.PreferredInput.KeyboardAndMouse then key .. ".mouse"
+		else key
+	return if Locale.Strings.en[variant] ~= nil then variant else key
 end
 
 -- Image de la touche (symboles PlayStation ou lettres Xbox, fournie par Roblox) : à gauche ou à droite du bouton, ou sur son coin (boutons ronds).

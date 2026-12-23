@@ -16,6 +16,31 @@ function SwingRules.duration(speed: number): number
 	return math.min(SwingRules.MAX_DURATION, 1 / math.max(0.1, speed))
 end
 
+-- Combat des Fouilles (2026-12-23) : le coup automatique est un tour complet, pioche tendue ; le pouvoir est un coup au sol. Plus court que l'attente entre deux coups.
+SwingRules.ATTACK_DURATION = 0.5 -- s
+SwingRules.POWER_DURATION = 0.6 -- s
+SwingRules.SPIN_END = 0.72 -- part du geste passée à tourner ; ensuite la pioche revient en garde
+SwingRules.BLEND = 0.07 -- s pour passer d'un geste au suivant sans saut
+
+-- Coup circulaire : part du tour déjà faite (0 à 1), vif au départ, freiné à la fin.
+function SwingRules.spin(elapsed: number, duration: number): number
+	local t = math.clamp(elapsed / (duration * SwingRules.SPIN_END), 0, 1)
+	return 1 - (1 - t) * (1 - t)
+end
+
+-- Coup circulaire : 1 = bras et pioche tendus, 0 = en garde.
+function SwingRules.reach(elapsed: number, duration: number): number
+	local t = elapsed / duration
+	local out = math.clamp(t / 0.12, 0, 1)
+	local back = math.clamp((t - SwingRules.SPIN_END) / (1 - SwingRules.SPIN_END), 0, 1)
+	return math.min(out, 1 - back * back * (3 - 2 * back))
+end
+
+-- Secondes entre le départ du geste et le contact : les effets de l'impact attendent ce moment.
+function SwingRules.impactDelay(duration: number): number
+	return duration * SwingRules.STRIKE
+end
+
 -- 0 = pioche levée, 1 = impact. `elapsed` : secondes depuis le début du coup.
 function SwingRules.strike(elapsed: number, duration: number): number
 	local t = math.clamp(elapsed / duration, 0, 1)

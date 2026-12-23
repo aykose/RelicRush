@@ -26,7 +26,7 @@ local TURN_SPEED = 14 -- vitesse à laquelle le joueur local se tourne vers le b
 
 -- Poses en degrés : {levée, impact}. x = avant/arrière, y = torsion, z = écart.
 type Pose = { up: Vector3, down: Vector3 }
-local POSES: { [string]: Pose } = {
+local DIG: { [string]: Pose } = {
 	RightShoulder = { up = Vector3.new(165, 0, -12), down = Vector3.new(38, 0, -14) },
 	LeftShoulder = { up = Vector3.new(150, 0, 22), down = Vector3.new(44, 0, 26) },
 	RightElbow = { up = Vector3.new(38, 0, 0), down = Vector3.new(8, 0, 0) },
@@ -34,6 +34,31 @@ local POSES: { [string]: Pose } = {
 	RightWrist = { up = Vector3.new(0, 0, 0), down = Vector3.new(-36, 0, 0) },
 	Waist = { up = Vector3.new(10, -8, 0), down = Vector3.new(-34, 8, 0) },
 	Neck = { up = Vector3.new(-6, 0, 0), down = Vector3.new(14, 0, 0) },
+}
+
+-- Combat des Fouilles (2026-12-23). Épaule : z positif = vers la droite. Poignet : x négatif = pioche dans le prolongement du bras, y = plan du coup, z = 90 couche les lames.
+local STYLES: { [string]: { [string]: Pose } } = {
+	dig = DIG,
+	-- Coup circulaire : up = en garde, down = bras et pioche tendus sur le côté ; le corps fait un tour (articulation Root).
+	spin = {
+		RightShoulder = { up = Vector3.new(58, 0, 18), down = Vector3.new(16, 0, 66) },
+		LeftShoulder = { up = Vector3.new(40, 0, -16), down = Vector3.new(-14, 0, -58) },
+		RightElbow = { up = Vector3.new(46, 0, 0), down = Vector3.new(4, 0, 0) },
+		LeftElbow = { up = Vector3.new(58, 0, 0), down = Vector3.new(18, 0, 0) },
+		RightWrist = { up = Vector3.new(-20, 0, 60), down = Vector3.new(-82, 0, 90) },
+		Waist = { up = Vector3.new(-6, -10, 0), down = Vector3.new(-14, -14, 0) },
+		Neck = { up = Vector3.new(4, 8, 0), down = Vector3.new(8, 14, 0) },
+	},
+	-- Pouvoir : grand coup au sol, tout le buste suit.
+	slam = {
+		RightShoulder = { up = Vector3.new(182, 0, -10), down = Vector3.new(30, 0, -14) },
+		LeftShoulder = { up = Vector3.new(176, 0, 16), down = Vector3.new(36, 0, 24) },
+		RightElbow = { up = Vector3.new(52, 0, 0), down = Vector3.new(4, 0, 0) },
+		LeftElbow = { up = Vector3.new(58, 0, 0), down = Vector3.new(16, 0, 0) },
+		RightWrist = { up = Vector3.new(14, 0, 0), down = Vector3.new(-46, 0, 0) },
+		Waist = { up = Vector3.new(20, 0, 0), down = Vector3.new(-50, 0, 0) },
+		Neck = { up = Vector3.new(-10, 0, 0), down = Vector3.new(26, 0, 0) },
+	},
 }
 
 type Digger = {
@@ -45,7 +70,12 @@ type Digger = {
 	startedAt: number,
 	hitAt: number,
 	activeUntil: number, -- autres joueurs seulement
-	target: Vector3,
+	target: Vector3?,
+	style: string,
+	duration: number,
+	angles: { [string]: Vector3 }, -- dernière pose montrée
+	from: { [string]: Vector3 }, -- pose au départ du geste en cours (fondu)
+	trail: Trail,
 }
 local diggers: { [Player]: Digger } = {}
 
@@ -128,6 +158,23 @@ function PickaxeView.build(level: number): (Model, BasePart)
 		light.Brightness = 0.8
 		light.Parent = handle
 	end
+	-- Traînée du bout de la pioche : allumée seulement pendant un coup de combat.
+	local low, high = Instance.new("Attachment"), Instance.new("Attachment")
+	low.Position = Vector3.new(0, 0.7, 0)
+	high.Position = Vector3.new(0, 1.95, 0)
+	low.Parent = handle
+	high.Parent = handle
+	local trail = Instance.new("Trail")
+	trail.Attachment0 = low
+	trail.Attachment1 = high
+	trail.Color = ColorSequence.new(Color3.new(1, 1, 1), look.glow or Color3.fromRGB(255, 214, 110))
+	trail.Transparency = NumberSequence.new(0.25, 1)
+	trail.LightEmission = 0.8
+	trail.LightInfluence = 0
+	trail.Lifetime = 0.18
+	trail.MinLength = 0.05
+	trail.Enabled = false
+	trail.Parent = handle
 	model.PrimaryPart = handle
 	return model, handle
 end
@@ -162,9 +209,10 @@ local function take(player: Player, level: number): Digger?
 		return nil -- pas là, mort, ou avatar R6
 	end
 	local joints = {}
-	for name in POSES do
+	for name in DIG do
 		joints[name] = findJoint(character, name)
 	end
+	joints.Root = findJoint(character, "Root")
 	local model, handle = PickaxeView.build(level)
 	local grip = hand:FindFirstChild("RightGripAttachment")
 	local weld = Instance.new("Weld")
@@ -186,7 +234,12 @@ local function take(player: Player, level: number): Digger?
 		startedAt = os.clock(),
 		hitAt = 0,
 		activeUntil = 0,
-		target = Vector3.zero,
+		target = nil,
+		style = "dig",
+		duration = 0,
+		angles = {},
+		from = {},
+		trail = handle:FindFirstChildOfClass("Trail") :: Trail,
 	}
 	diggers[player] = created
 	return created
@@ -196,13 +249,29 @@ end
 function PickaxeView.hit(target: Vector3, level: number)
 	local digger = take(localPlayer, level)
 	if digger ~= nil then
+		digger.style = "dig"
 		digger.hitAt = os.clock()
 		digger.target = target
 	end
 end
 
-local function radians(pose: Pose, strike: number): CFrame
-	local angles = pose.up:Lerp(pose.down, strike)
+-- Coup de combat d'un joueur du groupe, annoncé par le serveur. `kind` : "swing" (tour complet) ou "power". Renvoie l'attente avant le contact.
+function PickaxeView.attack(player: Player, level: number, kind: string): number
+	local duration = if kind == "power" then SwingRules.POWER_DURATION else SwingRules.ATTACK_DURATION
+	local digger = take(player, level)
+	if digger ~= nil then
+		local now = os.clock()
+		digger.style = if kind == "power" then "slam" else "spin"
+		digger.from = table.clone(digger.angles)
+		digger.duration = duration
+		digger.hitAt = now
+		digger.activeUntil = 0
+		digger.target = nil
+	end
+	return SwingRules.impactDelay(duration)
+end
+
+local function radians(angles: Vector3): CFrame
 	return CFrame.Angles(math.rad(angles.X), math.rad(angles.Y), math.rad(angles.Z))
 end
 
@@ -217,7 +286,11 @@ local function face(digger: Digger, dt: number)
 	if camera ~= nil and (camera.CFrame.Position - root.Position).Magnitude < 2.5 then
 		return -- première personne : la caméra tourne déjà le corps
 	end
-	local flat = (digger.target - root.Position) * Vector3.new(1, 0, 1)
+	local target = digger.target
+	if target == nil then
+		return
+	end
+	local flat = (target - root.Position) * Vector3.new(1, 0, 1)
 	if flat.Magnitude < 1.5 then
 		return -- bloc sous les pieds : pas de direction
 	end
@@ -230,7 +303,8 @@ local function step(dt: number)
 	local camera = Workspace.CurrentCamera
 	local eye = if camera ~= nil then camera.CFrame.Position else Vector3.zero
 	for player, digger in diggers do
-		local duration = SwingRules.duration(ToolRules.pickaxe(digger.level).speed)
+		local digging = digger.style == "dig"
+		local duration = if digging then SwingRules.duration(ToolRules.pickaxe(digger.level).speed) else digger.duration
 		if player ~= localPlayer and now < digger.activeUntil and now - digger.hitAt >= duration then
 			digger.hitAt = now
 		end
@@ -252,13 +326,27 @@ local function step(dt: number)
 		if digger.animator ~= nil and digger.animator.EvaluationThrottled then
 			continue
 		end
-		local strike = SwingRules.strike(sinceHit, duration)
+		local spinning = digger.style == "spin"
+		local strike = if spinning then SwingRules.reach(sinceHit, duration) else SwingRules.strike(sinceHit, duration)
 		local weight = SwingRules.weight(now - digger.startedAt, sinceHit, duration)
-		for name, pose in POSES do
+		digger.trail.Enabled = not digging and sinceHit < duration * (if spinning then SwingRules.SPIN_END else 0.55)
+		local blend = if digging then 1 else math.clamp(sinceHit / SwingRules.BLEND, 0, 1)
+		for name, pose in STYLES[digger.style] do
+			local angles = pose.up:Lerp(pose.down, strike)
+			local from = digger.from[name]
+			if from ~= nil and blend < 1 then
+				angles = from:Lerp(angles, blend)
+			end
+			digger.angles[name] = angles
 			local joint = digger.joints[name]
 			if joint ~= nil then
-				joint.Transform = joint.Transform:Lerp(radians(pose, strike), weight)
+				joint.Transform = joint.Transform:Lerp(radians(angles), weight)
 			end
+		end
+		local hips = digger.joints.Root
+		if spinning and hips ~= nil then
+			-- Le tour se voit seulement : le HumanoidRootPart (position, regard, caméra) ne bouge pas.
+			hips.Transform = CFrame.Angles(0, SwingRules.spin(sinceHit, duration) * 2 * math.pi, 0) * hips.Transform
 		end
 	end
 end
@@ -271,6 +359,7 @@ local function watch(player: Player)
 		local level = player:GetAttribute("DigLevel")
 		local digger = take(player, if type(level) == "number" then level else 1)
 		if digger ~= nil then
+			digger.style = "dig"
 			digger.activeUntil = os.clock() + REMOTE_ACTIVE
 		end
 	end)

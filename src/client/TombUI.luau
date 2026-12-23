@@ -126,7 +126,7 @@ function TombUI.start()
 		local step = Workspace:GetAttribute("PitFervorStep")
 		local now = Workspace:GetServerTimeNow()
 		local active = PitRules.fervorActive(untilTime, now) and type(step) == "number" and step > 0
-		fervor.Visible = active
+		fervor.Visible = active and BaseUI.tutorialDone()
 		if not active then
 			return
 		end
@@ -280,7 +280,7 @@ function TombUI.start()
 				banner.BackgroundColor3 = COLLAPSE_COLOR
 				banner.Text = text("pit.collapseBanner", clock(left))
 			end
-			banner.Visible = phase ~= nil
+			banner.Visible = phase ~= nil and BaseUI.tutorialDone()
 			updateFervor()
 			local label = ensureBoard()
 			if label ~= nil and doorBoard ~= nil then

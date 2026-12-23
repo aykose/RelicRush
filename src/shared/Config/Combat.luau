@@ -50,11 +50,10 @@ local Combat = {}
 
 -- Le joueur : santé partagée en « cœurs » à l'affichage (la santé réelle est en points), attaque automatique au contact, esquive à délai fixe.
 Combat.Player = {
-	maxHealth = 140, -- conseil 2026-11-05 : 100 PV ne tenaient pas face à ~600 de dégâts bruts sur les 3 vagues (victoire solo ~15 %)
+	maxHealth = 180, -- 140 -> 180 le 2026-12-23, avec des ennemis plus nombreux et plus forts. ÉQUILIBRAGE : tools/lune/sim_combat (à relancer après tout changement ici)
 	attackDamage = 10,
 	attackInterval = 0.8, -- secondes entre deux coups automatiques
-	attackRange = 6, -- studs
-	attackHalfAngle = 70, -- degrés de part et d'autre du regard : un cône de 140° devant soi
+	attackRange = 6, -- studs : cercle autour du joueur, dos compris (2026-12-23, demande du propriétaire) ; tous les ennemis dedans sont touchés
 	dodgeDistance = 11, -- studs parcourus par l'esquive (déplacement fait par le SERVEUR)
 	dodgeDuration = 0.25, -- secondes
 	dodgeCooldown = 1.0, -- 1,5 s ne couvrait qu'un coup sur 3 ou 4
@@ -77,9 +76,9 @@ Combat.Enemies = {
 	{
 		id = "scarab",
 		nameKey = "combat.enemy.scarab",
-		health = 20,
+		health = 32,
 		speed = 14,
-		damage = 5,
+		damage = 6,
 		attackRange = 3,
 		attackInterval = 1.2,
 		windup = 0.5, -- 0,3 s était inférieur à un temps de réaction mobile (coup inesquivable)
@@ -89,9 +88,9 @@ Combat.Enemies = {
 	{
 		id = "mummy",
 		nameKey = "combat.enemy.mummy",
-		health = 60,
+		health = 80,
 		speed = 8,
-		damage = 12,
+		damage = 13,
 		attackRange = 4,
 		attackInterval = 1.8,
 		windup = 0.6,
@@ -101,7 +100,7 @@ Combat.Enemies = {
 	{
 		id = "heavyMummy",
 		nameKey = "combat.enemy.heavyMummy",
-		health = 140,
+		health = 150,
 		speed = 6,
 		damage = 20,
 		attackRange = 5,
@@ -118,13 +117,13 @@ Combat.Boss = {
 	nameKey = "combat.boss.anubis",
 	summonType = "scarab",
 	summonCount = 3,
-	-- Mode B (2026-12-20) : gardien COURT (environ 45 s), une seule phase. 600 -> 360.
-	health = 360, -- pour UN joueur. 2026-11-15 : 1000 -> 600 (combat trop long et trop facile) ; les coups font plus mal en échange
+	-- Gardien COURT (environ 20 s), une seule phase : on y arrive blessé par la salle de combat, sans soin (2026-12-23 : 360 -> 220 PV, coups 40 / 28 -> 20 / 14).
+	health = 220, -- pour UN joueur
 	speed = 7,
 	phases = { 1 }, -- fractions de vie qui déclenchent la phase suivante (la musique de tension monte) ; une seule phase en mode B
 	attacks = {
-		{ id = "slam", telegraph = 1.2, damage = 40, radius = 9, cooldown = 5 },
-		{ id = "sweep", telegraph = 1.0, damage = 28, radius = 14, cooldown = 7 },
+		{ id = "slam", telegraph = 1.2, damage = 20, radius = 9, cooldown = 5 },
+		{ id = "sweep", telegraph = 1.0, damage = 14, radius = 14, cooldown = 7 },
 		{ id = "summon", telegraph = 1.5, damage = 0, radius = 0, cooldown = 14 }, -- fait apparaître des scarabées
 	} :: { BossAttack },
 }
@@ -134,12 +133,12 @@ Combat.Boss = {
 local curator: BossDef = {
 	id = "curator",
 	nameKey = "combat.boss.curator",
-	health = 300, -- 2026-11-15 : 800 -> 480 (même raison qu'Anubis) ; mode B (2026-12-20) : gardien court, 480 -> 300
+	health = 200, -- 300 -> 200 le 2026-12-23 (même raison qu'Anubis)
 	speed = 7,
 	phases = { 1 }, -- une seule phase en mode B
 	attacks = {
-		{ id = "slam", telegraph = 1.3, damage = 32, radius = 8, cooldown = 5 }, -- coup de canne
-		{ id = "sweep", telegraph = 1.1, damage = 24, radius = 13, cooldown = 7 }, -- grand cadre balayé
+		{ id = "slam", telegraph = 1.3, damage = 18, radius = 8, cooldown = 5 }, -- coup de canne
+		{ id = "sweep", telegraph = 1.1, damage = 12, radius = 13, cooldown = 7 }, -- grand cadre balayé
 		{ id = "summon", telegraph = 1.5, damage = 0, radius = 0, cooldown = 14 }, -- réveille des bustes
 	},
 	summonType = "bust",
@@ -185,9 +184,9 @@ table.insert(Combat.Enemies, {
 table.insert(Combat.Enemies, {
 	id = "bust",
 	nameKey = "combat.enemy.bust",
-	health = 22,
+	health = 34,
 	speed = 12,
-	damage = 5,
+	damage = 6,
 	attackRange = 3,
 	attackInterval = 1.3,
 	windup = 0.55,
@@ -197,9 +196,9 @@ table.insert(Combat.Enemies, {
 table.insert(Combat.Enemies, {
 	id = "armor",
 	nameKey = "combat.enemy.armor",
-	health = 55,
+	health = 78,
 	speed = 8,
-	damage = 11,
+	damage = 12,
 	attackRange = 4,
 	attackInterval = 1.8,
 	windup = 0.6,
@@ -209,9 +208,9 @@ table.insert(Combat.Enemies, {
 table.insert(Combat.Enemies, {
 	id = "statue",
 	nameKey = "combat.enemy.statue",
-	health = 120,
+	health = 135,
 	speed = 5.5,
-	damage = 17,
+	damage = 19,
 	attackRange = 5,
 	attackInterval = 2.4,
 	windup = 0.9,
@@ -219,9 +218,10 @@ table.insert(Combat.Enemies, {
 	color = Color3.fromRGB(236, 232, 224),
 })
 
--- Difficulté selon le nombre de joueurs : points de vie multipliés par (1 + hpPerExtraPlayer x (joueurs - 1)), nombre d'ennemis idem.
+-- Difficulté selon le nombre de joueurs : points de vie multipliés par (1 + hpPerExtraPlayer x (joueurs - 1)), nombre d'ennemis et dégâts idem.
 Combat.Scaling = {
-	hpPerExtraPlayer = 0.75, -- 0,6 : une équipe de 4 faisait x4 les dégâts pour x2,8 la vie (trop facile)
+	hpPerExtraPlayer = 0.9, -- 0,75 -> 0,9 le 2026-12-23 : le coup circulaire de chacun touche tout le monde
+	damagePerExtraPlayer = 0.25, -- 2026-12-23 : avec 8 ennemis au plus pour 4 joueurs, chacun prenait trop peu de coups
 	countPerExtraPlayer = 0.5,
 	maxEnemiesPerGroup = 8, -- plafond simultané par groupe (performance)
 }
@@ -229,7 +229,7 @@ Combat.Scaling = {
 -- Vagues de l'expédition (version minimale, avant le boss) : chaque vague est une liste { type, count } pour UN joueur ; le nombre est adapté au groupe
 -- (CombatRules.enemyCount) et plafonné en simultané. PROVISOIRE.
 Combat.Waves = {
-	{ { type = "scarab", count = 4 } },
+	{ { type = "scarab", count = 7 }, { type = "mummy", count = 2 }, { type = "heavyMummy", count = 1 } },
 	{ { type = "scarab", count = 3 }, { type = "mummy", count = 2 } },
 	{ { type = "scarab", count = 4 }, { type = "mummy", count = 2 }, { type = "heavyMummy", count = 1 } },
 } :: { { { type: string, count: number } } }
@@ -237,7 +237,7 @@ Combat.Waves = {
 -- Faille d'ENTRAÎNEMENT (tutoriel) : une seule salle de combat avec peu d'ennemis, et tous les ennemis (gardien compris) ont une fraction de leur vie normale.
 -- Vagues de la Fouille CLASSIQUE (une par salle de combat, dans l'ordre des rangs de combat) : plus douces que celles d'Égypte.
 Combat.ClassicWaves = {
-	{ { type = "bust", count = 3 } },
+	{ { type = "bust", count = 6 }, { type = "armor", count = 2 }, { type = "statue", count = 1 } },
 	{ { type = "bust", count = 3 }, { type = "armor", count = 1 } },
 	{ { type = "bust", count = 3 }, { type = "armor", count = 2 }, { type = "statue", count = 1 } },
 } :: { { { type: string, count: number } } }

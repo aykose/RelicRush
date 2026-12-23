@@ -20,6 +20,10 @@ local SMOOTHING = 14 -- vitesse de rattrapage de la position (plus grand = plus 
 local WINDUP_COLOR = Color3.fromRGB(220, 60, 50)
 local WINDUP_TINT = Color3.fromRGB(255, 140, 130) -- teinte des modèles pendant l'annonce d'un coup (multiplie leur texture)
 local WHITE = Color3.new(1, 1, 1)
+local HIT_PUSH = 1.3 -- studs : recul affiché d'un ennemi touché
+local BOSS_PUSH = 0.35 -- un gardien bouge à peine
+local PUSH_RETURN = 11 -- vitesse du retour en place
+local DEATH_PUSH = 2.2 -- studs : un ennemi vaincu part en arrière en s'effaçant
 
 type Visual = {
 	part: MeshPart,
@@ -42,6 +46,10 @@ type View = {
 	phase: number,
 	lastPosition: Vector3,
 	seed: number,
+	push: Vector3, -- recul affiché après un coup (studs) ; la vraie position reste celle du serveur
+	pushDir: Vector3,
+	impactAt: number, -- moment du prochain contact : un ennemi vaincu ne s'efface pas avant
+	boss: boolean,
 }
 
 local EnemyView = {}
@@ -172,6 +180,10 @@ local function createView(entry: any): View?
 		phase = (entry.id % 7) * 0.9,
 		lastPosition = part.Position,
 		seed = (entry.id % 13) * 0.5,
+		push = Vector3.zero,
+		pushDir = Vector3.zero,
+		impactAt = 0,
+		boss = def.boss == true,
 	}
 	if view.model ~= nil then
 		buildModel(view, view.model)
@@ -181,6 +193,11 @@ end
 
 -- L'ennemi disparaît : il s'estompe en 0,4 s puis la forme est détruite (aucun effet violent).
 local function dissipate(view: View)
+	local pending = view.impactAt - os.clock()
+	if pending > 0 then
+		task.delay(pending, dissipate, view) -- le coup est encore en l'air : il disparaît au contact, pas avant
+		return
+	end
 	if view.zone ~= nil then
 		view.zone:Destroy()
 		view.zone = nil
@@ -193,7 +210,11 @@ local function dissipate(view: View)
 		table.insert(visuals, arm.part)
 	end
 	for _, visual in visuals do
-		local tween = TweenService:Create(visual, TweenInfo.new(0.4), { Transparency = 1 })
+		local tween = TweenService:Create(
+			visual,
+			TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			{ Transparency = 1, CFrame = visual.CFrame + view.pushDir * DEATH_PUSH }
+		)
 		tween:Play()
 		tween.Completed:Connect(function()
 			visual:Destroy()
@@ -263,8 +284,9 @@ local function animate(view: View, dt: number)
 	if model == nil or body == nil then
 		return
 	end
-	local rootCFrame = view.part.CFrame
-	local position = rootCFrame.Position
+	local position = view.part.Position
+	view.push *= math.exp(-PUSH_RETURN * dt)
+	local rootCFrame = view.part.CFrame + view.push
 	local speed = (position - view.lastPosition).Magnitude / math.max(dt, 1e-3)
 	view.lastPosition = position
 	local moving = speed > 1
@@ -294,6 +316,33 @@ local function animate(view: View, dt: number)
 			* CFrame.new(-pivot)
 		arm.part.Color = tint
 	end
+end
+
+-- Un coup va toucher cet ennemi dans `delay` secondes : flash blanc et recul au contact. `onImpact(position, hauteur)` sert aux autres effets.
+function EnemyView.hurt(id: number, from: Vector3, delay: number, onImpact: (Vector3, number) -> ())
+	local view = views[id]
+	if view == nil then
+		return
+	end
+	view.impactAt = os.clock() + delay
+	local away = (view.part.Position - from) * Vector3.new(1, 0, 1)
+	view.pushDir = if away.Magnitude > 0.1 then away.Unit else Vector3.zero
+	task.delay(delay, function()
+		if view.part.Parent == nil then
+			return
+		end
+		view.push = view.pushDir * (if view.boss then BOSS_PUSH else HIT_PUSH)
+		local flash = Instance.new("Highlight")
+		flash.Adornee = if view.body ~= nil then view.body.part else view.part
+		flash.FillColor = WHITE
+		flash.FillTransparency = 0.15
+		flash.OutlineTransparency = 1
+		flash.DepthMode = Enum.HighlightDepthMode.Occluded
+		flash.Parent = folder
+		TweenService:Create(flash, TweenInfo.new(0.16), { FillTransparency = 1 }):Play()
+		task.delay(0.18, flash.Destroy, flash)
+		onImpact(view.part.Position, view.height)
+	end)
 end
 
 function EnemyView.start()

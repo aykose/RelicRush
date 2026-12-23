@@ -558,7 +558,7 @@ function TutorialUI.start()
 		else
 			column.AnchorPoint = Vector2.new(0.5, 0) -- la pile du haut (ScreenFlow) le place
 		end
-		skip.Visible = not inRun
+		skip.Visible = not inRun and step.ack ~= true -- « Compris ! » suffit
 		-- Petit compteur d'étapes au-dessus du texte.
 		label.Text =
 			`<font size="12" color="#80622F">{text("tutorial.progress", index :: number, #Tutorial.Steps)}</font>\n{message}`
@@ -602,6 +602,7 @@ function TutorialUI.start()
 		refreshDummy() -- à la fin du message, le socle apparaît avec l'étape du vol
 	end
 	player:GetAttributeChangedSignal("TutorialStep"):Connect(refresh)
+	BaseUI.onPreferredInputChanged(refresh) -- le texte parle du doigt, du clic ou de la gâchette
 	ScreenFlow.changed:Connect(refresh) -- la bulle revient quand la file d'écrans se vide
 	player:GetAttributeChangedSignal("TutorialCarry"):Connect(refresh)
 	player:GetAttributeChangedSignal("TutorialRiftHint"):Connect(refresh)

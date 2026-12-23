@@ -20,6 +20,7 @@ local EgyptUI = require(script.Parent.EgyptUI)
 local Icons = require(ReplicatedStorage.Shared.Config.Icons)
 local Sounds = require(ReplicatedStorage.Shared.Config.Sounds)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
+local Tutorial = require(ReplicatedStorage.Shared.Config.Tutorial)
 
 local BaseUI = {}
 
@@ -867,6 +868,13 @@ function BaseUI.hideInExpedition(gui: ScreenGui)
 	end
 	update()
 	player:GetAttributeChangedSignal("ExpeditionState"):Connect(update)
+end
+
+-- Tutoriel fini ? Pendant le tutoriel, l'écran ne montre que l'étape en cours : ni Nuit des Voleurs, ni Tombeau, ni alarme, ni dynamite
+-- (vu en Play le 2026-12-23 : un débutant lisait « Vole dans les vitrines ouvertes ! » avant d'avoir creusé un bloc).
+function BaseUI.tutorialDone(): boolean
+	local step = Players.LocalPlayer:GetAttribute("TutorialStep")
+	return type(step) == "number" and step > #Tutorial.Steps
 end
 
 -- Quand une fenêtre plein écran (boutique, catalogue, saison, Rebirth) est ouverte, les boutons de menu du HUD se cachent : sinon ils la recouvrent (petit écran).

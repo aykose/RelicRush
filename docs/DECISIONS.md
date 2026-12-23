@@ -1301,3 +1301,11 @@ Choix du propriétaire entre le masque et le sarcophage : le sarcophage.
   pour la couper (réglage de volume du menu Roblox).
 - 2026-12-23 : bouton « BUG/IDÉE » (bugs et suggestions) dans la barre de la Boutique : fenêtre d'avis officielle de Roblox (`SocialService:PromptFeedbackSubmissionAsync`), messages lus dans
   Creator Hub > Audience > Feedback. Ne marche ni dans Studio ni pour le propriétaire. À FAIRE par le propriétaire : lien Discord dans Social Links.
+- 2026-12-23 : COMBAT DES FOUILLES (demande du propriétaire). Le coup automatique est circulaire : toutes les 0,8 s, 10 dégâts à TOUS les ennemis à 6 studs ou moins, dos compris
+  (avant : le plus proche, dans un cône de 140°). Combats plus faciles contre les groupes : à surveiller en bêta (`Combat.Player.attackDamage`, `attackRange`). Le geste, l'impact et
+  l'anneau du pouvoir sont de l'affichage (`CombatHit`, `CombatFx`, `PickaxeView`).
+- 2026-12-23 : SALLE DE COMBAT DURCIE (demande du propriétaire : « il faut un risque de perdre »). Avant, elle durait 4 à 7 s et même un joueur immobile la passait.
+  Classique : 9 ennemis (6 bustes, 2 armures, 1 statue) ; Égypte : 10 (7 scarabées, 2 momies, 1 grosse momie). Plus de PV et de dégâts, joueur 140 -> 180 PV, gardien raccourci
+  (on y arrive blessé, sans soin). Nouveau : les dégâts ennemis montent de 25 % par joueur en plus (`Scaling.damagePerExtraPlayer`). Entraînement : mêmes vagues douces.
+  Réglé avec `lune run tools/lune/sim_combat [combats] [bonus %]`. Victoires solo simulées, joueur moyen : 72 % Classique, 49 % Égypte. Un bonus de relique de +10 % (dégâts et PV)
+  donne déjà 93 % et 85 %, +25 % rend tout gagné : les futures reliques de combat devront donner de PETITS bonus, ou de nouvelles Fouilles plus dures.

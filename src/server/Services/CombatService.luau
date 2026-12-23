@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Combat = require(ReplicatedStorage.Shared.Config.Combat)
 local CombatRules = require(ReplicatedStorage.Shared.CombatRules)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local DataService = require(script.Parent.DataService)
 local EnemyService = require(script.Parent.EnemyService)
 local HealthService = require(script.Parent.HealthService)
 local MovementGuard = require(script.Parent.MovementGuard)
@@ -60,7 +61,17 @@ local function getPower(): Combat.Power
 	return Combat.Powers[1]
 end
 
--- Attaque automatique : le coup touche l'ennemi le plus proche dans le cône devant le joueur, au rythme de attackInterval.
+-- Prévient le groupe qu'un coup vient de partir : affichage seulement (geste, impact, chiffres). Les dégâts sont appliqués à part, ici, sur le serveur.
+local function showHit(player: Player, groupId: string, kind: string, hits: { { id: number, amount: number } })
+	local data = DataService.get(player)
+	local level = if data ~= nil then data.pit.pickaxe else 1
+	local remote = Remotes.get(Remotes.Names.CombatHit)
+	for _, member in HealthService.getGroupMembers(groupId) do
+		remote:FireClient(member, player.UserId, kind, level, hits)
+	end
+end
+
+-- Attaque automatique : coup CIRCULAIRE au rythme de attackInterval, il touche tous les ennemis à portée de contact, même dans le dos.
 local function autoAttack(player: Player, now: number)
 	if not CombatRules.isReady(now, lastAttackAt[player] or -math.huge, Combat.Player.attackInterval) then
 		return
@@ -70,18 +81,19 @@ local function autoAttack(player: Player, now: number)
 	if root == nil or groupId == nil then
 		return
 	end
-	local ids = EnemyService.findInArc(
-		groupId,
-		root.Position,
-		root.CFrame.LookVector,
-		Combat.Player.attackRange,
-		Combat.Player.attackHalfAngle
-	)
+	local ids = EnemyService.findInRadius(groupId, root.Position, Combat.Player.attackRange)
 	if #ids == 0 then
-		return -- rien à portée : le délai ne démarre pas, le prochain ennemi entré dans le cône est frappé tout de suite
+		return -- rien à portée : le délai ne démarre pas, le prochain ennemi entré dans le cercle est frappé tout de suite
 	end
 	lastAttackAt[player] = now
-	EnemyService.damage(groupId, ids[1], Combat.Player.attackDamage, player)
+	local hits = {}
+	for _, enemyId in ids do
+		table.insert(hits, { id = enemyId, amount = Combat.Player.attackDamage })
+	end
+	showHit(player, groupId, "swing", hits)
+	for _, enemyId in ids do
+		EnemyService.damage(groupId, enemyId, Combat.Player.attackDamage, player)
+	end
 end
 
 local function handlePower(player: Player)
@@ -98,8 +110,14 @@ local function handlePower(player: Player)
 		return
 	end
 	lastPowerAt[player] = now
+	local targets = if power.damage > 0 then EnemyService.findInRadius(groupId, root.Position, power.radius) else {}
+	local hits = {}
+	for _, enemyId in targets do
+		table.insert(hits, { id = enemyId, amount = power.damage })
+	end
+	showHit(player, groupId, "power", hits)
 	if power.damage > 0 then
-		for _, enemyId in EnemyService.findInRadius(groupId, root.Position, power.radius) do
+		for _, enemyId in targets do
 			EnemyService.damage(groupId, enemyId, power.damage, player)
 		end
 	end

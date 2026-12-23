@@ -48,6 +48,7 @@ Remotes.Names = {
 	RequestSnapshot = "RequestSnapshot", -- () le client est prêt et demande l'état du tapis (un push à l'arrivée serait perdu)
 	-- Serveur -> client
 	DodgeStart = "DodgeStart", -- (dirX, dirZ, distance, duration) l'esquive est accordée : le client joue l'élan (le serveur a décidé direction, distance et durée, et vérifiera le résultat)
+	CombatHit = "CombatHit", -- (attackerUserId, kind: "swing" | "power", pickaxeLevel, { { id, amount } }) un coup vient d'être donné, aux joueurs du groupe ; affichage seulement (geste, impact, chiffres)
 	EnemySnapshot = "EnemySnapshot", -- ({ {id, type, x, y, z, yaw, hp, windup} }) instantané des ennemis de son expédition, 10 Hz, aux joueurs du groupe
 	ConveyorSnapshot = "ConveyorSnapshot", -- ({ {id, itemId, mutationId, spawnTime} }) réponse à RequestSnapshot
 	RelicSpawned = "RelicSpawned", -- ({id, itemId, mutationId, spawnTime}) à tous

@@ -29,6 +29,8 @@ Sounds.Ids = {
 	alarm = "rbxassetid://15675062723", -- Whistle_Low grave : alerte de vol, alarme activée
 	hit = "rbxassetid://15674975792", -- Whoosh_03 : esquive, coup
 	tick = "rbxassetid://15675055424", -- Cute_Pop aigu : tic de la roulette
+	slash = "rbxassetid://15674975792", -- Whoosh_03 aigu : coup automatique dans les Fouilles
+	impact = "rbxassetid://15675055424", -- Cute_Pop grave : le coup touche un ennemi
 }
 
 Sounds.Volume = {
@@ -52,6 +54,8 @@ Sounds.Volume = {
 	alarm = 0.55,
 	hit = 0.4,
 	tick = 0.3,
+	slash = 0.22,
+	impact = 0.4,
 }
 
 -- Vitesse de lecture (1 = normal) : un même fichier, plus aigu (> 1) ou plus grave (< 1), donne un son différent sans fichier de plus.
@@ -65,6 +69,8 @@ Sounds.Speed = {
 	alarm = 0.75,
 	hit = 1.1,
 	tick = 1.5,
+	slash = 1.45,
+	impact = 0.6,
 } :: { [string]: number }
 
 -- Durée maximale jouée (secondes) : certains sons publiés sont longs (« rare » 4 s, « buy » 2,7 s) et se répèteraient à chaque achat ; ils sont coupés après ce délai.

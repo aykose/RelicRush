@@ -275,31 +275,6 @@ function EnemyService.countEnemies(groupId: string): number
 	return count
 end
 
--- Ennemis dans le cône devant un joueur (attaque de mêlée), triés du plus proche au plus lointain. La détection est faite ICI, côté serveur.
-function EnemyService.findInArc(
-	groupId: string,
-	origin: Vector3,
-	forward: Vector3,
-	range: number,
-	halfAngle: number
-): { number }
-	local group = groups[groupId]
-	local found: { { id: number, distance: number } } = {}
-	for _, enemy in if group then group.enemies else {} do
-		if CombatRules.inArc(origin, forward, enemy.position, range, halfAngle) then
-			table.insert(found, { id = enemy.id, distance = horizontalDistance(origin, enemy.position) })
-		end
-	end
-	table.sort(found, function(a, b)
-		return a.distance < b.distance
-	end)
-	local ids = {}
-	for _, entry in found do
-		table.insert(ids, entry.id)
-	end
-	return ids
-end
-
 -- Ennemis dans un rayon autour d'un point (pouvoir de zone).
 function EnemyService.findInRadius(groupId: string, origin: Vector3, radius: number): { number }
 	local group = groups[groupId]
@@ -372,7 +347,7 @@ local function bossContext(group: Group): BossAI.Context
 			return inside
 		end,
 		damagePlayer = function(player: Player, amount: number)
-			HealthService.damage(player, amount)
+			HealthService.damage(player, CombatRules.scaledDamage(amount, aliveCount(group)))
 		end,
 		spawnAdd = function(typeId: string, position: Vector3)
 			EnemyService.spawn(group.id, typeId, position)
@@ -401,7 +376,7 @@ local function stepEnemy(group: Group, enemy: Enemy, dt: number, now: number)
 				and HealthService.isTargetable(target)
 				and horizontalDistance(root.Position, enemy.position) <= enemy.def.attackRange * HIT_TOLERANCE
 			then
-				HealthService.damage(target, enemy.def.damage)
+				HealthService.damage(target, CombatRules.scaledDamage(enemy.def.damage, aliveCount(group)))
 			end
 			enemy.target = nil
 			enemy.state = "recover"

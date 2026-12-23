@@ -60,8 +60,8 @@ local function roundSkin(button: TextButton, kind: string)
 	end
 end
 
--- Bouton rond du thème Classique (le même style « bonbon » 3D que tous les boutons du jeu : BaseUI.skinButton), avec UNE icône Stud-UI centrée sur sa face et aucun texte. Un voile noir
--- circulaire par-dessus s'éclaircit pendant la recharge. `kind` = couleur du bouton (« laiton » pouvoir, « bleu » esquive, « velours » quitter).
+-- Bouton rond du thème Classique (le même style « bonbon » 3D que tous les boutons du jeu : BaseUI.skinButton), avec UNE icône Stud-UI centrée sur sa face et aucun texte. Pendant la recharge,
+-- un voile gris FIXE le couvre avec les secondes restantes (demande du propriétaire, 2026-12-23 : un voile qui s'éclaircit se lisait comme une charge). `kind` = couleur du bouton (« laiton » pouvoir, « bleu » esquive, « velours » quitter).
 local function makeButton(
 	parent: Instance,
 	name: string,
@@ -70,7 +70,7 @@ local function makeButton(
 	kind: string,
 	size: number,
 	position: UDim2
-): (TextButton, Frame)
+): (TextButton, (number) -> ())
 	local button = new("TextButton", {
 		Name = name,
 		AnchorPoint = Vector2.new(1, 1),
@@ -84,14 +84,38 @@ local function makeButton(
 	BaseUI.buttonIcon(button, iconName, math.floor(size * 0.58))
 	local veil = new("Frame", {
 		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Color3.new(0, 0, 0),
-		BackgroundTransparency = 1,
+		BackgroundColor3 = Color3.fromRGB(24, 22, 34),
+		BackgroundTransparency = 0.35,
 		BorderSizePixel = 0,
 		ZIndex = 20,
 		Active = false,
+		Visible = false,
+		Name = "Cooldown",
 	}, button)
 	new("UICorner", { CornerRadius = UDim.new(1, 0) }, veil)
-	return button, veil
+	local count = new("TextLabel", {
+		Name = "Seconds",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBlack,
+		TextSize = math.floor(size * 0.46),
+		TextColor3 = Color3.new(1, 1, 1),
+		Text = "",
+		ZIndex = 21,
+	}, veil)
+	new("UIStroke", { Color = Color3.fromRGB(20, 14, 34), Thickness = 3 }, count)
+	local shown = 0
+	-- Secondes restantes : 0 = prêt, le bouton redevient net d'un coup.
+	return button,
+		function(remaining: number)
+			local seconds = math.max(0, math.ceil(remaining))
+			if seconds == shown then
+				return -- rien à écrire dans la plupart des images
+			end
+			shown = seconds
+			veil.Visible = seconds > 0
+			count.Text = tostring(seconds)
+		end
 end
 
 function CombatUI.start()
@@ -263,29 +287,29 @@ function CombatUI.start()
 	end)
 
 	-- Boutons : pouvoir (grand) et esquive, côté droit, au-dessus de la zone du bouton de saut.
-	local powerButton, powerVeil =
+	local powerButton, showPowerWait =
 		makeButton(gui, "PowerButton", text("combat.power"), "sword", "laiton", 104, UDim2.new(1, -24, 1, -190))
-	local dodgeButton, dodgeVeil =
+	local dodgeButton, showDodgeWait =
 		makeButton(gui, "DodgeButton", text("combat.dodge"), "shoe", "bleu", 84, UDim2.new(1, -140, 1, -150))
 
 	local powerReadyAt, dodgeReadyAt = 0, 0
 	local lastPress = -math.huge
-	local function press(remoteName: string, cooldown: number, setReady: (number) -> ())
+	local function press(remoteName: string, cooldown: number, readyAt: number, setReady: (number) -> ())
 		local clock = os.clock()
-		if clock - lastPress < PRESS_DEBOUNCE then
-			return
+		if clock < readyAt or clock - lastPress < PRESS_DEBOUNCE then
+			return -- pas prêt : appuyer ne relance pas le compte à rebours
 		end
 		lastPress = clock
 		setReady(clock + cooldown) -- estimation d'affichage ; le serveur refuse si le délai n'est pas écoulé
 		Remotes.get(remoteName):FireServer()
 	end
 	local function usePower()
-		press(Remotes.Names.CombatPower, Combat.Powers[1].cooldown, function(readyAt)
+		press(Remotes.Names.CombatPower, Combat.Powers[1].cooldown, powerReadyAt, function(readyAt)
 			powerReadyAt = readyAt
 		end)
 	end
 	local function useDodge()
-		press(Remotes.Names.CombatDodge, Combat.Player.dodgeCooldown, function(readyAt)
+		press(Remotes.Names.CombatDodge, Combat.Player.dodgeCooldown, dodgeReadyAt, function(readyAt)
 			dodgeReadyAt = readyAt
 		end)
 	end
@@ -405,18 +429,8 @@ function CombatUI.start()
 			return
 		end
 		local now = os.clock()
-		-- Rien à écrire quand les deux pouvoirs sont prêts (cas courant) : on évite une écriture de propriété par image.
-		if
-			powerReadyAt <= now
-			and dodgeReadyAt <= now
-			and powerVeil.BackgroundTransparency == 1
-			and dodgeVeil.BackgroundTransparency == 1
-		then
-			return
-		end
-		powerVeil.BackgroundTransparency = 1 - 0.55 * math.clamp((powerReadyAt - now) / Combat.Powers[1].cooldown, 0, 1)
-		dodgeVeil.BackgroundTransparency = 1
-			- 0.55 * math.clamp((dodgeReadyAt - now) / Combat.Player.dodgeCooldown, 0, 1)
+		showPowerWait(powerReadyAt - now)
+		showDodgeWait(dodgeReadyAt - now)
 	end)
 end
 
