@@ -216,11 +216,22 @@ local function buildBench(top: CFrame, parent: Instance): Model
 	local spot = Instance.new("SpotLight")
 	spot.Face = Enum.NormalId.Left -- l'axe du cylindre est X : la face gauche regarde vers le bas
 	spot.Angle = 70
-	spot.Range = 9
-	spot.Brightness = 1.6
+	spot.Range = 16
+	spot.Brightness = 4
 	spot.Color = Color3.fromRGB(255, 226, 170)
 	spot.Shadows = false
 	spot.Parent = bulb
+	-- Lumière douce devant l'établi (2026-12-23) : sous la mezzanine, le joueur et sa trouvaille étaient dans le noir.
+	local front = part(
+		{ Size = Vector3.one, CFrame = top * CFrame.new(0, 6.5, -8), Transparency = 1, CastShadow = false },
+		details
+	)
+	local fill = Instance.new("PointLight")
+	fill.Range = 24
+	fill.Brightness = 1
+	fill.Color = Color3.fromRGB(255, 205, 150)
+	fill.Shadows = false
+	fill.Parent = front
 	-- Outils posés : un petit marteau de restaurateur et une boîte de pinceaux.
 	part({
 		Size = Vector3.new(1.3, 0.14, 0.14),

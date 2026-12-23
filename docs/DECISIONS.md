@@ -1319,3 +1319,8 @@ Choix du propriétaire entre le masque et le sarcophage : le sarcophage.
 - 2026-12-23 : FOUILLE CLASSIQUE, coins de lumière (accord du propriétaire) : appliques sur les pilastres, lanternes sur les caisses, projecteurs sur les
   statues et le Grand Cadre, plafonniers plus faibles, poussière (client/RoomLights, aussi en Égypte). Bug corrigé dans `decorate_classic_arena.luau` :
   le tapis (posé au centre exact) partait à y = -1 000 000 et les étagères étaient de travers. Ordre des scripts : decorate_classic_arena, PUIS polish_graphics.
+- 2026-12-23 (vidéo v3) : trois défauts vus au tournage et corrigés dans le jeu. Filons d'or : Foil + contour (avant : Neon, aplat jaune fluo) ; Atelier : lampe de
+  l'établi plus forte + lumière douce devant (client/WorkshopView) ; Fouilles : lueur qui suit le joueur côté caméra (`Look.rooms.player`, client/RoomLights),
+  sinon lui et les ennemis étaient noirs à contre-jour.
+- 2026-12-23 (damier du hub) : les 48 cases autour du tapis étaient des rectangles qui se chevauchaient à la même hauteur, d'où un clignotement (z-fighting) signalé par
+  le propriétaire. Elles sont taillées en éventail par `tools/studio/trim_rotunda_tiles.luau` (à relancer après `build_rotunda`). Place enregistrée (version 496).

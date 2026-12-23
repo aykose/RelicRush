@@ -33,7 +33,11 @@ local player = Players.LocalPlayer
 
 local SPECIAL_LOOK: { [string]: { color: Color3?, material: Enum.Material?, glow: Color3? } } = {
 	cracked = { material = Enum.Material.Slate },
-	goldVein = { color = Color3.fromRGB(255, 200, 40), material = Enum.Material.Neon },
+	goldVein = {
+		color = Color3.fromRGB(255, 246, 72),
+		material = Enum.Material.Foil,
+		glow = Color3.fromRGB(255, 190, 80),
+	},
 	buriedChest = { color = Color3.fromRGB(150, 95, 40), glow = Color3.fromRGB(255, 220, 120) },
 	giant = { glow = Color3.fromRGB(120, 255, 160) },
 	dynamite = { color = Color3.fromRGB(220, 50, 40), material = Enum.Material.Neon },

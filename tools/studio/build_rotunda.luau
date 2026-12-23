@@ -217,6 +217,7 @@ for i = 0, 23 do
 		part(floorF, Vector3.new(4, 0.1, 14), CFrame.lookAt(ringPos(160, a, topLayer + 0.06), Vector3.new(0, topLayer + 0.06, 0)), MAPLE, Enum.Material.WoodPlanks)
 	end
 end
+-- Cases rectangulaires qui se chevauchent : lancer ensuite trim_rotunda_tiles.luau, qui les taille en éventail (sinon elles clignotent).
 for i = 0, 47 do
 	local a = (i + 0.5) * 2 * math.pi / 48
 	part(floorF, Vector3.new(2 * 74 * math.sin(math.pi / 48) + 0.2, 0.1, 11), tangent(74, a, topLayer + 0.12), i % 2 == 0 and MAPLE or WALNUT, Enum.Material.WoodPlanks)

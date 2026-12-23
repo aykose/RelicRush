@@ -77,7 +77,35 @@ local function placeDust(origin: Vector3)
 	(holder :: Attachment).WorldPosition = origin + Vector3.yAxis * 3
 end
 
+-- Lueur qui suit le joueur, placée entre lui et la caméra pour éclairer les faces que l'on voit.
+local glow: Attachment? = nil
+local function placeGlow(origin: Vector3)
+	local holder = glow
+	if holder == nil then
+		holder = Instance.new("Attachment")
+		holder.Name = "PlayerGlow"
+		local light = Instance.new("PointLight")
+		light.Color = config.player.color
+		light.Brightness = config.player.brightness
+		light.Range = config.player.range
+		light.Shadows = false
+		light.Parent = holder
+		holder.Parent = Workspace.Terrain
+		glow = holder
+	end
+	local camera = Workspace.CurrentCamera
+	local offset = if camera ~= nil then (camera.CFrame.Position - origin) * Vector3.new(1, 0, 1) else Vector3.zero
+	local toCamera = if offset.Magnitude > 0.1
+		then offset.Unit * math.min(offset.Magnitude, config.player.toCamera)
+		else Vector3.zero;
+	(holder :: Attachment).WorldPosition = origin + toCamera + Vector3.yAxis * config.player.height
+end
+
 local function clear()
+	if glow ~= nil then
+		glow:Destroy()
+		glow = nil
+	end
 	if dust ~= nil then
 		dust:Destroy()
 		dust = nil
@@ -145,11 +173,12 @@ function RoomLights.start()
 
 	local function step(dt: number)
 		elapsed += dt
-		if elapsed >= config.refresh then
-			elapsed = 0
-			local character = player.Character
-			local root = character and character:FindFirstChild("HumanoidRootPart")
-			if root ~= nil and root:IsA("BasePart") then
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if root ~= nil and root:IsA("BasePart") then
+			placeGlow(root.Position)
+			if elapsed >= config.refresh then
+				elapsed = 0
 				refresh(root.Position)
 				placeDust(root.Position)
 			end

@@ -64,6 +64,8 @@ local Look = {
 		flicker = 0.18, -- part de la lumière qui vacille
 		dustRate = 14, -- grains de poussière par seconde autour du joueur
 		dustColor = Color3.fromRGB(255, 220, 170),
+		-- Lueur douce qui suit le joueur, du côté de la caméra : sans elle, lui et les ennemis au contact sont noirs à contre-jour.
+		player = { color = Color3.fromRGB(255, 222, 184), brightness = 0.9, range = 18, toCamera = 6, height = 3 },
 	},
 
 	-- Lumière RENVOYÉE par le sol vers le plafond (sans elle, un plafond aux lampes encastrées est tout noir). Faible, sans ombre, portée courte
