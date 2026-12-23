@@ -48,8 +48,10 @@ local HomeUI = require(script.HomeUI)
 local TradeUI = require(script.TradeUI)
 local MarketUI = require(script.MarketUI)
 local Gamepad = require(script.Gamepad)
+local Music = require(script.Music)
 
 Gamepad.start() -- manette : menus navigables (2026-12-23), avant les écrans
+Music.start() -- musique de fond, pendant tout le jeu (2026-12-23)
 ConveyorView.start()
 MuseumView.start()
 CarryView.start()

@@ -1294,3 +1294,10 @@ Choix du propriétaire entre le masque et le sarcophage : le sarcophage.
 - 2026-12-23 : MANETTE (demande du propriétaire). Touches dans Config/Controls : R2 creuser / pouvoir, X acheter, B esquiver / fermer, L1 filet, R1 « Compris ! »,
   croix = Maison, Améliorations, Sac, Tout raffiner. `Gamepad.luau` rend navigable toute fenêtre dont le fond s'appelle « Dim ». Au Gouffre on vise avec
   la caméra (bloc entouré), sinon le bloc devant les pieds. Clavier, souris et tactile inchangés. Consoles à ne cocher qu'après un essai sur une vraie manette.
+- 2026-12-23 : ÉCRAN DE CHARGEMENT refait (`src/first`, placé dans ReplicatedFirst). Il attend seulement icônes, sons et reliques (5 s au moins pour lire le message, 8 s au plus au lieu de 25) ;
+  monstres et décor se chargent ensuite. Message « jeu en bêta, bug = serveur communautaire ». RÈGLE ROBLOX (doc du 2026-12-18) : aucun lien social ni invitation
+  Discord dans le jeu, seulement « le lien est sur la page du jeu » ; le lien se met dans Creator Hub > Engagement > Social Links (âge vérifié, 16 ans et plus).
+- 2026-12-23 : MUSIQUE DE FOND continue (`client/Music`, `Config/Music`) : deux morceaux « Small Discoveries » d'APM Music à la suite, volume 0,08. Pas de bouton
+  pour la couper (réglage de volume du menu Roblox).
+- 2026-12-23 : bouton « BUG/IDÉE » (bugs et suggestions) dans la barre de la Boutique : fenêtre d'avis officielle de Roblox (`SocialService:PromptFeedbackSubmissionAsync`), messages lus dans
+  Creator Hub > Audience > Feedback. Ne marche ni dans Studio ni pour le propriétaire. À FAIRE par le propriétaire : lien Discord dans Social Links.

@@ -6,6 +6,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SocialService = game:GetService("SocialService")
 
 local BaseUI = require(script.Parent.BaseUI)
 local ClassicUI = require(script.Parent.ClassicUI)
@@ -195,14 +196,14 @@ function ShopUI.start()
 		FillDirection = Enum.FillDirection.Horizontal,
 		HorizontalAlignment = Enum.HorizontalAlignment.Center,
 		VerticalAlignment = Enum.VerticalAlignment.Center,
-		Padding = UDim.new(0, 8),
+		Padding = UDim.new(0, 6),
 		SortOrder = Enum.SortOrder.LayoutOrder,
 	}, tabBar)
 	local tabButtons: { [string]: TextButton } = {}
 	local tabScrolls: { [string]: ScrollingFrame } = {}
 	local tabGrids: { [string]: Frame } = {}
 	local selectedTab = "passes"
-	local TAB_WIDTH = if Settings.Features.codes then 122 else 140 -- cinq boutons au lieu de quatre avec « Codes »
+	local TAB_WIDTH = if Settings.Features.codes then 104 else 128 -- barre de 652 px : quatre onglets, « Codes », « Bug/Idée »
 	-- « Codes » (2026-12-22, il quitte le HUD) : pas un onglet, il ferme la Boutique et ouvre la fenêtre des codes (CodeUI).
 	if Settings.Features.codes then
 		local codes = new("TextButton", {
@@ -223,6 +224,37 @@ function ShopUI.start()
 			BaseUI.openPanel("codes")
 		end)
 	end
+
+	-- « Bug/Idée » (2026-12-23) : bugs ET suggestions (musique, améliorations...). Ouvre la fenêtre d'avis officielle de Roblox ; les messages arrivent dans Creator Hub > Audience > Feedback.
+	-- Elle ne marche ni dans Studio ni pour le propriétaire du jeu ; un message par jour et par joueur (limite de Roblox).
+	local bug = new("TextButton", {
+		Name = "ReportBug",
+		LayoutOrder = #TABS + 2,
+		Size = UDim2.fromOffset(102, 40),
+		TextSize = 15,
+		Text = text("bug.button"),
+	}, tabBar)
+	BaseUI.skinButton(bug, "bleu")
+	BaseUI.insetText(bug, 26)
+	local bugIcon = BaseUI.buttonIcon(bug, "question", 24)
+	bugIcon.AnchorPoint = Vector2.new(0, 0.5)
+	bugIcon.Position = UDim2.new(0, 7, 0.5, -3)
+	local asking = false
+	bug.Activated:Connect(function()
+		if asking then
+			return
+		end
+		asking = true
+		BaseUI.playClick()
+		local ok, problem = pcall(function()
+			SocialService:PromptFeedbackSubmissionAsync()
+		end)
+		if not ok then
+			warn("[ShopUI] fenêtre d'avis indisponible : " .. tostring(problem))
+			BaseUI.play("error")
+		end
+		asking = false
+	end)
 
 	for index, tab in TABS do
 		local button = new("TextButton", {

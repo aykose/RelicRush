@@ -67,9 +67,15 @@ local function topWindow(): Window?
 	return best
 end
 
+-- L'écran de chargement bloque la souris ; il doit bloquer la manette aussi.
+local function loading(): boolean
+	local playerGui = player:FindFirstChild("PlayerGui")
+	return playerGui ~= nil and playerGui:FindFirstChild("LoadingScreen") ~= nil
+end
+
 -- Le jeu écoute les touches d'action : ni menu ouvert, ni navigation dans les boutons de l'écran.
 function Gamepad.playing(): boolean
-	return GuiService.SelectedObject == nil and not GuiService.MenuIsOpen and topWindow() == nil
+	return GuiService.SelectedObject == nil and not GuiService.MenuIsOpen and topWindow() == nil and not loading()
 end
 
 local function selectable(object: Instance, scope: Window): boolean
@@ -273,7 +279,7 @@ function Gamepad.start()
 	task.spawn(function()
 		while true do
 			task.wait(CHECK_SECONDS)
-			local top = if Gamepad.active() then topWindow() else nil
+			local top = if Gamepad.active() and not loading() then topWindow() else nil
 			if top ~= lastTop then
 				lastTop = top
 				lastCenter = nil
