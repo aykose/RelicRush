@@ -24,6 +24,7 @@ local ToolRules = require(ReplicatedStorage.Shared.ToolRules)
 local Controls = require(ReplicatedStorage.Shared.Config.Controls)
 local PitAudio = require(script.Parent.PitAudio)
 local Gamepad = require(script.Parent.Gamepad)
+local PickaxeView = require(script.Parent.PickaxeView)
 local PitDecorView = require(script.Parent.PitDecorView)
 
 local PitView = {}
@@ -735,6 +736,9 @@ function PitView.start()
 		local tooFar = root ~= nil
 			and root:IsA("BasePart")
 			and (root.Position - part.Position).Magnitude > Pit.Grid.reach + Pit.Grid.reachTolerance
+		if not tooFar then
+			PickaxeView.hit(part.Position, pickaxeLevel) -- bloc trop dur : le geste part quand même, le message explique
+		end
 		if tooHard or tooFar then
 			if now >= nextRefused then
 				nextRefused = now + 1.5

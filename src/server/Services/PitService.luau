@@ -84,6 +84,8 @@ local DOOR_ART_SEAL = 7 -- côté du sceau pour lequel les échelles des reliefs
 local doorListeners: { (Player) -> () } = {}
 
 local lastHit: { [Player]: number } = {}
+local lastShown: { [Player]: number } = {}
+local SHOW_EVERY = 0.5 -- s : signal « ce joueur creuse » pour l'animation des autres (PickaxeView), pas un par coup
 local lastAction: { [Player]: number } = {}
 local warnedFull: { [Player]: boolean } = {}
 
@@ -760,6 +762,11 @@ local function handleHit(player: Player, x: any, y: any, z: any)
 		return
 	end
 	lastHit[player] = now
+	if now - (lastShown[player] or -math.huge) >= SHOW_EVERY then
+		lastShown[player] = now
+		player:SetAttribute("DigLevel", data.pit.pickaxe)
+		player:SetAttribute("DigTick", ((player:GetAttribute("DigTick") :: number?) or 0) % 1000 + 1)
+	end
 
 	local entry = damageByKey[key]
 	if entry == nil then
@@ -1163,6 +1170,7 @@ function PitService.init()
 	end)
 	Players.PlayerRemoving:Connect(function(player)
 		lastHit[player] = nil
+		lastShown[player] = nil
 		lastRefusal[player] = nil
 		lastAction[player] = nil
 		warnedFull[player] = nil
