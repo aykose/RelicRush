@@ -248,7 +248,7 @@ Settings.Matchmaking = {
 
 Settings.Data = {
 	schemaVersion = 1,
-	storeName = "PlayerData_v3", -- v3 = REMISE À ZÉRO de tous les comptes (2026-12-21, demande du propriétaire ; v2 le 2026-11-04) ; les anciennes données restent dans « PlayerData_v2 » et « PlayerData_v1 » (rien n'est effacé : revenir à l'ancien nom les rend)
+	storeName = "PlayerData_v4", -- v4 = REMISE À ZÉRO de tous les comptes (2026-12-24, demande du propriétaire avant la bêta ; v3 le 2026-12-21, v2 le 2026-11-04) ; les anciennes données restent dans « PlayerData_v3 », « _v2 » et « _v1 » (rien n'est effacé : revenir à l'ancien nom les rend)
 	autosaveInterval = 60, -- secondes
 }
 

@@ -1324,3 +1324,5 @@ Choix du propriétaire entre le masque et le sarcophage : le sarcophage.
   sinon lui et les ennemis étaient noirs à contre-jour.
 - 2026-12-23 (damier du hub) : les 48 cases autour du tapis étaient des rectangles qui se chevauchaient à la même hauteur, d'où un clignotement (z-fighting) signalé par
   le propriétaire. Elles sont taillées en éventail par `tools/studio/trim_rotunda_tiles.luau` (à relancer après `build_rotunda`). Place enregistrée (version 496).
+- 2026-12-24 : remise à zéro de TOUS les profils avant la bêta (demande du propriétaire) : `Settings.Data.storeName` passe à « PlayerData_v4 ».
+  Rien n'est effacé : revenir à « PlayerData_v3 » rend les anciennes données. Effet en jeu à la prochaine publication de la place.
