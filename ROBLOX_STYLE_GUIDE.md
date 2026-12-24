@@ -1,5 +1,7 @@
 # Roblox — Style Guide UI & règles de dev
 
+> **Dans Relic Rush (2026-12-24)** : le module appelé `UIKit` ci-dessous est `src/client/BaseUI.luau`. Les couleurs, polices et composants réels sont dans le skill `relicrush-ui`. Les textes EN/FR passent par `Config/Locale`. Les images de `design/refs/` ne sont pas dans git.
+
 > À lire **avant** toute création d'UI, de map ou de modèle.
 >
 > **Les images de `design/refs/` sont une barre de QUALITÉ, pas un modèle de style.**

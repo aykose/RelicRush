@@ -11,7 +11,7 @@ Contrôles systématiques :
 1. **Autorité serveur** : pièces, achats, vols, échanges, Rebirth validés côté serveur. Le client n'envoie que des intentions.
 2. **RemoteEvent / RemoteFunction** : chaque handler valide le type, la plage et la forme de tous les arguments (jamais de confiance dans un prix, un montant, un identifiant de relique ou une position fournis par le client). Vérifie propriétaire, distance, cooldown et état (relique encore sur le tapis, fonds suffisants, vitrine libre).
 3. **Courses critiques** : double achat de la même relique par deux joueurs, double dépense, spam de requêtes, rejouer une action pendant un yield.
-4. **Vol** : maintien de 3 s mesuré côté serveur, distance vérifiée, alarme, protection 90 s / 3 min, limite 3 vols par 10 min, 10 min de jeu minimum, vitrines verrouillées jamais volables, retour au musée en 90 s.
+4. **Vol** : seulement pendant la Nuit des Voleurs (HeistRules), maintien de 3 s mesuré côté serveur, distance vérifiée, alarme, protection 90 s / 3 min, limite 3 vols par 10 min, 10 min de jeu minimum, vitrines verrouillées jamais volables, retour au musée en 90 s.
 5. **Revenu** : calcul serveur uniquement, plafond hors ligne (2 h / 8 h avec pass), multiplicateurs issus de données serveur.
 6. **Sauvegarde** : verrou de session, autosave 60 s et à la sortie, aucune perte de relique (échec de sauvegarde, BindToClose, double session).
 7. **Monétisation** : passes et produits vérifiés via MarketplaceService côté serveur, ReceiptProcessor idempotent, chances des caisses affichées, contrôles PolicyService, aucune immunité au vol vendue.

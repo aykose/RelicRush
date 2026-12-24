@@ -1,5 +1,7 @@
 # Audit des valeurs : chances, vitrines, Rebirth, pièces, Fragments (2026-11-10)
 
+> **Archive** : décrit le jeu à cette date, avant la refonte du 2026-12-19. Non mis à jour ; voir [l'index](README.md).
+
 Lecture des configs et du code + calculs et simulations (Python, scratchpad). Aucune mesure en jeu. Rien n'a été modifié. Suite de `AUDIT_BOUCLE_2026-11-10.md`, `PROGRESSION_2026-11-10.png` et `AUDIT_VALEURS_2026-11-05.md`.
 
 ## 1. Valeurs vérifiées (OK)

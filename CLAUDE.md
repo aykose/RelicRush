@@ -5,7 +5,20 @@ Tu travailles dans Roblox Studio via le MCP. Écris du Luau propre, les données
 
 ## Pitch
 
-Chaque joueur gère un musée de reliques. Une relique apparaît toutes les 6 s sur un tapis roulant partagé au centre ; le plus rapide l'achète, la pose en vitrine, et elle rapporte des pièces par seconde. Les autres joueurs peuvent voler les reliques en vitrine ouverte. Rebirth pour un bonus permanent, nouvelles Ailes (mondes) par MAJ.
+Creuse le Gouffre, déterre des reliques, restaure-les, expose-les dans ton musée : elles rapportent des pièces par seconde, qui paient de meilleurs outils. Rebirth pour un bonus permanent, nouvelles Ailes (mondes) par MAJ.
+
+## État actuel (2026-12-24) : cette section PRIME sur le reste du brief
+
+Le jeu a été refondu le 2026-12-19 (`docs/REFONTE_2026-12-19.md`). Les sections « Serveur et carte » à « Première demande » ci-dessous sont le brief d'ORIGINE, gardé pour l'intention. Les vraies valeurs sont dans `src/shared/Config/`.
+- **Cœur du jeu** : le Gouffre (fouille partagée) et l'Atelier de restauration. Le tapis est devenu le Bazar : une offre toutes les 20 s.
+- **Fouilles** : on y entre seulement par le Tombeau, au fond du Gouffre. Plus de portail, de tickets, d'attente ni de pass « Fouilles Plus ».
+- **Vol** : seulement pendant la Nuit des Voleurs, 4 min par heure (hh:30 UTC).
+- **Musée** : jusqu'à 6 étages et 36 vitrines, plus une Réserve sans revenu, jamais volée.
+- **Rebirth** : on garde Épique et plus du Rebirth 1 au 4, Légendaire et plus ensuite.
+- **Mutations** : par Aile (`Config/Mutations`), mêmes chances et multiplicateurs que le brief.
+- **Ailes** : Classique et Égypte jouables, Aile Secrète ; la 3e reste à faire.
+- **Marché** actif ; **échange direct** codé mais coupé ; **Clubs** : règles seulement.
+- **Où lire** : `docs/README.md` dit quels documents sont à jour et lesquels sont des archives.
 
 ## Règles non négociables (architecture)
 
@@ -105,5 +118,5 @@ Avant toute décision structurante (nouveau système, changement d'économie ou 
 - Événements de serveur : un par heure en alternance (Heure Dorée, pluie de météorites ×3), pas toutes les 30 min. Cambriolage général abandonné, prime de capture non faite.
 - Revenu hors ligne : 1,5 h au Rebirth 0, +0,05 h par Rebirth jusqu'à 2 h ; 8 h avec le pass.
 - Le pass Vitesse est coupé près du tapis (aucun avantage sur l'achat disputé).
-- Fouilles : une par Aile (Classique, Égypte), déjà en place malgré « MAJ 2 ».
-- Dépôt GitHub privé (aykose/RelicRush) tant que le jeu n'est pas sorti ; le décor de la carte vit dans la place Studio, à sauvegarder à part (.rbxl).
+- Fouilles : une par Aile (Classique, Égypte), par le Tombeau.
+- Dépôt GitHub public (aykose/RelicRush), dépôt de présentation : aucun secret dedans ; le décor de la carte vit dans la place Studio, à sauvegarder à part (.rbxl).

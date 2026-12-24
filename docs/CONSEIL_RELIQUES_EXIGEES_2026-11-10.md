@@ -1,5 +1,7 @@
 # Conseil : reliques exigées en fin de parcours (2026-11-10)
 
+> **Archive** : décrit le jeu à cette date, avant la refonte du 2026-12-19. Non mis à jour ; voir [l'index](README.md).
+
 **Décision** : aux Rebirth 18, 19 et 20, la relique PRÉCISE exigée (Divine `egypt_eye_ra`, Divine `egypt_feather_maat`, Secrète `egypt_book_thoth`) met ~8 h / ~8 h / ~23 h à tomber sur le tapis disputé (35 % attrapées), pour des niveaux visés à ~2,3-2,5 h. Les caisses (pitié ciblée 40, 12 caisses garanties/jour) ne rattrapent qu'en jours. Rien n'est décidé, rien n'est codé : en attente du choix de l'utilisateur.
 
 **Options** : A) pitié ciblée plus rapide et/ou plafond de caisses plus haut ; B) baisser l'exigence (Divine/Secrète exacte -> « une Divine ou mieux » via `rarities`) ; C) rendre ces reliques achetables (Fragments, boutique tournante, échange MAJ 3) ; D) ne rien changer et allonger les durées visées.

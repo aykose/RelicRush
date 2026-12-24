@@ -1,5 +1,7 @@
 # Jeux proches de Relic Rush et % de ressemblance estimé (2026-11-10)
 
+> **Archive** : décrit le jeu à cette date, avant la refonte du 2026-12-19. Non mis à jour ; voir [l'index](README.md).
+
 **Les pourcentages sont MES estimations** (grille ci-dessous), faites à partir de sources partielles : fiches RoWatcher / Bloxodes, guides de joueurs (parfois d'affiliation), presse. Ce qui n'est pas dans une source est marqué « (mes connaissances) ». Précision : +/- 10 points.
 
 ## Grille

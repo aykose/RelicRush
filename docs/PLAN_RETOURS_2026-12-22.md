@@ -1,5 +1,7 @@
 # Retours de jeu du 2026-12-22 : récapitulatif et plan d'attaque
 
+> **État au 2026-12-24** : phases 1 à 7 faites (Réserve, choix de l'Aile, guichet des caisses, Marché, musée qui grandit). Aussi faits : codes cadeaux, dynamite achetable, Aile Secrète. Les mentions « DÉCIDÉ » ci-dessous datent du 2026-12-22. Reste : Aile Musique, protection contre l'AFK.
+
 Source : le fichier « gros bonus quand tu complete a 100%.txt » (24 points) et une capture d'écran (8 points) du propriétaire,
 avec ses réponses dans la conversation du 2026-12-22. Légende : FAIT, DÉCIDÉ (à construire), À PRÉCISER (question ouverte), PLUS TARD.
 

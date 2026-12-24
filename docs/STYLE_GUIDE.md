@@ -1,7 +1,9 @@
-# STYLE_GUIDE — Assets 3D (Meshy → Roblox)
+# STYLE_GUIDE : assets 3D (Blender vers Roblox)
+
+> **En vigueur (2026-12-24)** : tout est modélisé dans Blender par script ou par MCP (section 6). **Meshy n'est pas utilisé** : ses réglages, prompts et étapes sont gardés pour mémoire. Les palettes, motifs, budgets et noms restent valables. Dernières reliques : `assets/relics4` à `relics6`.
 
 Ce fichier fait référence pour **toute** génération d'asset 3D du jeu.
-Claude Code doit le relire avant chaque génération via le MCP Meshy.
+Claude Code doit le relire avant chaque création de modèle.
 
 ---
 

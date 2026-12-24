@@ -1,5 +1,7 @@
 # Idées à étudier
 
+> **État au 2026-12-24** : la rotonde est construite ; ses chiffres ci-dessous datent du 2026-11-08. L'éclairage a été refait depuis (`Config/Look`, `DECISIONS.md`).
+
 Idées de l'utilisateur, pas encore décidées. Rien ici n'est dans le jeu. Avant de réaliser une idée structurante, lancer le skill `/conseil` (règle de CLAUDE.md) puis consigner le choix dans `docs/DECISIONS.md`.
 
 ## Enfermer toute la carte dans une grande galerie (2026-11-08, précisé par l'utilisateur) : FAIT, forme choisie = rotonde

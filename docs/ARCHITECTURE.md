@@ -1,72 +1,102 @@
-# Architecture, étape 1 (boucle de jeu)
+# Architecture de Relic Rush
 
-Rojo est la source de vérité des scripts (`src/`). Le décor (tapis, musées) vit dans la place Studio, pas dans git.
+Mis à jour le 2026-12-24, après la refonte. Les scripts vivent dans `src/` (Rojo est la source de vérité). Le décor (musées, tapis, Gouffre,
+guichets) vit dans la place Studio, pas dans git.
 
-## Carte des fichiers
+## Principe
 
-| Où | Module | Rôle |
+Le client envoie des **intentions**, le serveur **vérifie et décide**, puis le client **affiche**. Le contrat entre les deux est la liste
+des RemoteEvents de `src/shared/Remotes.luau` : aucun nom n'est écrit en dur ailleurs.
+
+| Dossier | Rôle |
+| --- | --- |
+| `src/shared/Config/` | Données, réglages et textes EN/FR. Aucune logique de jeu. |
+| `src/shared/*Rules.luau` | Règles pures, partagées par le serveur (qui décide) et le client (qui affiche), testables hors de Studio |
+| `src/server/Services/` | Un service par domaine |
+| `src/server/init.server.luau` | Démarrage : crée les Remotes, branche (`init`) puis lance (`start`) les services dans l'ordre |
+| `src/server/Libs/` | `ProfileStore`, copie non modifiée (voir `THIRD_PARTY.md`) |
+| `src/client/` | Écrans (`*UI`) et affichage du monde (`*View`), avec le kit commun `BaseUI` |
+| `src/first/` | Écran de chargement |
+
+## Services par domaine
+
+| Domaine | Services | Règles et données |
 | --- | --- | --- |
-| `src/shared/Config/` | `Relics`, `Mutations`, `Boosts`, `Settings`, `Locale` | Données et textes EN/FR. Aucune logique (sauf `Locale.get`). |
-| `src/shared/` | `ConveyorPath` | Formule de position du tapis (fonction du temps serveur), partagée serveur et client. |
-| | `RelicInfo` | Recherche par identifiant, prix, revenu et prix de revente d'une relique (règle unique serveur et client). |
-| | `Remotes` | Contrat client/serveur : noms des RemoteEvents, création et accès. |
-| | `Format` | Abréviation des nombres pour l'interface (1.25K, 5M). |
-| `src/server/` | `init.server.luau` | Bootstrap : crée les Remotes, branche les services, les lance dans l'ordre. |
-| `src/server/Services/` | `DataService` | Sauvegarde ProfileStore : verrou de session, autosave 60 s, normalisation au chargement. |
-| | `EconomyService` | Seul endroit où `data.coins` change : `spend`, `add`, revenu chaque seconde, hors ligne. |
-| | `MuseumService` | Musée préconstruit assigné au joueur, vitrines, attributs des socles, « Maison ». |
-| | `RelicFactory` | Tirage serveur : rareté, relique, mutation, boosts de chance. |
-| | `ConveyorService` | Tapis : génération, état, validation de l'achat. |
-| | `SellService` | Vente d'une relique depuis sa vitrine (50 % du prix de base, jamais mutée ni Légendaire et plus). |
-| `src/server/Libs/` | `ProfileStore` | Copie non modifiée (voir `THIRD_PARTY.md`). |
-| `src/client/` | `ConveyorView` | Animation locale des reliques du tapis (pool de modèles). |
-| | `MuseumView` | Modèles des reliques posées, à partir des attributs des socles, et invite de vente (maintien, touche F). |
-| | `BuyUI` | HUD, carte de la relique visée, bouton d'achat, bouton Maison, messages. |
+| Données | `DataService` (ProfileStore, verrou de session, autosave 60 s) | `Settings.Data`, `PitData` |
+| Monnaies | `EconomyService` (pièces), `FragmentService` (Fragments), `CrateService` (caisses) | `CrateRules`, `Config/Crates` |
+| Gouffre et Atelier | `PitService` | `PitRules`, `ToolRules`, `RestoreRules`, `PitData`, `SeededRandom`, `Config/Pit`, `Tools`, `Restore` |
+| Tombeau et Fouilles | `ExpeditionLobbyService`, `ExpeditionService`, `LabyrinthService`, `RewardService` | `ExpeditionRules`, `DigRules`, `LabyrinthRules`, `Config/Digs`, `Labyrinth` |
+| Combat | `CombatService`, `EnemyService`, `BossAI`, `HealthService` | `CombatRules`, `Config/Combat` |
+| Musée | `MuseumService`, `MuseumFacade`, `ReserveService`, `VaultService`, `SellService` | `MuseumLayout`, `FacadeRules`, `ReserveRules`, `VaultRules` |
+| Tapis (Bazar) et Marché | `ConveyorService`, `RelicFactory`, `MarketService`, `TradeService` | `ConveyorPath`, `TradeRules`, `Config/Relics`, `Mutations`, `Social2` |
+| Vol et défense | `StealService`, `StealRules`, `AlarmService`, `DefenseService` | `HeistRules`, `AlarmRules`, `DefenseRules` |
+| Mouvement | `MovementService` (vitesse), `MovementGuard` (anti-téléportation) | `Settings` |
+| Progression | `RebirthService`, `SeasonService`, `QuestService`, `DailyService`, `PlayGiftService`, `CodeService`, `SecretService`, `TutorialService`, `TutorialDummyService` | `RebirthRules`, `WingRules`, `CodexRules`, `SeasonRules`, `QuestRules`, `DailyRules`, `CodeRules`, `SecretRules` |
+| Social | `FriendService`, `ReferralService`, `MatchmakingService` | `SocialRules`, `ReferralRules`, `MatchmakingRules` |
+| Événements | `EventService`, `BoostService` | `Config/Events`, `Boosts` |
+| Boutique et conformité | `MonetizationService`, `PolicyService` | `ProductRules`, `PolicyRules`, `Config/Products` |
+| Mesures | `AnalyticsHub` | service d'analyse intégré de Roblox |
 
-## Flux d'un achat
+`ClubRules` existe et est testé, mais les Clubs n'ont pas encore de service.
 
-1. Toutes les 6 s, `ConveyorService` tire une relique (`RelicFactory`) et envoie `RelicSpawned` à tous. L'état serveur est `{id, itemId, mutationId, spawnTime, taken}`.
-2. Chaque client anime la relique avec `ConveyorPath` et l'horloge `GetServerTimeNow()`.
-3. Le client vise la relique la plus proche à portée (14 studs) et l'affiche dans la carte. Appui sur le bouton ou sur E : `BuyRelic(id)`.
-4. Le serveur valide dans l'ordre : argument, cadence, relique existante et non prise, personnage vivant et à portée (+2 de marge), profil, vitrine libre, fonds. Aucun `yield` entre la vérification et la validation : un seul gagnant.
-5. `EconomyService.spend`, puis `MuseumService.addRelic` (écrit la sauvegarde et les attributs du socle), puis `RelicTaken` à tous.
-6. Les clients voient l'attribut du socle changer et créent le modèle (`MuseumView`).
+## Flux principal : du bloc à la vitrine
 
-## Invariants de sécurité
+1. Le serveur tire une **graine**. Serveur et client en déduisent la même grille de blocs (`PitRules`, `SeededRandom`) : il suffit
+   d'envoyer la graine et la liste des blocs cassés (`PitState`, `PitBroken`).
+2. Le joueur frappe : le client envoie `PitHit(x, y, z)`. Le serveur vérifie la case, son exposition, la portée, la cadence et le niveau de pioche.
+3. Au dernier coup, le serveur tire le butin avec un **vrai hasard**, jamais avec la graine, que les clients connaissent. Les pièces passent
+   par `EconomyService`, les Fragments par `FragmentService`.
+4. Une **Gangue** peut tomber dans le sac. Sa relique est déjà tirée et sauvegardée, mais le client ne reçoit que sa **taille**
+   (`PitData.publicView`) : la rareté reste secrète.
+5. Au musée, la Gangue passe à l'Atelier (`PitDeposit`). À la fin de la restauration, la relique va en vitrine, ou dans la Réserve si le
+   musée est plein, et `RestoreReveal` lance la révélation.
+6. `EconomyService` verse le revenu des vitrines chaque seconde.
 
-- Le client n'envoie que des intentions (`BuyRelic`, `SellRelic`, `RequestSnapshot`, `GoHome`) ; le serveur répond par `ConveyorSnapshot`, `RelicSpawned`, `RelicTaken`, `Announce`, `Notify`. Jamais de prix, de montant ni de position.
-- Seul `EconomyService` écrit `data.coins` (sauf la normalisation au chargement dans `DataService`). `tools/check.sh` le vérifie.
-- Les attributs des socles, des musées et du joueur sont écrits par le serveur et jamais relus pour décider. Ils sont publics : aucune information de paiement dedans.
+## Tombeau
+
+Quand assez de blocs du Noyau sont cassés (seuil selon le nombre de joueurs), ou au plus tard après 1 h, la porte s'ouvre 4 minutes. Les
+équipes de 4 au plus partent de la porte vers un labyrinthe. Ensuite, le Gouffre se rebouche avec une nouvelle graine. Réglages : `Pit.Tomb`.
+
+## Achat sur le tapis
+
+1. `ConveyorService` tire une relique (`RelicFactory`) toutes les 20 s (`bazaarSpawnInterval`) et envoie `RelicSpawned`. Le serveur ne
+   garde que l'identifiant et l'heure de départ : la position est une fonction du temps (`ConveyorPath`), que chaque client anime lui-même.
+2. Le client envoie `BuyRelic(id)`. Le serveur valide la demande, la cadence, la relique, la portée, la place et les fonds.
+3. Il n'y a **aucun `yield`** entre la vérification et la validation : il y a donc un seul gagnant.
+
+## Vol
+
+Le vol n'est permis que pendant la **Nuit des Voleurs** (`HeistRules` : 4 minutes par heure, à hh:30 UTC). Pendant tout le vol, la relique
+**reste dans la sauvegarde de la victime** ; elle ne change de propriétaire qu'à la livraison. Une déconnexion ne perd donc rien.
+
+## Règles de sécurité
+
+- Le client n'envoie jamais un gain, un résultat ou une position à croire. Quand il propose une valeur (prix au Marché, offre d'échange,
+  case à frapper), le serveur la contrôle.
+- Une seule porte par monnaie : `EconomyService`, `FragmentService`, `CrateService`. `tools/check.sh` le vérifie avant chaque commit ; la
+  seule exception est la normalisation au chargement dans `DataService`.
+- Les attributs des socles, des musées et du joueur sont publics : le serveur les écrit et ne les relit pas pour décider.
 - Un profil qui ne se charge pas expulse le joueur. Une relique n'est jamais supprimée à cause d'une valeur invalide.
+- Les reçus d'achat Robux sont traités une seule fois. Les caisses payantes affichent leurs chances et passent par `PolicyService`.
 
-## Tester
+## Interrupteurs
 
-- `bash tools/check.sh` : format (stylua), lint (selene), invariant des pièces.
-- Dans Studio : lancer `rojo serve`, connecter le plugin, puis Play. Les modules purs (`Format`, `RelicFactory`, `EconomyService.offlineEarnings`, `ConveyorPath`) se testent en mode édition avec `execute_luau`. Attention : `require` garde le module en cache, copier le module pour tester une nouvelle version.
-- L'accès API de Studio doit être activé (Game Settings, Sécurité) pour tester la sauvegarde ; en Studio, le DataStore est `PlayerData_v1_Studio`.
+`Settings.Features` active ou coupe un système sans toucher au code.
 
-## Reste à faire pour finir l'étape 1
-
-- Annonces Divine et Secrète : faites (message `Announce`, bandeau coloré côté client).
-- Test avec un ami (10 minutes sans explication), puis équilibrage.
-- Étape 2 : vol, alarme, filet, vitrines verrouillées, contrôle serveur de la vitesse et de la téléportation du personnage.
-
-
-## État au 2026-11-05 (ce qui s'est ajouté depuis l'étape 1)
-
-La carte : un **anneau** de tapis (rayon 55, `Settings.Conveyor.ring`) avec la **Faille des Fouilles au centre**, 11 musées de joueurs en cercle (rayon 150) et un 12e musée marqué `Services = true` qui porte les **plaques** des menus
-(Boutique, Catalogue, Pass de Saison, Rebirth ; `PlatesView`). 11 joueurs max. Le décor vit dans la place Studio (voir README pour le reconstruire).
-
-| Domaine | Modules | Rôle |
+| Interrupteur | Valeur | Effet |
 | --- | --- | --- |
-| Rebirth par chapitres | `Config/Rebirth`, `RebirthRules`, `RebirthService`, `RebirthUI` | Un compteur global ; chapitres Classique (1-10), Égypte (11-20) ; reliques exigées gardées et protégées ; seuils en table ; `evaluate` pur partagé serveur/client. |
-| Ailes | `Config/Wings`, `WingRules`, `Config/Relics` (32 Classique + 24 Égypte), `MatchmakingRules` | Déblocage par Rebirth ; le tapis tire l'Aile la plus récente à 70 %. |
-| Matchmaking | `MatchmakingService`, `MatchmakingRules` | Palier = nombre d'Ailes débloquées ; MemoryStore ; rien du client n'est cru. |
-| Boutique | `Config/Products`, `ProductRules`, `MonetizationService`, `BoostService`, `ShopUI` | Passes, packs plafonnés, potions de chance de serveur ; reçus idempotents. |
-| Saison | `Config/Season`, `SeasonRules`, `SeasonService`, `SeasonUI` | 60 paliers (tous construits à l'ouverture), XP serveur plafonné. |
-| Catalogue | `Config/Codex`, `CodexRules`, `CatalogueUI` | +5 % par set de 8, UNIQUEMENT sur les reliques de l'Aile du set. |
-| Tutoriel | `Config/Tutorial`, `TutorialService`, `TutorialDummyService`, `TutorialUI` | 11 étapes pilotées par la config ; actions client en liste blanche. |
-| Fouilles | `Config/Combat`, `Config/Labyrinth`, `ExpeditionService`, `EnemyService`, `CombatService`... | Voir DECISIONS.md. |
-| Conformité | `PolicyService`, `PolicyRules` | Point d'appel unique pour les caisses payantes et l'échange (pas encore consommé). |
+| `pit`, `expeditions`, `heistNight`, `referral`, `market`, `secretWing`, `codes` | `true` | Système actif |
+| `trade` | `false` | Échange direct codé et testé à deux clients, pas encore ouvert |
+| `riftEntry` | `false` | L'ancienne entrée des Fouilles par la Faille est fermée : on passe par le Tombeau |
 
-Dernière relecture complète : `docs/AUDIT_2026-11-05.md` (correctifs appliqués dans le journal des décisions).
+`Settings.Dev` ne sert que dans Studio, par exemple pour partir d'un profil vierge à chaque partie.
+
+## Tests
+
+| Outil | Portée |
+| --- | --- |
+| `tools/check.sh` | Format, lint, règle des monnaies |
+| `tools/lune/run_tests.luau` | Règles pures, hors de Studio |
+| `tools/lune/sim_*.luau` | Simulations de l'économie, du Tombeau et des combats |
+| `tools/studio/run_tests.luau` | Suite complète, pendant une partie, côté serveur |
+| `tools/studio/duo_*.luau` | Marché, échange et vol avec deux clients |

@@ -1,5 +1,7 @@
 # Conseil sur les valeurs et les concepts (2026-11-05)
 
+> **Archive** : décrit le jeu à cette date, avant la refonte du 2026-12-19. Non mis à jour ; voir [l'index](README.md).
+
 Six avis (équilibre des valeurs, combats, concepts, performance, anti-triche des récompenses, opportunités) + calculs à la main. Lecture du code et des configs ; **aucune mesure en jeu**. Rien n'est corrigé : voici les constats et les corrections proposées.
 
 ## Valeurs vérifiées (OK)

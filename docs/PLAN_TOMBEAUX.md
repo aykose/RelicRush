@@ -1,5 +1,7 @@
 # Plan : les Tombeaux par Aile (option B) et le Gouffre habillé par Aile
 
+> **État au 2026-12-24** : étapes 1 à 6 faites. Le seuil n'est plus un pourcentage de la couche du fond : ce sont 30 blocs du Noyau par joueur présent (70 % du Noyau au plus), ou l'ouverture forcée après 1 h. Reste l'étape 7 (test à plusieurs, images par seconde sur téléphone).
+
 Écrit le 2026-12-20, après le /conseil sur les Fouilles. Choix du propriétaire : **option B**.
 Les Fouilles ne s'ouvrent plus par la Faille. On y entre seulement par le **Tombeau**, au fond du Gouffre.
 Une Fouille, c'est surtout **explorer et fouiller en équipe**, avec un **gardien court** à la fin.

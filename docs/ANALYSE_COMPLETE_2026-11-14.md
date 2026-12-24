@@ -1,5 +1,7 @@
 # Analyse complète : boucle de jeu, rétention J1, satisfaction, monétisation (2026-11-14)
 
+> **Archive** : décrit le jeu à cette date, avant la refonte du 2026-12-19. Non mis à jour ; voir [l'index](README.md).
+
 Lecture du code et des configs au 2026-11-14 (commit `1e80f84`), des audits du 2026-11-10 et du plan du 2026-11-13. **Aucune mesure sur de vrais joueurs ni sur téléphone** : tous les chiffres sont des estimations de simulation ou mes hypothèses, signalées comme telles. Les ordres de grandeur du secteur Roblox viennent de mes connaissances, non vérifiées par une recherche.
 
 ---

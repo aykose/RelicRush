@@ -1,14 +1,16 @@
 # Test du vol à deux joueurs
 
-Le vol n'a jamais tourné de bout en bout avec deux vrais clients. Ce test est la priorité avant d'écrire d'autres fonctionnalités.
+Le vol a été testé avec deux clients simulés le 2026-12-23 (`tools/studio/duo_steal_server.luau`, 15 vérifications sur 15). Il reste à le jouer avec deux vrais joueurs : c'est le but de cette liste.
+
+Depuis la refonte, le vol n'est permis que pendant la **Nuit des Voleurs** (4 min par heure, à hh:30 UTC).
 
 ## Préparation
 
 1. `rojo serve` lancé, plugin connecté, **Autoriser Studio à accéder aux services API** activé.
 2. Pour ne pas attendre, baisser temporairement dans `src/shared/Config/Settings.luau` (NE PAS COMMITER) :
    `Steal.arrivalProtection = 0` et `Steal.newPlayerMinutes = 0`.
-3. Profils de test : le store Studio s'appelle `PlayerData_v1_Studio`. Pour repartir de zéro, changer temporairement le suffixe
-   dans `DataService.luau` (`"_Studio"` -> `"_Studio2"`), sans commiter.
+3. Profils de test : chaque Play dans Studio repart d'un profil vierge (`Settings.Dev.freshStudioProfile`), séparé des vraies sauvegardes.
+   Pour voler hors de la Nuit, mettre temporairement `Settings.Features.heistNight = false`, sans commiter.
 4. Studio > onglet Test > **Clients and Servers** : 2 joueurs, « Start ». Fenêtre 1 = voleur, fenêtre 2 = victime.
 
 ## Scénarios (cocher au fur et à mesure)
@@ -47,7 +49,7 @@ Mêmes préparatifs. Rappel : touche R (maintien 1,5 s) sur une relique pour la 
 musée (ouverture dans le mur du fond) ; 2 coffres au départ, les 3 autres sont grisés.
 
 - [ ] J2 met une relique au coffre : elle apparaît dans la salle, le revenu baisse de moitié pour cette relique.
-- [ ] J2 sort la relique du coffre dans les 20 s : refusé (message de délai) ; après 20 s : accepté.
+- [ ] Pendant la Nuit des Voleurs, J2 sort la relique du coffre dans les 20 s : refusé (message de délai) ; après 20 s : accepté.
 - [ ] J2 depuis trop loin du socle : refusé.
 - [ ] 3e coffre (grisé) : impossible d'y mettre une relique.
 - [ ] J1 devant un coffre de J2 : aucune invite « Voler » ; une demande forcée est refusée.

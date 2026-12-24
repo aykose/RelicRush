@@ -1,5 +1,7 @@
 # Plan : résoudre les inconvénients de la core loop (2026-11-13)
 
+> **Archive** : décrit le jeu à cette date, avant la refonte du 2026-12-19. Non mis à jour ; voir [l'index](README.md).
+
 Point de départ : l'analyse de la boucle (neuf inconvénients) et l'audit `AUDIT_BOUCLE_2026-11-10.md`. **Aucune mesure sur de vrais joueurs ni sur téléphone** : les durées viennent de simulations. Légende d'effort : S = quelques heures, M = environ une journée, L = plusieurs jours.
 
 ## Résumé

@@ -1,18 +1,23 @@
 # Journal des décisions
 
-> **Décisions en vigueur (2026-11-05)** : lire ce tableau d'abord ; le reste est le journal chronologique (certaines entrées anciennes sont REMPLACÉES, voir la colonne de droite).
+> **Décisions en vigueur (2026-12-24)** : lire ce tableau d'abord ; le reste est le journal chronologique (certaines entrées anciennes sont REMPLACÉES, voir la colonne de droite).
 >
 > | Sujet | En vigueur | Remplace |
 > | --- | --- | --- |
 > | Joueurs / musées | 11 joueurs ; 11 musées de joueurs + 1 musée de Services | 12 joueurs / 12 musées |
-> | Tapis | Anneau, rayon 55, 45 s, Faille au centre | tapis droit de 104 studs, 40 s |
-> | Menus | Plaques au sol dans le musée Services | boutons du HUD, Hub provisoire sur la plaza |
-> | Rebirth | 20 niveaux, chapitres Classique / Égypte, R1 = 700 000, reliques exigées gardées | seuil 1 M x2,5, 30 niveaux, mutations dès le 20 |
+> | Cœur du jeu | Le Gouffre au centre : creuser, restaurer, exposer (2026-12-19) | acheter sur le tapis |
+> | Fouilles | Entrée par le Tombeau seulement ; ni tickets ni attente (2026-12-21) | portail de la Faille, 1 gratuite par jour |
+> | Vol | Nuit des Voleurs, 4 min par heure | vol permis tout le temps |
+> | Musée plein | Réserve sans revenu, jamais volée ; musée de 1 à 6 étages | achat refusé, 30 vitrines |
+> | Marché / échange | Marché actif depuis le 2026-12-22 ; échange direct coupé | prévus en MAJ 3 |
+> | Tapis | « Bazar » : anneau, rayon 55, 45 s, une offre toutes les 20 s | une relique toutes les 6 s, Faille au centre |
+> | Menus | 8 guichets sur 2 niveaux dans le musée Services | boutons du HUD, Hub provisoire sur la plaza |
+> | Rebirth | 20 niveaux, chapitres Classique / Égypte, R1 = 700 000, reliques exigées gardées ; on garde Épique+ de R1 à R4, Légendaire+ ensuite | seuil 1 M x2,5, 30 niveaux, mutations dès le 20 |
 > | Aile de base | « Classique » (32 reliques) | « Galerie des Maîtres », Antiquité |
 > | Bonus de set | +5 % par set, SEULEMENT sur les reliques de l'Aile | bonus global plafonné à 25 % |
 > | Boutique | Pack L 150 min, packs plafonnés à 25 % du seuil, VIP x1,5, potions de chance de serveur | Pack L 120 min, VIP x1,25 |
 > | Matchmaking | Palier calculé côté serveur, aucune donnée client crue | palier lu dans le TeleportData |
-> | Tests | `tools/studio/run_tests.luau` en session Play (≈650 vérifications) | ≈105 |
+> | Tests | `tools/studio/run_tests.luau` en session Play (plus de 800 vérifications) + tests Lune hors Studio (103) | ≈105 |
 > | Interface du musée | Direction D « Déco costaud » (2026-11-08) : fond bleu nuit, double filet d'or, boutons épais or / turquoise / cornaline, titres Bodoni centrés, texte GothamBold, icônes images, très peu de texte ; `BaseUI.window` | style cartoon crème du 2026-11-06 (lui-même remplaçant le parchemin) |
 > | Récompense de connexion | 7 jours, pause sans perte, jour UTC serveur, potion gratuite plafonnée à 10 min | – |
 

@@ -1,5 +1,7 @@
 # Audit de la boucle de jeu : 10 premières minutes (2026-11-10)
 
+> **Archive** : décrit le jeu à cette date, avant la refonte du 2026-12-19. Non mis à jour ; voir [l'index](README.md).
+
 Lecture du code + simulation (achat glouton, 6 vitrines, 40 parties par scénario). Aucune mesure en jeu, aucun test téléphone. Rien n'a été modifié. Graphique de progression : `PROGRESSION_2026-11-10.png`.
 
 ## Chronologie estimée (joueur attentif)

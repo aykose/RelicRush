@@ -1,5 +1,7 @@
 # Setup : skills et MCP Roblox
 
+> **Archive** : la consigne donnée à l'agent en novembre 2026 pour installer les premiers skills. Depuis, les skills Blender, `conseil` et `relicrush-ui` se sont ajoutés, et le MCP utilisé est celui nommé `Roblox_Studio`. Le setup actuel est décrit dans le [README](README.md).
+
 > Tâche pour l'agent : installer les outils ci-dessous **dans l'ordre**, en t'arrêtant pour me demander confirmation aux étapes marquées ⚠️.
 > Environnement : Windows, Claude Code, Roblox Studio. Prérequis : Node.js 20+ (vérifie avec `node -v`, sinon dis-moi de l'installer).
 

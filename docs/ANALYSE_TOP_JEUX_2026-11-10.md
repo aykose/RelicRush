@@ -1,5 +1,7 @@
 # Analyse des top jeux Roblox et lien avec Relic Rush (2026-11-10)
 
+> **Archive** : décrit le jeu à cette date, avant la refonte du 2026-12-19. Non mis à jour ; voir [l'index](README.md).
+
 Sources : recherches web du 2026-11-10 (GGAID, RoWatcher, player.one, guides de joueurs). **Les compteurs de joueurs diffèrent d'un site à l'autre** (Fish It : 268 K selon RoWatcher contre 74,9 K selon GGAID ; Grow a Garden : 117 K contre 17,1 K) : ordres de grandeur seulement. Les guides de joueurs sont souvent des sites d'affiliation. Ce qui est marqué « (mes connaissances) » n'a pas été vérifié par cette recherche.
 
 ## Top du moment (GGAID, joueurs simultanés)
