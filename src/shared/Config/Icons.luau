@@ -49,6 +49,15 @@ Icons.Ids = {
 	sword = "rbxassetid://115124820780410", -- Stud-UI « Sword 1st Outline » : bouton Pouvoir du combat
 	shoe = "rbxassetid://98292714980053", -- Stud-UI « Blue Shoe 1st Outline » : bouton Esquive
 	teleporter = "rbxassetid://94460672023499", -- Stud-UI « Teleporter 1st Outline » : bouton Quitter la Fouille
+	-- Fouilles (2026-12-27, tools/blender/ui_icons_digs.py) : une version par Fouille, choisie par Config/DigLooks.
+	dig_sword = "rbxassetid://103825021583140",
+	dig_khopesh = "rbxassetid://103580198569705",
+	dig_boot = "rbxassetid://76575282907687",
+	dig_sandal = "rbxassetid://139405258968564",
+	dig_ghost = "rbxassetid://95993541858739",
+	dig_anubis = "rbxassetid://88771816849915",
+	dig_painting = "rbxassetid://117298287772593",
+	dig_sarco = "rbxassetid://74823172097635",
 	eg_ankh = "rbxassetid://79178453727642", -- thème Égypte : rendus 3D Blender (ui_icons.py)
 	eg_eye = "rbxassetid://77638878082762",
 	eg_scarab = "rbxassetid://118686611584975",

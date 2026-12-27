@@ -554,7 +554,7 @@ function TutorialUI.start()
 		column:SetAttribute("FlowFree", inRun)
 		if inRun then
 			column.AnchorPoint = Vector2.new(0.5, 1)
-			column.Position = UDim2.new(0.5, 0, 1, -12)
+			column.Position = UDim2.new(0.5, 0, 1, -64) -- au-dessus de la barre de vie
 		else
 			column.AnchorPoint = Vector2.new(0.5, 0) -- la pile du haut (ScreenFlow) le place
 		end

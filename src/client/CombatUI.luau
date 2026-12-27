@@ -1,9 +1,9 @@
 --!strict
 
--- Interface de combat des Fouilles, mobile d'abord : barre de santé en haut, gros bouton POUVOIR et bouton ESQUIVE à droite (au-dessus du bouton de
--- saut, loin du joystick), message quand on est KO. Tout vient des attributs écrits par le serveur (Health, MaxHealth, Downed, ReviveProgress) ; le
--- client n'envoie que deux intentions sans argument (CombatPower, CombatDodge) que le serveur contrôle (délais, état, portée). Les barres de
--- recharge sont une estimation d'AFFICHAGE : le serveur décide.
+-- Interface de combat des Fouilles, mobile d'abord (maquette validée le 2026-12-27) : barre de vie rouge en bas au centre, vie du boss tout en haut, gros
+-- boutons POUVOIR et ESQUIVE à droite (au-dessus du bouton de saut, loin du joystick) habillés selon la Fouille (Config/DigLooks), message quand on est KO.
+-- Tout vient des attributs écrits par le serveur (Health, MaxHealth, Downed, ReviveProgress) ; le client n'envoie que deux intentions sans argument
+-- (CombatPower, CombatDodge) que le serveur contrôle (délais, état, portée). Les secondes de recharge sont une estimation d'AFFICHAGE : le serveur décide.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,6 +13,7 @@ local UserInputService = game:GetService("UserInputService")
 local Controls = require(ReplicatedStorage.Shared.Config.Controls)
 local BaseUI = require(script.Parent.BaseUI)
 local Gamepad = require(script.Parent.Gamepad)
+local DigKit = require(script.Parent.DigKit)
 local EgyptUI = require(script.Parent.EgyptUI)
 local Combat = require(ReplicatedStorage.Shared.Config.Combat)
 local Icons = require(ReplicatedStorage.Shared.Config.Icons)
@@ -22,7 +23,6 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local C = EgyptUI.Colors
 local K = BaseUI.Colors -- couleurs du kit (audit de style 2026-12-20) : même nuit, même contour que les autres écrans
 local COLOR_HEALTH = Color3.fromRGB(70, 190, 100)
-local COLOR_LOW = Color3.fromRGB(220, 80, 70)
 local PRESS_DEBOUNCE = 0.15
 
 local CombatUI = {}
@@ -42,46 +42,34 @@ local function text(key: string, ...: any): string
 	return Locale.get(player.LocaleId, key, ...)
 end
 
--- Habille un bouton ROND avec le style du jeu : la face du bouton skinné est arrondie à fond et son biseau du bas (une barre droite) est retiré.
-local function roundSkin(button: TextButton, kind: string)
-	BaseUI.skinButton(button, kind)
-	local face = button:FindFirstChild("Face")
-	local corner = if face ~= nil then face:FindFirstChildOfClass("UICorner") else nil
-	if corner ~= nil then
-		corner.CornerRadius = UDim.new(1, 0)
-	end
-	local lip = button:FindFirstChild("Biseau")
-	if lip ~= nil then
-		lip:Destroy()
-	end
-	if face ~= nil and face:IsA("GuiObject") then
-		face.Size = UDim2.fromScale(1, 1)
-		face.Position = UDim2.fromScale(0, 0)
-	end
-end
-
--- Bouton rond du thème Classique (le même style « bonbon » 3D que tous les boutons du jeu : BaseUI.skinButton), avec UNE icône Stud-UI centrée sur sa face et aucun texte. Pendant la recharge,
--- un voile gris FIXE le couvre avec les secondes restantes (demande du propriétaire, 2026-12-23 : un voile qui s'éclaircit se lisait comme une charge). `kind` = couleur du bouton (« laiton » pouvoir, « bleu » esquive, « velours » quitter).
+-- Bouton de combat : un « vrai objet » (sceau de cire rond, ou pierre taillée en Égypte) avec son icône et son nom. Pendant la recharge, un voile gris FIXE le
+-- couvre avec les secondes restantes (demande du propriétaire, 2026-12-23 : un voile qui s'éclaircit se lisait comme une charge).
 local function makeButton(
 	parent: Instance,
 	name: string,
 	label: string,
-	iconName: string,
-	kind: string,
-	size: number,
-	position: UDim2
+	iconOf: () -> string,
+	size: number
 ): (TextButton, (number) -> ())
 	local button = new("TextButton", {
 		Name = name,
 		AnchorPoint = Vector2.new(1, 1),
-		Position = position,
 		Size = UDim2.fromOffset(size, size),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		AutoButtonColor = false,
 		Text = "",
 	}, parent)
-	new("UICorner", { CornerRadius = UDim.new(1, 0) }, button) -- avant skinButton : il garde ce coin rond
-	roundSkin(button, kind)
-	button:SetAttribute("Label", label) -- nom accessible du bouton (aucun texte affiché)
-	BaseUI.buttonIcon(button, iconName, math.floor(size * 0.58))
+	local corner = new("UICorner", {}, button)
+	local rim = new("UIStroke", { Thickness = 6, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, button)
+	local gradient = new("UIGradient", { Rotation = 90 }, button)
+	local icon = new("ImageLabel", {
+		Name = "Icon",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.47),
+		Size = UDim2.fromScale(0.78, 0.78),
+		BackgroundTransparency = 1,
+		ScaleType = Enum.ScaleType.Fit,
+	}, button)
 	local veil = new("Frame", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = Color3.fromRGB(24, 22, 34),
@@ -92,7 +80,16 @@ local function makeButton(
 		Visible = false,
 		Name = "Cooldown",
 	}, button)
-	new("UICorner", { CornerRadius = UDim.new(1, 0) }, veil)
+	local veilCorner = new("UICorner", {}, veil)
+	local _, nameStroke = DigKit.text(button, {
+		Name = "Label",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 1, -2),
+		Size = UDim2.fromOffset(size + 30, 22),
+		TextSize = 20,
+		Text = label,
+		ZIndex = 22,
+	})
 	local count = new("TextLabel", {
 		Name = "Seconds",
 		Size = UDim2.fromScale(1, 1),
@@ -104,6 +101,16 @@ local function makeButton(
 		ZIndex = 21,
 	}, veil)
 	new("UIStroke", { Color = Color3.fromRGB(20, 14, 34), Thickness = 3 }, count)
+	DigKit.onLook(function()
+		local look = DigKit.look()
+		corner.CornerRadius = UDim.new(look.buttonRadius, 0)
+		veilCorner.CornerRadius = corner.CornerRadius
+		rim.Color = look.buttonRim
+		gradient.Color = ColorSequence.new(look.buttonTop, look.buttonBottom)
+		nameStroke.Color = look.outline
+		icon.Image = Icons.get(iconOf())
+	end)
+	BaseUI.juice(button)
 	local shown = 0
 	-- Secondes restantes : 0 = prêt, le bouton redevient net d'un coup.
 	return button,
@@ -129,85 +136,54 @@ function CombatUI.start()
 	}, player:WaitForChild("PlayerGui"))
 
 	EgyptUI.registerGui(gui)
-	-- Barre de santé, en haut au centre : cadre doré, fond de nuit, remplissage en dégradé, gemme à gauche, chiffres au centre.
-	local bar = new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 12),
-		Size = UDim2.fromOffset(280, 26),
-		BackgroundColor3 = C.NIGHT,
-		BackgroundTransparency = 0.1,
-	}, gui)
-	new("UICorner", { CornerRadius = UDim.new(0, 10) }, bar)
-	new("UIStroke", { Color = C.GOLD, Thickness = 2 }, bar)
-	local fill = new("Frame", {
-		Position = UDim2.fromOffset(2, 2),
-		Size = UDim2.new(1, -4, 1, -4),
-		BackgroundColor3 = COLOR_HEALTH,
-		BorderSizePixel = 0,
-	}, bar)
-	new("UICorner", { CornerRadius = UDim.new(0, 8) }, fill)
-	EgyptUI.vertical(fill, Color3.new(1, 1, 1), Color3.fromRGB(165, 165, 165)) -- gradient blanc : il multiplie la couleur de base, qui change avec la vie
-	EgyptUI.decor(new("ImageLabel", {
-		Name = "Ankh",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0, 0.5),
-		Size = UDim2.fromOffset(36, 36),
-		BackgroundTransparency = 1,
-		Image = Icons.get("eg_ankh"),
-		ZIndex = 5,
-	}, bar))
-	local healthLabel = new("TextLabel", {
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1,
-		Font = Enum.Font.FredokaOne,
-		TextSize = 16,
-		TextColor3 = C.TEXT,
-	}, bar)
-	new("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 1.5, Transparency = 0.3 }, healthLabel)
+	local stage, stageScale = DigKit.stage(gui)
+	-- Ta vie : barre rouge toute simple, en bas au centre (entre le joystick et le saut).
+	local bar = DigKit.bar(stage, {
+		Name = "Life",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -24),
+		Size = UDim2.fromOffset(340, 28),
+	}, DigKit.RED)
+	local healthLabel, healthStroke =
+		DigKit.text(bar.frame, { Size = UDim2.fromScale(1, 1), TextSize = 19, ZIndex = 3 })
 
-	-- Barre de vie du boss, sous celle du joueur (visible seulement pendant le combat de boss).
-	local bossBar = new("Frame", {
+	-- Vie du boss, tout en haut (visible seulement pendant son combat) : son nom, une barre violette, son portrait à gauche.
+	local bossHolder = new("Frame", {
+		Name = "Boss",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 44),
-		Size = UDim2.fromOffset(340, 22),
-		BackgroundColor3 = C.NIGHT,
-		BackgroundTransparency = 0.1,
+		Position = UDim2.new(0.5, 0, 0, 6),
+		Size = UDim2.fromOffset(380, 62),
+		BackgroundTransparency = 1,
 		Visible = false,
-	}, gui)
-	new("UICorner", { CornerRadius = UDim.new(0, 8) }, bossBar)
-	new("UIStroke", { Color = C.GOLD, Thickness = 2 }, bossBar)
-	local bossFill = new("Frame", {
-		Position = UDim2.fromOffset(2, 2),
-		Size = UDim2.new(1, -4, 1, -4),
-		BackgroundColor3 = COLOR_LOW,
-		BorderSizePixel = 0,
-	}, bossBar)
-	new("UICorner", { CornerRadius = UDim.new(0, 6) }, bossFill)
-	EgyptUI.vertical(bossFill, Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 150))
-	EgyptUI.decor(new("ImageLabel", {
-		Name = "Eye",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0, 0.5),
-		Size = UDim2.fromOffset(38, 38),
+	}, stage)
+	local bossName, bossStroke =
+		DigKit.text(bossHolder, { Size = UDim2.new(1, 0, 0, 32), TextSize = 27, Text = text("combat.boss.anubis") })
+	local bossBar = DigKit.bar(bossHolder, {
+		Position = UDim2.fromOffset(0, 38),
+		Size = UDim2.new(1, 0, 0, 18),
+	}, DigKit.PURPLE)
+	local bossIcon = new("ImageLabel", {
+		Name = "Portrait",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromOffset(6, -4),
+		Size = UDim2.fromOffset(74, 74),
 		BackgroundTransparency = 1,
-		Image = Icons.get("eg_eye"),
-		ZIndex = 5,
-	}, bossBar))
-	local bossName = new("TextLabel", {
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1,
-		Font = Enum.Font.FredokaOne,
-		TextSize = 17,
-		TextColor3 = C.TEXT,
-		Text = text("combat.boss.anubis"),
-	}, bossBar)
-	new("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 1.5, Transparency = 0.3 }, bossName)
+		ScaleType = Enum.ScaleType.Fit,
+		ZIndex = 4,
+	}, bossHolder)
+	DigKit.onLook(function()
+		local look = DigKit.look()
+		for _, stroke in { bar.stroke, healthStroke, bossStroke, bossBar.stroke } do
+			stroke.Color = look.outline
+		end
+		bossIcon.Image = Icons.get(look.boss)
+	end)
 
 	-- Message de KO + progression de réanimation.
 	local downedLabel = new("TextLabel", {
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 48),
-		Size = UDim2.fromOffset(360, 56),
+		Position = UDim2.new(0.5, 0, 0, 86), -- sous la barre du boss
+		Size = UDim2.fromOffset(400, 60),
 		BackgroundColor3 = C.NIGHT,
 		BackgroundTransparency = 0.1,
 		Font = Enum.Font.FredokaOne,
@@ -216,7 +192,7 @@ function CombatUI.start()
 		TextWrapped = true,
 		Text = text("combat.downed"),
 		Visible = false,
-	}, gui)
+	}, stage)
 	new("UICorner", { CornerRadius = UDim.new(0, 12) }, downedLabel)
 	new("UIStroke", { Color = C.GOLD, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, downedLabel)
 	local reviveFill = new("Frame", {
@@ -227,70 +203,25 @@ function CombatUI.start()
 		BorderSizePixel = 0,
 	}, downedLabel)
 
-	-- ABANDON : bouton en bas au centre. Deux appuis (le premier le passe au rouge pendant 3 s) pour ne pas quitter par accident ; le serveur
-	-- vérifie tout et applique la règle d'un KO non relevé (l'expédition compte pour le joueur).
-	-- Retour du 2026-12-22 (« bouton quitter la Fouille mal renseigné ») : ce n'était qu'une icône ronde. Il dit maintenant « Quitter la
-	-- Fouille », puis « Appuie encore pour quitter » au premier appui.
-	local abandonHolder = new("Frame", {
-		Name = "AbandonHolder",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -12), -- bas centre : libre (joystick à gauche, saut à droite), loin des compteurs du haut
-		Size = UDim2.fromOffset(230, 44),
-		BackgroundTransparency = 1,
-	}, gui)
-	local abandonScale = new("UIScale", {}, abandonHolder)
-	local function fitAbandon()
-		abandonScale.Scale = math.clamp(gui.AbsoluteSize.X / 1100, 0.68, 1)
-	end
-	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitAbandon)
-	fitAbandon()
-	local abandonButton = new("TextButton", {
-		Name = "AbandonButton",
-		Size = UDim2.fromScale(1, 1),
-		TextSize = 18,
-		Text = text("ui.abandon.long"),
-	}, abandonHolder)
-	local function abandonSkin(confirming: boolean)
-		abandonButton.Text = text(if confirming then "ui.abandon.again" else "ui.abandon.long")
-		BaseUI.skinButton(abandonButton, if confirming then "velours" else "violet")
-		BaseUI.insetText(abandonButton, 36)
-	end
-	local function abandonRest()
-		abandonSkin(false)
-	end
-	local function abandonAsk()
-		abandonSkin(true)
-	end
-	abandonRest()
-	BaseUI.buttonIcon(abandonButton, "home", 26, -115 + 22) -- la maison : rentrer chez soi
-	local abandonFace = abandonButton
-	local abandonToken = 0
-	abandonButton.Activated:Connect(function()
-		BaseUI.playClick()
-		if abandonFace:GetAttribute("Confirming") == true then
-			abandonFace:SetAttribute("Confirming", false)
-			abandonToken += 1
-			abandonRest()
-			Remotes.get(Remotes.Names.ExpeditionAbandon):FireServer()
-			return
-		end
-		abandonFace:SetAttribute("Confirming", true)
-		abandonToken += 1
-		local token = abandonToken
-		abandonAsk()
-		task.delay(3, function()
-			if token == abandonToken then
-				abandonFace:SetAttribute("Confirming", false)
-				abandonRest()
-			end
-		end)
-	end)
-
 	-- Boutons : pouvoir (grand) et esquive, côté droit, au-dessus de la zone du bouton de saut.
-	local powerButton, showPowerWait =
-		makeButton(gui, "PowerButton", text("combat.power"), "sword", "laiton", 104, UDim2.new(1, -24, 1, -190))
-	local dodgeButton, showDodgeWait =
-		makeButton(gui, "DodgeButton", text("combat.dodge"), "shoe", "bleu", 84, UDim2.new(1, -140, 1, -150))
+	local powerButton, showPowerWait = makeButton(stage, "PowerButton", text("combat.power"), function()
+		return DigKit.look().power
+	end, 116)
+	local dodgeButton, showDodgeWait = makeButton(stage, "DodgeButton", text("combat.dodge"), function()
+		return DigKit.look().dodge
+	end, 94)
+	-- Le bouton de saut de Roblox est bien plus gros sur tablette (petit côté de l'écran > 500 px) : les nôtres montent au-dessus.
+	local function placeButtons()
+		local size = gui.AbsoluteSize
+		local bigJump = UserInputService.PreferredInput == Enum.PreferredInput.Touch and math.min(size.X, size.Y) > 500
+		local jumpTop = if bigJump then 210 / stageScale() + 30 else 140
+		local jumpSide = if bigJump then 170 / stageScale() + 30 else 170
+		powerButton.Position = UDim2.new(1, -40, 1, -jumpTop)
+		dodgeButton.Position = UDim2.new(1, -jumpSide, 1, -56)
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeButtons)
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(placeButtons)
+	placeButtons()
 
 	local powerReadyAt, dodgeReadyAt = 0, 0
 	local lastPress = -math.huge
@@ -398,22 +329,21 @@ function CombatUI.start()
 			return
 		end
 		local fraction = math.clamp((health :: number) / (maxHealth :: number), 0, 1)
-		fill.Size = UDim2.new(fraction, -4 * fraction, 1, -4)
-		fill.BackgroundColor3 = if fraction < 0.3 then COLOR_LOW else COLOR_HEALTH
+		bar.set(fraction)
 		healthLabel.Text = `{math.ceil(health :: number)} / {maxHealth}`
 		local downed = player:GetAttribute("Downed") == true
 		downedLabel.Visible = downed
 		powerButton.Visible = not downed
 		dodgeButton.Visible = not downed
 		local boss = player:GetAttribute("ExpeditionBossHealth")
-		bossBar.Visible = type(boss) == "number"
+		bossHolder.Visible = type(boss) == "number"
 		local bossId = player:GetAttribute("ExpeditionBossId")
 		local bossDef = if type(bossId) == "string" then Combat.Bosses[bossId] else nil
 		if bossDef ~= nil then
 			bossName.Text = text(bossDef.nameKey)
 		end
 		if type(boss) == "number" then
-			bossFill.Size = UDim2.new(math.clamp(boss, 0, 1), -4 * math.clamp(boss, 0, 1), 1, -4)
+			bossBar.set(boss)
 		end
 		local revive = player:GetAttribute("ReviveProgress")
 		reviveFill.Size = UDim2.new(if type(revive) == "number" then revive else 0, 0, 0, 5)

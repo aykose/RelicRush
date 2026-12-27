@@ -142,6 +142,12 @@ function DigIntroUI.start()
 			ScreenFlow.untilHidden(dim, done)
 		end, { priority = ScreenFlow.Priority.welcome, cover = true })
 	end
+	-- La Fouille est finie : l'explication ne sert plus.
+	player:GetAttributeChangedSignal("ExpeditionState"):Connect(function()
+		if player:GetAttribute("ExpeditionState") ~= "inExpedition" then
+			dim.Visible = false
+		end
+	end)
 	Remotes.get(Remotes.Names.DigIntro).OnClientEvent:Connect(function(digId: any)
 		if type(digId) == "string" then
 			show(digId)

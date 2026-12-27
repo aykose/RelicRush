@@ -11,7 +11,7 @@ local RunService = game:GetService("RunService")
 
 local BaseUI = require(script.Parent.BaseUI)
 local CrateUI = require(script.Parent.CrateUI)
-local EgyptUI = require(script.Parent.EgyptUI)
+local DigKit = require(script.Parent.DigKit)
 local DigRules = require(ReplicatedStorage.Shared.DigRules)
 local Digs = require(ReplicatedStorage.Shared.Config.Digs)
 local ExpeditionRules = require(ReplicatedStorage.Shared.ExpeditionRules)
@@ -368,24 +368,68 @@ function ExpeditionUI.start()
 		end
 	end)
 
-	-- Pendant l'expédition : salle et temps restant, en haut à droite (la barre de santé est au centre).
-	local runLabel = new("TextLabel", {
+	-- Pendant l'expédition, en haut à droite, sans cadre (maquette validée le 2026-12-27) : le temps restant, puis une case par morceau à trouver.
+	local runStage = DigKit.stage(gui)
+	local runRow = new("Frame", {
+		Name = "Run",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -12, 0, 12), -- ancré au bord droit : ne sort jamais de l'écran
-		Size = UDim2.fromOffset(176, 26),
-		BackgroundColor3 = EgyptUI.Colors.NIGHT,
-		BackgroundTransparency = 0.1,
-		Font = Enum.Font.FredokaOne,
-		TextSize = 16,
-		TextColor3 = EgyptUI.Colors.SAND,
+		Position = UDim2.new(1, -24, 0, 16),
+		Size = UDim2.fromOffset(300, 48),
+		BackgroundTransparency = 1,
 		Visible = false,
-	}, gui)
-	new("UICorner", { CornerRadius = UDim.new(0, 10) }, runLabel)
-	new(
-		"UIStroke",
-		{ Color = EgyptUI.Colors.GOLD, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border },
-		runLabel
-	)
+	}, runStage)
+	new("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		HorizontalAlignment = Enum.HorizontalAlignment.Right,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Padding = UDim.new(0, 9),
+	}, runRow)
+	local runClock, runClockStroke = DigKit.text(runRow, {
+		Name = "Clock",
+		LayoutOrder = 0,
+		Size = UDim2.fromOffset(84, 48),
+		TextSize = 31,
+		TextXAlignment = Enum.TextXAlignment.Right,
+	})
+	local pieces: { { box: Frame, icon: ImageLabel } } = {}
+	local function refreshPieces()
+		local total = math.clamp(number("ExpeditionPiecesTotal"), 0, 6)
+		local found = number("ExpeditionPiecesFound")
+		for index = #pieces + 1, total do
+			local box = new("Frame", {
+				Name = "Piece" .. index,
+				LayoutOrder = index,
+				Size = UDim2.fromOffset(46, 46),
+			}, runRow)
+			new("UICorner", { CornerRadius = UDim.new(0, 10) }, box)
+			new("UIStroke", { Color = Color3.fromRGB(232, 182, 76), Thickness = 3 }, box)
+			local icon = new("ImageLabel", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromScale(0.88, 0.88),
+				BackgroundTransparency = 1,
+				ScaleType = Enum.ScaleType.Fit,
+			}, box)
+			pieces[index] = { box = box, icon = icon }
+		end
+		for index, piece in pieces do
+			local has = index <= found
+			piece.box.Visible = index <= total
+			piece.box.BackgroundColor3 = if has then Color3.fromRGB(255, 224, 138) else Color3.fromRGB(150, 108, 62)
+			piece.box.BackgroundTransparency = if has then 0 else 0.3
+			piece.icon.Image = Icons.get(DigKit.look().relic)
+			-- Pas encore trouvé : la même image en silhouette.
+			piece.icon.ImageColor3 = if has then Color3.new(1, 1, 1) else Color3.new(0, 0, 0)
+			piece.icon.ImageTransparency = if has then 0 else 0.35
+		end
+	end
+	player:GetAttributeChangedSignal("ExpeditionPiecesTotal"):Connect(refreshPieces)
+	player:GetAttributeChangedSignal("ExpeditionPiecesFound"):Connect(refreshPieces)
+	DigKit.onLook(function()
+		runClockStroke.Color = DigKit.look().outline
+		refreshPieces()
+	end)
 
 	local accumulator = 0
 	RunService.Heartbeat:Connect(function(dt)
@@ -462,14 +506,10 @@ function ExpeditionUI.start()
 				else text("expedition.wait", clock(check.waitSeconds))
 		end
 
-		runLabel.Visible = inRun
+		runRow.Visible = inRun
 		if inRun then
 			local endsAt = player:GetAttribute("ExpeditionEndsAt")
-			local boss = player:GetAttribute("ExpeditionBossHealth")
-			local remaining = clock(if type(endsAt) == "number" then endsAt - workspace:GetServerTimeNow() else 0)
-			runLabel.Text = if type(boss) == "number"
-				then text("expedition.bossProgress", remaining)
-				else text("expedition.progress", number("ExpeditionWave"), number("ExpeditionWaves"), remaining)
+			runClock.Text = clock(if type(endsAt) == "number" then endsAt - workspace:GetServerTimeNow() else 0)
 		end
 	end)
 end

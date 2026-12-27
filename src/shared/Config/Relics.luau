@@ -170,7 +170,7 @@ Relics.Items = {
 	{ id = "egypt_eye_ra", wing = "Egypt", rarity = "Divine", nameKey = "relic.egypt_eye_ra" },
 	{ id = "egypt_feather_maat", wing = "Egypt", rarity = "Divine", nameKey = "relic.egypt_feather_maat" },
 	{ id = "egypt_book_thoth", wing = "Egypt", rarity = "Secret", nameKey = "relic.egypt_book_thoth" },
-	-- Récompense du Rebirth 30 (Config/Rebirth, bonusRelic) : Secrète spéciale, jamais sur le tapis ni en caisse.
+	-- Récompense du Rebirth 20 (Config/Rebirth, BonusRelics) : Secrète spéciale, jamais sur le tapis ni en caisse.
 	{
 		id = "special_curator",
 		wing = "Special",

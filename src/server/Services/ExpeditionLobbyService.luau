@@ -40,7 +40,8 @@ type FinishedListener = (
 	players: { Player },
 	outcome: string,
 	bonusFragments: number,
-	paintingDigId: string?
+	paintingDigId: string?,
+	gangues: { [Player]: boolean } -- qui vient de recevoir la Gangue du Tombeau (affichage de l'écran de fin)
 ) -> ()
 type ReleasedListener = (runId: string, player: Player) -> ()
 type ReadyListener = (groupId: string, players: { Player }) -> ()
@@ -381,10 +382,11 @@ function ExpeditionLobbyService.finish(
 			end
 		end
 		-- Tombeau gagné : la Gangue Légendaire ou mieux, en plus des récompenses habituelles.
+		local gangues: { [Player]: boolean } = {}
 		if outcome == "victory" then
 			for _, player in paid do
 				if group.kinds[player] == "tomb" then
-					PitService.grantTombGangue(player)
+					gangues[player] = PitService.grantTombGangue(player)
 				end
 			end
 		end
@@ -396,7 +398,8 @@ function ExpeditionLobbyService.finish(
 					table.clone(paid),
 					outcome or "defeat",
 					bonusFragments or 0,
-					if paintingComplete == true then group.digId else nil
+					if paintingComplete == true then group.digId else nil,
+					gangues
 				)
 			end
 		end

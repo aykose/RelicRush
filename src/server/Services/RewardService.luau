@@ -63,7 +63,8 @@ function RewardService.grant(
 	runId: string,
 	outcome: string,
 	bonusFragments: number?,
-	paintingDigId: string?
+	paintingDigId: string?,
+	gangue: boolean? -- Gangue du Tombeau déjà versée par le salon : seulement pour l'écran de fin
 ): boolean
 	local data = DataService.get(player)
 	if data == nil or player.Parent ~= Players then
@@ -85,7 +86,15 @@ function RewardService.grant(
 		else 0
 	-- Participation : sans dégâts infligés, ni Fragments ni caisse (un membre resté dans la salle de départ ou absent au départ ne touche rien) ; une « victoire » sans participation n'est pas comptée.
 	if EnemyService.contribution(player) < Crates.Rewards.minDamageForReward then
-		summaryRemote:FireClient(player, { outcome = outcome, base = 0, bonus = 0, converted = 0, crate = false })
+		summaryRemote:FireClient(player, {
+			outcome = outcome,
+			base = 0,
+			bonus = 0,
+			converted = 0,
+			crate = false,
+			gangue = gangue == true,
+			played = false,
+		})
 		return true
 	end
 	-- Dans son propre pcall : une erreur de la relique ne doit jamais empêcher les Fragments et la caisse de l'expédition.
@@ -127,6 +136,7 @@ function RewardService.grant(
 		bonus = if gotFragments then bonus else 0,
 		converted = convertedFragments,
 		crate = gotCrate,
+		gangue = gangue == true,
 		painting = paintingResult, -- « placed » (dans une vitrine), « reserve » (en attente d'une vitrine) ou nil
 		paintingKey = paintingKey, -- clé de la ligne de l'écran de fin : la relique de CETTE Fouille
 	})
@@ -137,9 +147,10 @@ end
 function RewardService.init()
 	summaryRemote = Remotes.get(Remotes.Names.RewardSummary)
 	notifyRemote = Remotes.get(Remotes.Names.Notify)
-	ExpeditionLobbyService.onFinished(function(runId, players, outcome, bonusFragments, paintingDigId)
+	ExpeditionLobbyService.onFinished(function(runId, players, outcome, bonusFragments, paintingDigId, gangues)
 		for _, player in players do
-			local ok, err = pcall(RewardService.grant, player, runId, outcome, bonusFragments, paintingDigId)
+			local ok, err =
+				pcall(RewardService.grant, player, runId, outcome, bonusFragments, paintingDigId, gangues[player])
 			if not ok then
 				warn(`[RewardService] versement à {player.Name} échoué : {err}`)
 			end

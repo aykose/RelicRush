@@ -1352,5 +1352,12 @@ Choix du propriétaire entre le masque et le sarcophage : le sarcophage.
   plafond atteint ne bloque pas le reste. Même liste en images avant et après : `client/RebirthGains`. Une relique sortie d'une dynamite offerte reste marquée
   « payée » (le stock ne distingue pas offerte et achetée). « Tu perds » montre enfin la pioche et le sac, qui repartent au niveau 1 (`PitService.onRenown`).
 - 2026-12-27 : cadeaux des 60 minutes : place fixe dans la pile de gauche ; en attente, petite image et compte à rebours sans cercle ; prêt, vrai bouton rond.
-  Relique du Conservateur : offerte au Rebirth 30 (décision du propriétaire ; avant : 20), donc pas encore obtenable, 20 niveaux seulement sont jouables.
+  Relique du Conservateur : offerte au Rebirth 20, le dernier niveau jouable (essai à 30 annulé le jour même par le propriétaire). Indice du Catalogue corrigé (il disait 30).
   Indices du Tableau et du Sarcophage corrigés : il faut les 3 morceaux (une fois par jour), la victoire n'est pas exigée.
+- 2026-12-27 (interface des Fouilles, maquette v3 validée par le propriétaire) : plus de fenêtres pendant une Fouille, tout est posé sur le jeu.
+  Habillage par Fouille dans `Config/DigLooks` (images, boutons, carte), briques dans `client/DigKit` ; une nouvelle Aile = une ligne. Notre vie en bas, celle du
+  boss tout en haut, une petite barre sur la tête de chaque ennemi (`EnemyView`). Carte sans cadre, qui s'agrandit au toucher, avec « Quitter » dessous.
+  Départ : `client/DepartureUI` (remplace le panneau d'équipe de TombUI). Fin : cartes à retourner (`shared/EndCards`, `client/EndScreenUI`), impossible à passer,
+  joueur immobile, fermeture automatique après la dernière carte ; sans rien à toucher (il n'a pas combattu) ou en cas d'erreur, l'écran se ferme seul.
+  Les deux écrans pleins passent devant tout (`ScreenFlow.block`). La caisse gagnée va dans le stock : plus de bouton « Ouvrir la caisse » à la fin.
+  Quitter soi-même la Fouille ne montre pas de cartes (rien n'est gagné, règle inchangée).

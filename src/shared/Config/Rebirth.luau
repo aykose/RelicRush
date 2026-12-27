@@ -81,9 +81,9 @@ Rebirth.Levels = {
 	},
 } :: { Level }
 
--- Relique spéciale offerte en gagnant ce Rebirth. Hors de `Levels` : un niveau peut être promis avant d'être jouable (le 30 attend une prochaine Aile).
+-- Relique spéciale offerte en gagnant ce Rebirth.
 Rebirth.BonusRelics = {
-	[30] = { item = "special_curator", mutationWing = "Egypt", mutationLuck = 8 }, -- décision du propriétaire, 2026-12-27 (avant : 20)
+	[20] = { item = "special_curator", mutationWing = "Egypt", mutationLuck = 8 }, -- dernier niveau jouable (décision du propriétaire, 2026-12-27)
 } :: { [number]: BonusRelic }
 
 -- Raretés d'une Gangue offerte, selon sa taille (mêmes tailles que Pit.GangueSizeByRarity).

@@ -249,6 +249,9 @@ local function addJuice(button: GuiButton)
 	end)
 end
 
+-- Le même rebond pour un bouton dessiné à la main (boutons de combat, cartes de gains, carte de la Fouille).
+BaseUI.juice = addJuice
+
 -- Habille un bouton EXISTANT : contour sombre, épaisseur en bas, face en dégradé. Un enfant est toujours dessiné AU-DESSUS du texte de son
 -- parent : le texte est donc recopié dans deux étiquettes (« Ombre » puis « Texte ») et celui du bouton est invisible ; les écrans
 -- continuent d'écrire `button.Text = ...`. Rappelable quand l'état change : les couches sont refaites.

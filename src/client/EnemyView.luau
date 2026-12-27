@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
+local DigKit = require(script.Parent.DigKit)
 local Combat = require(ReplicatedStorage.Shared.Config.Combat)
 local EnemyModels = require(ReplicatedStorage.Shared.Config.EnemyModels)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -50,6 +51,8 @@ type View = {
 	pushDir: Vector3,
 	impactAt: number, -- moment du prochain contact : un ennemi vaincu ne s'efface pas avant
 	boss: boolean,
+	board: BillboardGui?, -- petite barre de vie au-dessus de la tête (jamais pour un boss : la sienne est en haut de l'écran)
+	setHealth: ((number) -> ())?,
 }
 
 local EnemyView = {}
@@ -149,6 +152,31 @@ local function buildModel(view: View, model: EnemyModels.EnemyModel)
 	end
 end
 
+local BAR_SIZE = UDim2.fromOffset(58, 15) -- pixels : même taille de près et de loin
+local BAR_DISTANCE = 110
+local BAR_GAP = 0.9 -- studs entre la tête et la barre
+
+local function addHealthBar(view: View)
+	local model = view.model
+	local top = if model ~= nil then math.max(view.height, model.body.size.Y * model.scale) else view.height
+	local board = Instance.new("BillboardGui")
+	board.Name = "Health"
+	board.Size = BAR_SIZE
+	board.StudsOffsetWorldSpace = Vector3.new(0, top - view.height / 2 + BAR_GAP, 0)
+	board.MaxDistance = BAR_DISTANCE
+	board.LightInfluence = 0
+	board.ResetOnSpawn = false
+	local bar = DigKit.bar(board, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(1, -6, 1, -6),
+	}, DigKit.RED)
+	bar.stroke.Thickness = 2.5
+	board.Parent = view.part
+	view.board = board
+	view.setHealth = bar.set
+end
+
 local function createView(entry: any): View?
 	local def = defs[entry.type]
 	if def == nil then
@@ -184,9 +212,14 @@ local function createView(entry: any): View?
 		pushDir = Vector3.zero,
 		impactAt = 0,
 		boss = def.boss == true,
+		board = nil,
+		setHealth = nil,
 	}
 	if view.model ~= nil then
 		buildModel(view, view.model)
+	end
+	if not view.boss then
+		addHealthBar(view)
 	end
 	return view
 end
@@ -197,6 +230,10 @@ local function dissipate(view: View)
 	if pending > 0 then
 		task.delay(pending, dissipate, view) -- le coup est encore en l'air : il disparaît au contact, pas avant
 		return
+	end
+	if view.board ~= nil then
+		view.board:Destroy()
+		view.board = nil
 	end
 	if view.zone ~= nil then
 		view.zone:Destroy()
@@ -240,6 +277,9 @@ local function onSnapshot(list: any)
 				seen[entry.id] = true
 				view.target = CFrame.new(entry.x, entry.y, entry.z) * CFrame.Angles(0, entry.yaw, 0)
 				view.windup = entry.windup == true
+				if view.setHealth ~= nil and type(entry.hp) == "number" then
+					view.setHealth(entry.hp)
+				end
 				view.part.Color = if view.windup then WINDUP_COLOR else view.baseColor
 				-- Zone annoncée (boss) : un disque rouge posé au sol, qui disparaît à l'impact. Le serveur décide de qui est touché.
 				if type(entry.zx) == "number" and type(entry.zz) == "number" and type(entry.zr) == "number" then

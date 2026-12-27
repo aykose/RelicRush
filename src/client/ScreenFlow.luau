@@ -38,6 +38,7 @@ local changedEvent = Instance.new("BindableEvent")
 ScreenFlow.changed = changedEvent.Event
 local busy = false
 local covering = false
+local blocks = 0 -- écrans plein cadre ouverts (départ et fin de Fouille) : la file attend et la pile du haut est rangée
 
 local layout: () -> ()
 
@@ -53,7 +54,7 @@ end
 
 local pump: () -> ()
 pump = function()
-	if state.current ~= nil then
+	if state.current ~= nil or blocks > 0 then
 		return
 	end
 	local entry = PopupRules.pick(state, os.clock())
@@ -124,6 +125,22 @@ function ScreenFlow.untilHidden(element: GuiObject, done: () -> ())
 	table.insert(connections, element.Destroying:Connect(finish))
 end
 
+-- Un écran plein cadre s'ouvre TOUT DE SUITE (il ne passe pas par la file) : les autres moments attendent sa fin. Rend la fonction qui libère la file.
+function ScreenFlow.block(): () -> ()
+	blocks += 1
+	layout()
+	local released = false
+	return function()
+		if released then
+			return
+		end
+		released = true
+		blocks -= 1
+		layout()
+		pump()
+	end
+end
+
 function ScreenFlow.isBusy(): boolean
 	return busy
 end
@@ -186,7 +203,7 @@ layout = function()
 	local positions = PopupRules.stack(heights, top + TOP, STACK_GAP)
 	for index, item in stacked do
 		if item.element:GetAttribute("FlowFree") ~= true then
-			local y = if covering then OFF_SCREEN else positions[index] - item.gui.AbsolutePosition.Y
+			local y = if covering or blocks > 0 then OFF_SCREEN else positions[index] - item.gui.AbsolutePosition.Y
 			-- Téléphone : la pile glisse à gauche, sinon elle passe sur la ligne « Objectif » de la colonne de droite.
 			local shift = if item.gui.AbsoluteSize.X < PHONE_WIDTH then PHONE_SHIFT else 0
 			if inRow and left ~= nil then
