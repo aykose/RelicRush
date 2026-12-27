@@ -45,7 +45,7 @@ local function clock(seconds: number): string
 end
 
 local COLUMN_WIDTH = 180
-local COLUMN_HEIGHT = 214 -- pastille ami + sac + Améliorations + dépôt + Atelier (ménage du 2026-12-20 : colonne plus petite)
+local COLUMN_HEIGHT = 222 -- pastille ami + sac + Améliorations + dépôt + Atelier (ménage du 2026-12-20 : colonne plus petite)
 
 -- Bouton du kit (relief, contour, texte détouré) avec une icône à gauche : plus de bouton plat « fait main ».
 local function kitButton(parent: Instance, name: string, order: number, kind: string, icon: string): TextButton
@@ -62,7 +62,7 @@ local function kitButton(parent: Instance, name: string, order: number, kind: st
 	return button
 end
 
--- Étiquette d'information (sac, Atelier) : fond nuit, contour, texte crème à taille plafonnée.
+-- Étiquette d'information (Atelier) : rien à toucher, donc pas de relief, fond nuit, contour, texte crème à taille plafonnée.
 local function infoLabel(parent: Instance, name: string, order: number, height: number, maxText: number): TextLabel
 	local label = new("TextLabel", {
 		Name = name,
@@ -104,7 +104,7 @@ function PitUI.start()
 	local column = new("Frame", {
 		Name = "Column",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -12, 0, 100),
+		Position = UDim2.new(1, -6, 0, 90),
 		Size = UDim2.fromOffset(COLUMN_WIDTH, COLUMN_HEIGHT),
 		BackgroundTransparency = 1,
 	}, gui)
@@ -117,7 +117,8 @@ function PitUI.start()
 	-- la colonne se réduit pour tenir entre le panneau des pièces (en haut) et le bas de l'écran.
 	-- Sur tactile, la colonne se place à GAUCHE du bouton de saut (il était dessous : sauter sert à sortir d'un trou du Gouffre).
 	local columnScale = new("UIScale", {}, column)
-	local TOP = 100 -- sous le panneau des pièces et la ligne d'objectif
+	local TOP = 90 -- sous le panneau des pièces et la ligne d'objectif
+	local margin = 6 -- px entre la colonne et le bord de la zone sûre (négatif : dans la bande de l'encoche)
 	local function fitColumn()
 		local size = gui.AbsoluteSize
 		local bottom = size.Y - 12
@@ -125,7 +126,7 @@ function PitUI.start()
 		local scale = math.min(math.clamp((bottom - TOP) / COLUMN_HEIGHT, 0.55, 1), math.clamp(size.X / 1100, 0.68, 1))
 		columnScale.Scale = scale
 		-- Collée au bord droit ; décalée à gauche du bouton de saut seulement si elle descend jusqu'à lui.
-		local right = 12
+		local right = margin
 		local touchGui = player.PlayerGui:FindFirstChild("TouchGui")
 		if touchGui ~= nil and touchGui:IsA("ScreenGui") and touchGui.Enabled then
 			local jump = touchGui:FindFirstChild("JumpButton", true)
@@ -135,12 +136,15 @@ function PitUI.start()
 				and jump.Visible
 				and column.AbsolutePosition.Y + COLUMN_HEIGHT * scale > jump.AbsolutePosition.Y - 8
 			then
-				right = math.max(12, size.X - jump.AbsolutePosition.X + 8)
+				right = math.max(margin, size.X - jump.AbsolutePosition.X + 8)
 			end
 		end
 		column.Position = UDim2.new(1, -right, 0, TOP)
 	end
-	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitColumn)
+	BaseUI.hugRight(gui, function(x)
+		margin = -x
+		fitColumn()
+	end)
 	-- Le bouton de saut apparaît (ou disparaît) quand l'appareil change de mode d'entrée : on revérifie chaque seconde, c'est un calcul minuscule.
 	task.spawn(function()
 		while gui.Parent ~= nil do
@@ -156,21 +160,17 @@ function PitUI.start()
 	player:GetAttributeChangedSignal("NetShown"):Connect(updateNetShown)
 	updateNetShown()
 
-	local bagLabel = infoLabel(column, "Bag", 1, 34, 22)
-	-- Toucher le sac montre son contenu par taille de Gangue (BagUI, 2026-12-22).
+	-- Toucher le sac montre son contenu par taille de Gangue (BagUI, 2026-12-22). Vrai bouton du kit depuis le 2026-12-27 : c'était une
+	-- étiquette plate, on ne voyait pas qu'elle se touchait. Bleu, rouge quand le sac est plein.
 	BagUI.start()
-	local bagButton = new("TextButton", {
-		Name = "OpenBag",
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1,
-		Text = "",
-	}, bagLabel)
+	local bagButton = kitButton(column, "Bag", 1, "bleu", "bag")
+	local bagKind = "bleu"
 	local function openBag()
 		BaseUI.playClick()
 		BaseUI.openPanel("bag")
 	end
 	bagButton.Activated:Connect(openBag)
-	Gamepad.button("Bag", bagButton, Controls.Pad.bag, openBag, "left", 34, bagLabel)
+	Gamepad.button("Bag", bagButton, Controls.Pad.bag, openBag, "left")
 
 	-- Pastille « ami à côté » : le serveur pose l'attribut PitFriendBonus (un ami Roblox creuse à moins de 30 studs : +10 % de chance de Gangue).
 	local friendChip = new("TextLabel", {
@@ -260,8 +260,12 @@ function PitUI.start()
 		dynamiteButton.Text = text("dynamite.button", DynamiteUI.owned())
 		dynamiteButton.Visible = BaseUI.tutorialDone() and DynamiteUI.nearPit() and DynamiteUI.useful()
 		PitWingUI.update(mine.lootWing, mine.wingReadyAt)
-		bagLabel.Text = text("pit.ui.bag", bag, mine.capacity or ToolRules.capacity(mine.backpack, false))
-		bagLabel.BackgroundColor3 = if bag >= (mine.capacity or 5) then C.BORDEAUX else C.NIGHT
+		bagButton.Text = text("pit.ui.bag", bag, mine.capacity or ToolRules.capacity(mine.backpack, false))
+		local kind = if bag >= (mine.capacity or 5) then "velours" else "bleu"
+		if kind ~= bagKind then
+			bagKind = kind
+			BaseUI.skinButton(bagButton, kind)
+		end
 		depositButton.Text = text("pit.ui.deposit")
 		depositButton.Visible = bag > 0
 		local line = text("pit.ui.workshop", restoring, mine.tables)
@@ -306,11 +310,16 @@ function PitUI.start()
 	end)
 
 	-- Butin : un chiffre qui saute au-dessus de la colonne, et une annonce quand une Gangue tombe dans le sac.
-	local function popup(message: string, color: Color3, big: boolean)
+	local notes = 0 -- messages « déjà possédée » à l'écran : l'un sous l'autre quand plusieurs reliques sortent ensemble
+	local function popup(message: string, color: Color3, big: boolean, seconds: number?)
+		local row = if seconds ~= nil then math.min(notes, 3) * 0.12 else 0
+		if seconds ~= nil then
+			notes += 1
+		end
 		local label = new("TextLabel", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.32),
-			Size = UDim2.fromOffset(if big then 420 else 220, if big then 56 else 36),
+			Position = UDim2.fromScale(0.5, 0.32 + row),
+			Size = UDim2.fromOffset(if big then 420 else 220, if seconds ~= nil then 34 elseif big then 56 else 36), -- « déjà possédée » : une ligne
 			BackgroundTransparency = 1,
 			Font = Enum.Font.GothamBlack,
 			TextColor3 = color,
@@ -321,11 +330,22 @@ function PitUI.start()
 		}, gui)
 		local tween = TweenService:Create(
 			label,
-			TweenInfo.new(if big then 1.6 else 0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-			{ Position = UDim2.fromScale(0.5, 0.24), TextTransparency = 1, TextStrokeTransparency = 1 }
+			TweenInfo.new(
+				seconds or (if big then 1.6 else 0.9),
+				if seconds ~= nil then Enum.EasingStyle.Cubic else Enum.EasingStyle.Quad,
+				if seconds ~= nil then Enum.EasingDirection.In else Enum.EasingDirection.Out -- message à lire : net d'abord, effacé à la fin
+			),
+			{
+				Position = UDim2.fromScale(0.5, (if seconds ~= nil then 0.3 else 0.24) + row),
+				TextTransparency = 1,
+				TextStrokeTransparency = 1,
+			}
 		)
 		tween.Completed:Once(function()
 			label:Destroy()
+			if seconds ~= nil then
+				notes -= 1
+			end
 		end)
 		tween:Play()
 	end
@@ -362,6 +382,16 @@ function PitUI.start()
 		local wait = WorkshopView.revealDelay()
 		if wait > 0 then
 			task.wait(wait)
+		end
+		-- Relique déjà possédée (retour du 2026-12-27) : pas de carte animée, un simple message.
+		if reveal.known == true then
+			local name = text(item.nameKey)
+			if mutation ~= nil then
+				name = text(mutation.nameKey) .. " " .. name
+			end
+			BaseUI.play("reward")
+			popup(text("restore.owned", name), BaseUI.readable(rarity.color), true, 2.4)
+			return
 		end
 		-- Un moment à la fois (ScreenFlow) : la carte attend qu'aucun autre écran ne soit au centre, et cache la pile du haut le temps qu'elle dure.
 		ScreenFlow.show("reveal", function(done)

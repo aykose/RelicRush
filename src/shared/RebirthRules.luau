@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Cosmetics = require(ReplicatedStorage.Shared.Config.Cosmetics)
 local RebirthConfig = require(ReplicatedStorage.Shared.Config.Rebirth)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
+local Relics = require(ReplicatedStorage.Shared.Config.Relics)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local Wings = require(ReplicatedStorage.Shared.Config.Wings)
 
@@ -51,6 +52,17 @@ function RebirthRules.keepOrderFor(level: number?): number
 		end
 	end
 	return order
+end
+
+-- Clé de texte de la rareté à partir de laquelle on garde ses reliques au Rebirth de niveau `level` (écrans avant et après le Rebirth).
+function RebirthRules.keepRarityKey(level: number?): string?
+	local order = RebirthRules.keepOrderFor(level)
+	for _, rarity in Relics.Rarities do
+		if rarity.order == order then
+			return rarity.nameKey
+		end
+	end
+	return nil
 end
 
 -- Cette relique survit au Rebirth de niveau `level`. Un item inconnu de la config est GARDÉ : on ne perd jamais une relique par erreur.

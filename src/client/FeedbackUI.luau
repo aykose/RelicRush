@@ -253,7 +253,9 @@ function FeedbackUI.start()
 				end
 			end
 		end
-		table.insert(lines, text("ui.rebirthDone.keep"))
+		-- `payload.level` = le Rebirth qu'on vient de faire : c'est lui qui a décidé des reliques gardées.
+		local keepKey = RebirthRules.keepRarityKey(payload.level)
+		table.insert(lines, text("ui.rebirthDone.keep", if keepKey ~= nil then text(keepKey) else "?"))
 		new("TextLabel", {
 			Position = UDim2.fromOffset(24, 90),
 			Size = UDim2.new(1, -48, 1, -90 - 90),
@@ -291,8 +293,8 @@ function FeedbackUI.start()
 	local goal = new("TextLabel", {
 		Name = "Goal",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -12, 0, 66),
-		Size = UDim2.fromOffset(250, 24),
+		Position = UDim2.new(1, -6, 0, 61),
+		Size = UDim2.fromOffset(238, 24), -- laisse la bulle du haut au centre exact sur téléphone
 		BackgroundColor3 = C.OUTLINE,
 		BackgroundTransparency = 0.3,
 		Font = Enum.Font.GothamBold,
@@ -302,6 +304,9 @@ function FeedbackUI.start()
 		Visible = false,
 	}, gui)
 	new("UICorner", { CornerRadius = UDim.new(0, 8) }, goal)
+	BaseUI.hugRight(gui, function(x)
+		goal.Position = UDim2.new(1, x, 0, 61) -- juste sous les pièces
+	end)
 	new("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }, goal)
 	local function refreshGoal()
 		local coinsValue = player:GetAttribute("Coins")

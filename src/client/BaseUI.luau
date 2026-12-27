@@ -13,7 +13,9 @@ local TweenService = game:GetService("TweenService")
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
+local GuiService = game:GetService("GuiService")
 local UserInputService = game:GetService("UserInputService")
 
 local EgyptUI = require(script.Parent.EgyptUI)
@@ -861,6 +863,86 @@ function BaseUI.modal(
 end
 
 -- Cache une interface pendant une expédition : UN signal d'attribut au lieu d'une boucle par image (audit performance 2026-11-05).
+-- Mémoire de défilement d'une liste reconstruite (retour du 2026-12-27 : « ne plus re-scroller depuis le haut à chaque vente »).
+-- `redraw(mode, rebuild)` vide et remplit la liste SANS perdre la position ; chaque `mode` (onglet, liste, choix) garde la sienne.
+-- `forget()` : repartir du haut (à l'ouverture de la fenêtre).
+function BaseUI.scrollMemory(scroller: ScrollingFrame): { redraw: (string, () -> ()) -> (), forget: () -> () }
+	local positions: { [string]: number } = {}
+	local mode: string? = nil
+	local token = 0
+	local settling = false -- hauteur pas encore recalculée : la position lue maintenant serait fausse
+	local memory = {}
+	function memory.redraw(nextMode: string, rebuild: () -> ())
+		if mode ~= nil and not settling then
+			positions[mode] = scroller.CanvasPosition.Y
+		end
+		mode = nextMode
+		local target = positions[nextMode] or 0
+		-- La liste vide un instant ferait remonter la vue : la hauteur est bloquée le temps que la nouvelle soit calculée.
+		-- CanvasSize est multiplié par les UIScale des parents, CanvasPosition est en pixels d'écran.
+		local scale = 1
+		local ancestor: Instance? = scroller
+		while ancestor ~= nil and not ancestor:IsA("ScreenGui") do
+			local uiScale = ancestor:FindFirstChildOfClass("UIScale")
+			if uiScale ~= nil then
+				scale *= uiScale.Scale
+			end
+			ancestor = ancestor.Parent
+		end
+		local height = math.max(scroller.AbsoluteCanvasSize.Y, target + scroller.AbsoluteWindowSize.Y)
+		scroller.CanvasSize = UDim2.fromOffset(0, math.ceil(height / math.max(scale, 0.05)))
+		settling = true
+		token += 1
+		local mine = token
+		rebuild()
+		scroller.CanvasPosition = Vector2.new(0, target)
+		task.spawn(function()
+			RunService.Heartbeat:Wait()
+			RunService.Heartbeat:Wait()
+			if mine == token then
+				settling = false
+				scroller.CanvasSize = UDim2.new() -- la hauteur automatique reprend ; le moteur ramène la vue si la liste a raccourci
+			end
+		end)
+	end
+	function memory.forget()
+		positions = {}
+		mode = nil
+	end
+	return memory
+end
+
+-- Colle un élément du HUD au bord DROIT de l'écran (2026-12-27, demande du propriétaire). Un iPhone réserve ~60 px des DEUX côtés pour l'encoche,
+-- même du côté où elle n'est pas : on entre dans cette bande, plus ou moins selon le côté de l'encoche. `apply` reçoit le décalage X à donner à
+-- Position (négatif = marge vers l'intérieur) ; il est rappelé quand l'écran change ou tourne.
+local EDGE_MARGIN = 6 -- px, écran sans encoche
+local EDGE_CORNER = 20 -- px du vrai bord, encoche à gauche : seulement les coins ronds à éviter
+local EDGE_NOTCH = 52 -- px du vrai bord, encoche à droite (ou orientation inconnue)
+function BaseUI.hugRight(gui: ScreenGui, apply: (x: number) -> ())
+	gui.ClipToDeviceSafeArea = false -- sinon ce qui dépasse dans la bande est coupé
+	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui") :: PlayerGui
+	local full = playerGui:FindFirstChild("FullScreenProbe") :: ScreenGui?
+	if full == nil then
+		full = new("ScreenGui", {
+			Name = "FullScreenProbe", -- vide : sert seulement à mesurer l'écran entier
+			ResetOnSpawn = false,
+			ScreenInsets = Enum.ScreenInsets.None,
+		}, playerGui)
+	end
+	local probe = full :: ScreenGui
+	local function update()
+		local inset = (probe.AbsolutePosition.X + probe.AbsoluteSize.X) - (gui.AbsolutePosition.X + gui.AbsoluteSize.X)
+		local notchLeft = playerGui.CurrentScreenOrientation == Enum.ScreenOrientation.LandscapeRight
+		apply(math.max(-EDGE_MARGIN, inset - (if notchLeft then EDGE_CORNER else EDGE_NOTCH)))
+	end
+	for _, source in { gui, probe } do
+		source:GetPropertyChangedSignal("AbsoluteSize"):Connect(update)
+		source:GetPropertyChangedSignal("AbsolutePosition"):Connect(update)
+	end
+	playerGui:GetPropertyChangedSignal("CurrentScreenOrientation"):Connect(update)
+	update()
+end
+
 function BaseUI.hideInExpedition(gui: ScreenGui)
 	local player = Players.LocalPlayer
 	local function update()
@@ -892,9 +974,41 @@ function BaseUI.leftStackBottom(): number
 	return if UserInputService.PreferredInput == Enum.PreferredInput.Touch then -150 else -110
 end
 
--- Rappelle `callback` quand l'appareil principal change (tactile, clavier, manette) : les écrans recalent leur pile en bas à gauche.
+-- MANETTE VRAIMENT UTILISÉE (2026-12-27, demande du propriétaire). Roblox annonce « manette » dès qu'elle est BRANCHÉE : les touches
+-- s'affichaient sans que personne n'y touche. On attend un appui (ou un stick poussé). Console : toujours vrai, il n'y a rien d'autre.
+local inputChanged = Instance.new("BindableEvent")
+local padUsed = GuiService:IsTenFootInterface()
+local STICK_MIN = 0.4 -- un stick usé bouge un peu tout seul
+local function padPreferred(): boolean
+	return UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
+end
+local function notePad(input: InputObject)
+	if padUsed or not string.find(input.UserInputType.Name, "^Gamepad") then
+		return
+	end
+	local stick = input.KeyCode == Enum.KeyCode.Thumbstick1 or input.KeyCode == Enum.KeyCode.Thumbstick2
+	if stick and Vector2.new(input.Position.X, input.Position.Y).Magnitude < STICK_MIN then
+		return
+	end
+	padUsed = true
+	inputChanged:Fire()
+end
+UserInputService.InputBegan:Connect(notePad)
+UserInputService.InputChanged:Connect(notePad)
+UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
+	if not padPreferred() and not GuiService:IsTenFootInterface() then
+		padUsed = false -- retour au doigt ou à la souris : il faudra rappuyer sur la manette
+	end
+	inputChanged:Fire()
+end)
+
+function BaseUI.usingGamepad(): boolean
+	return padUsed and padPreferred()
+end
+
+-- Rappelle `callback` quand l'appareil utilisé change (tactile, clavier, manette) : textes, touches affichées, pile en bas à gauche.
 function BaseUI.onPreferredInputChanged(callback: () -> ())
-	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(callback)
+	inputChanged.Event:Connect(callback)
 end
 
 function BaseUI.anyPanelOpen(): boolean

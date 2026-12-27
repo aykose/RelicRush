@@ -42,11 +42,18 @@ type Entry = {
 	color: Color3,
 	income: number,
 	sellPrice: number?,
+	duplicate: boolean,
 }
 
 local function collect(): { Entry }
 	local list: { Entry } = {}
-	for _, raw in ReserveRules.decode(player:GetAttribute("ReserveItems")) do
+	local raws = ReserveRules.decode(player:GetAttribute("ReserveItems"))
+	local displayed: { string } = {}
+	for _, relic in MyRelicsUI.collect() do
+		table.insert(displayed, relic.itemId)
+	end
+	local duplicates = ReserveRules.duplicates(raws, displayed)
+	for _, raw in raws do
 		local description = ConveyorView.describe({ itemId = raw.item, mutationId = raw.mutation })
 		if description ~= nil and raw.id ~= nil then
 			table.insert(list, {
@@ -58,6 +65,7 @@ local function collect(): { Entry }
 				color = description.color,
 				income = description.income,
 				sellPrice = RelicInfo.getSellPrice(raw.item, raw.mutation),
+				duplicate = duplicates[raw.item] == true,
 			})
 		end
 	end
@@ -178,6 +186,7 @@ function ReserveUI.start()
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 	}, content)
 	new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, list)
+	local scroll = BaseUI.scrollMemory(list)
 	local empty = label(content, {
 		Position = UDim2.fromOffset(20, 100),
 		Size = UDim2.new(1, -40, 0, 40),
@@ -279,9 +288,12 @@ function ReserveUI.start()
 				Size = UDim2.new(1, -290, 0, 20),
 				Font = Enum.Font.GothamMedium,
 				TextSize = 14,
-				TextColor3 = C.INK_SOFT,
+				TextColor3 = if entry.duplicate then C.GOLD_LIGHT else C.INK_SOFT,
 				Text = text("ui.perSecond", Format.number(entry.income)) .. "  ·  " .. text(
-					if entry.kept then "ui.reserve.kept" else "ui.reserve.waiting"
+					if entry.duplicate
+						then "ui.reserve.duplicate"
+						elseif entry.kept then "ui.reserve.kept"
+						else "ui.reserve.waiting"
 				),
 			})
 			local expose = rowButton(row, -150, 120, text("ui.reserve.expose"), "vert")
@@ -324,7 +336,7 @@ function ReserveUI.start()
 		local entries = collect()
 		local parts: { string } = { tostring(armedId), if picking then "pick:" .. picking.id else "" }
 		for _, entry in entries do
-			table.insert(parts, entry.id)
+			table.insert(parts, entry.id .. (if entry.duplicate then "+" else ""))
 		end
 		if picking ~= nil then
 			for _, relic in MyRelicsUI.collect() do
@@ -336,7 +348,6 @@ function ReserveUI.start()
 			return
 		end
 		signature = now
-		clear()
 		-- L'entrée choisie a disparu (vendue, posée toute seule) : retour à la liste.
 		if picking ~= nil then
 			local still = false
@@ -349,11 +360,15 @@ function ReserveUI.start()
 				picking = nil
 			end
 		end
-		if picking ~= nil then
-			renderPicker(picking)
-		else
-			renderList(entries)
-		end
+		local chosen = picking
+		scroll.redraw(if chosen ~= nil then "pick:" .. chosen.id else "list", function()
+			clear()
+			if chosen ~= nil then
+				renderPicker(chosen)
+			else
+				renderList(entries)
+			end
+		end)
 	end
 
 	local function refreshButton()
@@ -367,6 +382,7 @@ function ReserveUI.start()
 	end)
 	local function open()
 		picking, armedId, signature = nil, nil, ""
+		scroll.forget()
 		dim.Visible = true
 		render()
 		refreshButton()

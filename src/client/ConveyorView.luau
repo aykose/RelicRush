@@ -8,8 +8,10 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local BaseUI = require(script.Parent.BaseUI)
 local ModelView = require(script.Parent.ModelView)
 local EgyptUI = require(script.Parent.EgyptUI)
+local CodexRules = require(ReplicatedStorage.Shared.CodexRules)
 local ConveyorPath = require(ReplicatedStorage.Shared.ConveyorPath)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -50,6 +52,7 @@ local phases: { [string]: number } = {}
 local pool: { BasePart } = {}
 local folder: Folder
 local snapshotReceived = false
+local owned: CodexRules.Codex = {} -- reliques déjà possédées (Catalogue), lues sur l'attribut « Codex » écrit par le serveur
 
 local function createModel(): BasePart
 	local part = Instance.new("Part")
@@ -63,7 +66,7 @@ local function createModel(): BasePart
 
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Label"
-	gui.Size = UDim2.fromOffset(150, 34)
+	gui.Size = UDim2.fromOffset(150, 56)
 	-- Au-dessus de la relique agrandie : 3,6 pour displayStuds, plus la moitié de la hauteur gagnée par beltScale.
 	gui.StudsOffset = Vector3.new(0, 3.6 + RelicModels.displayStuds * (RelicModels.beltScale - 1) / 2, 0)
 	gui.AlwaysOnTop = true
@@ -71,7 +74,7 @@ local function createModel(): BasePart
 
 	local text = Instance.new("TextLabel")
 	text.Name = "Text"
-	text.Size = UDim2.fromScale(1, 1)
+	text.Size = UDim2.fromOffset(150, 34)
 	-- Plaque cartoon : fond violet foncé translucide, coins ronds, nom dans la couleur de la rareté.
 	text.BackgroundColor3 = Color3.fromRGB(58, 31, 51)
 	text.BackgroundTransparency = 0.2
@@ -89,8 +92,39 @@ local function createModel(): BasePart
 	padding.PaddingBottom = UDim.new(0, 3)
 	padding.Parent = text
 
+	-- « Déjà possédée » sous le nom (retour du 2026-12-27) : on voit de loin ce qui manque encore au Catalogue.
+	local note = Instance.new("TextLabel")
+	note.Name = "Owned"
+	note.AnchorPoint = Vector2.new(0.5, 0)
+	note.Position = UDim2.new(0.5, 0, 0, 36)
+	note.Size = UDim2.fromOffset(120, 20)
+	note.BackgroundColor3 = BaseUI.Colors.OUTLINE
+	note.BackgroundTransparency = 0.15
+	note.Font = Enum.Font.GothamBold
+	note.TextSize = 13
+	note.TextColor3 = BaseUI.Colors.GOLD_LIGHT
+	note.Text = Locale.get(Players.LocalPlayer.LocaleId, "relic.owned")
+	note.Visible = false
+	local noteCorner = Instance.new("UICorner")
+	noteCorner.CornerRadius = UDim.new(0, 8)
+	noteCorner.Parent = note
+	note.Parent = gui
+
 	gui.Parent = part
 	return part
+end
+
+-- Vrai si le joueur a déjà possédé cette relique (Catalogue : jamais retirée, ni vente, ni vol, ni Rebirth).
+function ConveyorView.isOwned(itemId: string): boolean
+	return owned[itemId] == true
+end
+
+local function showOwned(model: BasePart, itemId: string)
+	local gui = model:FindFirstChild("Label")
+	local note = gui and gui:FindFirstChild("Owned")
+	if note ~= nil and note:IsA("GuiObject") then
+		note.Visible = ConveyorView.isOwned(itemId)
+	end
 end
 
 -- Texte, couleur, prix et revenu d'une relique, dans la langue du joueur. nil si l'item est inconnu.
@@ -152,6 +186,7 @@ local function add(payload: any)
 	local label = gui:FindFirstChild("Text") :: TextLabel
 	label.Text = description.name
 	label.TextColor3 = EgyptUI.readable(description.color)
+	showOwned(model, relic.itemId)
 	model.Parent = folder
 	model:SetAttribute("ItemId", relic.itemId)
 	ModelView.apply(model, relic.itemId, description.color, 0, RelicModels.beltScale, relic.mutationId)
@@ -210,6 +245,19 @@ function ConveyorView.start()
 	folder = Instance.new("Folder")
 	folder.Name = "RelicVisuals" -- local à ce client, jamais répliqué
 	folder.Parent = workspace
+
+	local player = Players.LocalPlayer
+	local function refreshOwned()
+		owned = CodexRules.decode(player:GetAttribute("Codex"))
+		for id, relic in relics do
+			local model = models[id]
+			if model ~= nil then
+				showOwned(model, relic.itemId)
+			end
+		end
+	end
+	player:GetAttributeChangedSignal("Codex"):Connect(refreshOwned)
+	refreshOwned()
 
 	Remotes.get(Remotes.Names.ConveyorSnapshot).OnClientEvent:Connect(function(list: any)
 		snapshotReceived = true

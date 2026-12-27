@@ -562,24 +562,31 @@ function MuseumService.ensurePedestals(player: Player)
 	end
 end
 
+-- Catalogue publié pour l'affichage (liste des items découverts et bonus de revenu) ; le serveur ne le relit jamais.
+-- À appeler aussi quand une relique entre dans la Réserve (musée plein) : aucun socle ne change, mais le Catalogue si.
+function MuseumService.publishCodex(player: Player)
+	local data = DataService.get(player)
+	if data == nil then
+		return
+	end
+	player:SetAttribute("Codex", CodexRules.encode(data.codex))
+	local bonuses = CodexRules.bonuses(data.codex)
+	for _, wing in Wings.List do
+		local previous = player:GetAttribute("CodexBonus_" .. wing.id)
+		local bonus = bonuses[wing.id] or 0
+		player:SetAttribute("CodexBonus_" .. wing.id, bonus)
+		-- Un set de plus vient d'être complété : message de félicitation (la première publication, à l'arrivée, ne compte pas).
+		if type(previous) == "number" and bonus > previous then
+			Remotes.get(Remotes.Names.Milestone):FireClient(player, "codexSet", wing.id, bonus)
+		end
+	end
+end
+
 -- Réécrit les attributs de tous les socles du joueur depuis sa sauvegarde.
 function MuseumService.refreshDisplay(player: Player)
 	local model = assigned[player]
 	local data = DataService.get(player)
-	if data ~= nil then
-		-- Catalogue publié pour l'affichage (liste des items découverts et bonus de revenu) ; le serveur ne le relit jamais.
-		player:SetAttribute("Codex", CodexRules.encode(data.codex))
-		local bonuses = CodexRules.bonuses(data.codex)
-		for _, wing in Wings.List do
-			local previous = player:GetAttribute("CodexBonus_" .. wing.id)
-			local bonus = bonuses[wing.id] or 0
-			player:SetAttribute("CodexBonus_" .. wing.id, bonus)
-			-- Un set de plus vient d'être complété : message de félicitation (la première publication, à l'arrivée, ne compte pas).
-			if type(previous) == "number" and bonus > previous then
-				Remotes.get(Remotes.Names.Milestone):FireClient(player, "codexSet", wing.id, bonus)
-			end
-		end
-	end
+	MuseumService.publishCodex(player)
 	if model == nil or data == nil then
 		return
 	end

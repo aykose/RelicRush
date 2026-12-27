@@ -2,7 +2,7 @@
 
 -- MANETTE (2026-12-23). Trois rôles :
 -- 1. Gamepad.bind / Gamepad.button : une touche de manette lance une action du jeu (InputAction de Roblox), jamais pendant qu'un menu est ouvert.
--- 2. Gamepad.badge : la petite image de la touche sur un bouton, seulement quand le joueur tient une manette.
+-- 2. Gamepad.badge : la petite image de la touche sur un bouton, seulement quand le joueur SE SERT d'une manette.
 -- 3. Gamepad.start : TOUTES les fenêtres deviennent navigables. Chaque fenêtre du jeu a un fond nommé « Dim » (plus la carte « Welcome ») :
 --    à l'ouverture un bouton est choisi, la sélection reste dans la fenêtre, B la ferme. Aucun code à ajouter dans un nouvel écran.
 --    Une fenêtre qui ne doit pas se fermer d'un coup pose `GamepadKeepOpen = true` sur son fond : B va alors sur sa croix.
@@ -22,7 +22,7 @@ local player = Players.LocalPlayer
 local CHECK_SECONDS = 0.15 -- rythme de vérification de la sélection (les listes se reconstruisent pendant qu'une fenêtre est ouverte)
 
 function Gamepad.active(): boolean
-	return UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
+	return BaseUI.usingGamepad() -- branchée ne suffit pas : il faut s'en servir
 end
 
 -- Visible pour de vrai : lui, tous ses parents, et son ScreenGui allumé.
@@ -176,10 +176,10 @@ end
 -- Texte propre à l'appareil quand il existe (« .pad » manette, « .mouse » souris), sinon le texte normal (tactile).
 function Gamepad.textKey(key: string): string
 	local input = UserInputService.PreferredInput
-	local variant = if input == Enum.PreferredInput.Gamepad
-		then key .. ".pad"
-		elseif input == Enum.PreferredInput.KeyboardAndMouse then key .. ".mouse"
-		else key
+	-- Manette branchée mais pas utilisée : texte du téléphone ou de la souris, selon l'écran.
+	local mouse = input == Enum.PreferredInput.KeyboardAndMouse
+		or (input == Enum.PreferredInput.Gamepad and not UserInputService.TouchEnabled)
+	local variant = if Gamepad.active() then key .. ".pad" elseif mouse then key .. ".mouse" else key
 	return if Locale.Strings.en[variant] ~= nil then variant else key
 end
 

@@ -159,7 +159,11 @@ for index = 1, count do
 			if kind == "search" or kind == "start" then
 				local spots = Instance.new("Folder")
 				spots.Name = "PieceSpots"
-				for i, spot in { { -30, -24 }, { 30, -24 }, { -30, 24 }, { 30, 24 }, { 0, -26 } } do
+				-- À 2,5 studs au moins des meubles posés par decorate_classic_arena (caisses, piédestal) : sinon le morceau est caché dedans.
+				local places = if kind == "start"
+					then { { -30, -24 }, { 30, -24 }, { -30, 24 }, { 28, 17 }, { 0, -26 } }
+					else { { -30, -24 }, { 29, -19 }, { -29, 19 }, { 30, 24 }, { 5, -26 } }
+				for i, spot in places do
 					local marker = part(spots, "PieceSpot" .. i, Vector3.new(2, 2, 2), c + Vector3.new(spot[1], FLOOR_TOP + 1, spot[2]), gold, Enum.Material.Neon)
 					marker.Transparency = 1
 					marker.CanCollide = false

@@ -68,15 +68,48 @@ function CrateUI.start()
 		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
 	}, player:WaitForChild("PlayerGui"))
 
-	-- Bouton discret quand il y a des caisses ou des reliques en attente, pour ne jamais les rater.
-	local badge = new("TextButton", {
-		Position = UDim2.fromOffset(16, 160),
+	-- Bouton discret quand il y a des caisses à ouvrir. Il fait partie de la pile en bas à gauche, au-dessus de Maison, Inviter et des cadeaux
+	-- (2026-12-27 : à une hauteur fixe, il recouvrait « Inviter » sur téléphone).
+	local badge = new("Frame", {
+		Name = "CratesHolder",
+		AnchorPoint = Vector2.new(0, 1),
 		Size = UDim2.fromOffset(150, 44),
-		Font = Enum.Font.GothamBold,
-		TextSize = 18,
+		BackgroundTransparency = 1,
 		Visible = false,
 	}, gui)
-	BaseUI.skinButton(badge, "bronze")
+	local badgeScale = new("UIScale", {}, badge)
+	local badgeButton = new("TextButton", {
+		Name = "CratesButton",
+		Size = UDim2.fromScale(1, 1),
+		TextSize = 16,
+		Text = "",
+	}, badge)
+	BaseUI.skinButton(badgeButton, "bronze")
+	local neighbours: { GuiObject } = {} -- cadeaux affichés sous lui : chacun prend une place
+	local function placeBadge()
+		local slot = 2
+		for _, neighbour in neighbours do
+			if neighbour.Visible then
+				slot += 1
+			end
+		end
+		badgeScale.Scale = math.clamp(gui.AbsoluteSize.X / 1100, 0.68, 1)
+		badge.Position = UDim2.new(0, 12, 1, BaseUI.leftStackBottom() - 52 * slot * badgeScale.Scale)
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeBadge)
+	BaseUI.onPreferredInputChanged(placeBadge)
+	placeBadge()
+	for guiName, holderName in { DailyGui = "DailyHolder", PlayGiftGui = "PlayGiftHolder" } do
+		task.spawn(function()
+			local other = player:WaitForChild("PlayerGui"):WaitForChild(guiName, 60)
+			local holder = other and other:WaitForChild(holderName, 60)
+			if holder ~= nil and holder:IsA("GuiObject") then
+				table.insert(neighbours, holder)
+				holder:GetPropertyChangedSignal("Visible"):Connect(placeBadge)
+				placeBadge()
+			end
+		end)
+	end
 
 	-- Panneau principal : 600 x 340 de conception (paysage mobile), mis à l'échelle de l'écran. À gauche le coffre, les stocks et les boutons ; à droite le cartel, les chances en barres
 	-- (TOUTES les issues, somme 100 %) et les barres de pitié.
@@ -383,13 +416,13 @@ function CrateUI.start()
 		BaseUI.skinButton(openTen, "vert")
 		openTen.Visible = stock >= 2
 
-		-- Bouton du HUD : visible seulement s'il y a quelque chose à ouvrir ou à signaler (stock de TOUTES les caisses).
+		-- Bouton du HUD : visible seulement s'il y a une caisse à ouvrir (stock de TOUTES les caisses). La Réserve a son propre bouton.
 		local totalStock = 0
 		for _, other in Crates.List do
 			totalStock += number("Crate_" .. other.id)
 		end
-		badge.Visible = (totalStock > 0 or waiting > 0) and not dim.Visible
-		badge.Text = text("ui.crates.badge", totalStock)
+		badge.Visible = totalStock > 0 and not dim.Visible
+		badgeButton.Text = text("ui.crates.badge", totalStock)
 	end
 
 	local function send(remoteName: string, count: number)
@@ -442,7 +475,7 @@ function CrateUI.start()
 		dim.Visible = false
 		refresh()
 	end)
-	badge.Activated:Connect(function()
+	badgeButton.Activated:Connect(function()
 		open(nil)
 	end)
 	-- 7e guichet du hub « Caisses » (2026-12-22, « un endroit où je peux les ouvrir ») : la dalle ouvre ce panneau. Bouton FANTÔME pour BaseUI.

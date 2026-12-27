@@ -131,6 +131,7 @@ local function placeOrReserve(
 		paid = if paid == true then true else nil,
 	})
 	CodexRules.discover(data.codex, itemId)
+	MuseumService.publishCodex(player)
 	CrateService.publish(player)
 	return false
 end
@@ -353,11 +354,15 @@ local function handleOpen(player: Player, crateId: any, count: any, wingId: any)
 		data.loot.pity["reqLevel"] = { data.rebirths, pityGrants }
 		local results = {}
 		for index, roll in rolls do
+			local known = data.codex[roll.itemId] == true -- lu AVANT la pose, qui l'inscrit au Catalogue
 			local placed = placeOrReserve(player, data, roll.itemId, roll.mutationId, index <= paidLeft)
-			table.insert(
-				results,
-				{ itemId = roll.itemId, mutationId = roll.mutationId, rarityId = roll.rarityId, placed = placed }
-			)
+			table.insert(results, {
+				itemId = roll.itemId,
+				mutationId = roll.mutationId,
+				rarityId = roll.rarityId,
+				placed = placed,
+				known = known,
+			})
 			table.insert(data.loot.history, { item = roll.itemId, mutation = roll.mutationId, at = os.time() })
 			while #data.loot.history > Crates.Rewards.maxHistory do
 				table.remove(data.loot.history, 1)

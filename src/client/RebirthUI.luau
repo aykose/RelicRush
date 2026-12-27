@@ -13,7 +13,6 @@ local Format = require(ReplicatedStorage.Shared.Format)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local MuseumLayout = require(ReplicatedStorage.Shared.MuseumLayout)
 local RebirthRules = require(ReplicatedStorage.Shared.RebirthRules)
-local Relics = require(ReplicatedStorage.Shared.Config.Relics)
 local ReserveRules = require(ReplicatedStorage.Shared.ReserveRules)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -481,13 +480,9 @@ function RebirthUI.start()
 		if reserveLost > 0 then
 			table.insert(parts, text("ui.rebirth.loseReserve", reserveLost))
 		end
-		local keepRarity = nil
-		for _, rarity in Relics.Rarities do
-			if rarity.order == RebirthRules.keepOrderFor(nextLevel) then
-				keepRarity = text(rarity.nameKey)
-			end
-		end
-		keepRows[1].Text = text("ui.rebirth.keepRelicsFrom", keepRarity or "?", kept + #reserveKept)
+		local keepKey = RebirthRules.keepRarityKey(nextLevel)
+		keepRows[1].Text =
+			text("ui.rebirth.keepRelicsFrom", if keepKey ~= nil then text(keepKey) else "?", kept + #reserveKept)
 		keepRows[2].Text = text("ui.rebirth.keepCodex")
 		loseRows[1].Text = text("ui.rebirth.loseCoins")
 		loseRows[2].Text = text("ui.rebirth.loseRelics", if #parts > 0 then table.concat(parts, ", ") else "0")

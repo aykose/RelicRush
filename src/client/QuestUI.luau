@@ -99,12 +99,15 @@ function QuestUI.start()
 	local badgeButton = new("TextButton", {
 		Name = "QuestButton",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -206, 0, 100), -- à GAUCHE de la colonne du Gouffre (180 px) : elle passait par-dessus ses boutons
+		Position = UDim2.new(1, -194, 0, 90), -- à GAUCHE de la colonne du Gouffre (180 px) : elle passait par-dessus ses boutons
 		Size = UDim2.fromOffset(64, 64),
 		Text = "",
 		Visible = false,
 	}, badgeGui)
 	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, badgeButton) -- avant skinButton : il garde ce coin rond
+	BaseUI.hugRight(badgeGui, function(x)
+		badgeButton.Position = UDim2.new(1, x - 188, 0, 90)
+	end)
 	BaseUI.skinButton(badgeButton, "vert")
 	BaseUI.icon(badgeButton, "book", {
 		AnchorPoint = Vector2.new(0.5, 0.5),

@@ -83,11 +83,14 @@ function DefenseUI.start()
 	local netHolder = new("Frame", {
 		Name = "NetHolder",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -12, 0, 100),
+		Position = UDim2.new(1, -6, 0, 90),
 		Size = UDim2.fromOffset(180, 84),
 		BackgroundTransparency = 1,
 		Visible = false,
 	}, gui)
+	BaseUI.hugRight(gui, function(x)
+		netHolder.Position = UDim2.new(1, x, 0, 90)
+	end)
 	local netScale = new("UIScale", {}, netHolder)
 	local function fitNet()
 		netScale.Scale = math.clamp(gui.AbsoluteSize.X / 1100, 0.68, 1)

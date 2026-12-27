@@ -159,6 +159,7 @@ function MyRelicsUI.start()
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 	}, content)
 	new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, list)
+	local scroll = BaseUI.scrollMemory(list)
 	local empty = new("TextLabel", {
 		Position = UDim2.fromOffset(20, 90),
 		Size = UDim2.new(1, -40, 0, 40),
@@ -174,19 +175,9 @@ function MyRelicsUI.start()
 	local armedAt = -math.huge
 	local lockedUntil = -math.huge -- cadence de vente : pas d'appui avant ce moment (le serveur limite aussi)
 	local signature = ""
+	local render: () -> ()
 
-	local function render()
-		local entries = MyRelicsUI.collect()
-		-- Pas de reconstruction si rien n'a changé (la liste se rafraîchit toutes les 0,5 s tant que la fenêtre est ouverte).
-		local parts: { string } = { tostring(armedSlot) }
-		for _, entry in entries do
-			table.insert(parts, `{entry.slot}:{entry.itemId}:{entry.mutationId}`)
-		end
-		local now = table.concat(parts, "|")
-		if now == signature then
-			return
-		end
-		signature = now
+	local function draw(entries: { Entry })
 		for _, child in list:GetChildren() do
 			if child:IsA("Frame") then
 				child:Destroy()
@@ -287,11 +278,29 @@ function MyRelicsUI.start()
 		end
 	end
 
+	render = function()
+		local entries = MyRelicsUI.collect()
+		-- Pas de reconstruction si rien n'a changé (la liste se rafraîchit toutes les 0,5 s tant que la fenêtre est ouverte).
+		local parts: { string } = { tostring(armedSlot) }
+		for _, entry in entries do
+			table.insert(parts, `{entry.slot}:{entry.itemId}:{entry.mutationId}`)
+		end
+		local now = table.concat(parts, "|")
+		if now == signature then
+			return
+		end
+		signature = now
+		scroll.redraw("list", function()
+			draw(entries)
+		end)
+	end
+
 	local hudProxy =
 		new("TextButton", { Name = "MyRelicsHudProxy", Visible = false, Size = UDim2.fromOffset(0, 0) }, gui)
 	local function open()
 		armedSlot = nil
 		signature = ""
+		scroll.forget()
 		dim.Visible = true
 		render()
 	end

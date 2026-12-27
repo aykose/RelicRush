@@ -9,6 +9,8 @@
 --    retour d'achat, messages) se rangent l'un sous l'autre au lieu de se recouvrir. Un élément avec l'attribut FlowFree = true
 --    sort de la pile (ex. la bulle du tutoriel posée en bas pendant la Faille d'entraînement).
 
+local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local PopupRules = require(ReplicatedStorage.Shared.PopupRules)
@@ -138,13 +140,48 @@ local function onScreen(item: Stacked): boolean
 	return item.gui.Enabled and item.element.Visible and item.element.Parent ~= nil
 end
 
+-- RANGÉE DU HAUT (2026-12-27, demande du propriétaire : bulle du tutoriel alignée sur les pièces). Place libre entre les boutons Roblox et le
+-- panneau des pièces. Rend (gauche, droite, haut) en pixels absolus, ou nil si le panneau des pièces n'est pas affiché (expédition).
+local SIDE_GAP = 8
+local watchedHud: GuiObject? = nil
+local schedule: () -> ()
+local function topRow(): (number?, number, number)
+	local playerGui = Players.LocalPlayer:FindFirstChild("PlayerGui")
+	local hudGui = if playerGui ~= nil then playerGui:FindFirstChild("RelicRushHUD") else nil
+	local hud = if hudGui ~= nil then hudGui:FindFirstChild("Hud") else nil
+	if hudGui == nil or not hudGui:IsA("ScreenGui") or hud == nil or not hud:IsA("GuiObject") then
+		return nil, 0, 0
+	end
+	if watchedHud ~= hud then
+		watchedHud = hud
+		hud:GetPropertyChangedSignal("AbsolutePosition"):Connect(schedule)
+		hud:GetPropertyChangedSignal("Visible"):Connect(schedule)
+		hudGui:GetPropertyChangedSignal("Enabled"):Connect(schedule)
+		GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(schedule)
+	end
+	if not hudGui.Enabled or not hud.Visible then
+		return nil, 0, 0
+	end
+	return GuiService.TopbarInset.Min.X + SIDE_GAP, hud.AbsolutePosition.X - SIDE_GAP, hudGui.AbsolutePosition.Y
+end
+
 layout = function()
 	local heights = {}
 	local top = 0
+	local widest = 0
 	for index, item in stacked do
 		local free = item.element:GetAttribute("FlowFree") == true
 		heights[index] = if not free and onScreen(item) then item.element.AbsoluteSize.Y else 0
+		if heights[index] > 0 then
+			widest = math.max(widest, item.element.AbsoluteSize.X)
+		end
 		top = math.max(top, item.gui.AbsolutePosition.Y) -- haut commun (les ScreenGui n'ont pas tous le même retrait)
+	end
+	-- Tout tient entre les boutons Roblox et les pièces : la pile monte sur leur rangée. Sinon (écran étroit) elle reste dessous.
+	local left, right, rowTop = topRow()
+	local inRow = left ~= nil and widest <= right - left
+	if inRow then
+		top = rowTop
 	end
 	local positions = PopupRules.stack(heights, top + TOP, STACK_GAP)
 	for index, item in stacked do
@@ -152,6 +189,13 @@ layout = function()
 			local y = if covering then OFF_SCREEN else positions[index] - item.gui.AbsolutePosition.Y
 			-- Téléphone : la pile glisse à gauche, sinon elle passe sur la ligne « Objectif » de la colonne de droite.
 			local shift = if item.gui.AbsoluteSize.X < PHONE_WIDTH then PHONE_SHIFT else 0
+			if inRow and left ~= nil then
+				local half = item.element.AbsoluteSize.X / 2
+				local middle = item.gui.AbsolutePosition.X + item.gui.AbsoluteSize.X / 2
+				if half * 2 <= right - left then
+					shift = math.round(math.clamp(middle, left + half, right - half) - middle) -- au centre exact de l'écran si la place le permet
+				end
+			end
 			local target = UDim2.new(0.5, shift, 0, y)
 			if item.element.Position ~= target then
 				item.element.Position = target
@@ -160,7 +204,7 @@ layout = function()
 	end
 end
 
-local function schedule()
+schedule = function()
 	if scheduled then
 		return
 	end

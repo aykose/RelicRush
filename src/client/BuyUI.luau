@@ -75,7 +75,7 @@ function BuyUI.start()
 		Name = "Hud",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -12, 0, 8),
-		Size = UDim2.fromOffset(214, 70),
+		Size = UDim2.fromOffset(158, 62), -- 2026-12-27 : avant 214 x 70, à moitié vide (les sommes sont abrégées : 12.5K, 3.4M)
 		BackgroundColor3 = COLOR_PANEL,
 		BackgroundTransparency = 0,
 	}, gui)
@@ -84,8 +84,11 @@ function BuyUI.start()
 	hud.BackgroundTransparency = 0.15
 	new("UIScale", { Scale = 0.78 }, hud) -- panneau des pièces compact (petit téléphone)
 	BaseUI.brass(hud)
-	BaseUI.icon(hud, "coin", { Position = UDim2.fromOffset(8, 10), Size = UDim2.fromOffset(50, 50) })
-	BaseUI.icon(hud, "arrow_up", { Position = UDim2.fromOffset(66, 50), Size = UDim2.fromOffset(16, 16) })
+	BaseUI.hugRight(gui, function(x)
+		hud.Position = UDim2.new(1, x, 0, 8)
+	end)
+	BaseUI.icon(hud, "coin", { Position = UDim2.fromOffset(6, 9), Size = UDim2.fromOffset(44, 44) })
+	BaseUI.icon(hud, "arrow_up", { Position = UDim2.fromOffset(56, 40), Size = UDim2.fromOffset(16, 16) })
 	local hudCaption = new("TextLabel", {
 		Visible = false, -- l'icône de pièce remplace le mot « Pièces »
 		Position = UDim2.fromOffset(14, 4),
@@ -97,8 +100,8 @@ function BuyUI.start()
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, hud)
 	local coinsLabel = new("TextLabel", {
-		Position = UDim2.fromOffset(64, 8),
-		Size = UDim2.new(1, -72, 0, 38),
+		Position = UDim2.fromOffset(56, 5),
+		Size = UDim2.new(1, -62, 0, 34),
 		TextStrokeColor3 = BaseUI.Colors.OUTLINE,
 		TextStrokeTransparency = 0.2,
 		BackgroundTransparency = 1,
@@ -108,8 +111,8 @@ function BuyUI.start()
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, hud)
 	local incomeLabel = new("TextLabel", {
-		Position = UDim2.fromOffset(86, 48),
-		Size = UDim2.new(1, -94, 0, 18),
+		Position = UDim2.fromOffset(75, 39),
+		Size = UDim2.new(1, -81, 0, 18),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamBold,
 		TextSize = 19,
@@ -346,7 +349,10 @@ function BuyUI.start()
 		end
 		targetPrice = description.price
 		nameLabel.Text = description.name
-		rarityLabel.Text = "·  " .. description.rarityName .. "  ·"
+		rarityLabel.Text = "·  "
+			.. description.rarityName
+			.. (if ConveyorView.isOwned(relic.itemId) then "  ·  " .. text("relic.owned") else "")
+			.. "  ·"
 		rarityLabel.TextColor3 = BaseUI.readable(description.color)
 		cardStroke.Color = BaseUI.Colors.OUTLINE
 		priceLabel.Text = Format.number(description.price)

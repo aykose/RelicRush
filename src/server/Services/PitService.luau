@@ -981,6 +981,7 @@ local function tickRestores()
 			local reveals: { { id: string, i: string, m: string? } } = {}
 			for id, gangue in data.pit.gangues do
 				if gangue.state == "ready" then
+					local known = data.codex[gangue.item] == true -- lu AVANT la pose, qui l'inscrit au Catalogue
 					-- Musée plein : la relique va dans la Réserve (2026-12-22), la file de l'Atelier ne bloque plus jamais.
 					local relicId, err = MuseumService.addRelic(player, gangue.item, gangue.mutation, gangue.paid)
 					if relicId == nil and err == "err.museumFull" then
@@ -998,10 +999,12 @@ local function tickRestores()
 						TutorialService.complete(player, "pit_reveal")
 						local rarity = RelicInfo.getRarity(gangue.rarity)
 						AnalyticsHub.event(player, "PitRevealed", if rarity ~= nil then rarity.order else 0)
-						revealRemote:FireClient(
-							player,
-							{ itemId = gangue.item, mutationId = gangue.mutation, rarityId = gangue.rarity }
-						)
+						revealRemote:FireClient(player, {
+							itemId = gangue.item,
+							mutationId = gangue.mutation,
+							rarityId = gangue.rarity,
+							known = known,
+						})
 						changed = true
 					end
 				end

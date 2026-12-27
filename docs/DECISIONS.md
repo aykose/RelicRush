@@ -1331,3 +1331,18 @@ Choix du propriétaire entre le masque et le sarcophage : le sarcophage.
   le propriétaire. Elles sont taillées en éventail par `tools/studio/trim_rotunda_tiles.luau` (à relancer après `build_rotunda`). Place enregistrée (version 496).
 - 2026-12-24 : remise à zéro de TOUS les profils avant la bêta (demande du propriétaire) : `Settings.Data.storeName` passe à « PlayerData_v4 ».
   Rien n'est effacé : revenir à « PlayerData_v3 » rend les anciennes données. Effet en jeu à la prochaine publication de la place.
+- 2026-12-27 : deux bugs corrigés. (1) L'écran « REBIRTH N ! » disait toujours « Légendaires et plus » : il affiche maintenant la vraie rareté gardée
+  (`RebirthRules.keepRarityKey`, Épique de R1 à R4, Légendaire ensuite). (2) Fouille Classique : 4 emplacements de morceaux de tableau sur 10 étaient dans
+  les caisses ou collés au piédestal ; déplacés dans la place (3 arènes) et dans `tools/studio/build_classic_arena.luau`.
+- 2026-12-27 (4 retours du propriétaire) : (1) vendre ne fait plus remonter la liste en haut : `BaseUI.scrollMemory` (Mes reliques, Réserve, Marché).
+  (2) Relique déjà possédée = déjà au Catalogue, mutation ignorée : plus de carte animée à la sortie de l'Atelier, un message court ; caisse à l'unité : la
+  roulette reste, la carte de révélation non. Le serveur envoie `known`, lu AVANT la pose. (3) « Déjà possédée » sur le tapis, la fiche d'achat et le
+  Marché ; dans la Réserve, « En double » (aussi au musée, ou deux fois dans la Réserve). (4) Bouton « Caisses » rangé dans la pile de gauche, visible
+  seulement s'il y a une caisse à ouvrir (avant : aussi quand la Réserve n'était pas vide, et par-dessus « Inviter »).
+  Bug trouvé en route : musée plein, le Catalogue n'était pas renvoyé au client (`MuseumService.publishCodex`).
+- 2026-12-27 (HUD, capture iPhone du propriétaire) : la pile du haut (tutoriel, astuces, bandeaux) monte sur la rangée des pièces quand elle tient entre
+  les boutons Roblox et le panneau des pièces (`ScreenFlow.topRow`), sinon elle reste dessous. Panneau des pièces 158 x 62 (avant 214 x 70). Colonne de
+  droite collée au bord : `BaseUI.hugRight` entre dans la bande réservée à l'encoche (20 px du bord, 52 si l'encoche est à droite). « Sac » devient un
+  vrai bouton du kit (bleu, rouge quand il est plein) ; « Atelier » reste une étiquette, il n'y a rien à toucher. Planning : `docs/PLANNING.md`.
+- 2026-12-27 (retour du propriétaire) : bulle du haut au centre exact de l'écran sur téléphone (avant : 36 px à gauche) quand elle tient sur la rangée des
+  pièces. Touches de manette : `BaseUI.usingGamepad` = manette préférée par Roblox ET vraiment utilisée (un appui, un stick poussé) ; branchée ne suffit plus.

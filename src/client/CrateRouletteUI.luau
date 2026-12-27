@@ -60,6 +60,7 @@ type Entry = {
 	itemId: string,
 	mutationId: string?,
 	placed: boolean,
+	known: boolean, -- déjà possédée avant cette ouverture
 }
 
 type CardInfo = {
@@ -113,6 +114,7 @@ local function readEntries(list: any): { Entry }
 				itemId = raw.itemId,
 				mutationId = if type(raw.mutationId) == "string" then raw.mutationId else nil,
 				placed = raw.placed == true,
+				known = raw.known == true,
 			})
 			if #entries >= Crates.Rewards.maxBatchOpen then
 				break
@@ -319,7 +321,9 @@ function CrateRouletteUI.play(crateId: string, list: any)
 			run()
 		end
 		hint.Visible = false
-		buttons.Visible = not single -- une seule relique : l'écran de révélation prend le relais
+		-- Une seule relique NOUVELLE : l'écran de révélation prend le relais. Déjà possédée (2026-12-27) : pas de deuxième animation, on reste ici.
+		local showCard = single and not entries[1].known
+		buttons.Visible = not showCard
 		-- Texte de fin.
 		if single then
 			local info, entry = infos[1], entries[1]
@@ -327,10 +331,16 @@ function CrateRouletteUI.play(crateId: string, list: any)
 				`<font color="{hexOf(info.shown)}"><b>{info.name}</b></font>`,
 				`{info.rarityName}  -  {text("ui.income", Format.number(info.income))}`,
 			}
+			if entry.known then
+				lines[2] ..= `  -  {text("relic.owned")}`
+			end
 			if not entry.placed then
 				table.insert(lines, text("ui.crates.placedWait"))
 			end
 			result.Text = table.concat(lines, "\n")
+			if not showCard then
+				return
+			end
 			task.delay(0.8, function()
 				if gui.Parent == nil then
 					return

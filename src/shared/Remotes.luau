@@ -71,7 +71,7 @@ Remotes.Names = {
 	PitRefill = "PitRefill", -- ({ "x,y,z" }) cases remplies par les éboulis (Pit.Rubble), à tous : blocs ordinaires
 	PitLoot = "PitLoot", -- ({ coins, fragments, size?, bagFull? }) butin d'un bloc, au joueur concerné ; affichage seulement
 	PitMine = "PitMine", -- ({ pickaxe, backpack, tables, speed, gangues = PitData.publicView }) état personnel, au joueur concerné
-	RestoreReveal = "RestoreReveal", -- ({ itemId, mutationId?, rarityId }) une Gangue restaurée vient d'entrer au musée : la révélation
+	RestoreReveal = "RestoreReveal", -- ({ itemId, mutationId?, rarityId, known? : déjà possédée, pas de carte }) une Gangue restaurée vient d'entrer au musée : la révélation
 	-- Échange (refonte 2026-12-19). Le serveur revalide tout au moment de l'échange (atomique, sans yield).
 	TradeRequest = "TradeRequest", -- (targetUserId: number) proposer un échange
 	TradeRespond = "TradeRespond", -- (accept: boolean) répondre à la proposition reçue

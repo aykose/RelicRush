@@ -34,6 +34,23 @@ function ReserveRules.indexOf(list: { Entry }, id: string): number?
 	return nil
 end
 
+-- Reliques en double (retour du 2026-12-27) : item de la Réserve aussi exposé au musée (`displayed`), ou présent deux fois dans la Réserve.
+-- La mutation ne compte pas : une version dorée d'une relique qu'on a déjà reste un double.
+function ReserveRules.duplicates(list: { Entry }, displayed: { string }): { [string]: boolean }
+	local counts: { [string]: number } = {}
+	for _, itemId in displayed do
+		counts[itemId] = 1
+	end
+	local result: { [string]: boolean } = {}
+	for _, entry in list do
+		counts[entry.item] = (counts[entry.item] or 0) + 1
+		if counts[entry.item] >= 2 then
+			result[entry.item] = true
+		end
+	end
+	return result
+end
+
 -- Retire et rend l'entrée, nil si elle n'existe pas.
 function ReserveRules.take(list: { Entry }, id: string): Entry?
 	local index = ReserveRules.indexOf(list, id)

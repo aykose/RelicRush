@@ -8,6 +8,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BaseUI = require(script.Parent.BaseUI)
+local CodexRules = require(ReplicatedStorage.Shared.CodexRules)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local RebirthRules = require(ReplicatedStorage.Shared.RebirthRules)
@@ -176,6 +177,7 @@ function MarketUI.start()
 		PaddingRight = UDim.new(0, 14),
 	}, body)
 
+	local scroll = BaseUI.scrollMemory(body)
 	local listings: { any } = {}
 	local tab = "buy"
 	local selected: Mine? = nil
@@ -260,6 +262,7 @@ function MarketUI.start()
 			label(body, text("market.empty"), C.INK_SOFT, 1, 40)
 			return
 		end
+		local owned = CodexRules.decode(player:GetAttribute("Codex"))
 		for index, listing in listings do
 			local name, color = describe(listing.itemId, listing.mutationId)
 			local mine = listing.sellerUserId == player.UserId
@@ -268,7 +271,10 @@ function MarketUI.start()
 				index,
 				name,
 				color,
-				text("market.by", tostring(listing.seller)) .. "  ·  " .. Format.number(listing.price),
+				text("market.by", tostring(listing.seller))
+					.. "  ·  "
+					.. Format.number(listing.price)
+					.. (if owned[listing.itemId] and not mine then "  ·  " .. text("relic.owned") else ""),
 				if mine
 					then text("market.remove")
 					elseif armed then text("market.confirm", Format.number(listing.price))
@@ -379,14 +385,16 @@ function MarketUI.start()
 	end
 
 	render = function()
-		clearBody()
 		BaseUI.skinButton(buyTab, if tab == "buy" then "bordeaux" else "bleu")
 		BaseUI.skinButton(sellTab, if tab == "sell" then "bordeaux" else "bleu")
-		if tab == "buy" then
-			renderBuy()
-		else
-			renderSell()
-		end
+		scroll.redraw(if tab == "sell" and selected ~= nil then "price" else tab, function()
+			clearBody()
+			if tab == "buy" then
+				renderBuy()
+			else
+				renderSell()
+			end
+		end)
 	end
 
 	buyTab.Activated:Connect(function()
@@ -408,6 +416,7 @@ function MarketUI.start()
 	local proxy = new("TextButton", { Name = "MarketHudProxy", Visible = false, Size = UDim2.fromOffset(0, 0) }, gui)
 	BaseUI.bindPanel("market", dim, proxy, function()
 		dim.Visible = true
+		scroll.forget()
 		Remotes.get(Remotes.Names.MarketRequest):FireServer()
 		render()
 	end)
