@@ -242,6 +242,18 @@ local function rubbleList(): { string }
 	return list
 end
 
+-- Essai du Tombeau déjà pris pendant cette ouverture : recopié sur le joueur pour l'AFFICHAGE seulement (TombUI).
+local function publishTombDone(player: Player)
+	player:SetAttribute("TombDone", if tombEntered[player.UserId] then true else nil)
+end
+
+local function resetTombEntries()
+	tombEntered = {}
+	for _, player in Players:GetPlayers() do
+		publishTombDone(player)
+	end
+end
+
 local function sendState(target: Player?)
 	local payload = {
 		site = site.id,
@@ -258,6 +270,7 @@ local function sendState(target: Player?)
 		origin = origin(),
 	}
 	if target ~= nil then
+		publishTombDone(target) -- parti puis revenu pendant la même ouverture
 		stateRemote:FireClient(target, payload)
 	else
 		stateRemote:FireAllClients(payload)
@@ -315,7 +328,7 @@ local function buildDoor()
 	anchor.Parent = seal
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "TombPrompt"
-	prompt.ActionText = "" -- le texte est posé par le client, dans sa langue (TombUI)
+	prompt.ActionText = "" -- dessinée par le client (DigPromptUI)
 	prompt.HoldDuration = 0.6
 	prompt.MaxActivationDistance = 12
 	prompt.RequiresLineOfSight = false
@@ -447,7 +460,7 @@ local function reseed()
 	coreBroken = 0
 	tombOpen, collapsing, refilling = false, false, false
 	tombEndsAt, refillAt = 0, 0
-	tombEntered = {}
+	resetTombEntries()
 	seededAt = os.clock()
 	minOpenAt = Workspace:GetServerTimeNow() + Pit.Tomb.minWaitSeconds
 	soonAnnounced = false
@@ -617,12 +630,10 @@ end
 -- Ouverture du Tombeau (Noyau assez creusé ou attente de 1 h dépassée).
 local function openTomb(forced: boolean)
 	tombOpen = true
-	tombEntered = {}
-	for _, player in Players:GetPlayers() do
-		if forced then
-			notify(player, "pit.tombForced")
-		else
-			notify(player, "pit.tombOpen", math.floor(Pit.Tomb.openSeconds / 60))
+	resetTombEntries()
+	if forced then
+		for _, player in Players:GetPlayers() do
+			notify(player, "pit.tombForced") -- dit pourquoi ; sinon le bandeau du Tombeau (TombUI) suffit
 		end
 	end
 	collapseShaft()
@@ -1062,11 +1073,13 @@ end
 -- Appelé au DÉPART du groupe (pas à la fin) : c'est le départ qui compte comme l'essai du joueur.
 function PitService.markTombEntry(player: Player)
 	tombEntered[player.UserId] = true
+	publishTombDone(player)
 end
 
 -- Partie annulée sans faute du joueur (arène en panne) : il retrouve son essai.
 function PitService.unmarkTombEntry(player: Player)
 	tombEntered[player.UserId] = nil
+	publishTombDone(player)
 end
 
 -- Victoire dans le Tombeau : une Gangue Légendaire ou mieux, directement dans l'Atelier (jamais perdue, même sac plein).
@@ -1283,6 +1296,7 @@ function PitService.debugAddCore(count: number): number?
 		return nil
 	end
 	coreBroken += math.max(0, math.floor(count))
+	sendState(nil) -- la barre de la porte (TombUI) suit aussi
 	checkTomb()
 	return coreBroken
 end

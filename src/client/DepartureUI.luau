@@ -5,6 +5,7 @@
 -- (ExpeditionState, ExpeditionQueuedAt, ExpeditionQueueCount) et n'envoie que ExpeditionLeave.
 
 local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -185,9 +186,11 @@ function DepartureUI.start()
 		dim.Visible = queued
 		if queued and unblock == nil then
 			unblock = ScreenFlow.block()
+			ProximityPromptService.Enabled = false -- le bouton « Entrer » de la porte restait visible derrière
 		elseif not queued and unblock ~= nil then
 			unblock()
 			unblock = nil
+			ProximityPromptService.Enabled = true
 		end
 	end
 	for _, name in { "ExpeditionState", "ExpeditionQueuedAt", "ExpeditionQueueCount" } do

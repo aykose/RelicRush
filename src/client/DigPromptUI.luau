@@ -1,6 +1,6 @@
 --!strict
 
--- Invites des Fouilles (2026-12-27) : ramasser un morceau, ouvrir un coffre. Le même bouton que Pouvoir et Esquive (couleurs et forme de la Fouille), avec l'image de
+-- Invites des Fouilles (2026-12-27) : entrer par la porte du Tombeau, ramasser un morceau, ouvrir un coffre. Le même bouton que Pouvoir et Esquive (couleurs et forme de la Fouille), avec l'image de
 -- ce qu'on gagne et le geste dessous, à la place de l'invite grise de Roblox. Une barre se remplit pendant le maintien. Affichage seulement : l'invite reste un
 -- ProximityPrompt du serveur, qui mesure lui-même le maintien et la distance (ExpeditionService).
 
@@ -11,6 +11,7 @@ local TweenService = game:GetService("TweenService")
 
 local BaseUI = require(script.Parent.BaseUI)
 local DigKit = require(script.Parent.DigKit)
+local DigLooks = require(ReplicatedStorage.Shared.Config.DigLooks)
 local Labyrinth = require(ReplicatedStorage.Shared.Config.Labyrinth)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 
@@ -28,15 +29,44 @@ local function adopt(instance: Instance)
 	end
 end
 
-local function build(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInputType, kind: string): () -> ()
+type Face = { look: DigLooks.DigLook, icon: string, label: string, height: number? }
+
+-- Ce que montre l'invite, ou nil si elle n'est pas à nous.
+local function faceOf(prompt: ProximityPrompt): Face?
+	local digId = prompt:GetAttribute("TombDig") -- porte du Tombeau (TombUI)
+	if type(digId) == "string" then
+		local look = DigLooks.get(digId)
+		local done = player:GetAttribute("TombDone") == true
+		return {
+			look = look,
+			icon = if done then "lock" else look.relic,
+			label = Locale.get(player.LocaleId, if done then "tomb.door.done" else "tomb.enter"),
+			height = 0, -- au fond du puits la caméra est serrée : plus haut, le bouton sortait de l'écran
+		}
+	end
+	local kind = prompt:GetAttribute("Chest")
+	if type(kind) ~= "string" then
+		return nil
+	end
 	local look = DigKit.look()
-	local isPiece = kind == "piece"
+	if kind == "piece" then
+		return { look = look, icon = look.relic, label = Locale.get(player.LocaleId, "dig.prompt.piece") }
+	end
 	local config = (Labyrinth.Chests :: any)[kind]
+	return {
+		look = look,
+		icon = "chest",
+		label = Locale.get(player.LocaleId, "dig.prompt.chest", if config ~= nil then config.fragments else 0),
+	}
+end
+
+local function build(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInputType, face: Face): () -> ()
+	local look = face.look
 	local gui = new("BillboardGui", {
 		Name = "DigPrompt",
 		Adornee = prompt.Parent,
 		Size = UDim2.fromOffset(150, 122),
-		StudsOffsetWorldSpace = Vector3.new(0, 3, 0),
+		StudsOffsetWorldSpace = Vector3.new(0, face.height or 3, 0),
 		AlwaysOnTop = true,
 		Active = true,
 		ResetOnSpawn = false,
@@ -59,7 +89,7 @@ local function build(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInp
 		Thickness = 4,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 	}, button)
-	BaseUI.icon(button, if isPiece then look.relic else "chest", {
+	BaseUI.icon(button, face.icon, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromScale(0.86, 0.86),
@@ -81,11 +111,7 @@ local function build(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInp
 		Position = UDim2.fromOffset(0, 80),
 		Size = UDim2.new(1, 0, 0, 22),
 		TextSize = 18,
-		Text = Locale.get(
-			player.LocaleId,
-			if isPiece then "dig.prompt.piece" else "dig.prompt.chest",
-			if config ~= nil then config.fragments else 0
-		),
+		Text = face.label,
 	})
 	local bar = DigKit.bar(gui, {
 		AnchorPoint = Vector2.new(0.5, 0),
@@ -164,11 +190,11 @@ function DigPromptUI.start()
 		end
 	end)
 	ProximityPromptService.PromptShown:Connect(function(prompt, inputType)
-		local kind = prompt:GetAttribute("Chest")
-		if type(kind) ~= "string" then
+		local face = faceOf(prompt)
+		if face == nil then
 			return
 		end
-		local remove = build(prompt, inputType, kind)
+		local remove = build(prompt, inputType, face)
 		prompt.PromptHidden:Once(remove)
 	end)
 end

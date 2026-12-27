@@ -1370,3 +1370,7 @@ Choix du propriétaire entre le masque et le sarcophage : le sarcophage.
   (4) Messages sans cadre (`RunBannerUI`), explication de la première Fouille en 3 images (`DigIntroUI`), invites des coffres et morceaux au style des boutons de
   combat (`DigPromptUI`). Le compte des morceaux s'affichait « {0}/{1} » : les nombres n'étaient pas transmis au texte.
   (5) Coffre de la salle au trésor (Égypte) : gardé, il annonce ses 10 Fragments. L'énigme sera revue plus tard, ou pas.
+- 2026-12-27 (interface du Tombeau au nouveau style) : même bandeau velours et or pour le Tombeau, l'Effondrement et la Ferveur (image, titre doré, détail, temps à droite).
+  La porte scellée montre une barre (blocs du Noyau cassés) et le temps minimum restant ; ouverte, elle a un gros bouton « Entrer » (`DigPromptUI`).
+  Le message « le Tombeau est ouvert » est supprimé : le bandeau le dit déjà (seule l'ouverture forcée après 1 h garde son message, qui dit pourquoi).
+  Un joueur qui a déjà fait ce Tombeau ne voit plus le bandeau, et la porte dit « Déjà visité » (attribut `TombDone`, affichage seulement).
