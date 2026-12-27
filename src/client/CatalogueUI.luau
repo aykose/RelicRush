@@ -81,7 +81,7 @@ function CatalogueUI.start()
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -12, 0, 108),
 		Size = UDim2.fromOffset(126, 38),
-		Font = Enum.Font.GothamBold,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 20,
 		Text = text("ui.catalogue"),
 	}, gui)
@@ -106,7 +106,7 @@ function CatalogueUI.start()
 
 	local function label(parent: Instance, props: { [string]: any }): TextLabel
 		props.BackgroundTransparency = props.BackgroundTransparency or 1
-		props.Font = props.Font or Enum.Font.GothamBold
+		props.Font = props.Font or Enum.Font.FredokaOne
 		props.TextColor3 = props.TextColor3 or C.TEXT
 		props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
 		return new("TextLabel", props, parent)
@@ -279,7 +279,7 @@ function CatalogueUI.start()
 				BackgroundColor3 = C.WHITE,
 			}, grid)
 			new("UICorner", { CornerRadius = UDim.new(0, 9) }, cell)
-			local base = if known then color else Color3.fromRGB(96, 84, 128)
+			local base = if known then color else Color3.fromRGB(92, 40, 52)
 			new("UIGradient", { Color = ColorSequence.new(base:Lerp(C.WHITE, 0.3), base), Rotation = 90 }, cell)
 			BaseUI.brass(cell, 1.5)
 			-- Découverte : son modèle 3D (l'amphore attend pendant le chargement) ; inconnue : silhouette sombre. Nom court dessous.
@@ -288,7 +288,7 @@ function CatalogueUI.start()
 				AnchorPoint = Vector2.new(0.5, 0),
 				Position = UDim2.new(0.5, 0, 0, 5),
 				Size = UDim2.fromOffset(44, 44),
-				ImageColor3 = if known then C.WHITE else Color3.fromRGB(46, 34, 66),
+				ImageColor3 = if known then C.WHITE else Color3.fromRGB(36, 8, 14),
 			})
 			if known then
 				ModelView.preview(cell, item.id, color, {

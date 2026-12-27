@@ -316,7 +316,7 @@ local function buildCover(top: CFrame, parent: Instance): Model
 	label.Position = UDim2.fromScale(0.1, 0.25)
 	label.Size = UDim2.fromScale(0.8, 0.4)
 	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.GothamBold
+	label.Font = Enum.Font.FredokaOne
 	label.TextScaled = true
 	label.TextColor3 = BaseUI.Colors.GOLD_LIGHT
 	label.Text = text("workshop.locked")
@@ -362,7 +362,7 @@ local function buildGui(top: CFrame, parent: Instance): (BillboardGui, Frame, Te
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.GothamBold
+	label.Font = Enum.Font.FredokaOne
 	label.TextScaled = true
 	label.TextColor3 = Color3.new(1, 1, 1)
 	label.TextStrokeTransparency = 0.3
@@ -398,7 +398,7 @@ local function buildSign(cf: CFrame, parent: Instance): TextLabel
 	local title = Instance.new("TextLabel")
 	title.Size = UDim2.fromScale(1, 0.6)
 	title.BackgroundTransparency = 1
-	title.Font = Enum.Font.GothamBlack
+	title.Font = Enum.Font.FredokaOne
 	title.TextScaled = true
 	title.TextColor3 = BaseUI.Colors.GOLD_LIGHT
 	title.Text = text("workshop.sign")
@@ -412,7 +412,7 @@ local function buildSign(cf: CFrame, parent: Instance): TextLabel
 	waiting.Position = UDim2.fromScale(0, 0.6)
 	waiting.Size = UDim2.fromScale(1, 0.34)
 	waiting.BackgroundTransparency = 1
-	waiting.Font = Enum.Font.GothamBold
+	waiting.Font = Enum.Font.FredokaOne
 	waiting.TextScaled = true
 	waiting.TextColor3 = Color3.fromRGB(240, 228, 200)
 	waiting.Text = ""
@@ -627,7 +627,7 @@ local function playReveal(station: Station, gangue: Gangue, reveal: Reveal)
 		local name = Instance.new("TextLabel")
 		name.Size = UDim2.fromScale(1, 1)
 		name.BackgroundTransparency = 1
-		name.Font = Enum.Font.GothamBlack
+		name.Font = Enum.Font.FredokaOne
 		name.TextScaled = true
 		name.TextColor3 = BaseUI.readable(description.color)
 		name.TextStrokeTransparency = 0.2

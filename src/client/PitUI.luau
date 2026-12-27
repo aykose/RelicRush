@@ -18,11 +18,11 @@ local DynamiteUI = require(script.Parent.DynamiteUI)
 local PitAltarView = require(script.Parent.PitAltarView)
 local PitWingUI = require(script.Parent.PitWingUI)
 local ModelView = require(script.Parent.ModelView)
+local WorkshopUI = require(script.Parent.WorkshopUI)
 local WorkshopView = require(script.Parent.WorkshopView)
 local ScreenFlow = require(script.Parent.ScreenFlow)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
-local PitRules = require(ReplicatedStorage.Shared.PitRules)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
@@ -44,47 +44,12 @@ local function clock(seconds: number): string
 	return string.format("%d:%02d", total // 60, total % 60)
 end
 
-local COLUMN_WIDTH = 180
-local COLUMN_HEIGHT = 222 -- pastille ami + sac + Améliorations + dépôt + Atelier (ménage du 2026-12-20 : colonne plus petite)
-
--- Bouton du kit (relief, contour, texte détouré) avec une icône à gauche : plus de bouton plat « fait main ».
-local function kitButton(parent: Instance, name: string, order: number, kind: string, icon: string): TextButton
-	local button = new("TextButton", {
-		Name = name,
-		LayoutOrder = order,
-		Size = UDim2.new(1, 0, 0, 42),
-		TextSize = 18,
-		Text = "",
-	}, parent)
-	BaseUI.skinButton(button, kind)
-	BaseUI.buttonIcon(button, icon, 26, -(COLUMN_WIDTH / 2) + 22)
-	BaseUI.insetText(button, 36)
-	return button
-end
-
--- Étiquette d'information (Atelier) : rien à toucher, donc pas de relief, fond nuit, contour, texte crème à taille plafonnée.
-local function infoLabel(parent: Instance, name: string, order: number, height: number, maxText: number): TextLabel
-	local label = new("TextLabel", {
-		Name = name,
-		LayoutOrder = order,
-		Size = UDim2.new(1, 0, 0, height),
-		BackgroundColor3 = C.NIGHT,
-		BackgroundTransparency = 0.1,
-		Font = Enum.Font.GothamBlack,
-		TextColor3 = C.TEXT,
-		TextScaled = true,
-		TextWrapped = true,
-	}, parent)
-	new("UICorner", { CornerRadius = UDim.new(0, 10) }, label)
-	new("UIStroke", { Color = C.OUTLINE, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, label)
-	new("UIPadding", {
-		PaddingLeft = UDim.new(0, 8),
-		PaddingRight = UDim.new(0, 8),
-		PaddingTop = UDim.new(0, 4),
-		PaddingBottom = UDim.new(0, 4),
-	}, label)
-	new("UITextSizeConstraint", { MaxTextSize = maxText }, label)
-	return label
+-- Colonne de droite : Sac, Outils, Atelier au bord ; la Dynamite et la pastille « ami » à leur gauche.
+local ROW = BaseUI.ROUND_HEIGHT + 1
+local COLUMN_WIDTH = BaseUI.ROUND_WIDTH * 2 + 8
+local COLUMN_HEIGHT = ROW * 3 - 6 -- le nom du dernier bouton finit un peu avant le bas de sa case
+local function at(column: number, row: number): UDim2
+	return UDim2.fromOffset(column * (BaseUI.ROUND_WIDTH + 8), row * ROW)
 end
 
 function PitUI.start()
@@ -100,7 +65,6 @@ function PitUI.start()
 	}, player:WaitForChild("PlayerGui"))
 	BaseUI.hideInExpedition(gui)
 
-	-- Colonne de droite : sac, Améliorations (une page pour pioche, sac, tables, vitesse et sécurité : ménage du HUD 2026-12-20), dépôt, Atelier.
 	local column = new("Frame", {
 		Name = "Column",
 		AnchorPoint = Vector2.new(1, 0),
@@ -108,22 +72,17 @@ function PitUI.start()
 		Size = UDim2.fromOffset(COLUMN_WIDTH, COLUMN_HEIGHT),
 		BackgroundTransparency = 1,
 	}, gui)
-	new("UIListLayout", {
-		Padding = UDim.new(0, 6),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-		VerticalAlignment = Enum.VerticalAlignment.Top,
-	}, column)
 	-- Petit écran (vu au simulateur iPhone le 2026-12-19 : 750 x 381, la colonne de 360 px débordait en haut et couvrait les pièces) :
 	-- la colonne se réduit pour tenir entre le panneau des pièces (en haut) et le bas de l'écran.
 	-- Sur tactile, la colonne se place à GAUCHE du bouton de saut (il était dessous : sauter sert à sortir d'un trou du Gouffre).
 	local columnScale = new("UIScale", {}, column)
-	local TOP = 90 -- sous le panneau des pièces et la ligne d'objectif
+	local TOP = 88 -- sous le panneau des pièces et la ligne d'objectif
 	local margin = 6 -- px entre la colonne et le bord de la zone sûre (négatif : dans la bande de l'encoche)
 	local function fitColumn()
 		local size = gui.AbsoluteSize
 		local bottom = size.Y - 12
 		-- Échelle : la plus petite entre « tenir en hauteur » et « suivre la largeur de l'écran » (comme HeistUI).
-		local scale = math.min(math.clamp((bottom - TOP) / COLUMN_HEIGHT, 0.55, 1), math.clamp(size.X / 1100, 0.68, 1))
+		local scale = math.min(math.clamp((bottom - TOP) / COLUMN_HEIGHT, 0.55, 1), BaseUI.hudScale(gui))
 		columnScale.Scale = scale
 		-- Collée au bord droit ; décalée à gauche du bouton de saut seulement si elle descend jusqu'à lui.
 		local right = margin
@@ -160,13 +119,15 @@ function PitUI.start()
 	player:GetAttributeChangedSignal("NetShown"):Connect(updateNetShown)
 	updateNetShown()
 
-	-- Toucher le sac montre son contenu par taille de Gangue (BagUI, 2026-12-22). Vrai bouton du kit depuis le 2026-12-27 : c'était une
-	-- étiquette plate, on ne voyait pas qu'elle se touchait. Bleu, rouge quand le sac est plein.
+	-- Le sac s'ouvre au toucher (contenu par taille de Gangue) ; sa pastille devient rouge quand il est plein.
 	BagUI.start()
-	local bagButton = kitButton(column, "Bag", 1, "bleu", "bag")
-	local bagKind = "bleu"
+	WorkshopUI.start()
+	local bagRound = BaseUI.roundButton(
+		column,
+		{ name = "Bag", kind = "noyer", icon = "bag", label = text("hud.bag"), position = at(1, 0) }
+	)
+	local bagButton = bagRound.button
 	local function openBag()
-		BaseUI.playClick()
 		BaseUI.openPanel("bag")
 	end
 	bagButton.Activated:Connect(openBag)
@@ -175,55 +136,55 @@ function PitUI.start()
 	-- Pastille « ami à côté » : le serveur pose l'attribut PitFriendBonus (un ami Roblox creuse à moins de 30 studs : +10 % de chance de Gangue).
 	local friendChip = new("TextLabel", {
 		Name = "FriendBonus",
-		LayoutOrder = 0,
-		Size = UDim2.new(1, 0, 0, 26),
+		Position = UDim2.fromOffset(-26, 24),
+		Size = UDim2.fromOffset(BaseUI.ROUND_WIDTH + 28, 28),
 		BackgroundColor3 = C.FOREST,
-		Font = Enum.Font.GothamBlack,
+		Font = Enum.Font.FredokaOne,
 		TextColor3 = C.INK,
 		TextScaled = true,
-		Text = text("pit.ui.friend"),
+		Text = text("hud.friendBonus"),
 		Visible = false,
 	}, column)
-	new("UICorner", { CornerRadius = UDim.new(0, 10) }, friendChip)
-	new("UIStroke", { Color = C.OUTLINE, Thickness = 2 }, friendChip)
-	new("UITextSizeConstraint", { MaxTextSize = 16 }, friendChip)
+	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, friendChip)
+	new("UIStroke", { Color = C.OUTLINE, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, friendChip)
+	new("UITextSizeConstraint", { MaxTextSize = 18 }, friendChip)
 	local function updateFriendChip()
 		friendChip.Visible = player:GetAttribute("PitFriendBonus") == true
 	end
 	player:GetAttributeChangedSignal("PitFriendBonus"):Connect(updateFriendChip)
 	updateFriendChip()
 
-	local upgradesButton = kitButton(column, "Upgrades", 2, "bordeaux", "arrow_up")
-	upgradesButton.Text = text("upgrades.open")
-	local depositButton = kitButton(column, "Deposit", 4, "vert", "flask")
+	local upgradesButton = BaseUI.roundButton(
+		column,
+		{ name = "Upgrades", kind = "laiton", icon = "pick", label = text("hud.tools"), position = at(1, 1) }
+	).button
+	local workshop = BaseUI.roundButton(
+		column,
+		{ name = "Workshop", kind = "vert", icon = "brush", label = text("hud.workshop"), position = at(1, 2) }
+	)
 	-- Sélecteur d'Aile : plus de bouton ici (2026-12-22, « trop de boutons »), un autel au bord du Gouffre l'ouvre.
 	PitWingUI.start()
 	PitAltarView.start()
 
 	-- Dynamite (2026-12-22) : visible près du Gouffre. Elle ouvre une fenêtre : jamais utilisée d'un seul toucher (elle est payée en Robux).
 	DynamiteUI.start()
-	local dynamiteButton = kitButton(column, "Dynamite", 5, "bordeaux", "bolt")
-	dynamiteButton.Visible = false
-	dynamiteButton.Activated:Connect(function()
-		BaseUI.playClick()
+	local dynamite = BaseUI.roundButton(
+		column,
+		{ name = "Dynamite", kind = "velours", icon = "bolt", label = text("hud.dynamite"), position = at(0, 1) }
+	)
+	dynamite.cell.Visible = false
+	dynamite.button.Activated:Connect(function()
 		BaseUI.openPanel("dynamite")
 	end)
 
-	local workshopLabel = infoLabel(column, "Workshop", 7, 40, 17)
-
-	local depositRemote = Remotes.get(Remotes.Names.PitDeposit)
 	local function openUpgrades()
-		BaseUI.playClick()
 		BaseUI.openPanel("upgrades") -- UpgradesUI
 	end
 	upgradesButton.Activated:Connect(openUpgrades)
 	Gamepad.button("Upgrades", upgradesButton, Controls.Pad.upgrades, openUpgrades, "left")
-	local function deposit()
-		BaseUI.playClick()
-		depositRemote:FireServer()
-	end
-	depositButton.Activated:Connect(deposit)
-	Gamepad.button("Deposit", depositButton, Controls.Pad.deposit, deposit, "left")
+	-- Atelier : vide le sac sur les tables et montre le temps restant (WorkshopUI).
+	workshop.button.Activated:Connect(WorkshopUI.use)
+	Gamepad.button("Deposit", workshop.button, Controls.Pad.deposit, WorkshopUI.use, "left")
 
 	-- Les prix des améliorations sont dans la page Améliorations (UpgradesUI).
 	local mine: any = nil
@@ -232,22 +193,13 @@ function PitUI.start()
 		if mine == nil then
 			return
 		end
-		-- Site du JOUEUR (envoyé avec ses données) : ses prix ; à défaut, celui du Gouffre.
-		local mySiteId = if type(mine.site) == "string" then mine.site else siteId
-		local currentSite = PitRules.getSite(mySiteId) or PitRules.getSite("Classic")
-		if currentSite == nil then
-			return
-		end
-		local bag, queued, restoring, ready = 0, 0, 0, 0
+		local bag, ready = 0, 0
 		local soonest = math.huge
 		local now = Workspace:GetServerTimeNow()
 		for _, g in mine.gangues or {} do
 			if g.state == "bag" then
 				bag += 1
-			elseif g.state == "queued" then
-				queued += 1
 			elseif g.state == "restoring" then
-				restoring += 1
 				if type(g.startedAt) == "number" and type(g.duration) == "number" then
 					soonest = math.min(soonest, g.startedAt + g.duration - now)
 				end
@@ -256,29 +208,20 @@ function PitUI.start()
 			end
 		end
 		BagUI.update(mine.gangues or {})
+		WorkshopUI.update(mine, siteId)
 		DynamiteUI.update(mine.dynamite)
-		dynamiteButton.Text = text("dynamite.button", DynamiteUI.owned())
-		dynamiteButton.Visible = BaseUI.tutorialDone() and DynamiteUI.nearPit() and DynamiteUI.useful()
+		local owned = DynamiteUI.owned()
+		dynamite.setBadge(if owned > 0 then tostring(owned) else nil, C.BRASS_DARK)
+		dynamite.cell.Visible = BaseUI.tutorialDone() and DynamiteUI.nearPit() and DynamiteUI.useful()
 		PitWingUI.update(mine.lootWing, mine.wingReadyAt)
-		bagButton.Text = text("pit.ui.bag", bag, mine.capacity or ToolRules.capacity(mine.backpack, false))
-		local kind = if bag >= (mine.capacity or 5) then "velours" else "bleu"
-		if kind ~= bagKind then
-			bagKind = kind
-			BaseUI.skinButton(bagButton, kind)
-		end
-		depositButton.Text = text("pit.ui.deposit")
-		depositButton.Visible = bag > 0
-		local line = text("pit.ui.workshop", restoring, mine.tables)
-		if restoring > 0 and soonest < math.huge then
-			line ..= "  " .. text("pit.ui.restoring", clock(soonest))
-		end
-		if queued > 0 then
-			line ..= "  " .. text("pit.ui.queue", queued)
-		end
-		if ready > 0 then
-			line ..= "  " .. text("pit.ui.ready")
-		end
-		workshopLabel.Text = line
+		local capacity = mine.capacity or ToolRules.capacity(mine.backpack, false)
+		bagRound.setBadge(`{bag}/{capacity}`, if bag >= capacity then nil else C.BRASS_DARK)
+		-- L'aura seulement quand il y a quelque chose à restaurer ; la pastille montre la prochaine relique prête.
+		BaseUI.aura(workshop.button, bag > 0)
+		workshop.setBadge(
+			if ready > 0 then "!" elseif soonest < math.huge then clock(soonest) else nil,
+			if ready > 0 then nil else C.BRASS_DARK
+		)
 	end
 
 	Remotes.get(Remotes.Names.PitMine).OnClientEvent:Connect(function(payload: any)
@@ -321,7 +264,7 @@ function PitUI.start()
 			Position = UDim2.fromScale(0.5, 0.32 + row),
 			Size = UDim2.fromOffset(if big then 420 else 220, if seconds ~= nil then 34 elseif big then 56 else 36), -- « déjà possédée » : une ligne
 			BackgroundTransparency = 1,
-			Font = Enum.Font.GothamBlack,
+			Font = Enum.Font.FredokaOne,
 			TextColor3 = color,
 			TextStrokeTransparency = 0,
 			TextStrokeColor3 = C.OUTLINE,
@@ -445,7 +388,7 @@ function PitUI.start()
 					LayoutOrder = order,
 					Size = UDim2.new(0.9, 0, 0, height),
 					BackgroundTransparency = 1,
-					Font = Enum.Font.GothamBlack,
+					Font = Enum.Font.FredokaOne,
 					TextColor3 = color,
 					TextScaled = true,
 					Text = value,

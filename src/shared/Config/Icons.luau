@@ -1,6 +1,9 @@
 --!strict
 
 -- 2026-11-16 : les icônes 3D Blender (tools/blender/ui_icons.py, assets/ui/icons3d) ne sont gardées que pour les reliques (amphora = silhouette du catalogue) ; tout le reste est revenu aux icônes d'origine. Les autres rendus 3D restent dans assets/ui/icons3d.
+-- 2026-12-27 : style « Velours et or », rendus Blender avec contour sombre (tools/blender/ui_icons_v2.py, assets/ui/icons_v2/final) : coin, bag, pick,
+-- museum, friends, chest, rebirth, amphora, scarab, brush, lock, close, gangue, puis gift, crown, flask, star, bolt, book, gem, frame, bell,
+-- check, arrow_up, arrow_white, question, ticket, net, person, chest_choice. Contour : tools/blender/ui_icons_v2_outline.py.
 -- Icônes de l'interface. 2026-11-09 : la plupart viennent de la bibliothèque Stud-UI (1022 icônes cartoon « 1st Outline », MIT, hébergées sur Roblox ; catalogue dans
 -- .claude/skills/stud-ui-clean-roblox/references/icon-catalog.md). Restent nos propres images (tools/icons/make_icons.py) pour ce que Stud-UI n'a pas : amphora, net, arrow_white. frame = trophée (vitrines), bell = bouclier (alarme).
 -- Pour changer une icône : régénérer le PNG, le téléverser (outil upload_image), remplacer l'identifiant ici. Aucun identifiant en dur dans les écrans : toujours `Icons.get(nom)`.
@@ -8,35 +11,41 @@
 local Icons = {}
 
 Icons.Ids = {
-	coin = "rbxassetid://81781760189273",
-	gem = "rbxassetid://78816608245900",
-	bell = "rbxassetid://116965577082727",
-	bag = "rbxassetid://81391800986893",
-	chest = "rbxassetid://96112047202196",
-	book = "rbxassetid://116366045684496",
-	gift = "rbxassetid://112283631133933",
-	rebirth = "rbxassetid://79642633995767",
-	bolt = "rbxassetid://127328968787687",
-	crown = "rbxassetid://99075977473111",
-	ticket = "rbxassetid://121825811165728",
-	star = "rbxassetid://105103627769338",
-	frame = "rbxassetid://85191169051998",
-	flask = "rbxassetid://118252360438374",
+	scarab = "rbxassetid://129042835448643",
+	gangue = "rbxassetid://99568800667131",
+	pick = "rbxassetid://101884200704986",
+	museum = "rbxassetid://88059403714556",
+	close = "rbxassetid://85546901538617",
+	brush = "rbxassetid://82444341849354",
+	coin = "rbxassetid://111617118062859",
+	gem = "rbxassetid://116624171636357",
+	bell = "rbxassetid://125042104409701",
+	bag = "rbxassetid://139143772469865",
+	chest = "rbxassetid://86996459861520",
+	book = "rbxassetid://124487985833824",
+	gift = "rbxassetid://126712165955728",
+	rebirth = "rbxassetid://132049221164084",
+	bolt = "rbxassetid://113592314507298",
+	crown = "rbxassetid://139212321449372",
+	ticket = "rbxassetid://121649750977734",
+	star = "rbxassetid://106195353359900",
+	frame = "rbxassetid://99089012378177",
+	flask = "rbxassetid://113776891370936",
 	clover = "rbxassetid://83040598127035",
-	arrow_up = "rbxassetid://120868141819368",
-	arrow_white = "rbxassetid://70582126899993",
-	check = "rbxassetid://75340450258025",
-	lock = "rbxassetid://99673707827333",
-	person = "rbxassetid://84565274576236",
-	friends = "rbxassetid://104726247016522",
-	question = "rbxassetid://108603309206651",
-	amphora = "rbxassetid://131464797699289",
-	home = "rbxassetid://113557408634141",
-	net = "rbxassetid://113377391200616",
-	chest_choice = "rbxassetid://108603309206651", -- caisse « Aile au choix » (violette, étoile)
-	coins_s = "rbxassetid://81781760189273", -- pile de pièces
-	coins_m = "rbxassetid://81781760189273", -- sac de pièces
-	coins_l = "rbxassetid://81781760189273", -- coffre qui déborde de pièces
+	arrow_up = "rbxassetid://136498463794318",
+	arrow_white = "rbxassetid://84270964379323",
+	check = "rbxassetid://121221995149922",
+	lock = "rbxassetid://94945318455040",
+	person = "rbxassetid://99388921714879",
+	friends = "rbxassetid://75663404215320",
+	question = "rbxassetid://120885867876882",
+	amphora = "rbxassetid://111184828601181",
+	home = "rbxassetid://88059403714556",
+	net = "rbxassetid://94377645431540",
+	chest_choice = "rbxassetid://81342191465698", -- caisse « Aile au choix » (violette, étoile)
+	coins_s = "rbxassetid://111617118062859", -- pile de pièces
+	coins_m = "rbxassetid://111617118062859", -- sac de pièces
+	coins_l = "rbxassetid://111617118062859", -- coffre qui déborde de pièces
 	sword = "rbxassetid://115124820780410", -- Stud-UI « Sword 1st Outline » : bouton Pouvoir du combat
 	shoe = "rbxassetid://98292714980053", -- Stud-UI « Blue Shoe 1st Outline » : bouton Esquive
 	teleporter = "rbxassetid://94460672023499", -- Stud-UI « Teleporter 1st Outline » : bouton Quitter la Fouille

@@ -54,13 +54,13 @@ function HeistUI.start()
 		Size = UDim2.fromOffset(300, 34),
 		BackgroundColor3 = C.PARCH,
 		BackgroundTransparency = 0.1,
-		Font = Enum.Font.GothamBlack,
+		Font = Enum.Font.FredokaOne,
 		TextColor3 = C.TEXT,
 		TextScaled = true,
 		Visible = false,
 	}, gui)
 	ScreenFlow.stack(banner, 3) -- pile du haut : sous les bandeaux d'ordre plus petit, jamais par-dessus (Nuit des Voleurs)
-	new("UICorner", { CornerRadius = UDim.new(0, 12) }, banner)
+	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, banner)
 	new("UIPadding", {
 		PaddingLeft = UDim.new(0, 12),
 		PaddingRight = UDim.new(0, 12),
@@ -107,13 +107,13 @@ function HeistUI.start()
 			local ready = BaseUI.tutorialDone() -- un débutant ne peut pas être volé : rien pendant le tutoriel
 			if phase.active and ready then
 				banner.Visible = true
-				banner.Size = UDim2.fromOffset(500, 60) -- deux lignes lisibles sur téléphone (vu en Play : 44 px rendait le texte minuscule)
+				banner.Size = UDim2.fromOffset(420, 42)
 				banner.BackgroundColor3 = C.BORDEAUX
 				stroke.Color = C.OUTLINE
 				banner.Text = text("heist.active", clock(phase.endsIn))
 			elseif phase.warning and ready then
 				banner.Visible = true
-				banner.Size = UDim2.fromOffset(500, 60)
+				banner.Size = UDim2.fromOffset(420, 42)
 				banner.BackgroundColor3 = C.VELVET
 				banner.Text = text("heist.warning", clock(phase.startsIn))
 			elseif phase.startsIn <= NEXT_SHOWN_BELOW and not phase.active and ready then

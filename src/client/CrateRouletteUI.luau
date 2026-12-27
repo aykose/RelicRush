@@ -15,6 +15,7 @@ local ConveyorView = require(script.Parent.ConveyorView)
 local BaseUI = require(script.Parent.BaseUI)
 local CrateRevealUI = require(script.Parent.CrateRevealUI)
 local EgyptUI = require(script.Parent.EgyptUI)
+local ModelView = require(script.Parent.ModelView)
 local Crates = require(ReplicatedStorage.Shared.Config.Crates)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
@@ -158,8 +159,15 @@ local function fillerItem(rng: Random, crateId: string): string
 	return pool[rng:NextInteger(1, math.max(1, #pool))] or Relics.Items[1].id
 end
 
--- Une carte de relique : dégradé aux couleurs de la rareté, gemme, nom.
-local function relicCard(parent: Instance, info: CardInfo, width: number, height: number, small: boolean): Frame
+-- Une carte de relique : dégradé aux couleurs de la rareté, la relique en 3D (immobile), nom. Sans modèle : la gemme.
+local function relicCard(
+	parent: Instance,
+	itemId: string,
+	info: CardInfo,
+	width: number,
+	height: number,
+	small: boolean
+): Frame
 	local card = new("Frame", {
 		Size = UDim2.fromOffset(width, height),
 		BackgroundColor3 = info.color:Lerp(Color3.new(0, 0, 0), 0.55),
@@ -167,19 +175,27 @@ local function relicCard(parent: Instance, info: CardInfo, width: number, height
 	new("UICorner", { CornerRadius = UDim.new(0, 10) }, card)
 	new("UIStroke", { Color = info.shown, Thickness = 2 }, card)
 	ui.vertical(card, info.color:Lerp(Color3.new(0, 0, 0), 0.25), info.color:Lerp(Color3.new(0, 0, 0), 0.7))
-	ui.gem(
-		card,
-		if small then 22 else 34,
-		UDim2.new(0.5, 0, 0, if small then 3 else 8),
-		Vector2.new(0.5, 0),
-		info.shown
-	)
+	local side = if small then 32 else 58
+	local preview = ModelView.preview(card, itemId, info.shown, {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 1),
+		Size = UDim2.fromOffset(side, side),
+	}, function() end)
+	if preview == nil then
+		ui.gem(
+			card,
+			if small then 22 else 34,
+			UDim2.new(0.5, 0, 0, if small then 3 else 8),
+			Vector2.new(0.5, 0),
+			info.shown
+		)
+	end
 	new("TextLabel", {
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -3),
-		Size = UDim2.new(1, -6, 0, if small then 28 else 36),
+		Size = UDim2.new(1, -6, 0, if small then 24 else 30),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBold,
+		Font = Enum.Font.FredokaOne,
 		TextSize = if small then 10 else 13,
 		TextColor3 = C.TEXT,
 		TextWrapped = true,
@@ -200,7 +216,7 @@ local function cardBack(parent: Instance): Frame
 	new("TextLabel", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBlack,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 32,
 		TextColor3 = C.INK,
 		Text = "?",
@@ -294,7 +310,7 @@ function CrateRouletteUI.play(crateId: string, list: any)
 		),
 		Size = UDim2.new(1, -44, 0, if single then 56 else 48),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBold,
+		Font = Enum.Font.FredokaOne,
 		TextSize = if single then 17 else 15,
 		TextColor3 = K.SEPIA,
 		TextWrapped = true,
@@ -306,7 +322,7 @@ function CrateRouletteUI.play(crateId: string, list: any)
 		Position = UDim2.new(0.5, 0, 1, -34),
 		Size = UDim2.new(1, -60, 0, 18),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamMedium,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 14,
 		TextColor3 = K.INK_SOFT,
 		Text = text("roulette.skip"),
@@ -437,9 +453,11 @@ function CrateRouletteUI.play(crateId: string, list: any)
 		local pitch = CARD_W + CARD_GAP
 		local cards: { Frame } = {}
 		for index = 1, REEL_CARDS do
-			local info = if index == LANDING_INDEX then infos[1] else infoOf(fillerItem(rng, crateId), nil)
+			local landing = index == LANDING_INDEX
+			local itemId = if landing then entries[1].itemId else fillerItem(rng, crateId)
+			local info = if landing then infos[1] else infoOf(itemId, nil)
 			if info ~= nil then
-				local c = relicCard(strip, info, CARD_W, CARD_H, false)
+				local c = relicCard(strip, itemId, info, CARD_W, CARD_H, false)
 				c.Position = UDim2.fromOffset((index - 1) * pitch, (REEL_H - CARD_H) / 2)
 				cards[index] = c
 			end
@@ -549,7 +567,7 @@ function CrateRouletteUI.play(crateId: string, list: any)
 			slot:SetAttribute("Revealed", true)
 			local function swap()
 				slot:ClearAllChildren()
-				local face = relicCard(slot, infos[index], GRID_W, GRID_H, true)
+				local face = relicCard(slot, entries[index].itemId, infos[index], GRID_W, GRID_H, true)
 				if infos[index].order >= GOOD_ORDER and animated then
 					local pulse = new("UIScale", { Scale = 1 }, face)
 					TweenService:Create(

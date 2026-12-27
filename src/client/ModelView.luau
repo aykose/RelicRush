@@ -262,7 +262,7 @@ function ModelView.preview(
 			onStill()
 			return
 		end
-		local angle = 0
+		local angle = math.pi - 0.5 -- commence de face (l'avant des modèles est à -Z)
 		local connection: RBXScriptConnection
 		connection = game:GetService("RunService").RenderStepped:Connect(function(dt)
 			if viewport.Parent == nil then

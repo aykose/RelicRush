@@ -75,7 +75,7 @@ end
 local function label(parent: Instance, props: { [string]: any }): TextLabel
 	local base: { [string]: any } = {
 		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBold,
+		Font = Enum.Font.FredokaOne,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 	}
@@ -101,7 +101,7 @@ local function rowButton(row: Instance, x: number, width: number, caption: strin
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, x, 0.5, 0),
 		Size = UDim2.fromOffset(width, 40),
-		Font = Enum.Font.GothamBold,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 15,
 		TextWrapped = true,
 		Text = caption,
@@ -141,7 +141,7 @@ function ReserveUI.start()
 		Position = UDim2.new(1, 4, 0, -4),
 		Size = UDim2.fromOffset(24, 24),
 		BackgroundColor3 = C.BORDEAUX_LIGHT,
-		Font = Enum.Font.GothamBold,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 14,
 		TextColor3 = C.TEXT,
 		Text = "0",
@@ -252,7 +252,7 @@ function ReserveUI.start()
 			label(row, {
 				Position = UDim2.fromOffset(10, 29),
 				Size = UDim2.new(1, -150, 0, 20),
-				Font = Enum.Font.GothamMedium,
+				Font = Enum.Font.FredokaOne,
 				TextSize = 14,
 				TextColor3 = C.INK_SOFT,
 				Text = text("ui.perSecond", Format.number(relic.income))
@@ -286,7 +286,7 @@ function ReserveUI.start()
 			label(row, {
 				Position = UDim2.fromOffset(10, 29),
 				Size = UDim2.new(1, -290, 0, 20),
-				Font = Enum.Font.GothamMedium,
+				Font = Enum.Font.FredokaOne,
 				TextSize = 14,
 				TextColor3 = if entry.duplicate then C.GOLD_LIGHT else C.INK_SOFT,
 				Text = text("ui.perSecond", Format.number(entry.income)) .. "  ·  " .. text(

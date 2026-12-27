@@ -59,7 +59,7 @@ local function createModel(): BasePart
 	text.BackgroundColor3 = Color3.fromRGB(58, 31, 51)
 	text.BackgroundTransparency = 0.2
 	text.TextScaled = true
-	text.Font = Enum.Font.GothamBold
+	text.Font = Enum.Font.FredokaOne
 	text.TextStrokeTransparency = 1
 	text.Parent = gui
 	local corner = Instance.new("UICorner")

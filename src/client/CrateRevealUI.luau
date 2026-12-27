@@ -56,12 +56,13 @@ function CrateRevealUI.close()
 	end
 end
 
--- Un moment à la fois (ScreenFlow) : la carte attend qu'aucun autre écran ne soit au centre.
+-- Tout de suite : le joueur vient d'ouvrir la caisse, et cet écran couvre tout (il attendait parfois la fin d'une astuce du tutoriel).
+-- Il prend quand même un tour dans la file : les autres écrans attendent qu'il se ferme.
 function CrateRevealUI.show(crateId: string, reveal: Reveal)
+	CrateRevealUI.build(crateId, reveal)
+	local shown = current
 	ScreenFlow.show("crate", function(done)
-		CrateRevealUI.build(crateId, reveal)
-		local shown = current
-		if shown == nil then
+		if shown == nil or shown.Parent == nil then
 			done()
 		else
 			shown.Destroying:Once(done)
@@ -84,12 +85,11 @@ function CrateRevealUI.build(crateId: string, reveal: Reveal)
 		ResetOnSpawn = false,
 		DisplayOrder = 21,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
-		IgnoreGuiInset = true,
+		ScreenInsets = Enum.ScreenInsets.None, -- le fond va jusqu'aux bords ; le contenu reste au centre
 	}, player:WaitForChild("PlayerGui"))
 	current = gui
-	-- Fond « soleil levant » (rayons clairs qui tournent) de la couleur de la rareté, confettis, la relique en grand sur son ombre.
-	local background = accent:Lerp(C.WHITE, 0.08)
+	-- Velours presque noir, rayons de la couleur de la rareté qui tournent, confettis, la relique en grand sur son ombre.
+	local background = Color3.fromRGB(58, 12, 24)
 	new("TextButton", {
 		Name = "Dim",
 		Size = UDim2.fromScale(1, 1),
@@ -110,15 +110,15 @@ function CrateRevealUI.build(crateId: string, reveal: Reveal)
 			Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromOffset(150, 2200),
 			Rotation = index * 15,
-			BackgroundColor3 = accent:Lerp(C.WHITE, 0.45),
-			BackgroundTransparency = 0.55,
+			BackgroundColor3 = accent,
+			BackgroundTransparency = 0.86,
 			BorderSizePixel = 0,
 		}, rays)
 	end
 	TweenService
 		:Create(rays, TweenInfo.new(80, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, -1), { Rotation = 360 })
 		:Play()
-	local confettiColors = { C.BORDEAUX, C.BLUE, C.FOREST, C.YELLOW, C.PURPLE }
+	local confettiColors = { C.BRASS, C.BRASS_LIGHT, accent, C.BORDEAUX_LIGHT, C.BRASS }
 	for index = 1, 16 do
 		local angle = index * 2.4
 		new("Frame", {
@@ -150,7 +150,7 @@ function CrateRevealUI.build(crateId: string, reveal: Reveal)
 
 	local function stroked(props: { [string]: any }): TextLabel
 		props.BackgroundTransparency = 1
-		props.Font = Enum.Font.GothamBold
+		props.Font = Enum.Font.FredokaOne
 		props.TextColor3 = props.TextColor3 or C.WHITE
 		props.TextStrokeColor3 = C.OUTLINE
 		props.TextStrokeTransparency = 0
@@ -180,10 +180,7 @@ function CrateRevealUI.build(crateId: string, reveal: Reveal)
 		Position = UDim2.fromOffset(190, 196),
 		Size = UDim2.fromOffset(190, 190),
 	}
-	-- Le modèle est plus foncé que le fond : sinon il s'y fond.
-	local preview = if reveal.itemId ~= nil
-		then ModelView.preview(root, reveal.itemId, accent:Lerp(Color3.new(0, 0, 0), 0.25), artProps)
-		else nil
+	local preview = if reveal.itemId ~= nil then ModelView.preview(root, reveal.itemId, accent, artProps) else nil
 	local art: GuiObject = preview or BaseUI.icon(root, "amphora", artProps)
 	local artScale = new("UIScale", { Scale = 0.2 }, art)
 	TweenService:Create(artScale, TweenInfo.new(0.6, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
@@ -196,7 +193,7 @@ function CrateRevealUI.build(crateId: string, reveal: Reveal)
 		Size = UDim2.fromOffset(120, 28),
 		Rotation = -10,
 		BackgroundColor3 = C.BORDEAUX,
-		Font = Enum.Font.GothamBold,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 16,
 		TextColor3 = C.WHITE,
 		TextStrokeColor3 = C.OUTLINE,
@@ -237,7 +234,7 @@ function CrateRevealUI.build(crateId: string, reveal: Reveal)
 		Position = UDim2.fromOffset(30, 0),
 		Size = UDim2.new(1, -36, 1, 0),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBold,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 16,
 		TextColor3 = C.WHITE,
 		TextStrokeColor3 = C.OUTLINE,
@@ -271,7 +268,7 @@ function CrateRevealUI.build(crateId: string, reveal: Reveal)
 	local ok = new("TextButton", {
 		LayoutOrder = 1,
 		Size = UDim2.new(if stock >= 1 then 0.45 else 1, -4, 1, 0),
-		Font = Enum.Font.GothamBold,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 22,
 		Text = text("ui.ok"),
 	}, bar)
@@ -282,7 +279,7 @@ function CrateRevealUI.build(crateId: string, reveal: Reveal)
 		local again = new("TextButton", {
 			LayoutOrder = 2,
 			Size = UDim2.new(0.55, -4, 1, 0),
-			Font = Enum.Font.GothamBold,
+			Font = Enum.Font.FredokaOne,
 			TextSize = 20,
 			TextWrapped = true,
 			Text = text("ui.crates.open", count),

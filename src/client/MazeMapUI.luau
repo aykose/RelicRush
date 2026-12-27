@@ -159,7 +159,7 @@ function MazeMapUI.start()
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(40, 40),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBlack,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 34,
 		TextColor3 = C.INK,
 		Text = "▲",
@@ -178,7 +178,7 @@ function MazeMapUI.start()
 	new("TextLabel", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBlack,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 17,
 		TextColor3 = C.TEXT,
 		Text = Locale.get(player.LocaleId, "labyrinth.hint.boss"),

@@ -85,30 +85,13 @@ function TradeUI.start()
 	local confirmRemote = Remotes.get(Remotes.Names.TradeConfirm)
 	local cancelRemote = Remotes.get(Remotes.Names.TradeCancel)
 
-	-- Bouton d'ouverture : pile en bas à gauche (Maison, Inviter, cadeau, Échange), bouton du kit.
-	local openHolder = new("Frame", {
-		Name = "TradeHolder",
-		AnchorPoint = Vector2.new(0, 1),
-		Size = UDim2.fromOffset(150, 44),
-		BackgroundTransparency = 1,
-	}, gui)
-	local openScale = new("UIScale", {}, openHolder)
-	local function fitOpen()
-		openScale.Scale = math.clamp(gui.AbsoluteSize.X / 1100, 0.68, 1)
-		openHolder.Position = UDim2.new(0, 12, 1, BaseUI.leftStackBottom() - 52 * 3 * openScale.Scale)
-	end
-	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitOpen)
-	BaseUI.onPreferredInputChanged(fitOpen)
-	fitOpen()
-	local open = new("TextButton", {
-		Name = "Trade",
-		Size = UDim2.fromScale(1, 1),
-		TextSize = 18,
-		Text = text("trade.button"),
-	}, openHolder)
-	BaseUI.skinButton(open, "bordeaux")
-	BaseUI.buttonIcon(open, "friends", 26, -75 + 22)
-	BaseUI.insetText(open, 36)
+	-- Bouton d'ouverture : pile de gauche.
+	local open = BaseUI.roundButton(BaseUI.stackLeft(gui, "TradeHolder", 4), {
+		name = "Trade",
+		kind = "noyer",
+		icon = "friends",
+		label = text("trade.button"),
+	}).button
 
 	-- Fenêtre centrale, réutilisée pour les trois vues (choix du joueur, invitation reçue, échange).
 	-- Fenêtre du kit ; `window` est un cadre DANS son contenu, vidé à chaque vue (le cadre du kit, lui, reste intact).
@@ -153,7 +136,7 @@ function TradeUI.start()
 		new("TextLabel", {
 			Size = UDim2.new(1, 0, 0, 40),
 			BackgroundTransparency = 1,
-			Font = Enum.Font.GothamBlack,
+			Font = Enum.Font.FredokaOne,
 			TextColor3 = C.GOLD_LIGHT,
 			TextScaled = true,
 			Text = label,
@@ -286,7 +269,7 @@ function TradeUI.start()
 		local left = new("TextLabel", {
 			Size = UDim2.new(0.5, -6, 0, 32),
 			BackgroundTransparency = 1,
-			Font = Enum.Font.GothamBold,
+			Font = Enum.Font.FredokaOne,
 			TextColor3 = C.SEPIA,
 			TextScaled = true,
 			Text = text("trade.mine"),
@@ -315,7 +298,7 @@ function TradeUI.start()
 			Position = UDim2.new(0, 0, 1, -116),
 			Size = UDim2.new(0.5, -6, 0, 48),
 			BackgroundColor3 = C.PARCH_LIGHT,
-			Font = Enum.Font.GothamBold,
+			Font = Enum.Font.FredokaOne,
 			TextColor3 = C.GOLD_LIGHT,
 			TextScaled = true,
 			PlaceholderText = text("trade.coins"),
@@ -334,7 +317,7 @@ function TradeUI.start()
 			Position = UDim2.new(0.5, 6, 0, 0),
 			Size = UDim2.new(0.5, -6, 0, 32),
 			BackgroundTransparency = 1,
-			Font = Enum.Font.GothamBold,
+			Font = Enum.Font.FredokaOne,
 			TextColor3 = C.SEPIA,
 			TextScaled = true,
 			Text = text("trade.theirs", tostring(state.partner)),
@@ -344,7 +327,7 @@ function TradeUI.start()
 			local empty = new("TextLabel", {
 				Size = UDim2.new(1, 0, 0, 40),
 				BackgroundTransparency = 1,
-				Font = Enum.Font.Gotham,
+				Font = Enum.Font.FredokaOne,
 				TextColor3 = C.INK_SOFT,
 				TextScaled = true,
 				Text = text("trade.empty"),
@@ -356,8 +339,8 @@ function TradeUI.start()
 			local label = new("TextLabel", {
 				Size = UDim2.new(1, 0, 0, 44),
 				BackgroundColor3 = color,
-				Font = Enum.Font.GothamBlack,
-				TextColor3 = C.INK,
+				Font = Enum.Font.FredokaOne,
+				TextColor3 = C.TEXT,
 				TextScaled = true,
 				Text = name,
 				LayoutOrder = index,
@@ -368,8 +351,8 @@ function TradeUI.start()
 			local label = new("TextLabel", {
 				Size = UDim2.new(1, 0, 0, 44),
 				BackgroundColor3 = C.GOLD,
-				Font = Enum.Font.GothamBlack,
-				TextColor3 = C.INK,
+				Font = Enum.Font.FredokaOne,
+				TextColor3 = C.TEXT,
 				TextScaled = true,
 				Text = Format.number(state.theirs.coins) .. " " .. text("trade.coins"),
 				LayoutOrder = 99,
@@ -382,8 +365,8 @@ function TradeUI.start()
 				Position = UDim2.new(0.5, 6, 1, -116),
 				Size = UDim2.new(0.5, -6, 0, 48),
 				BackgroundColor3 = C.FOREST,
-				Font = Enum.Font.GothamBlack,
-				TextColor3 = C.INK,
+				Font = Enum.Font.FredokaOne,
+				TextColor3 = C.TEXT,
 				TextScaled = true,
 				Text = text("trade.confirmed"),
 			}, window)

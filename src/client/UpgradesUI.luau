@@ -30,7 +30,7 @@ local function text(key: string, ...: any): string
 	return Locale.get(player.LocaleId, key, ...)
 end
 
-type Row = { title: TextLabel, desc: TextLabel, button: TextButton, skin: string }
+type Row = { title: TextLabel, desc: TextLabel, button: TextButton, coin: ImageLabel, skin: string }
 
 function UpgradesUI.start()
 	if not Settings.Features.pit then
@@ -58,7 +58,7 @@ function UpgradesUI.start()
 		width = 560,
 		height = 500,
 		title = text("upgrades.title"),
-		icon = "arrow_up",
+		icon = "pick",
 		color = C.GOLD,
 	})
 	local list = new("ScrollingFrame", {
@@ -97,7 +97,7 @@ function UpgradesUI.start()
 			Position = UDim2.fromOffset(70, 8),
 			Size = UDim2.new(1, -(BUTTON_WIDTH + 94), 0, 26),
 			BackgroundTransparency = 1,
-			Font = Enum.Font.GothamBlack,
+			Font = Enum.Font.FredokaOne,
 			TextScaled = true,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextColor3 = C.TEXT,
@@ -107,7 +107,7 @@ function UpgradesUI.start()
 			Position = UDim2.fromOffset(70, 36),
 			Size = UDim2.new(1, -(BUTTON_WIDTH + 94), 0, 38),
 			BackgroundTransparency = 1,
-			Font = Enum.Font.GothamMedium,
+			Font = Enum.Font.FredokaOne,
 			TextScaled = true,
 			TextWrapped = true,
 			TextXAlignment = Enum.TextXAlignment.Left,
@@ -119,13 +119,14 @@ function UpgradesUI.start()
 			AnchorPoint = Vector2.new(1, 0.5),
 			Position = UDim2.new(1, -12, 0.5, 0),
 			Size = UDim2.fromOffset(BUTTON_WIDTH, 48),
-			Font = Enum.Font.GothamBlack,
+			Font = Enum.Font.FredokaOne,
 			TextScaled = true,
 			Text = "",
 		}, row)
 		new("UITextSizeConstraint", { MaxTextSize = 20 }, button)
 		BaseUI.skinButton(button, "vert")
-		return { title = title, desc = desc, button = button, skin = "vert" }
+		local coin = BaseUI.buttonIcon(button, "coin", 28, 18 - BUTTON_WIDTH / 2 + 4)
+		return { title = title, desc = desc, button = button, coin = coin, skin = "vert" }
 	end
 
 	local function setSkin(row: Row, kind: string)
@@ -136,9 +137,9 @@ function UpgradesUI.start()
 	end
 
 	local rows = {
-		pickaxe = makeRow(1, "arrow_up"),
+		pickaxe = makeRow(1, "pick"),
 		backpack = makeRow(2, "bag"),
-		table = makeRow(3, "chest"),
+		table = makeRow(3, "brush"),
 		speed = makeRow(4, "bolt"),
 	}
 	local security = makeRow(5, "bell")
@@ -158,6 +159,8 @@ function UpgradesUI.start()
 		BaseUI.openPanel("security")
 	end)
 
+	security.coin.Visible = false
+
 	local mine: any = nil
 	local siteId = "Classic"
 
@@ -168,10 +171,12 @@ function UpgradesUI.start()
 		local coins = player:GetAttribute("Coins")
 		if price == nil then
 			row.button.Text = text("pit.ui.max")
+			row.coin.Visible = false
 			row.button.Active = false
 			setSkin(row, "bois")
 		else
-			row.button.Text = text("upgrades.buy", Format.number(price))
+			row.button.Text = Format.number(price)
+			row.coin.Visible = true
 			row.button.Active = true
 			setSkin(row, if type(coins) == "number" and coins < price then "bois" else "vert")
 		end

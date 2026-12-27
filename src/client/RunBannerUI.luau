@@ -65,7 +65,7 @@ function RunBannerUI.start()
 		Position = UDim2.fromOffset(44, 0),
 		Size = UDim2.new(1, -56, 1, 0),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBlack,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 19,
 		TextColor3 = C.TEXT,
 		TextWrapped = true,

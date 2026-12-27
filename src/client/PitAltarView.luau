@@ -102,7 +102,7 @@ local function buildLabel(anchor: Attachment): TextLabel
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundColor3 = C.NIGHT
 	label.BackgroundTransparency = 0.1
-	label.Font = Enum.Font.GothamBlack
+	label.Font = Enum.Font.FredokaOne
 	label.TextColor3 = C.TEXT
 	label.TextScaled = true
 	label.Parent = board

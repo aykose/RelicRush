@@ -85,7 +85,7 @@ function ExpeditionUI.start()
 	local function label(parent: Instance, props: { [string]: any }): TextLabel
 		props.BackgroundTransparency = props.BackgroundTransparency or 1
 		props.TextColor3 = props.TextColor3 or COLOR_TEXT
-		props.Font = props.Font or Enum.Font.GothamBold
+		props.Font = props.Font or Enum.Font.FredokaOne
 		props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
 		return new("TextLabel", props, parent)
 	end
@@ -120,7 +120,7 @@ function ExpeditionUI.start()
 	}, card)
 	new("UICorner", { CornerRadius = UDim.new(0, 10) }, art)
 	new("UIGradient", {
-		Color = ColorSequence.new(Color3.fromRGB(88, 60, 190), Color3.fromRGB(26, 18, 70)),
+		Color = ColorSequence.new(Color3.fromRGB(126, 62, 112), Color3.fromRGB(58, 20, 50)),
 		Rotation = 90,
 	}, art)
 	BaseUI.brass(art, 1.5)
@@ -186,7 +186,7 @@ function ExpeditionUI.start()
 		local b = new("TextButton", {
 			LayoutOrder = order,
 			Size = UDim2.new(1, 0, 0, height),
-			Font = Enum.Font.GothamBold,
+			Font = Enum.Font.FredokaOne,
 			TextSize = 22,
 			TextWrapped = true,
 			Text = textValue,
@@ -213,7 +213,7 @@ function ExpeditionUI.start()
 			LayoutOrder = index,
 			Size = UDim2.new(0.25, -6, 1, 0),
 			BackgroundTransparency = 0,
-			Font = Enum.Font.GothamBold,
+			Font = Enum.Font.FredokaOne,
 			TextSize = 12,
 			TextXAlignment = Enum.TextXAlignment.Center,
 			TextYAlignment = Enum.TextYAlignment.Bottom,
@@ -270,7 +270,7 @@ function ExpeditionUI.start()
 			local tile = new("TextButton", {
 				LayoutOrder = index,
 				Size = UDim2.new(0.5, -4, 1, 0),
-				Font = Enum.Font.GothamBold,
+				Font = Enum.Font.FredokaOne,
 				TextSize = 15,
 				TextWrapped = true,
 				Text = "",
@@ -359,7 +359,7 @@ function ExpeditionUI.start()
 			local fallback = new("TextButton", {
 				Position = UDim2.fromOffset(16, 104),
 				Size = UDim2.fromOffset(130, 48),
-				Font = Enum.Font.GothamBold,
+				Font = Enum.Font.FredokaOne,
 				TextSize = 20,
 				Text = text("expedition.title"),
 			}, gui)
@@ -375,7 +375,7 @@ function ExpeditionUI.start()
 		Size = UDim2.fromOffset(176, 26),
 		BackgroundColor3 = EgyptUI.Colors.NIGHT,
 		BackgroundTransparency = 0.1,
-		Font = Enum.Font.GothamBold,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 16,
 		TextColor3 = EgyptUI.Colors.SAND,
 		Visible = false,

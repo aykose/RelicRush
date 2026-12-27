@@ -79,7 +79,7 @@ local function createModel(): BasePart
 	text.BackgroundColor3 = Color3.fromRGB(58, 31, 51)
 	text.BackgroundTransparency = 0.2
 	text.TextScaled = true
-	text.Font = Enum.Font.GothamBold
+	text.Font = Enum.Font.FredokaOne
 	text.TextStrokeTransparency = 1
 	text.Parent = gui
 	local corner = Instance.new("UICorner")
@@ -100,7 +100,7 @@ local function createModel(): BasePart
 	note.Size = UDim2.fromOffset(120, 20)
 	note.BackgroundColor3 = BaseUI.Colors.OUTLINE
 	note.BackgroundTransparency = 0.15
-	note.Font = Enum.Font.GothamBold
+	note.Font = Enum.Font.FredokaOne
 	note.TextSize = 13
 	note.TextColor3 = BaseUI.Colors.GOLD_LIGHT
 	note.Text = Locale.get(Players.LocalPlayer.LocaleId, "relic.owned")

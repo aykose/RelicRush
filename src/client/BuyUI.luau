@@ -75,50 +75,66 @@ function BuyUI.start()
 		Name = "Hud",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -12, 0, 8),
-		Size = UDim2.fromOffset(158, 62), -- 2026-12-27 : avant 214 x 70, à moitié vide (les sommes sont abrégées : 12.5K, 3.4M)
-		BackgroundColor3 = COLOR_PANEL,
-		BackgroundTransparency = 0,
+		Size = UDim2.fromOffset(170, 62),
+		BackgroundColor3 = Color3.new(1, 1, 1),
 	}, gui)
-	rounded(hud, 14)
-	hud.BackgroundColor3 = BaseUI.Colors.OUTLINE
-	hud.BackgroundTransparency = 0.15
-	new("UIScale", { Scale = 0.78 }, hud) -- panneau des pièces compact (petit téléphone)
-	BaseUI.brass(hud)
+	rounded(hud, 31)
+	new("UIGradient", {
+		Color = ColorSequence.new(Color3.fromRGB(125, 34, 51), Color3.fromRGB(70, 15, 26)),
+		Rotation = 90,
+	}, hud)
+	new("UIStroke", {
+		Color = BaseUI.Colors.BRASS,
+		Thickness = 3.5,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		BorderStrokePosition = Enum.BorderStrokePosition.Inner,
+	}, hud)
+	new("UIStroke", {
+		Color = BaseUI.Colors.OUTLINE,
+		Thickness = 3,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+	}, hud)
+	new("UIScale", { Scale = 0.78 }, hud) -- compact (petit téléphone)
+	local hudX = -12
 	BaseUI.hugRight(gui, function(x)
+		hudX = x
 		hud.Position = UDim2.new(1, x, 0, 8)
 	end)
-	BaseUI.icon(hud, "coin", { Position = UDim2.fromOffset(6, 9), Size = UDim2.fromOffset(44, 44) })
-	BaseUI.icon(hud, "arrow_up", { Position = UDim2.fromOffset(56, 40), Size = UDim2.fromOffset(16, 16) })
-	local hudCaption = new("TextLabel", {
-		Visible = false, -- l'icône de pièce remplace le mot « Pièces »
-		Position = UDim2.fromOffset(14, 4),
-		Size = UDim2.new(1, -28, 0, 16),
-		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBold,
-		TextSize = 13,
-		TextColor3 = BaseUI.Colors.BRASS_LIGHT,
-		TextXAlignment = Enum.TextXAlignment.Left,
-	}, hud)
-	local coinsLabel = new("TextLabel", {
-		Position = UDim2.fromOffset(56, 5),
-		Size = UDim2.new(1, -62, 0, 34),
-		TextStrokeColor3 = BaseUI.Colors.OUTLINE,
-		TextStrokeTransparency = 0.2,
-		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBold,
-		TextSize = 26,
-		TextColor3 = COLOR_TEXT_LIGHT,
-		TextXAlignment = Enum.TextXAlignment.Left,
-	}, hud)
-	local incomeLabel = new("TextLabel", {
-		Position = UDim2.fromOffset(75, 39),
-		Size = UDim2.new(1, -81, 0, 18),
-		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBold,
-		TextSize = 19,
-		TextColor3 = Color3.fromRGB(120, 230, 130),
-		TextXAlignment = Enum.TextXAlignment.Left,
-	}, hud)
+	-- Grosse pièce qui dépasse du panneau.
+	BaseUI.icon(hud, "coin", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0, 22, 0.5, 0),
+		Size = UDim2.fromOffset(76, 76),
+	})
+	local function hudLabel(y: number, height: number, size: number, color: Color3): TextLabel
+		local label = new("TextLabel", {
+			Position = UDim2.fromOffset(62, y),
+			Size = UDim2.new(1, -78, 0, height),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.FredokaOne,
+			TextSize = size,
+			TextColor3 = color,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		}, hud)
+		new("UIStroke", { Color = BaseUI.Colors.OUTLINE, Thickness = 2 }, label)
+		return label
+	end
+	local coinsLabel = hudLabel(5, 32, 30, COLOR_TEXT_LIGHT)
+	local incomeLabel = hudLabel(35, 20, 19, Color3.fromRGB(158, 224, 150))
+
+	-- Pas assez de pièces : le panneau des pièces tremble, là où l'œil doit aller.
+	local shaking = false
+	local function shakeCoins()
+		if shaking then
+			return
+		end
+		shaking = true
+		for _, offset in { -9, 8, -6, 4, 0 } do
+			TweenService:Create(hud, TweenInfo.new(0.06), { Position = UDim2.new(1, hudX + offset, 0, 8) }):Play()
+			task.wait(0.06)
+		end
+		shaking = false
+	end
 
 	-- Carte de la relique visée = CARTEL de vitrine : nom en serif, rareté entre filets, puis deux colonnes PRIX / REVENU ; si on ne peut pas payer, une barre de progression.
 	local card = new("Frame", {
@@ -157,8 +173,8 @@ function BuyUI.start()
 			TextColor3 = COLOR_TEXT,
 		}, card))
 	end
-	local nameLabel = cardLabel(6, 30, Enum.Font.GothamBold, 22, 0, 1)
-	local rarityLabel = cardLabel(36, 20, Enum.Font.GothamBold, 14, 0, 1)
+	local nameLabel = cardLabel(6, 30, Enum.Font.FredokaOne, 22, 0, 1)
+	local rarityLabel = cardLabel(36, 20, Enum.Font.FredokaOne, 14, 0, 1)
 	new("Frame", {
 		Position = UDim2.fromOffset(14, 62),
 		Size = UDim2.new(1, -28, 0, 2),
@@ -172,13 +188,13 @@ function BuyUI.start()
 		BackgroundColor3 = BaseUI.Colors.BRASS,
 		BorderSizePixel = 0,
 	}, card)
-	local priceCaption = cardLabel(68, 16, Enum.Font.GothamBold, 10, 0, 0.5)
+	local priceCaption = cardLabel(68, 16, Enum.Font.FredokaOne, 10, 0, 0.5)
 	priceCaption.TextColor3 = COLOR_MUTED
-	local priceLabel = cardLabel(84, 30, Enum.Font.GothamBold, 24, 0, 0.5)
+	local priceLabel = cardLabel(84, 30, Enum.Font.FredokaOne, 24, 0, 0.5)
 	priceLabel.TextColor3 = COLOR_TEXT
-	local incomeCaption = cardLabel(68, 16, Enum.Font.GothamBold, 10, 0.5, 0.5)
+	local incomeCaption = cardLabel(68, 16, Enum.Font.FredokaOne, 10, 0.5, 0.5)
 	incomeCaption.TextColor3 = COLOR_MUTED
-	local cardIncomeLabel = cardLabel(84, 30, Enum.Font.GothamBold, 24, 0.5, 0.5)
+	local cardIncomeLabel = cardLabel(84, 30, Enum.Font.FredokaOne, 24, 0.5, 0.5)
 	cardIncomeLabel.TextColor3 = COLOR_INCOME
 	priceCaption.Text = "" -- les icônes (pièce, flèche) remplacent les mots « Prix » et « Revenu »
 	incomeCaption.Text = ""
@@ -210,7 +226,7 @@ function BuyUI.start()
 		Size = UDim2.fromOffset(220, 56),
 		BackgroundColor3 = COLOR_BUY_POOR,
 		AutoButtonColor = true,
-		Font = Enum.Font.GothamBold,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 24,
 		TextColor3 = COLOR_TEXT_LIGHT,
 		TextXAlignment = Enum.TextXAlignment.Center,
@@ -239,13 +255,13 @@ function BuyUI.start()
 		BackgroundColor3 = COLOR_PANEL,
 		BackgroundTransparency = 1,
 		TextTransparency = 1,
-		Font = Enum.Font.GothamBold,
+		Font = Enum.Font.FredokaOne,
 		TextScaled = true,
 		TextColor3 = COLOR_TEXT_LIGHT,
 		TextWrapped = true,
 		Visible = false,
 	}, toastGui)
-	rounded(toast, 6)
+	rounded(toast, 17)
 	new("UISizeConstraint", { MinSize = Vector2.new(240, 34), MaxSize = Vector2.new(420, 34) }, toast)
 	new("UITextSizeConstraint", { MaxTextSize = 16 }, toast)
 	new("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }, toast)
@@ -255,14 +271,18 @@ function BuyUI.start()
 		local inRun = player:GetAttribute("ExpeditionState") == "inExpedition"
 		-- Une fenêtre qui s'ouvre seule (explication de la Fouille, relique révélée...) passe un moment à la fois : le message ne se pose pas dessus.
 		toastGui.Enabled = not ScreenFlow.isBusy()
-		toast.AnchorPoint = Vector2.new(0.5, if inRun then 0 else 1)
+		local overWindow = BaseUI.anyPanelOpen() -- fenêtre ouverte : tout en haut, jamais sur ses boutons (ils sont en bas)
+		toast.AnchorPoint = Vector2.new(0.5, if inRun or overWindow then 0 else 1)
+		toast.Size = UDim2.new(if overWindow then 0.3 else 0.5, 0, 0, 34)
 		toast.Position = if inRun
 			then UDim2.new(0.5, 0, 0, 118)
+			elseif overWindow then UDim2.new(0.5, 0, 0, 4)
 			elseif card.Visible then UDim2.new(0.5, 0, 1, -14)
 			else UDim2.new(0.5, 0, 1, -62)
 	end
 	card:GetPropertyChangedSignal("Visible"):Connect(placeToast)
 	ScreenFlow.changed:Connect(placeToast)
+	BaseUI.panelsChanged:Connect(placeToast)
 	player:GetAttributeChangedSignal("ExpeditionState"):Connect(placeToast)
 	placeToast()
 	local toastToken = 0
@@ -272,7 +292,7 @@ function BuyUI.start()
 		local token = toastToken
 		toast.Text = message
 		toast.TextColor3 = color or COLOR_TEXT_LIGHT
-		toast.BackgroundColor3 = background or COLOR_PANEL
+		toast.BackgroundColor3 = background or Color3.fromRGB(190, 44, 52)
 		toast.BackgroundTransparency = 0.05
 		toast.TextTransparency = 0
 		toast.Visible = true -- caché entre deux messages : un message effacé ne prend pas de place dans la pile du haut
@@ -296,7 +316,6 @@ function BuyUI.start()
 		return if type(value) == "number" then value else 0
 	end
 	local function refreshHud()
-		hudCaption.Text = string.upper(text("ui.coins"))
 		coinsLabel.Text = Format.number(coins())
 		local income = player:GetAttribute("IncomePerSecond")
 		incomeLabel.Text = "+" .. text("ui.perSecond", Format.number(if type(income) == "number" then income else 0))
@@ -316,8 +335,8 @@ function BuyUI.start()
 			BaseUI.skinButton(button, skin)
 		end
 		if target ~= nil and not affordable and targetPrice > 0 then
-			button.Text = text("ui.missing", Format.number(targetPrice - coins()))
-			button.TextSize = 26
+			button.Text = text("ui.buy") -- ce qui manque : la barre, et la bulle rouge si on appuie quand même
+			button.TextSize = 34
 			progressTrack.Visible = true
 			progressFill.Size = UDim2.fromScale(math.clamp(coins() / targetPrice, 0, 1), 1)
 			card.Size = UDim2.fromOffset(320, 134)
@@ -329,6 +348,44 @@ function BuyUI.start()
 		end
 	end
 
+	-- « Il manque 629 » : bulle rouge posée sur le haut de la carte de la relique.
+	local missing = new("TextLabel", {
+		Name = "Missing",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Size = UDim2.fromOffset(200, 34),
+		BackgroundColor3 = Color3.fromRGB(190, 44, 52),
+		Font = Enum.Font.FredokaOne,
+		TextSize = 19,
+		TextColor3 = COLOR_TEXT_LIGHT,
+		Visible = false,
+		ZIndex = 6,
+	}, gui)
+	rounded(missing, 17)
+	new("UIStroke", {
+		Color = BaseUI.Colors.OUTLINE,
+		Thickness = 3,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+	}, missing)
+	local missingToken = 0
+	local function showMissing()
+		missingToken += 1
+		local token = missingToken
+		missing.Text = text("ui.missing", Format.number(math.max(0, targetPrice - coins())))
+		missing.Position = UDim2.new(0.5, 0, 1, -66 - card.AbsoluteSize.Y - 2)
+		missing.Visible = true
+		missing.Size = UDim2.fromOffset(170, 28)
+		TweenService:Create(
+			missing,
+			TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+			{ Size = UDim2.fromOffset(200, 34) }
+		):Play()
+		task.delay(TOAST_SECONDS, function()
+			if token == missingToken then
+				missing.Visible = false
+			end
+		end)
+	end
+
 	local inExpedition = false
 	local function setTarget(relic: ConveyorView.ViewRelic?)
 		target = relic
@@ -337,6 +394,7 @@ function BuyUI.start()
 		button.Visible = relic ~= nil and not inExpedition
 		if relic == nil then
 			card.Visible = false
+			missing.Visible = false
 			targetPrice = 0
 			refreshButtonColor()
 			return
@@ -429,7 +487,14 @@ function BuyUI.start()
 		end
 		if type(key) == "string" and string.sub(key, 1, 4) ~= "run." then -- les événements d'expédition (« run. ») ont leur propre bandeau (RunBannerUI)
 			-- Une erreur (« err. ») reste sur la cornaline ; tout le reste (succès, annonces) sur fond nuit avec un texte or.
-			if string.sub(key, 1, 4) == "err." then
+			if key == "err.notEnoughCoins" then
+				task.spawn(shakeCoins)
+				if button.Visible then
+					showMissing() -- devant une relique : la somme qui manque, juste au-dessus du bouton
+				else
+					showToast(text(key, ...))
+				end
+			elseif string.sub(key, 1, 4) == "err." then
 				showToast(text(key, ...))
 			else
 				showToast(text(key, ...), BaseUI.Colors.GOLD_LIGHT, BaseUI.Colors.PARCH_LIGHT)

@@ -16,7 +16,7 @@ local EgyptUI = {}
 
 -- DEUX THÈMES SELON LA FOUILLE (2026-11-16, demande de l'utilisateur : « le thème Égypte est seulement pour la Fouille Égypte ») :
 --   * "egypt" : PALETTE CHAUDE (grès, ocre, terre cuite, or, turquoise), frises de hiéroglyphes, ankh, scarabée, pyramide ;
---   * "classic" : bleu nuit, lapis et or (la direction artistique Classique), sans motifs égyptiens.
+--   * "classic" : velours bordeaux et or (le style du jeu), sans motifs égyptiens.
 -- Les NOMS de couleur (NIGHT, LAPIS...) sont les mêmes dans les deux : EgyptUI.Colors est MODIFIÉ SUR PLACE par setTheme, donc les écrans construits plus tard prennent la bonne palette, et
 -- les écrans déjà construits (combat, carte, bandeau) sont reteintés par `registerGui`. Le thème suit l'attribut ExpeditionDig du joueur (écrit par le serveur) et reste celui de la dernière
 -- Fouille jouée (l'écran de fin arrive après la fin de la Fouille). Au départ : Classique.
@@ -38,20 +38,20 @@ EgyptUI.Themes = {
 		TEXT = Color3.fromRGB(250, 240, 220),
 	},
 	classic = {
-		NIGHT = Color3.fromRGB(12, 19, 42),
-		LAPIS = Color3.fromRGB(28, 54, 112),
-		LAPIS_LIGHT = Color3.fromRGB(46, 78, 150),
-		GOLD = Color3.fromRGB(232, 188, 78),
-		GOLD_LIGHT = Color3.fromRGB(255, 232, 150),
-		GOLD_DARK = Color3.fromRGB(146, 100, 28),
+		NIGHT = Color3.fromRGB(62, 13, 24),
+		LAPIS = Color3.fromRGB(84, 18, 31),
+		LAPIS_LIGHT = Color3.fromRGB(125, 34, 51),
+		GOLD = Color3.fromRGB(232, 182, 76),
+		GOLD_LIGHT = Color3.fromRGB(255, 220, 132),
+		GOLD_DARK = Color3.fromRGB(138, 85, 22),
 		SAND = Color3.fromRGB(238, 216, 164),
 		SAND_LIGHT = Color3.fromRGB(250, 236, 196),
 		SAND_DARK = Color3.fromRGB(205, 175, 112),
-		TURQUOISE = Color3.fromRGB(70, 200, 190),
-		SILVER = Color3.fromRGB(200, 214, 236),
-		SILVER_LIGHT = Color3.fromRGB(235, 242, 255),
+		TURQUOISE = Color3.fromRGB(110, 184, 120),
+		SILVER = Color3.fromRGB(226, 212, 204),
+		SILVER_LIGHT = Color3.fromRGB(250, 240, 232),
 		INK = Color3.fromRGB(38, 26, 12),
-		TEXT = Color3.fromRGB(246, 240, 224),
+		TEXT = Color3.fromRGB(255, 244, 216),
 	},
 } :: { [string]: { [string]: Color3 } }
 EgyptUI.Theme = "classic"
@@ -416,7 +416,7 @@ function EgyptUI.button(
 	return new("TextButton", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBlack,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 19,
 		TextColor3 = if primary then C.INK else C.SAND,
 		Text = label,
@@ -522,7 +522,7 @@ function EgyptUI.modal(
 		Name = "Title",
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBlack,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 26,
 		TextColor3 = C.INK,
 		Text = options.title,

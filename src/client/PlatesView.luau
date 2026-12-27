@@ -37,7 +37,7 @@ local PLATES = {
 		z = -16.4,
 		slotX = 21.16,
 		slotZ = 2.1,
-		color = Color3.fromRGB(232, 60, 148),
+		color = Color3.fromRGB(178, 52, 72),
 	},
 	{
 		panel = "catalogue",
@@ -46,7 +46,7 @@ local PLATES = {
 		z = -9.85,
 		slotX = 0,
 		slotZ = 2.1,
-		color = Color3.fromRGB(66, 196, 92),
+		color = Color3.fromRGB(66, 130, 88),
 	},
 	{
 		panel = "daily",
@@ -55,7 +55,7 @@ local PLATES = {
 		z = -3.3,
 		slotX = -10.58,
 		slotZ = 2.1,
-		color = Color3.fromRGB(64, 172, 255),
+		color = Color3.fromRGB(59, 101, 156),
 	},
 	{
 		panel = "quests",
@@ -64,7 +64,7 @@ local PLATES = {
 		z = 3.3,
 		slotX = -21.16,
 		slotZ = 2.1,
-		color = Color3.fromRGB(255, 154, 31),
+		color = Color3.fromRGB(206, 138, 48),
 	},
 	{
 		panel = "season",
@@ -73,7 +73,7 @@ local PLATES = {
 		z = 9.85,
 		slotX = 10.58,
 		slotZ = 2.1,
-		color = Color3.fromRGB(130, 84, 232),
+		color = Color3.fromRGB(126, 62, 112),
 	},
 	{
 		panel = "rebirth",
@@ -82,7 +82,7 @@ local PLATES = {
 		z = 16.4,
 		slotX = -31.74,
 		slotZ = 2.1,
-		color = Color3.fromRGB(240, 76, 86),
+		color = Color3.fromRGB(160, 44, 58),
 	},
 	-- 7e guichet (2026-12-22, « une plaque au hub pour ouvrir les caisses ») : le panneau d'ouverture des caisses (CrateUI).
 	{
@@ -92,7 +92,7 @@ local PLATES = {
 		z = 22.95,
 		slotX = 31.74,
 		slotZ = 2.1,
-		color = Color3.fromRGB(255, 196, 40),
+		color = Color3.fromRGB(232, 182, 76),
 	},
 	-- 8e guichet (2026-12-22, « trop de boutons ») : le Marché quitte le HUD.
 	{
@@ -102,7 +102,7 @@ local PLATES = {
 		z = 29.5,
 		slotX = 31.74,
 		slotZ = 11,
-		color = Color3.fromRGB(40, 190, 180),
+		color = Color3.fromRGB(64, 120, 112),
 	},
 }
 local TRIGGER_MARGIN = 0.3 -- tolérance autour de la plaque (studs)
@@ -159,7 +159,7 @@ local function buildPlaceholder(folder: Folder)
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.GothamBold
+	label.Font = Enum.Font.FredokaOne
 	label.TextScaled = true
 	label.TextColor3 = Color3.fromRGB(40, 29, 23)
 	label.Text = text("ui.hub")
@@ -187,7 +187,7 @@ local function buildSign(sign: BasePart, def: typeof(PLATES[1]))
 	label.Position = UDim2.fromOffset(168, 0)
 	label.Size = UDim2.new(1, -184, 1, 0)
 	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.GothamBold
+	label.Font = Enum.Font.FredokaOne
 	label.TextScaled = true
 	label.TextColor3 = Color3.new(1, 1, 1)
 	label.Text = text(def.textKey)
@@ -299,7 +299,7 @@ local function setup()
 				label.Position = UDim2.fromScale(0.5, 1)
 				label.Size = UDim2.fromScale(1, 0.26)
 				label.BackgroundTransparency = 1
-				label.Font = Enum.Font.GothamBold
+				label.Font = Enum.Font.FredokaOne
 				label.TextScaled = true
 				label.TextColor3 = Color3.new(1, 1, 1)
 				label.TextStrokeColor3 = BaseUI.Colors.OUTLINE

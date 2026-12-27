@@ -82,7 +82,7 @@ function FeedbackUI.start()
 		Position = UDim2.fromOffset(8, 4),
 		Size = UDim2.new(1, -16, 0, 30),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBlack,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 22,
 		TextColor3 = C.WHITE,
 		TextStrokeColor3 = C.OUTLINE,
@@ -93,7 +93,7 @@ function FeedbackUI.start()
 		Position = UDim2.fromOffset(8, 34),
 		Size = UDim2.new(1, -16, 0, 22),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBold,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 15,
 		TextColor3 = C.GOLD_LIGHT,
 		TextTruncate = Enum.TextTruncate.AtEnd,
@@ -260,7 +260,7 @@ function FeedbackUI.start()
 			Position = UDim2.fromOffset(24, 90),
 			Size = UDim2.new(1, -48, 1, -90 - 90),
 			BackgroundTransparency = 1,
-			Font = Enum.Font.GothamBold,
+			Font = Enum.Font.FredokaOne,
 			TextSize = 19,
 			TextWrapped = true,
 			TextColor3 = C.TEXT,
@@ -297,7 +297,7 @@ function FeedbackUI.start()
 		Size = UDim2.fromOffset(238, 24), -- laisse la bulle du haut au centre exact sur téléphone
 		BackgroundColor3 = C.OUTLINE,
 		BackgroundTransparency = 0.3,
-		Font = Enum.Font.GothamBold,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 12,
 		TextColor3 = C.GOLD_LIGHT,
 		TextTruncate = Enum.TextTruncate.AtEnd,
@@ -308,7 +308,12 @@ function FeedbackUI.start()
 		goal.Position = UDim2.new(1, x, 0, 61) -- juste sous les pièces
 	end)
 	new("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }, goal)
+	local offerShown = false -- « + Pièces » prend la place de l'objectif
 	local function refreshGoal()
+		if offerShown then
+			goal.Visible = false
+			return
+		end
 		local coinsValue = player:GetAttribute("Coins")
 		if inExpedition() or not tutorialDone() or type(coinsValue) ~= "number" then
 			goal.Visible = false
@@ -358,15 +363,25 @@ function FeedbackUI.start()
 	-- Achat refusé faute de pièces : un raccourci vers les packs de pièces, au moment où le joueur en a envie (jamais pendant le tutoriel ni en expédition, au plus une fois par 2 minutes).
 	local offer = new("TextButton", {
 		Name = "CoinOffer",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 236),
-		Size = UDim2.fromOffset(210, 44),
-		Font = Enum.Font.GothamBold,
+		AnchorPoint = Vector2.new(1, 0),
+		Size = UDim2.fromOffset(136, 28), -- juste sous les pièces (à la place de l'objectif), jamais au milieu de l'écran
+		ZIndex = 5,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 18,
 		Text = text("ui.offer.coins"),
 		Visible = false,
 	}, gui)
 	BaseUI.skinButton(offer, "vert")
+	BaseUI.buttonIcon(offer, "coin", 22, -48)
+	BaseUI.insetText(offer, 24)
+	BaseUI.aura(offer, true)
+	BaseUI.hugRight(gui, function(x)
+		offer.Position = UDim2.new(1, x, 0, 57)
+	end)
+	offer:GetPropertyChangedSignal("Visible"):Connect(function()
+		offerShown = offer.Visible
+		refreshGoal()
+	end)
 	local lastOffer = -math.huge
 	local offerToken = 0
 	offer.Activated:Connect(function()

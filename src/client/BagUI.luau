@@ -94,30 +94,25 @@ function BagUI.start()
 			Name = "Tile_" .. size,
 			Position = UDim2.fromOffset(left + (index - 1) * (TILE_W + GAP), 22),
 			Size = UDim2.fromOffset(TILE_W, TILE_H),
-			BackgroundColor3 = C.PARCH_LIGHT,
+			BackgroundColor3 = C.WHITE,
 		}, content)
 		new("UICorner", { CornerRadius = UDim.new(0, 12) }, tile)
 		new("UIStroke", { Color = C.OUTLINE, Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, tile)
 		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(C.LAPIS_LIGHT, C.PARCH_LIGHT) }, tile)
-		-- La pierre : un bloc arrondi, plus gros pour une plus grosse Gangue (aucune image : le kit suffit).
+		-- La pierre : plus grosse pour une plus grosse Gangue.
 		local stoneSize = STONE[size] or 40
-		local stone = new("Frame", {
+		BaseUI.icon(tile, "gangue", {
 			Name = "Stone",
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new(0.5, 0, 0, 52),
-			Size = UDim2.fromOffset(stoneSize, stoneSize * 0.82),
-			Rotation = -8,
-			BackgroundColor3 = C.CREAM_DARK,
-		}, tile)
-		new("UICorner", { CornerRadius = UDim.new(0.35, 0) }, stone)
-		new("UIStroke", { Color = C.OUTLINE, Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, stone)
-		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(C.CREAM_DARK, C.BRONZE) }, stone)
+			Position = UDim2.new(0.5, 0, 0, 50),
+			Size = UDim2.fromOffset(stoneSize * 1.25, stoneSize * 1.25),
+		})
 		local name = new("TextLabel", {
 			Name = "Size",
 			Position = UDim2.fromOffset(6, 92),
 			Size = UDim2.new(1, -12, 0, 24),
 			BackgroundTransparency = 1,
-			Font = Enum.Font.GothamBlack,
+			Font = Enum.Font.FredokaOne,
 			TextScaled = true,
 			TextColor3 = C.SEPIA,
 			Text = text("bag.size." .. size),
@@ -128,7 +123,7 @@ function BagUI.start()
 			Position = UDim2.fromOffset(6, 118),
 			Size = UDim2.new(1, -12, 0, 34),
 			BackgroundTransparency = 1,
-			Font = Enum.Font.GothamBlack,
+			Font = Enum.Font.FredokaOne,
 			TextScaled = true,
 			TextColor3 = C.TEXT,
 			Text = text("bag.count", 0),
@@ -141,7 +136,7 @@ function BagUI.start()
 		Position = UDim2.new(0.5, 0, 1, -8),
 		Size = UDim2.new(1, -32, 0, 22),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBold,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 15,
 		TextColor3 = C.INK_SOFT,
 		Text = text("bag.footer"),

@@ -22,7 +22,6 @@ local Controls = require(ReplicatedStorage.Shared.Config.Controls)
 local BaseUI = require(script.Parent.BaseUI)
 local Gamepad = require(script.Parent.Gamepad)
 
-local COLOR_PANEL = BaseUI.Colors.BORDEAUX
 local COLOR_ALERT = BaseUI.Colors.BORDEAUX_LIGHT
 local COLOR_TEXT = BaseUI.Colors.TEXT
 
@@ -67,7 +66,7 @@ function DefenseUI.start()
 		Size = UDim2.new(1, -472, 0, 56),
 		BackgroundColor3 = COLOR_ALERT,
 		BackgroundTransparency = 0,
-		Font = Enum.Font.GothamBold,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 22,
 		TextColor3 = COLOR_TEXT,
 		TextWrapped = true,
@@ -101,7 +100,7 @@ function DefenseUI.start()
 		Name = "NetButton",
 		Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = COLOR_ALERT,
-		Font = Enum.Font.GothamBold,
+		Font = Enum.Font.FredokaOne,
 		TextScaled = true,
 		TextColor3 = COLOR_TEXT,
 		Text = text("ui.net"),
@@ -115,35 +114,16 @@ function DefenseUI.start()
 	})
 	new("UITextSizeConstraint", { MaxTextSize = 34 }, netButton)
 
-	-- Alarme : colonne gauche, sous le bouton Maison.
-	local alarmButton = new("TextButton", {
-		Name = "AlarmButton",
-		AnchorPoint = Vector2.new(0, 0),
-		Position = UDim2.fromOffset(12, 64),
-		Size = UDim2.fromOffset(104, 34),
-		BackgroundColor3 = COLOR_PANEL,
-		BackgroundTransparency = 0,
-		Font = Enum.Font.GothamBold,
-		TextScaled = true,
-		TextColor3 = COLOR_TEXT,
-		Text = text("ui.alarm"),
-	}, gui)
-	alarmButton.Size = UDim2.fromOffset(140, 40)
-	-- UIPadding décale aussi les enfants : l'icône se place avec un offset négatif (padding gauche 42 -> x réel = 4).
-	BaseUI.icon(alarmButton, "bell", {
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, -38, 0.5, 0),
-		Size = UDim2.fromOffset(30, 30),
+	-- Alarme : en dernier dans la pile de gauche, pour ne jamais déplacer « Musée » et « Amis » sous le pouce. La pastille dit le temps ou le prix.
+	local alarmHolder = BaseUI.stackLeft(gui, "AlarmHolder", 3)
+	alarmHolder.Visible = false
+	local alarm = BaseUI.roundButton(alarmHolder, {
+		name = "AlarmButton",
+		kind = "laiton",
+		icon = "bell",
+		label = text("ui.alarm"),
 	})
-	new("UIPadding", { PaddingLeft = UDim.new(0, 42), PaddingRight = UDim.new(0, 6) }, alarmButton)
-	new("UITextSizeConstraint", { MaxTextSize = 14 }, alarmButton)
-	local alarmSkin = ""
-	local function setAlarmSkin(kind: string)
-		if alarmSkin ~= kind then -- seulement au changement d'état : skinButton recrée le reflet du bouton
-			alarmSkin = kind
-			BaseUI.skinButton(alarmButton, kind)
-		end
-	end
+	local alarmButton = alarm.button
 
 	local lastNet = -math.huge
 	local function useNet()
@@ -191,28 +171,30 @@ function DefenseUI.start()
 		-- Alarme : active (compte à rebours), gratuite, ou prix estimé (le serveur décide du vrai prix).
 		local alarmUntil = number("AlarmUntil")
 		-- Ménage du HUD (2026-12-20) : on ne vole que pendant la Nuit des Voleurs, le bouton n'apparaît que quand il sert.
-		alarmButton.Visible = BaseUI.tutorialDone()
+		alarmHolder.Visible = BaseUI.tutorialDone()
 			and HeistRules.alarmUseful(
 				serverNow,
 				Settings.Features.heistNight == true,
 				alarmUntil ~= nil and alarmUntil > serverNow
 			)
+		local readyAt = number("AlarmReadyAt") or 0
 		if alarmUntil ~= nil and alarmUntil > serverNow then
-			alarmButton.Text = text("ui.alarmActive", math.ceil(alarmUntil - serverNow))
-			setAlarmSkin("vert")
-		elseif (number("AlarmReadyAt") or 0) > serverNow then
+			alarm.setBadge(text("ui.alarmSeconds", math.ceil(alarmUntil - serverNow)), BaseUI.Colors.GREEN)
+			alarm.setKind("vert")
+			BaseUI.aura(alarmButton, false)
+		elseif readyAt > serverNow then
 			-- Délai de recharge après un bouclier : aucune réactivation possible, gratuite ou payante.
-			alarmButton.Text = text("ui.alarmCooldown", math.ceil((number("AlarmReadyAt") :: number) - serverNow))
-			setAlarmSkin("bois")
+			alarm.setBadge(text("ui.alarmSeconds", math.ceil(readyAt - serverNow)), BaseUI.Colors.LOCKED)
+			alarm.setKind("bois")
+			BaseUI.aura(alarmButton, false)
 		else
-			local freeAt = number("AlarmFreeAt") or 0
-			if freeAt <= serverNow then
-				alarmButton.Text = text("ui.alarmFree")
-			else
-				alarmButton.Text =
-					text("ui.alarmPrice", Format.number(AlarmRules.getPrice(number("IncomePerSecond") or 0)))
-			end
-			setAlarmSkin("bordeaux")
+			local free = (number("AlarmFreeAt") or 0) <= serverNow
+			alarm.setBadge(
+				if free then nil else Format.number(AlarmRules.getPrice(number("IncomePerSecond") or 0)),
+				BaseUI.Colors.BRASS_DARK
+			)
+			alarm.setKind("laiton")
+			BaseUI.aura(alarmButton, free)
 		end
 	end
 

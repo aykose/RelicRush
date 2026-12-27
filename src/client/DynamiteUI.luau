@@ -116,7 +116,7 @@ function DynamiteUI.start()
 	})
 	local function label(props: { [string]: any }, parent: Instance?): TextLabel
 		props.BackgroundTransparency = 1
-		props.Font = props.Font or Enum.Font.GothamBold
+		props.Font = props.Font or Enum.Font.FredokaOne
 		props.TextColor3 = props.TextColor3 or C.TEXT
 		return new("TextLabel", props, parent or content)
 	end
@@ -125,7 +125,7 @@ function DynamiteUI.start()
 	local owned = label({
 		Position = UDim2.fromOffset(24, 20),
 		Size = UDim2.fromOffset(250, 34),
-		Font = Enum.Font.GothamBlack,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 26,
 		TextColor3 = C.GOLD_LIGHT,
 	})
@@ -157,7 +157,7 @@ function DynamiteUI.start()
 	local layerLabel = label({
 		Position = UDim2.fromOffset(350, 14),
 		Size = UDim2.fromOffset(230, 44),
-		Font = Enum.Font.GothamBlack,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 19,
 	})
 	local previous = new("TextButton", {
@@ -226,7 +226,7 @@ function DynamiteUI.start()
 				local line = label({
 					Position = UDim2.fromOffset(6, 0),
 					Size = UDim2.new(1, -12, 1, 0),
-					Font = Enum.Font.GothamBlack,
+					Font = Enum.Font.FredokaOne,
 					TextSize = 14,
 					TextColor3 = C.WHITE,
 					TextStrokeColor3 = C.OUTLINE,

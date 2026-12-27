@@ -258,7 +258,7 @@ H.test("Marché : textes EN/FR et fourchette de prix", function()
 			"err.market.price",
 			"err.market.priceBand",
 			"err.market.full",
-			"home.button",
+			"hud.museum",
 			"err.pit.goHome",
 		}
 	do

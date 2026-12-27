@@ -97,7 +97,7 @@ local function makeButton(
 		Name = "Seconds",
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBlack,
+		Font = Enum.Font.FredokaOne,
 		TextSize = math.floor(size * 0.46),
 		TextColor3 = Color3.new(1, 1, 1),
 		Text = "",
@@ -159,7 +159,7 @@ function CombatUI.start()
 	local healthLabel = new("TextLabel", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBold,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 16,
 		TextColor3 = C.TEXT,
 	}, bar)
@@ -196,7 +196,7 @@ function CombatUI.start()
 	local bossName = new("TextLabel", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBlack,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 17,
 		TextColor3 = C.TEXT,
 		Text = text("combat.boss.anubis"),
@@ -210,7 +210,7 @@ function CombatUI.start()
 		Size = UDim2.fromOffset(360, 56),
 		BackgroundColor3 = C.NIGHT,
 		BackgroundTransparency = 0.1,
-		Font = Enum.Font.GothamBold,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 20,
 		TextColor3 = K.SEPIA,
 		TextWrapped = true,

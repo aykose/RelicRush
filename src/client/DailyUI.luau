@@ -109,49 +109,17 @@ function DailyUI.start()
 	}, player:WaitForChild("PlayerGui"))
 	BaseUI.hideInExpedition(gui)
 
-	-- Bouton « Cadeau du jour » : visible quand une récompense attend et que la fenêtre est fermée. Ce n'est pas un bouton de menu du HUD
-	-- (il ne se cache pas en mode plaques). 2026-12-21 (capture du propriétaire) : l'ancien carré de 52 px, icône seule, ne suivait pas
-	-- la pile de gauche et sa pastille mangeait le coin de l'icône. Il est maintenant construit comme « Inviter » (InviteUI) : même
-	-- largeur, icône à gauche, texte ; la pastille est à cheval sur le coin haut droit, loin de l'icône.
-	local giftHolder = new("Frame", {
-		Name = "DailyHolder",
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 12, 1, -198),
-		Size = UDim2.fromOffset(150, 44),
-		BackgroundTransparency = 1,
-		Visible = false,
-	}, gui)
-	-- Échelle « petit écran » sur le cadre porteur (le kit met déjà un UIScale sur le bouton pour l'effet d'appui).
-	local giftScale = new("UIScale", {}, giftHolder)
-	local function fitGift()
-		local scale = math.clamp(gui.AbsoluteSize.X / 1100, 0.68, 1)
-		giftScale.Scale = scale
-		-- au-dessus d'« Inviter » : deux boutons de 44 + 8 d'écart, à l'échelle
-		giftHolder.Position = UDim2.new(0, 12, 1, BaseUI.leftStackBottom() - 104 * scale)
-	end
-	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitGift)
-	BaseUI.onPreferredInputChanged(fitGift)
-	fitGift()
-	local giftButton = new("TextButton", {
-		Name = "DailyButton",
-		Size = UDim2.fromScale(1, 1),
-		TextSize = 16,
-		TextWrapped = true,
-		Text = text("daily.button"),
-	}, giftHolder)
-	BaseUI.skinButton(giftButton, "vert")
-	BaseUI.buttonIcon(giftButton, "gift", 26, -75 + 22)
-	BaseUI.insetText(giftButton, 36)
-	local dot = new("Frame", {
-		Name = "Pastille",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(1, -4, 0, 4),
-		Size = UDim2.fromOffset(18, 18),
-		BackgroundColor3 = C.BORDEAUX_LIGHT,
-		ZIndex = 20,
-	}, giftHolder)
-	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, dot)
-	BaseUI.brass(dot, 1)
+	-- Bouton « Cadeau du jour » : dans la pile de gauche, visible seulement quand une récompense attend et que la fenêtre est fermée.
+	local giftHolder = BaseUI.stackLeft(gui, "DailyHolder", 5)
+	giftHolder.Visible = false
+	local giftRound = BaseUI.roundButton(giftHolder, {
+		name = "DailyButton",
+		kind = "laiton",
+		icon = "gift",
+		label = text("hud.daily"),
+	})
+	giftRound.setBadge("!")
+	local giftButton = giftRound.button
 
 	local dim = new("TextButton", {
 		Name = "Dim",
@@ -191,7 +159,7 @@ function DailyUI.start()
 		Position = UDim2.new(0.5, 0, 1, -6),
 		Size = UDim2.new(1, -32, 0, 20),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBold,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 14,
 		TextColor3 = C.GOLD_LIGHT,
 		TextStrokeColor3 = C.OUTLINE,
@@ -288,7 +256,7 @@ function DailyUI.start()
 				BackgroundTransparency = 1,
 				FontFace = ClassicUI.FontHeavy,
 				TextSize = if tall then 16 else 13,
-				TextColor3 = if special and not done then Color3.fromRGB(46, 28, 6) else C.WHITE,
+				TextColor3 = if special and not done then Color3.fromRGB(46, 28, 6) else C.TEXT,
 				Text = string.upper(text("daily.day", day)),
 				ZIndex = 6,
 			}, plaque)
@@ -343,9 +311,9 @@ function DailyUI.start()
 								Position = UDim2.new(centerX, 0, 0, textY),
 								Size = UDim2.new(textW, -6, 0, if tall then 24 else 18),
 								BackgroundTransparency = 1,
-								Font = Enum.Font.GothamBold,
+								Font = Enum.Font.FredokaOne,
 								TextSize = if tall then 20 else 15,
-								TextColor3 = if special then C.WHITE else C.INK,
+								TextColor3 = if special then C.WHITE else C.TEXT,
 								TextStrokeColor3 = C.OUTLINE,
 								TextStrokeTransparency = if special then 0.2 else 1,
 								Text = amountText(part),
@@ -361,9 +329,9 @@ function DailyUI.start()
 					Position = UDim2.new(1, -4, 0, 4),
 					Size = UDim2.fromOffset(30, 18),
 					BackgroundColor3 = C.GOLD,
-					Font = Enum.Font.GothamBlack,
+					Font = Enum.Font.FredokaOne,
 					TextSize = 12,
-					TextColor3 = C.INK,
+					TextColor3 = C.TEXT,
 					Text = "x" .. DailyReward.Comeback.multiplier,
 					ZIndex = 4,
 				}, tile)
@@ -397,10 +365,12 @@ function DailyUI.start()
 		end
 	end
 
+	local shownOnce = false -- la fenêtre s'ouvre d'abord toute seule ; le bouton ne sert qu'après (il clignotait juste avant)
 	local function refreshGift()
 		-- Pas pendant le tutoriel : un nouveau joueur n'a qu'une chose à faire à la fois.
 		-- Caché sous toute fenêtre ouverte : son écran est au-dessus des fenêtres (vu au simulateur iPhone, 2026-12-21 : il couvrait les Cadeaux de jeu).
-		giftHolder.Visible = available()
+		giftHolder.Visible = shownOnce
+			and available()
 			and not dim.Visible
 			and not BaseUI.anyPanelOpen()
 			and number("TutorialStep", 1) > #Tutorial.Steps
@@ -448,9 +418,11 @@ function DailyUI.start()
 		then
 			autoOpened = true
 			ScreenFlow.show("daily", function(done)
+				shownOnce = true
 				if not dim.Visible and not BaseUI.anyPanelOpen() then
 					open()
 				end
+				refreshGift()
 				ScreenFlow.untilHidden(dim, done)
 			end, { priority = ScreenFlow.Priority.welcome, cover = true })
 		end

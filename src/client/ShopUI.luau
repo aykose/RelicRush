@@ -56,7 +56,7 @@ function ShopUI.start()
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -12, 0, 158),
 		Size = UDim2.fromOffset(126, 38),
-		Font = Enum.Font.GothamBold,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 20,
 		Text = text("ui.shop"),
 	}, gui)
@@ -81,7 +81,7 @@ function ShopUI.start()
 
 	local function label(parent: Instance, props: { [string]: any }): TextLabel
 		props.BackgroundTransparency = 1
-		props.Font = props.Font or Enum.Font.GothamBold
+		props.Font = props.Font or Enum.Font.FredokaOne
 		props.TextColor3 = props.TextColor3 or C.TEXT
 		props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
 		return new("TextLabel", props, parent)

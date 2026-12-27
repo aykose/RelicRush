@@ -50,7 +50,7 @@ local function addTag(character: Model)
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.GothamBlack
+	label.Font = Enum.Font.FredokaOne
 	label.TextSize = 20
 	label.TextColor3 = GOLD
 	label.TextStrokeColor3 = GOLD_DARK

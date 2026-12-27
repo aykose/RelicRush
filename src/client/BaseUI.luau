@@ -1,13 +1,9 @@
 --!strict
 
--- THÈME DE BASE = THÈME « MUSÉE » (décision de l'utilisateur, 2026-11-02 : « c'est censé être un genre de musée, fais un truc dans le thème, un truc beau »). Le jeu est un musée de
--- reliques : on y retrouve du BOIS SOMBRE de noyer pour les panneaux, du LAITON pour les cadres, les filets et les boutons principaux, des CARTELS CRÈME à texte encre pour les titres
--- (comme la plaque d'une vitrine), un VERT de musée pour les actions positives et un VELOURS bordeaux pour les alertes. Simple et lisible sur mobile : des aplats francs, des
--- bordures nettes, pas d'icônes fines. Réservé à tout ce qui n'est PAS le thème égyptien (Fouilles et reliques gardent EgyptUI) : musée, boutons du HUD, portail, écran des caisses,
--- tutoriel, roulette d'une caisse hors Égypte.
---
--- Ce module offre (1) la palette et des petites fonctions de décor (bordure de laiton, cartel) utilisées par chaque écran de base, et (2) la même interface qu'EgyptUI pour les écrans
--- modaux qui changent de thème selon le contexte (modal, bouton, barre de boutons, dégradé, gemme, éclats).
+-- STYLE « VELOURS ET OR » (choisi par le propriétaire le 2026-12-27, maquette « style A ») : fenêtres en velours bordeaux, cadre et titre
+-- dorés, boutons très arrondis aux couleurs de peinture (vert, or, bordeaux, bleu marine, noyer), police ronde Fredoka One.
+-- Palette, boutons, boutons ronds du HUD, aura, messages : tout est ici. Le cadre des fenêtres est dans ClassicUI.
+-- Les Fouilles gardent EgyptUI ; ce module offre la même interface (modal, bouton, barre de boutons, gemme, éclats).
 
 local TweenService = game:GetService("TweenService")
 
@@ -27,55 +23,52 @@ local Tutorial = require(ReplicatedStorage.Shared.Config.Tutorial)
 local BaseUI = {}
 
 BaseUI.Colors = {
-	WOOD = Color3.fromRGB(14, 32, 56), -- cartes sombres (roulette des caisses...) : bleu nuit
-	WOOD_LIGHT = Color3.fromRGB(24, 56, 94),
-	BRASS = Color3.fromRGB(217, 162, 74), -- or : filets, remplissages (barres, pastilles) ; les contours épais utilisent OUTLINE
-	BRASS_LIGHT = Color3.fromRGB(246, 207, 124),
-	BRASS_DARK = Color3.fromRGB(168, 119, 20),
-	BRONZE = Color3.fromRGB(150, 108, 44), -- boutons secondaires
-	CREAM = Color3.fromRGB(243, 234, 214), -- cartels et texte
-	CREAM_DARK = Color3.fromRGB(214, 200, 168),
-	INK = Color3.fromRGB(5, 16, 28), -- texte SUR les boutons et cartes colorés (or, turquoise) ; sur le fond nuit des fenêtres, le texte est TEXT
-	VELVET = Color3.fromRGB(128, 38, 52), -- alertes
-	GREEN = Color3.fromRGB(36, 104, 78), -- actions positives
-	LOCKED = Color3.fromRGB(86, 72, 62), -- indisponible
-	MUTED = Color3.fromRGB(190, 176, 150),
+	WOOD = Color3.fromRGB(61, 12, 23), -- cartes sombres (roulette des caisses...)
+	WOOD_LIGHT = Color3.fromRGB(109, 28, 44),
+	BRASS = Color3.fromRGB(232, 182, 76), -- or : filets, remplissages (barres, pastilles) ; les contours épais utilisent OUTLINE
+	BRASS_LIGHT = Color3.fromRGB(255, 225, 148),
+	BRASS_DARK = Color3.fromRGB(138, 85, 22),
+	BRONZE = Color3.fromRGB(150, 98, 40), -- boutons secondaires
+	CREAM = Color3.fromRGB(255, 244, 216), -- cartels et texte
+	CREAM_DARK = Color3.fromRGB(222, 200, 160),
+	INK = Color3.fromRGB(58, 28, 8), -- texte SUR les boutons et cartes colorés (or, turquoise) ; sur le fond nuit des fenêtres, le texte est TEXT
+	VELVET = Color3.fromRGB(125, 28, 46), -- alertes
+	GREEN = Color3.fromRGB(44, 95, 65), -- actions positives
+	LOCKED = Color3.fromRGB(104, 74, 66), -- indisponible
+	MUTED = Color3.fromRGB(214, 186, 160),
 	-- Mêmes noms que EgyptUI.Colors (les écrans partagés écrivent `C.GOLD`, `C.SAND`… sans savoir quel thème est actif) :
-	NIGHT = Color3.fromRGB(14, 32, 56),
-	LAPIS = Color3.fromRGB(24, 56, 94),
-	LAPIS_LIGHT = Color3.fromRGB(40, 84, 130),
-	GOLD = Color3.fromRGB(201, 162, 74),
-	GOLD_LIGHT = Color3.fromRGB(236, 206, 132),
-	GOLD_DARK = Color3.fromRGB(118, 86, 34),
-	SAND = Color3.fromRGB(243, 234, 214),
-	SAND_LIGHT = Color3.fromRGB(252, 247, 232),
-	SAND_DARK = Color3.fromRGB(190, 176, 150),
-	TURQUOISE = Color3.fromRGB(52, 128, 98),
-	SILVER = Color3.fromRGB(200, 214, 236),
-	SILVER_LIGHT = Color3.fromRGB(235, 242, 255),
-	TEXT = Color3.fromRGB(243, 234, 214),
-	-- PALETTE « MUSÉE CARTOON » (refonte 2026-11-06, d'après le PDF « UI Musée Roblox » de l'utilisateur) : panneaux crème-jaune, contours violet très foncé, boutons « bonbon » brillants.
-	-- Les NOMS de la refonte précédente (PARCH, BORDEAUX, FOREST...) sont conservés : seuls les tons changent, pour que tous les écrans suivent d'un coup.
-	-- MAQUETTE D « DÉCO COSTAUD » (2026-11-08, choisie par l'utilisateur) : fond de fenêtre bleu nuit, filets d'or, boutons épais or / turquoise / cornaline. Les noms de couleur gardent leur
-	-- RÔLE (PARCH = fond des fenêtres, PARCH_LIGHT = cartes posées dessus, BORDEAUX = couleur forte, FOREST = positif) : seuls les tons changent.
-	PARCH = Color3.fromRGB(11, 26, 46), -- fond des fenêtres (bleu nuit)
-	PARCH_DARK = Color3.fromRGB(6, 15, 28), -- rails de barres, creux
-	PARCH_LIGHT = Color3.fromRGB(16, 42, 71), -- cartes posées sur le fond
-	BORDEAUX = Color3.fromRGB(192, 64, 42), -- cornaline : accent fort, carte VIP
-	BORDEAUX_LIGHT = Color3.fromRGB(226, 80, 60), -- alerte, fermeture
-	FOREST = Color3.fromRGB(31, 160, 144), -- turquoise : action positive
-	SEPIA = Color3.fromRGB(214, 176, 108), -- légendes (or doux, lisible sur nuit)
-	INK_SOFT = Color3.fromRGB(184, 200, 222), -- texte secondaire sur le fond nuit
-	DISABLED = Color3.fromRGB(78, 98, 124), -- indisponible : acier
-	BACKDROP = Color3.fromRGB(2, 8, 16), -- fond assombri derrière les fenêtres
-	OUTLINE = Color3.fromRGB(5, 16, 28), -- contour de TOUT (panneaux, boutons, pastilles)
-	YELLOW = Color3.fromRGB(217, 162, 74), -- or
-	BLUE = Color3.fromRGB(70, 140, 220),
-	PURPLE = Color3.fromRGB(110, 92, 200),
-	ORANGE = Color3.fromRGB(240, 134, 56),
+	NIGHT = Color3.fromRGB(62, 13, 24),
+	LAPIS = Color3.fromRGB(84, 18, 31),
+	LAPIS_LIGHT = Color3.fromRGB(125, 34, 51),
+	GOLD = Color3.fromRGB(232, 182, 76),
+	GOLD_LIGHT = Color3.fromRGB(255, 220, 132),
+	GOLD_DARK = Color3.fromRGB(138, 85, 22),
+	SAND = Color3.fromRGB(255, 244, 216),
+	SAND_LIGHT = Color3.fromRGB(255, 249, 234),
+	SAND_DARK = Color3.fromRGB(214, 186, 150),
+	TURQUOISE = Color3.fromRGB(79, 138, 95),
+	SILVER = Color3.fromRGB(226, 212, 204),
+	SILVER_LIGHT = Color3.fromRGB(250, 240, 232),
+	TEXT = Color3.fromRGB(255, 244, 216),
+	-- Les noms gardent leur RÔLE d'origine (PARCH = fond des fenêtres, PARCH_LIGHT = cartes, BORDEAUX = couleur forte, FOREST = positif).
+	PARCH = Color3.fromRGB(84, 18, 31), -- fond des fenêtres (velours)
+	PARCH_DARK = Color3.fromRGB(46, 8, 16), -- rails de barres, creux
+	PARCH_LIGHT = Color3.fromRGB(100, 26, 40), -- cartes posées sur le fond
+	BORDEAUX = Color3.fromRGB(150, 38, 56), -- accent fort, carte VIP
+	BORDEAUX_LIGHT = Color3.fromRGB(240, 104, 88), -- alerte, fermeture
+	FOREST = Color3.fromRGB(110, 184, 120), -- vert doux : positif, lisible en texte sur le velours
+	SEPIA = Color3.fromRGB(244, 204, 128), -- légendes (or doux)
+	INK_SOFT = Color3.fromRGB(234, 206, 188), -- texte secondaire
+	DISABLED = Color3.fromRGB(118, 86, 76), -- indisponible : bois terne
+	BACKDROP = Color3.fromRGB(18, 4, 8), -- fond assombri derrière les fenêtres
+	OUTLINE = Color3.fromRGB(42, 10, 16), -- contour de TOUT (panneaux, boutons, pastilles)
+	YELLOW = Color3.fromRGB(232, 182, 76), -- or
+	BLUE = Color3.fromRGB(59, 101, 156),
+	PURPLE = Color3.fromRGB(126, 62, 112),
+	ORANGE = Color3.fromRGB(214, 122, 54),
 	WHITE = Color3.fromRGB(255, 255, 255),
 	GUIDE = Color3.fromRGB(120, 235, 255), -- chevrons du chemin du tutoriel au sol : cyan néon, lisible sur parquet et marbre (le doré s'y perdait)
-	HEADER = Color3.fromRGB(16, 42, 71), -- bandeau de titre des fenêtres
+	HEADER = Color3.fromRGB(100, 26, 41), -- bandeau de titre des fenêtres
 }
 local C = BaseUI.Colors
 local new = EgyptUI.new
@@ -113,193 +106,50 @@ function BaseUI.brass(instance: Instance, thickness: number?, color: Color3?)
 	}, instance)
 end
 
--- Transforme un titre (TextLabel) en BANDEAU : plaque rose bonbon à texte blanc cerné de foncé, centrée.
+-- Transforme un titre (TextLabel) en plaque dorée à texte foncé, centrée.
 function BaseUI.placard(label: TextLabel)
-	label.BackgroundColor3 = C.BORDEAUX
+	label.BackgroundColor3 = C.GOLD
 	label.BackgroundTransparency = 0
-	label.TextColor3 = C.WHITE
-	label.TextStrokeColor3 = C.OUTLINE
-	label.TextStrokeTransparency = 0.2
-	label.Font = Enum.Font.GothamBold
+	label.TextColor3 = C.INK
+	label.TextStrokeTransparency = 1
+	label.Font = Enum.Font.FredokaOne
 	label.TextXAlignment = Enum.TextXAlignment.Center
 	if label:FindFirstChildOfClass("UICorner") == nil then
-		new("UICorner", { CornerRadius = UDim.new(0, 10) }, label)
+		new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, label)
 	end
 	BaseUI.brass(label, 1.5)
 end
 
--- STYLE « STUD » (2026-11-09, skill stud-ui-clean-roblox, MIT) : boutons 3D à biseau, reflets en bandes dures, studs en filigrane, texte extrudé (copie sombre 2 px dessous). Chaque thème a
--- 5 couleurs : fond (dégradé clair → saturé), biseau (épaisseur du bas), bord (contour = fond du bouton), texte (contour du texte : teinte sombre, JAMAIS noir pur), reflet (bande sombre).
--- Les noms de couleurs des écrans (« vert », « laiton »…) sont conservés : seuls les rendus changent.
-local function seq(...: Color3): ColorSequence
-	local colors = { ... }
-	local points = {}
-	for i, color in colors do
-		table.insert(points, ColorSequenceKeypoint.new((i - 1) / math.max(#colors - 1, 1), color))
-	end
-	return ColorSequence.new(points)
-end
+-- BOUTONS : trois tons par couleur (haut et bas du dégradé, épaisseur du bas) et la couleur du texte.
+-- Les écrans gardent leurs noms de couleur (« vert », « laiton »...).
 local RGB = Color3.fromRGB
-local STUD = {
-	green = {
-		fond = seq(RGB(243, 254, 85), RGB(174, 255, 0), RGB(72, 254, 0), RGB(50, 251, 16)),
-		biseau = seq(RGB(8, 131, 6), RGB(16, 133, 7), RGB(22, 102, 10)),
-		bord = RGB(15, 51, 4),
-		texte = RGB(26, 36, 2),
-		reflet = RGB(10, 58, 0),
-	},
-	red = {
-		fond = seq(RGB(253, 2, 122), RGB(255, 0, 77), RGB(239, 2, 14)),
-		biseau = seq(RGB(140, 0, 0), RGB(132, 2, 8), RGB(98, 4, 7)),
-		bord = RGB(42, 4, 16),
-		texte = RGB(38, 2, 10),
-		reflet = RGB(0, 0, 0),
-	},
-	blue = {
-		fond = seq(RGB(143, 227, 252), RGB(79, 180, 253), RGB(31, 142, 245), RGB(12, 120, 239)),
-		biseau = seq(RGB(2, 68, 125), RGB(1, 72, 130), RGB(9, 58, 90)),
-		bord = RGB(1, 46, 51),
-		texte = RGB(2, 40, 38),
-		reflet = RGB(0, 26, 64),
-	},
-	yellow = {
-		fond = seq(RGB(255, 240, 130), RGB(255, 206, 50), RGB(255, 160, 0)),
-		biseau = seq(RGB(170, 100, 0), RGB(120, 60, 0)),
-		bord = RGB(60, 32, 0),
-		texte = RGB(70, 40, 0),
-		reflet = RGB(107, 74, 32),
-	},
-	purple = {
-		fond = seq(RGB(226, 130, 255), RGB(170, 60, 255), RGB(120, 20, 230)),
-		biseau = seq(RGB(90, 10, 150), RGB(60, 0, 110)),
-		bord = RGB(30, 0, 50),
-		texte = RGB(40, 0, 60),
-		reflet = RGB(30, 0, 50),
-	},
-	gray = {
-		fond = seq(RGB(230, 234, 240), RGB(190, 196, 206), RGB(150, 160, 176)),
-		biseau = seq(RGB(90, 98, 110), RGB(60, 66, 76)),
-		bord = RGB(30, 34, 40),
-		texte = RGB(40, 44, 52),
-		reflet = RGB(30, 34, 40),
-	},
-	orange = {
-		fond = seq(RGB(254, 224, 130), RGB(241, 188, 92), RGB(248, 156, 56), RGB(251, 144, 48)),
-		biseau = seq(RGB(183, 122, 8), RGB(122, 70, 0)),
-		bord = RGB(77, 41, 0),
-		texte = RGB(47, 42, 10),
-		reflet = RGB(107, 74, 32),
-	},
+type ButtonTheme = { top: Color3, bottom: Color3, lip: Color3, text: Color3, outlined: boolean }
+local function theme(top: Color3, bottom: Color3, lip: Color3, textColor: Color3?): ButtonTheme
+	return { top = top, bottom = bottom, lip = lip, text = textColor or C.TEXT, outlined = textColor == nil }
+end
+local THEMES: { [string]: ButtonTheme } = {
+	green = theme(RGB(88, 152, 105), RGB(44, 95, 65), RGB(23, 58, 39)),
+	gold = theme(RGB(247, 207, 109), RGB(214, 149, 43), RGB(138, 85, 22), RGB(58, 28, 8)),
+	red = theme(RGB(190, 60, 80), RGB(125, 28, 46), RGB(74, 13, 25)),
+	navy = theme(RGB(66, 110, 168), RGB(33, 66, 113), RGB(17, 37, 68)),
+	wood = theme(RGB(172, 109, 62), RGB(117, 67, 31), RGB(68, 36, 15)),
+	plum = theme(RGB(150, 80, 134), RGB(96, 42, 84), RGB(54, 20, 48)),
+	off = theme(RGB(128, 98, 88), RGB(92, 66, 60), RGB(56, 36, 34), RGB(226, 204, 190)), -- indisponible
 }
--- Nom de couleur d'un écran → thème Stud.
-local KIND_TO_STUD = {
-	bordeaux = "yellow",
-	bronze = "yellow",
-	laiton = "yellow",
+local KIND_TO_THEME = {
+	bordeaux = "gold",
+	bronze = "wood",
+	laiton = "gold",
 	vert = "green",
 	velours = "red",
-	bleu = "blue",
-	violet = "purple",
-	orange = "orange",
-	creme = "blue",
-	bois = "gray",
+	bleu = "navy",
+	violet = "plum",
+	orange = "gold",
+	creme = "navy",
+	noyer = "wood",
+	bois = "off",
 }
-BaseUI.StudThemes = STUD
-
-local FONT_HEAVY = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
-
--- Bandes de reflet DURES : un Frame blanc plein + un UIGradient dont la TRANSPARENCE saute de 1 à ~0,75 en un point (pas d'image). bands = { {début, fin, transparence}, ... }, 4 bandes max.
-local function stripes(bands: { { number } }): NumberSequence
-	local e = 0.001
-	local points = { NumberSequenceKeypoint.new(0, 1) }
-	for _, band in bands do
-		table.insert(points, NumberSequenceKeypoint.new(band[1], 1))
-		table.insert(points, NumberSequenceKeypoint.new(band[1] + e, band[3]))
-		table.insert(points, NumberSequenceKeypoint.new(band[2], band[3]))
-		table.insert(points, NumberSequenceKeypoint.new(band[2] + e, 1))
-	end
-	table.insert(points, NumberSequenceKeypoint.new(1, 1))
-	return NumberSequence.new(points)
-end
-local STUD_WIDE = stripes({ { 0.326, 0.391, 0.74 }, { 0.538, 0.572, 0.76 }, { 0.641, 0.694, 0.79 } })
-local STUD_THIN_DARK = stripes({ { 0.448, 0.494, 0.92 } })
-
--- Bandeaux de fenêtre (dégradés de la skill) ; la couleur passée par chaque écran choisit le thème.
-local HEADER_THEMES = {
-	blue = {
-		fond = seq(RGB(124, 214, 255), RGB(58, 166, 255), RGB(26, 112, 238)),
-		bord = RGB(8, 40, 100),
-		texte = RGB(10, 22, 40),
-		reflet = RGB(0, 26, 64),
-	},
-	purple = {
-		fond = seq(RGB(206, 120, 255), RGB(150, 60, 240), RGB(105, 30, 200)),
-		bord = RGB(40, 10, 90),
-		texte = RGB(28, 8, 56),
-		reflet = RGB(30, 0, 50),
-	},
-	gold = {
-		fond = seq(RGB(255, 222, 80), RGB(255, 170, 30), RGB(245, 120, 10)),
-		bord = RGB(110, 56, 0),
-		texte = RGB(60, 30, 4),
-		reflet = RGB(107, 74, 32),
-	},
-	pink = {
-		fond = seq(RGB(255, 100, 180), RGB(255, 40, 110), RGB(225, 20, 60)),
-		bord = RGB(100, 8, 40),
-		texte = RGB(48, 4, 20),
-		reflet = RGB(60, 10, 28),
-	},
-	green = {
-		fond = seq(RGB(178, 255, 88), RGB(102, 222, 40), RGB(52, 176, 18)),
-		bord = RGB(18, 80, 6),
-		texte = RGB(12, 40, 4),
-		reflet = RGB(10, 44, 2),
-	},
-}
-local HEADER_BY_COLOR: { [Color3]: string } = {
-	[C.BORDEAUX] = "pink",
-	[C.BORDEAUX_LIGHT] = "pink",
-	[C.FOREST] = "green",
-	[C.PURPLE] = "purple",
-	[C.YELLOW] = "gold",
-	[C.ORANGE] = "gold",
-	[C.BLUE] = "blue",
-}
-
-local function addReflection(parent: Instance, transparency: NumberSequence, color: Color3, z: number)
-	local frame = new("Frame", {
-		Name = "Reflets",
-		BackgroundColor3 = color,
-		BorderSizePixel = 0,
-		Size = UDim2.fromScale(1, 1),
-		ZIndex = z,
-		Active = false,
-	}, parent)
-	new(
-		"UIGradient",
-		{ Color = ColorSequence.new(Color3.new(1, 1, 1)), Transparency = transparency, Rotation = 60.57 },
-		frame
-	)
-end
-
-local function innerLine(parent: Instance, name: string, inset: number, transparency: number)
-	local frame = new("Frame", {
-		Name = name,
-		BackgroundTransparency = 1,
-		Size = UDim2.new(1, -inset, 1, -inset),
-		Position = UDim2.fromScale(0.5, 0.5),
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		ZIndex = 8,
-		Active = false,
-	}, parent)
-	new("UIStroke", {
-		Color = Color3.new(1, 1, 1),
-		Thickness = 1,
-		Transparency = transparency,
-		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-	}, frame)
-end
+local FONT = Enum.Font.FredokaOne
 
 -- Un Sound par nom, créé une fois et rejoué (aucune instance par événement). Un nom sans identifiant dans Config/Sounds reste silencieux.
 local cachedSounds: { [string]: Sound } = {}
@@ -338,7 +188,9 @@ function BaseUI.playClick()
 	BaseUI.play("click")
 end
 
-local JUICE_TWEEN = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+-- Survol : petit « pop » qui rebondit, et la face s'éclaire ; retour quand la souris part. Appui : le bouton s'enfonce.
+local JUICE_TWEEN = TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+local FACE_REST = Color3.fromRGB(236, 232, 230) -- la face est un peu voilée au repos pour pouvoir s'éclairer au survol
 local function addJuice(button: GuiButton)
 	if button:GetAttribute("Juiced") == true then
 		return
@@ -358,7 +210,12 @@ local function addJuice(button: GuiButton)
 	local hovering = false
 	local pressed = false
 	local function apply()
-		local factor = if pressed then 0.92 elseif hovering then 1.05 else 1
+		local wide = button.AbsoluteSize.X > 170 -- un bouton large qui grossit de 10 % déborderait sur ses voisins
+		local factor = if pressed then 0.94 elseif hovering then (if wide then 1.05 else 1.1) else 1
+		local face = button:FindFirstChild("Face")
+		if face ~= nil and face:IsA("GuiObject") then
+			face.BackgroundColor3 = if hovering then Color3.new(1, 1, 1) else FACE_REST
+		end
 		TweenService:Create(scale, JUICE_TWEEN, { Scale = base * factor }):Play()
 	end
 	button.MouseEnter:Connect(function()
@@ -392,8 +249,9 @@ local function addJuice(button: GuiButton)
 	end)
 end
 
--- Habille un bouton EXISTANT en bouton Stud 3D. Un enfant est toujours dessiné AU-DESSUS du texte de son parent : le texte du bouton est donc recopié dans deux étiquettes (« Ombre » puis
--- « Texte », au-dessus des couches) et le texte propre du bouton est rendu invisible ; les écrans continuent d'écrire `button.Text = ...` comme avant. Rappelable : les couches sont refaites.
+-- Habille un bouton EXISTANT : contour sombre, épaisseur en bas, face en dégradé. Un enfant est toujours dessiné AU-DESSUS du texte de son
+-- parent : le texte est donc recopié dans deux étiquettes (« Ombre » puis « Texte ») et celui du bouton est invisible ; les écrans
+-- continuent d'écrire `button.Text = ...`. Rappelable quand l'état change : les couches sont refaites.
 local function syncLabels(button: TextButton, texte: TextLabel, ombre: TextLabel)
 	local function update()
 		texte.Text = button.Text
@@ -422,13 +280,13 @@ local function syncLabels(button: TextButton, texte: TextLabel, ombre: TextLabel
 	update()
 end
 
+local BUTTON_RADIUS = 22 -- px : une gélule jusqu'à 44 px de haut, un gros arrondi au-delà
 function BaseUI.skinButton(button: GuiButton, kind: string)
 	addJuice(button)
-	local theme = STUD[KIND_TO_STUD[kind] or "yellow"]
-	-- anciennes couches (re-skin quand l'état change : « Acheter » → « Possédé »)
-	for _, name in { "Shine", "Biseau", "Face", "Texte", "Ombre" } do
+	local look = THEMES[KIND_TO_THEME[kind] or "gold"]
+	for _, name in { "Biseau", "Face" } do
 		local old = button:FindFirstChild(name)
-		if old ~= nil and not (old:IsA("TextLabel") and (name == "Texte" or name == "Ombre")) then
+		if old ~= nil then
 			old:Destroy()
 		end
 	end
@@ -437,66 +295,48 @@ function BaseUI.skinButton(button: GuiButton, kind: string)
 			child:Destroy()
 		end
 	end
-	button.BackgroundColor3 = theme.bord -- le fond du bouton est son contour de 2 px
+	button.BackgroundColor3 = C.OUTLINE -- le fond du bouton est son contour
 	button.BackgroundTransparency = 0
 	button.AutoButtonColor = false
-	if button:FindFirstChildOfClass("UICorner") == nil then
-		new("UICorner", { CornerRadius = UDim.new(0, 5) }, button)
+	-- Un bouton déjà rond (rayon en proportion) le reste ; tous les autres prennent l'arrondi du style.
+	local corner = button:FindFirstChildOfClass("UICorner") or new("UICorner", {}, button)
+	if corner.CornerRadius.Scale == 0 then
+		corner.CornerRadius = UDim.new(0, BUTTON_RADIUS)
 	end
 	-- Un UIPadding du bouton décale aussi ses enfants : les couches compensent pour couvrir tout le bouton.
 	local padding = button:FindFirstChildOfClass("UIPadding")
 	local padLeft = if padding ~= nil then padding.PaddingLeft.Offset else 0
 	local padRight = if padding ~= nil then padding.PaddingRight.Offset else 0
 	local padTop = if padding ~= nil then padding.PaddingTop.Offset else 0
-	local function cover(extraW: number, extraH: number, x: number, y: number): (UDim2, UDim2)
-		return UDim2.new(1, extraW + padLeft + padRight, 1, extraH + padTop), UDim2.fromOffset(x - padLeft, y - padTop)
+	local padBottom = if padding ~= nil then padding.PaddingBottom.Offset else 0
+	local function layer(name: string, color: Color3, bottom: number): Frame
+		local frame = new("Frame", {
+			Name = name,
+			BackgroundColor3 = color,
+			BorderSizePixel = 0,
+			Position = UDim2.fromOffset(3 - padLeft, 3 - padTop),
+			Size = UDim2.new(1, padLeft + padRight - 6, 1, padTop + padBottom - 6 - bottom),
+			ZIndex = 0, -- sous les icônes ajoutées par les écrans (ZIndex 1 par défaut)
+			Active = false,
+		}, button)
+		new("UICorner", {
+			CornerRadius = if corner.CornerRadius.Scale > 0
+				then corner.CornerRadius
+				else UDim.new(0, corner.CornerRadius.Offset - 3),
+		}, frame)
+		return frame
 	end
-
-	local lip = 5
-	local biseau = new("Frame", {
-		Name = "Biseau",
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		BorderSizePixel = 0,
-		ZIndex = 0, -- sous les icônes ajoutées par les écrans (ZIndex 1 par défaut)
-		Active = false,
-	}, button)
-	biseau.Size = UDim2.new(1, -4 + padLeft + padRight, 0, lip)
-	biseau.Position = UDim2.new(0, 2 - padLeft, 1, -(lip + 2))
-	new("UIGradient", { Color = theme.biseau, Rotation = 90 }, biseau)
-	new("UICorner", { CornerRadius = UDim.new(0, 3) }, biseau)
-
-	local face = new("CanvasGroup", {
-		Name = "Face",
-		BackgroundTransparency = 1,
-		ZIndex = 0,
-		Active = false,
-	}, button)
-	face.Size, face.Position = cover(-4, -9, 2, 2)
-	new("UICorner", { CornerRadius = UDim.new(0, 3) }, face)
-	local fond = new("Frame", {
-		Name = "Fond",
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		BorderSizePixel = 0,
-		Size = UDim2.fromScale(1, 1),
-		ZIndex = 1,
-		Active = false,
+	layer("Biseau", look.lip, 0)
+	local face = layer("Face", FACE_REST, 5)
+	new("UIGradient", { Color = ColorSequence.new(look.top, look.bottom), Rotation = 90 }, face)
+	-- Filet clair sur le haut de la face, qui s'efface vers le bas.
+	local shine = new("UIStroke", {
+		Color = Color3.new(1, 1, 1),
+		Thickness = 1.5,
+		BorderStrokePosition = Enum.BorderStrokePosition.Inner,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 	}, face)
-	new("UIGradient", { Color = theme.fond, Rotation = 90 }, fond)
-	addReflection(face, STUD_WIDE, Color3.new(1, 1, 1), 5)
-	addReflection(face, STUD_THIN_DARK, theme.reflet, 5)
-	innerLine(face, "LisereInterne1", 2, 0.3)
-	innerLine(face, "LisereInterne2", 4, 0.72)
-	new("Frame", {
-		Name = "LueurBas",
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		BackgroundTransparency = 0.6,
-		BorderSizePixel = 0,
-		Size = UDim2.new(1, 0, 0, 2),
-		Position = UDim2.fromScale(0, 1),
-		AnchorPoint = Vector2.new(0, 1),
-		ZIndex = 8,
-		Active = false,
-	}, face)
+	new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(0.55, 1) }, shine)
 
 	if button:IsA("TextButton") then
 		button.TextTransparency = 1
@@ -510,17 +350,16 @@ function BaseUI.skinButton(button: GuiButton, kind: string)
 					Name = name,
 					BackgroundTransparency = 1,
 					AnchorPoint = Vector2.new(0.5, 0.5),
-					Position = UDim2.new(0.5, 0, 0.5, y - 3), -- un UIPadding réduit DÉJÀ la zone des enfants : pas de compensation ici (seules les couches du fond la compensent)
-					Size = UDim2.new(1, -4, 1, -10),
-					FontFace = FONT_HEAVY,
+					Position = UDim2.new(0.5, 0, 0.5, y - 3), -- un UIPadding réduit DÉJÀ la zone des enfants : pas de compensation ici
+					Size = UDim2.new(1, -12, 1, -10),
+					Font = FONT,
 					TextSize = 14,
-					TextColor3 = Color3.new(1, 1, 1),
 					TextWrapped = button.TextWrapped,
 					Text = button.Text,
 					ZIndex = z,
 					Active = false,
 				}, button)
-				new("UIStroke", { Thickness = 2.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual }, made)
+				new("UIStroke", { Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual }, made)
 				return made
 			end
 			ombre = label("Ombre", 3, 2)
@@ -528,21 +367,154 @@ function BaseUI.skinButton(button: GuiButton, kind: string)
 		end
 		local t = texte :: TextLabel
 		local o = ombre :: TextLabel
-		-- le texte et son ombre prennent la teinte sombre du thème ; le texte reste blanc
-		local tStroke = t:FindFirstChildOfClass("UIStroke")
-		local oStroke = o:FindFirstChildOfClass("UIStroke")
-		if tStroke ~= nil then
-			tStroke.Color = theme.texte
+		t.TextColor3 = look.text
+		o.TextColor3 = C.OUTLINE
+		o.Visible = look.outlined -- texte foncé sur l'or : ni contour ni ombre
+		for _, label in { t, o } do
+			local stroke = label:FindFirstChildOfClass("UIStroke")
+			if stroke ~= nil then
+				stroke.Color = C.OUTLINE
+				stroke.Enabled = look.outlined
+			end
 		end
-		if oStroke ~= nil then
-			oStroke.Color = theme.texte
-		end
-		o.TextColor3 = theme.texte
 		if created then
 			syncLabels(button :: TextButton, t, o)
 		end
 	end
-	face.GroupTransparency = if kind == "bois" then 0.45 else 0 -- indisponible : la face s'estompe
+end
+
+-- AURA : halo doré serré qui respire, réservé à LA chose importante de l'écran. `on` = false l'éteint.
+function BaseUI.aura(button: GuiObject, on: boolean)
+	local existing = button:FindFirstChild("Aura")
+	if existing ~= nil then
+		(existing :: any).Enabled = on
+		return
+	end
+	if not on then
+		return
+	end
+	local glow = new("UIShadow", {
+		Name = "Aura",
+		Color = Color3.fromRGB(255, 179, 38),
+		BlurRadius = UDim.new(0, 14),
+		Spread = UDim2.fromOffset(3, 3),
+		Transparency = 0.05,
+	}, button)
+	TweenService:Create(
+		glow,
+		TweenInfo.new(1.1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+		{ Transparency = 0.55 }
+	):Play()
+end
+
+-- BOUTON ROND du HUD : disque cerclé d'or, grande icône, nom dessous, pastille en haut à droite. Case de ROUND_WIDTH x ROUND_HEIGHT
+-- (taille de conception : l'écran la réduit avec un UIScale sur le cadre porteur).
+BaseUI.ROUND_WIDTH = 78
+BaseUI.ROUND_HEIGHT = 92
+export type RoundButton = {
+	cell: Frame,
+	button: TextButton,
+	setLabel: (string) -> (),
+	setBadge: (string?, Color3?) -> (),
+	setKind: (string) -> (),
+}
+function BaseUI.roundButton(
+	parent: Instance,
+	options: { name: string, kind: string, icon: string, label: string, position: UDim2? }
+): RoundButton
+	local cell = new("Frame", {
+		Name = options.name .. "Cell",
+		Position = options.position or UDim2.new(),
+		Size = UDim2.fromOffset(BaseUI.ROUND_WIDTH, BaseUI.ROUND_HEIGHT),
+		BackgroundTransparency = 1,
+	}, parent)
+	local button = new("TextButton", {
+		Name = options.name,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0, 37),
+		Size = UDim2.fromOffset(72, 72),
+		BackgroundColor3 = C.OUTLINE,
+		AutoButtonColor = false,
+		Text = "",
+	}, cell)
+	local function disc(name: string, inset: number, z: number): Frame
+		local frame = new("Frame", {
+			Name = name,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.new(1, -inset, 1, -inset),
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			ZIndex = z,
+			Active = false,
+		}, button)
+		new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, frame)
+		return frame
+	end
+	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, button)
+	local rim = disc("Cercle", 5, 0)
+	new("UIGradient", { Color = ColorSequence.new(C.BRASS_LIGHT, Color3.fromRGB(206, 142, 42)), Rotation = 90 }, rim)
+	local face = disc("Face", 14, 1)
+	face.BackgroundColor3 = FACE_REST
+	local gradient = new("UIGradient", { Rotation = 90 }, face)
+	BaseUI.icon(button, options.icon, {
+		Name = "Icon",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.48),
+		Size = UDim2.fromOffset(54, 54),
+		ZIndex = 2,
+	})
+	addJuice(button)
+	local label = new("TextLabel", {
+		Name = "Label",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromScale(0.5, 1),
+		Size = UDim2.new(1, 16, 0, 24),
+		BackgroundTransparency = 1,
+		Font = FONT,
+		TextSize = 20,
+		TextColor3 = C.TEXT,
+		Text = options.label,
+		ZIndex = 3,
+	}, cell)
+	new("UIStroke", { Color = C.OUTLINE, Thickness = 2.5 }, label)
+	BaseUI.fit(label, 12)
+	local badge = new("TextLabel", {
+		Name = "Badge",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 4, 0, -4),
+		Size = UDim2.fromOffset(28, 26),
+		AutomaticSize = Enum.AutomaticSize.X,
+		Font = FONT,
+		TextSize = 18,
+		TextColor3 = Color3.new(1, 1, 1),
+		Text = "",
+		Visible = false,
+		ZIndex = 4,
+	}, cell)
+	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, badge)
+	new("UIPadding", { PaddingLeft = UDim.new(0, 7), PaddingRight = UDim.new(0, 7) }, badge)
+	new("UIStroke", { Color = C.OUTLINE, Thickness = 2.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, badge)
+
+	local function setKind(kind: string)
+		local look = THEMES[KIND_TO_THEME[kind] or "gold"]
+		gradient.Color = ColorSequence.new(look.top, look.bottom)
+	end
+	setKind(options.kind)
+	return {
+		cell = cell,
+		button = button,
+		setLabel = function(value: string)
+			label.Text = value
+		end,
+		setBadge = function(value: string?, color: Color3?)
+			badge.Visible = value ~= nil
+			if value ~= nil then
+				badge.Text = value
+				badge.BackgroundColor3 = color or Color3.fromRGB(206, 48, 52)
+			end
+		end,
+		setKind = setKind,
+	}
 end
 
 -- Icône posée sur un bouton, CENTRÉE sur sa face (la face est remontée de 3 px par le biseau du bas : un centre à 0,5 pur la ferait paraître trop basse). `dx` décale à l'horizontale.
@@ -589,145 +561,16 @@ function BaseUI.window(
 	)
 end
 
-function BaseUI.legacyWindow(
-	dim: GuiObject,
-	options: { width: number, height: number, title: string, icon: string, color: Color3 }
-): (Frame, Frame, TextButton)
-	local panel = new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(options.width, options.height),
-	}, dim)
-	BaseUI.parchment(panel)
-	local scale = new("UIScale", {}, panel)
-	local function fit()
-		local gui = dim:FindFirstAncestorOfClass("ScreenGui")
-		local size = if gui ~= nil then gui.AbsoluteSize else Vector2.new(800, 400)
-		-- marge pour la pastille d'icône qui déborde de 16 px en haut et à gauche
-		scale.Scale = math.clamp(math.min(size.X * 0.92 / options.width, size.Y * 0.84 / options.height), 0.4, 2)
-	end
-	fit()
-	local gui = dim:FindFirstAncestorOfClass("ScreenGui")
-	if gui ~= nil then
-		gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
-	end
-	-- Ouverture « pop » (guide §3) : la fenêtre grandit de x0,85 à x1 en 0,22 s (Back) à chaque affichage du fond. Pas d'animation à la fermeture (immédiate, donc plus rapide que 0,15 s).
-	dim:GetPropertyChangedSignal("Visible"):Connect(function()
-		if dim.Visible then
-			local target = scale.Scale
-			scale.Scale = target * 0.85
-			TweenService
-				:Create(scale, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = target })
-				:Play()
-		end
-	end)
-	-- Bandeau Stud : dégradé de couleur, reflets durs, studs en filigrane, liseré clair en bas ; le titre est extrudé (copie sombre 2 px dessous).
-	local headerTheme = HEADER_THEMES[HEADER_BY_COLOR[options.color] or "blue"]
-	local header = new("Frame", {
-		Name = "Header",
-		Size = UDim2.new(1, 0, 0, 54),
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		BorderSizePixel = 0,
-		ClipsDescendants = true,
-	}, panel)
-	new("UICorner", { CornerRadius = UDim.new(0, 6) }, header)
-	new("UIGradient", { Color = headerTheme.fond, Rotation = 90 }, header)
-	addReflection(header, STUD_WIDE, Color3.new(1, 1, 1), 2)
-	addReflection(header, STUD_THIN_DARK, headerTheme.reflet, 2)
-	local headerStuds = new("ImageLabel", {
-		Name = "Studs",
-		BackgroundTransparency = 1,
-		Image = Icons.get("stud_tile"),
-		ScaleType = Enum.ScaleType.Tile,
-		TileSize = UDim2.fromOffset(56, 56),
-		Size = UDim2.fromScale(1, 1),
-		ZIndex = 3,
-		Active = false,
-	}, header)
-	new("UIGradient", {
-		Rotation = 55,
-		Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 1),
-			NumberSequenceKeypoint.new(0.55, 0.9),
-			NumberSequenceKeypoint.new(1, 0.45),
-		}),
-	}, headerStuds)
-	new("Frame", {
-		Position = UDim2.new(0, 0, 1, -4),
-		Size = UDim2.new(1, 0, 0, 4),
-		BackgroundColor3 = headerTheme.bord,
-		BorderSizePixel = 0,
-		ZIndex = 4,
-	}, header)
-	local function titleLabel(name: string, y: number, color: Color3, z: number)
-		local label = new("TextLabel", {
-			Name = name,
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, y),
-			Size = UDim2.new(1, -150, 0, 46),
-			BackgroundTransparency = 1,
-			FontFace = FONT_HEAVY,
-			TextSize = 28,
-			TextColor3 = color,
-			TextXAlignment = Enum.TextXAlignment.Center,
-			Text = options.title,
-			ZIndex = z,
-		}, panel)
-		new(
-			"UIStroke",
-			{ Color = headerTheme.texte, Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual },
-			label
-		)
-		return label
-	end
-	titleLabel("TitleShadow", 4, headerTheme.texte, 5)
-	titleLabel("Title", 2, Color3.new(1, 1, 1), 6)
-	-- Icône « autocollant » : grande, inclinée de -10°, elle déborde du coin haut gauche (plus de pastille ronde).
-	local badge = new("Frame", {
-		Name = "Badge",
-		Position = UDim2.fromOffset(-20, -22),
-		Size = UDim2.fromOffset(78, 78),
-		BackgroundTransparency = 1,
-		Rotation = -10,
-		ZIndex = 7,
-	}, panel)
-	BaseUI.icon(badge, options.icon, {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(1, 1),
-		ZIndex = 7,
-	})
-	local close = new("TextButton", {
-		Name = "Close",
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -8, 0, 25),
-		Size = UDim2.fromOffset(38, 38),
-		TextSize = 24,
-		Text = "X",
-		ZIndex = 7,
-	}, panel)
-	BaseUI.skinButton(close, "velours")
-	local content = new("Frame", {
-		Name = "Content",
-		Position = UDim2.fromOffset(0, 56),
-		Size = UDim2.new(1, 0, 1, -56),
-		BackgroundTransparency = 1,
-	}, panel)
-	return panel, content, close
-end
-
--- Panneau « verre sombre » du style Stud : noir à 35 % de transparence, contour franc et un second cadre fin clair à l'intérieur ; le monde reste visible derrière.
+-- Panneau hors fenêtre : même velours et même cadre doré que les fenêtres.
 function BaseUI.parchment(panel: GuiObject)
-	-- Thème Classique : fond nuit rayé et cadre or à double filet (même cadre que les fenêtres).
 	local ClassicUI = require(script.Parent.ClassicUI)
 	local T = ClassicUI.Theme
-	panel.BackgroundColor3 = T.body
+	panel.BackgroundColor3 = Color3.new(1, 1, 1) -- blanc : le dégradé donne la couleur
 	panel.BackgroundTransparency = 0.04
 	if panel:FindFirstChildOfClass("UICorner") == nil then
 		new("UICorner", { CornerRadius = UDim.new(0, 16) }, panel)
 	end
 	new("UIGradient", { Color = ColorSequence.new(T.bodyLight, T.body), Rotation = 90 }, panel)
-	ClassicUI.pattern(panel, "stripe", T.cardLight, 0.93, 36)
 	ClassicUI.frame(panel)
 end
 
@@ -759,7 +602,7 @@ end
 -- Petite capitale espacée (« CATALOGUE RAISONNÉ », « PRIX »…). Lisible sur parchemin par défaut.
 function BaseUI.kicker(parent: Instance, props: { [string]: any }): TextLabel
 	props.BackgroundTransparency = 1
-	props.Font = Enum.Font.GothamBold
+	props.Font = Enum.Font.FredokaOne
 	props.TextColor3 = props.TextColor3 or C.SEPIA
 	props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
 	props.Text = string.upper(props.Text or "")
@@ -770,7 +613,7 @@ end
 function BaseUI.pill(parent: Instance, props: { [string]: any }, color: Color3, text: string): TextLabel
 	props.BackgroundColor3 = color
 	props.BackgroundTransparency = 0
-	props.Font = Enum.Font.GothamBold
+	props.Font = Enum.Font.FredokaOne
 	props.TextColor3 = props.TextColor3 or C.PARCH_LIGHT
 	props.Text = text -- pas de string.upper : il ne met pas les accents en capitales (« LéGENDAIRE »)
 	local label = new("TextLabel", props, parent)
@@ -794,7 +637,7 @@ function BaseUI.button(parent: Instance, label: string, primary: boolean, order:
 	local b = new("TextButton", {
 		LayoutOrder = order,
 		Size = UDim2.new(widthScale, -5, 1, 0),
-		Font = Enum.Font.GothamBlack,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 19,
 		Text = label,
 		TextWrapped = true,
@@ -833,11 +676,11 @@ function BaseUI.modal(
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(options.width, options.height),
-		BackgroundColor3 = C.WOOD,
+		BackgroundColor3 = C.WHITE,
 	}, gui)
 	new("UICorner", { CornerRadius = UDim.new(0, 18) }, card)
 	new("UIStroke", { Color = options.accent, Thickness = 3 }, card)
-	EgyptUI.vertical(card, C.WOOD_LIGHT, C.WOOD)
+	EgyptUI.vertical(card, Color3.fromRGB(128, 34, 52), Color3.fromRGB(84, 17, 33)) -- velours, comme les fenêtres
 	local fit = math.max(0.5, math.min(math.clamp(screenHeight / 480, 1, 1.7), screenHeight * 0.92 / options.height))
 	local pop = new("UIScale", { Scale = 0.85 * fit }, card)
 	TweenService:Create(pop, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = fit })
@@ -912,13 +755,13 @@ function BaseUI.scrollMemory(scroller: ScrollingFrame): { redraw: (string, () ->
 	return memory
 end
 
--- Colle un élément du HUD au bord DROIT de l'écran (2026-12-27, demande du propriétaire). Un iPhone réserve ~60 px des DEUX côtés pour l'encoche,
+-- Colle un élément du HUD au bord droit (hugRight) ou gauche (hugLeft) de l'écran (2026-12-27, demande du propriétaire). Un iPhone réserve ~60 px des DEUX côtés pour l'encoche,
 -- même du côté où elle n'est pas : on entre dans cette bande, plus ou moins selon le côté de l'encoche. `apply` reçoit le décalage X à donner à
 -- Position (négatif = marge vers l'intérieur) ; il est rappelé quand l'écran change ou tourne.
 local EDGE_MARGIN = 6 -- px, écran sans encoche
 local EDGE_CORNER = 20 -- px du vrai bord, encoche à gauche : seulement les coins ronds à éviter
 local EDGE_NOTCH = 52 -- px du vrai bord, encoche à droite (ou orientation inconnue)
-function BaseUI.hugRight(gui: ScreenGui, apply: (x: number) -> ())
+local function hugEdge(gui: ScreenGui, right: boolean, apply: (x: number) -> ())
 	gui.ClipToDeviceSafeArea = false -- sinon ce qui dépasse dans la bande est coupé
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui") :: PlayerGui
 	local full = playerGui:FindFirstChild("FullScreenProbe") :: ScreenGui?
@@ -931,9 +774,17 @@ function BaseUI.hugRight(gui: ScreenGui, apply: (x: number) -> ())
 	end
 	local probe = full :: ScreenGui
 	local function update()
-		local inset = (probe.AbsolutePosition.X + probe.AbsoluteSize.X) - (gui.AbsolutePosition.X + gui.AbsoluteSize.X)
-		local notchLeft = playerGui.CurrentScreenOrientation == Enum.ScreenOrientation.LandscapeRight
-		apply(math.max(-EDGE_MARGIN, inset - (if notchLeft then EDGE_CORNER else EDGE_NOTCH)))
+		local orientation = playerGui.CurrentScreenOrientation
+		if right then
+			local inset = (probe.AbsolutePosition.X + probe.AbsoluteSize.X)
+				- (gui.AbsolutePosition.X + gui.AbsoluteSize.X)
+			local free = orientation == Enum.ScreenOrientation.LandscapeRight -- encoche à gauche
+			apply(math.max(-EDGE_MARGIN, inset - (if free then EDGE_CORNER else EDGE_NOTCH)))
+		else
+			local inset = gui.AbsolutePosition.X - probe.AbsolutePosition.X
+			local free = orientation == Enum.ScreenOrientation.LandscapeLeft -- encoche à droite
+			apply(math.min(EDGE_MARGIN, (if free then EDGE_CORNER else EDGE_NOTCH) - inset))
+		end
 	end
 	for _, source in { gui, probe } do
 		source:GetPropertyChangedSignal("AbsoluteSize"):Connect(update)
@@ -941,6 +792,18 @@ function BaseUI.hugRight(gui: ScreenGui, apply: (x: number) -> ())
 	end
 	playerGui:GetPropertyChangedSignal("CurrentScreenOrientation"):Connect(update)
 	update()
+end
+
+function BaseUI.hugRight(gui: ScreenGui, apply: (x: number) -> ())
+	hugEdge(gui, true, apply)
+end
+function BaseUI.hugLeft(gui: ScreenGui, apply: (x: number) -> ())
+	hugEdge(gui, false, apply)
+end
+
+-- Échelle des boutons ronds du HUD : la même à gauche et à droite.
+function BaseUI.hudScale(gui: ScreenGui): number
+	return math.clamp(gui.AbsoluteSize.X / 1100, 0.68, 1)
 end
 
 function BaseUI.hideInExpedition(gui: ScreenGui)
@@ -968,12 +831,6 @@ local platesMode = Settings.UI.menuMode == "plates"
 local panelsChangedEvent = Instance.new("BindableEvent")
 -- Une fenêtre s'ouvre ou se ferme (le cadeau du jour s'en sert pour ne jamais s'ouvrir PAR-DESSUS une fenêtre déjà ouverte).
 BaseUI.panelsChanged = panelsChangedEvent.Event
--- Bas de la pile de boutons en bas à gauche (Maison, puis Inviter, Cadeaux...). Retour du 2026-12-22 : « bouton Maison un peu plus
--- haut » ; sur téléphone il était sur la zone du joystick. Écran tactile : plus haut ; ailleurs : un peu plus haut qu'avant (-94).
-function BaseUI.leftStackBottom(): number
-	return if UserInputService.PreferredInput == Enum.PreferredInput.Touch then -150 else -110
-end
-
 -- MANETTE VRAIMENT UTILISÉE (2026-12-27, demande du propriétaire). Roblox annonce « manette » dès qu'elle est BRANCHÉE : les touches
 -- s'affichaient sans que personne n'y touche. On attend un appui (ou un stick poussé). Console : toujours vrai, il n'y a rien d'autre.
 local inputChanged = Instance.new("BindableEvent")
@@ -1004,6 +861,79 @@ end)
 
 function BaseUI.usingGamepad(): boolean
 	return padUsed and padPreferred()
+end
+
+-- PILE DE GAUCHE : boutons ronds rangés du bas vers le haut, puis colonne suivante vers la droite quand la hauteur manque (téléphone).
+-- Musée et Amis (ordres 1 et 2) ont leur place à eux. Les autres (cadeaux, caisses, alarme) prennent la première place libre quand ils
+-- apparaissent et la GARDENT tant qu'ils sont affichés : aucun bouton ne bouge quand un autre arrive ou part (retour du 2026-12-27).
+local LEFT_FIXED = 2
+type LeftCell = { holder: Frame, order: number, gui: ScreenGui, scale: UIScale, x: number, slot: number? }
+local leftCells: { LeftCell } = {}
+local LEFT_TOP = 58 -- px gardés en haut pour les boutons Roblox
+-- Au-dessus du joystick, la MÊME hauteur sur tous les appareils : elle dépendait de la dernière entrée (doigt ou clavier) et la pile sautait.
+local LEFT_BOTTOM = 138
+local LEFT_GAP = 6
+local function layoutLeft()
+	-- Fenêtre ouverte : les cadeaux se cachent un moment, les autres boutons ne prennent pas leur place.
+	if BaseUI.anyPanelOpen() then
+		return
+	end
+	local taken: { [number]: boolean } = {}
+	for _, cell in leftCells do
+		if cell.order <= LEFT_FIXED then
+			cell.slot = cell.order - 1
+		elseif not cell.holder.Visible then
+			cell.slot = nil
+		end
+		if cell.slot ~= nil then
+			taken[cell.slot] = true
+		end
+	end
+	for _, cell in leftCells do
+		if not cell.holder.Visible then
+			continue
+		end
+		local slot = cell.slot
+		if slot == nil then
+			slot = LEFT_FIXED
+			while taken[slot] do
+				slot += 1
+			end
+			taken[slot] = true
+			cell.slot = slot
+		end
+		local scale = BaseUI.hudScale(cell.gui)
+		cell.scale.Scale = scale
+		local width, height = (BaseUI.ROUND_WIDTH + LEFT_GAP) * scale, (BaseUI.ROUND_HEIGHT + LEFT_GAP) * scale
+		local rows = math.clamp(math.floor((cell.gui.AbsoluteSize.Y - LEFT_BOTTOM - LEFT_TOP) / height), 2, 4)
+		cell.holder.Position = UDim2.new(0, cell.x + (slot // rows) * width, 1, -LEFT_BOTTOM - (slot % rows) * height)
+	end
+end
+function BaseUI.stackLeft(gui: ScreenGui, name: string, order: number): Frame
+	local holder = new("Frame", {
+		Name = name,
+		AnchorPoint = Vector2.new(0, 1),
+		Size = UDim2.fromOffset(BaseUI.ROUND_WIDTH, BaseUI.ROUND_HEIGHT),
+		BackgroundTransparency = 1,
+	}, gui)
+	local cell: LeftCell = { holder = holder, order = order, gui = gui, scale = new("UIScale", {}, holder), x = 6 }
+	table.insert(leftCells, cell)
+	table.sort(leftCells, function(a, c)
+		return a.order < c.order
+	end)
+	BaseUI.hugLeft(gui, function(x)
+		cell.x = x
+		layoutLeft()
+	end)
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutLeft)
+	-- Différé : un bouton caché puis remontré dans la même image garde sa place.
+	holder:GetPropertyChangedSignal("Visible"):Connect(function()
+		task.defer(layoutLeft)
+	end)
+	BaseUI.panelsChanged:Connect(function()
+		task.defer(layoutLeft)
+	end)
+	return holder
 end
 
 -- Rappelle `callback` quand l'appareil utilisé change (tactile, clavier, manette) : textes, touches affichées, pile en bas à gauche.

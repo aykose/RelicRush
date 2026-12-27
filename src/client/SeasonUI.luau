@@ -69,7 +69,7 @@ function SeasonUI.start()
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -12, 0, 58),
 		Size = UDim2.fromOffset(126, 38),
-		Font = Enum.Font.GothamBold,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 18,
 		Text = text("ui.season"),
 	}, gui)
@@ -94,7 +94,7 @@ function SeasonUI.start()
 
 	local function label(parent: Instance, props: { [string]: any }): TextLabel
 		props.BackgroundTransparency = props.BackgroundTransparency or 1
-		props.Font = props.Font or Enum.Font.GothamBold
+		props.Font = props.Font or Enum.Font.FredokaOne
 		props.TextColor3 = props.TextColor3 or C.TEXT
 		props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
 		return new("TextLabel", props, parent)
@@ -212,7 +212,7 @@ function SeasonUI.start()
 		}, parent)
 		new("UICorner", { CornerRadius = UDim.new(0, 9) }, frame)
 		if reward == nil then
-			frame.BackgroundColor3 = C.DISABLED
+			frame.BackgroundColor3 = C.PARCH_DARK
 			BaseUI.brass(frame, 1)
 			return
 		end
@@ -223,11 +223,15 @@ function SeasonUI.start()
 		local premiumLocked = trackName == "premium" and player:GetAttribute("SeasonPremium") ~= true
 		local reachedTier = tier <= reached()
 		local claimable = reachedTier and not isClaimed and not premiumLocked
-		local base = if trackName == "premium" then C.YELLOW else C.BLUE
+		local base = if trackName == "premium" then C.PURPLE else C.BLUE
 		if isClaimed then
 			base = base:Lerp(C.DISABLED, 0.55)
 		end
-		new("UIGradient", { Color = ColorSequence.new(base:Lerp(C.WHITE, 0.35), base), Rotation = 90 }, frame)
+		new(
+			"UIGradient",
+			{ Color = ColorSequence.new(base:Lerp(C.WHITE, 0.08), base:Lerp(C.OUTLINE, 0.4)), Rotation = 90 },
+			frame
+		)
 		BaseUI.brass(frame, if claimable then 2.5 else 1.5)
 		BaseUI.icon(frame, REWARD_ICON[reward.kind] or "star", {
 			AnchorPoint = Vector2.new(0, 0.5),
@@ -241,7 +245,7 @@ function SeasonUI.start()
 			Size = UDim2.new(1, -52 - 102, 0, 22),
 			TextSize = 16,
 			TextXAlignment = Enum.TextXAlignment.Left,
-			TextColor3 = C.INK,
+			TextColor3 = C.TEXT,
 			Text = rewardText(reward),
 		}))
 		local status = new("TextButton", {

@@ -171,7 +171,7 @@ function EndScreenUI.show(payload: any)
 			Size = UDim2.new(1, -20, 1, 0),
 			Position = UDim2.fromOffset(10, 0),
 			BackgroundTransparency = 1,
-			Font = font or Enum.Font.GothamBold,
+			Font = font or Enum.Font.FredokaOne,
 			TextSize = size,
 			TextColor3 = color,
 			TextXAlignment = align,
@@ -190,7 +190,7 @@ function EndScreenUI.show(payload: any)
 	totalLabel.Position = UDim2.fromOffset(44, 0)
 	totalLabel.Size = UDim2.new(0.5, -40, 1, 0)
 	local totalNumber =
-		label(totalRow, totalGroup, "+0", 36, Color3.new(1, 1, 1), Enum.TextXAlignment.Right, Enum.Font.GothamBlack)
+		label(totalRow, totalGroup, "+0", 36, Color3.new(1, 1, 1), Enum.TextXAlignment.Right, Enum.Font.FredokaOne)
 	totalNumber.Size = UDim2.new(0.6, -14, 1, 0)
 	totalNumber.Position = UDim2.fromScale(0.4, 0)
 	local shine = new("UIGradient", {
@@ -207,7 +207,7 @@ function EndScreenUI.show(payload: any)
 	local function detail(key: string, amount: number)
 		local frame, group = row(28, false)
 		label(frame, group, text(key), 17, K.SEPIA, Enum.TextXAlignment.Left)
-		label(frame, group, "+" .. amount, 20, C.GOLD_LIGHT, Enum.TextXAlignment.Right, Enum.Font.GothamBlack)
+		label(frame, group, "+" .. amount, 20, C.GOLD_LIGHT, Enum.TextXAlignment.Right, Enum.Font.FredokaOne)
 		local line = new("Frame", {
 			AnchorPoint = Vector2.new(0, 1),
 			Position = UDim2.new(0, 10, 1, 0),
@@ -238,7 +238,7 @@ function EndScreenUI.show(payload: any)
 			K.SEPIA,
 			Enum.TextXAlignment.Left
 		)
-		label(frame, group, "+1", 20, C.GOLD_LIGHT, Enum.TextXAlignment.Right, Enum.Font.GothamBlack)
+		label(frame, group, "+1", 20, C.GOLD_LIGHT, Enum.TextXAlignment.Right, Enum.Font.FredokaOne)
 	end
 
 	-- Caisse : obtenue (coffre doré dessiné), ou convertie en Fragments.
@@ -258,7 +258,7 @@ function EndScreenUI.show(payload: any)
 		)
 		name.Position = UDim2.fromOffset(62, 0)
 		name.Size = UDim2.new(1, -140, 1, 0)
-		label(frame, group, "+1", 24, C.GOLD_LIGHT, Enum.TextXAlignment.Right, Enum.Font.GothamBlack)
+		label(frame, group, "+1", 24, C.GOLD_LIGHT, Enum.TextXAlignment.Right, Enum.Font.FredokaOne)
 	elseif summary.converted > 0 then
 		local frame, group = row(40, false)
 		label(frame, group, text("end.converted", summary.converted), 15, K.INK_SOFT, Enum.TextXAlignment.Left)

@@ -1,6 +1,6 @@
 --!strict
 
--- Bouton « Inviter des amis » (refonte 2026-12-19, section 8) : ouvre l'invitation Roblox officielle avec les données de lancement
+-- Bouton « Amis » (refonte 2026-12-19, section 8) : ouvre l'invitation Roblox officielle avec les données de lancement
 -- « ref:<UserId> ». Le serveur (ReferralService) vérifie tout le reste (ami Roblox, nouveau joueur, 5 minutes de jeu, plafond du jour).
 
 local Players = game:GetService("Players")
@@ -31,37 +31,15 @@ function InviteUI.start()
 	}, player:WaitForChild("PlayerGui"))
 	BaseUI.hideInExpedition(gui)
 
-	-- Bouton du kit (ménage du HUD, 2026-12-20) : relief, contour, icône. Le kit met déjà un UIScale sur le bouton (effet d'appui) :
-	-- l'échelle « petit écran » (comme HeistUI) va sur un cadre porteur.
-	local holder = new("Frame", {
-		Name = "InviteHolder",
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 12, 1, BaseUI.leftStackBottom()),
-		Size = UDim2.fromOffset(150, 44),
-		BackgroundTransparency = 1,
-	}, gui)
-	local scale = new("UIScale", {}, holder)
-	local button = new("TextButton", {
-		Name = "Invite",
-		Size = UDim2.fromScale(1, 1),
-		TextSize = 16,
-		TextWrapped = true,
-		Text = Locale.get(player.LocaleId, "invite.button"),
-	}, holder)
-	BaseUI.skinButton(button, "vert")
-	BaseUI.buttonIcon(button, "friends", 26, -75 + 22)
-	BaseUI.insetText(button, 36)
-	local function fit()
-		scale.Scale = math.clamp(gui.AbsoluteSize.X / 1100, 0.68, 1)
-		-- juste au-dessus de « Maison » (44 + 8 d'écart, à l'échelle)
-		holder.Position = UDim2.new(0, 12, 1, BaseUI.leftStackBottom() - 52 * scale.Scale)
-	end
-	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
-	BaseUI.onPreferredInputChanged(fit)
-	fit()
+	local holder = BaseUI.stackLeft(gui, "InviteHolder", 2)
+	local button = BaseUI.roundButton(holder, {
+		name = "Invite",
+		kind = "bleu",
+		icon = "friends",
+		label = Locale.get(player.LocaleId, "hud.friends"),
+	}).button
 
 	button.Activated:Connect(function()
-		BaseUI.playClick()
 		local options = Instance.new("ExperienceInviteOptions")
 		options.LaunchData = ReferralRules.encode(player.UserId)
 		options.PromptMessage = Locale.get(player.LocaleId, "invite.prompt")

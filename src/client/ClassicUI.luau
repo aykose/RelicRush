@@ -1,9 +1,7 @@
 --!strict
 
--- KIT DU THÈME CLASSIQUE (musée), 2026-11-16 : détaillé mais enfantin, dans la DA Roblox. Couleurs de BaseUI inchangées (bleu nuit, or, turquoise, cornaline, violet) ; ce qui change : cadre
--- à double filet d'or avec rivets, bandeau-cartel doré qui déborde en haut, icône 3D CENTRÉE au-dessus du bandeau, fond à fines rayures, cartes à motifs. Un thème par Aile suivra le même modèle
--- (mêmes fonctions, autre table de couleurs). Aucun élément ne boucle sans raison ; tout est détruit avec la fenêtre. Perf mobile : UIGradient et UIStroke seulement sur le cadre et les éléments mis en valeur.
--- Les écrans refaits appellent ClassicUI ; les autres restent sur BaseUI tant qu'ils ne sont pas passés au kit.
+-- FENÊTRES ET CARTES du style « Velours et or » (2026-12-27) : velours bordeaux, cadre doré, titre en gélule d'or qui dépasse en haut avec
+-- sa grande icône, croix rouge ronde. Couleurs et boutons : BaseUI. Le nom du module vient de l'ancien thème.
 
 local TweenService = game:GetService("TweenService")
 
@@ -17,7 +15,7 @@ local new = BaseUI.new
 
 local ClassicUI = {}
 
-local FONT_HEAVY = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
+local FONT_HEAVY = Font.fromEnum(Enum.Font.FredokaOne)
 ClassicUI.FontHeavy = FONT_HEAVY
 
 ClassicUI.Theme = {
@@ -25,12 +23,12 @@ ClassicUI.Theme = {
 	frameLight = C.BRASS_LIGHT,
 	frameDark = C.BRASS_DARK,
 	body = C.PARCH, -- fond de fenêtre
-	bodyLight = C.PARCH_LIGHT,
+	bodyLight = Color3.fromRGB(125, 34, 51),
 	outline = C.OUTLINE,
-	card = Color3.fromRGB(34, 78, 140), -- carte ordinaire (bleu lapis)
-	cardLight = Color3.fromRGB(70, 140, 220),
-	special = Color3.fromRGB(104, 58, 190), -- carte mise en valeur (velours violet)
-	specialLight = Color3.fromRGB(176, 120, 255),
+	card = Color3.fromRGB(109, 28, 44), -- carte ordinaire
+	cardLight = Color3.fromRGB(150, 52, 70),
+	special = Color3.fromRGB(126, 62, 112), -- carte mise en valeur (prune)
+	specialLight = Color3.fromRGB(214, 140, 190),
 }
 local T = ClassicUI.Theme
 
@@ -62,88 +60,36 @@ function ClassicUI.pattern(
 	return image
 end
 
--- Rivet doré (petit disque à contour), pour les coins des cadres.
-local function rivet(parent: GuiObject, anchor: Vector2, position: UDim2, size: number)
-	local dot = new("Frame", {
-		AnchorPoint = anchor,
-		Position = position,
-		Size = UDim2.fromOffset(size, size),
-		BackgroundColor3 = T.frameLight,
-		ZIndex = 4,
-	}, parent)
-	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, dot)
-	new("UIStroke", { Color = T.frameDark, Thickness = 1.5 }, dot)
-end
-
--- Cadre à double filet d'or avec quatre rivets, posé sur `panel` (un Frame arrondi). Rend le cadre intérieur.
+-- Cadre doré : un trait d'or épais (clair en haut, foncé en bas) entre deux traits sombres. Rend le cadre intérieur.
 function ClassicUI.frame(panel: GuiObject, thickness: number?)
-	local stroke =
-		new("UIStroke", { Color = T.outline, Thickness = 3.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, panel)
-	stroke.LineJoinMode = Enum.LineJoinMode.Round
-	local gold = new("Frame", {
-		Name = "GoldFrame",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.new(1, -10, 1, -10),
-		BackgroundTransparency = 1,
-		ZIndex = 2,
-	}, panel)
-	new("UICorner", { CornerRadius = UDim.new(0, 11) }, gold)
-	new(
-		"UIStroke",
-		{ Color = T.frame, Thickness = thickness or 4, ApplyStrokeMode = Enum.ApplyStrokeMode.Border },
-		gold
-	)
-	local inner = new("Frame", {
-		Name = "InnerLine",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.new(1, -22, 1, -22),
-		BackgroundTransparency = 1,
-		ZIndex = 2,
-	}, panel)
-	new("UICorner", { CornerRadius = UDim.new(0, 8) }, inner)
-	new(
-		"UIStroke",
-		{ Color = T.frameLight, Thickness = 1.5, Transparency = 0.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border },
-		inner
-	)
-	for _, corner in { Vector2.new(0, 0), Vector2.new(1, 0), Vector2.new(0, 1), Vector2.new(1, 1) } do
-		rivet(
-			panel,
-			Vector2.new(0.5, 0.5),
-			UDim2.new(corner.X, corner.X == 0 and 10 or -10, corner.Y, corner.Y == 0 and 10 or -10),
-			9
+	local corner = panel:FindFirstChildOfClass("UICorner")
+	local radius = if corner ~= nil then corner.CornerRadius.Offset else 16
+	new("UIStroke", { Color = T.outline, Thickness = 3.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, panel)
+	local function line(name: string, inset: number, color: Color3, width: number): UIStroke
+		local frame = new("Frame", {
+			Name = name,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.new(1, -inset, 1, -inset),
+			BackgroundTransparency = 1,
+			ZIndex = 2,
+		}, panel)
+		new("UICorner", { CornerRadius = UDim.new(0, math.max(4, radius - inset / 2)) }, frame)
+		return new(
+			"UIStroke",
+			{ Color = color, Thickness = width, ApplyStrokeMode = Enum.ApplyStrokeMode.Border },
+			frame
 		)
 	end
-	return inner
+	local width = thickness or 5
+	local gold = line("GoldFrame", width * 2, Color3.new(1, 1, 1), width)
+	new("UIGradient", { Color = ColorSequence.new(T.frameLight, T.frameDark), Rotation = 90 }, gold)
+	local inner = line("InnerLine", width * 2 + 3, T.outline, 1.5)
+	return inner.Parent :: Frame
 end
 
--- Fenêtre du thème : cadre doré, fond nuit rayé, bandeau-cartel doré centré qui déborde en haut, icône 3D centrée au-dessus, bouton X rond. Rend (panneau, contenu, bouton X).
+-- Fenêtre : rend (panneau, contenu, bouton X).
 -- Le contenu commence sous le bandeau (y = 44) et occupe toute la largeur ; `dim` est le fond assombri déjà créé par l'écran.
--- Capitales avec accents : string.upper laisse « é » en minuscule (« AMéLIORATIONS », vu en Play le 2026-12-20).
-local ACCENTS = {
-	["é"] = "É",
-	["è"] = "È",
-	["ê"] = "Ê",
-	["à"] = "À",
-	["â"] = "Â",
-	["ç"] = "Ç",
-	["î"] = "Î",
-	["ô"] = "Ô",
-	["û"] = "Û",
-	["ù"] = "Ù",
-	["ë"] = "Ë",
-	["ï"] = "Ï",
-}
-local function upper(value: string): string
-	local result = string.upper(value)
-	for lower, capital in ACCENTS do
-		result = string.gsub(result, lower, capital)
-	end
-	return result
-end
-
 function ClassicUI.window(
 	dim: GuiObject,
 	options: { width: number, height: number, title: string, icon: string, top: number? }
@@ -152,19 +98,18 @@ function ClassicUI.window(
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(options.width, options.height),
-		BackgroundColor3 = T.body,
+		BackgroundColor3 = Color3.new(1, 1, 1), -- blanc : le dégradé donne la couleur
 	}, dim)
-	new("UICorner", { CornerRadius = UDim.new(0, 16) }, panel)
+	new("UICorner", { CornerRadius = UDim.new(0, 26) }, panel)
 	new("UIGradient", { Color = ColorSequence.new(T.bodyLight, T.body), Rotation = 90 }, panel)
-	ClassicUI.pattern(panel, "stripe", T.cardLight, 0.93, 36)
 	ClassicUI.frame(panel)
 
 	local scale = new("UIScale", {}, panel)
 	local gui = dim:FindFirstAncestorOfClass("ScreenGui")
 	local function fit()
 		local size = if gui ~= nil then gui.AbsoluteSize else Vector2.new(800, 400)
-		-- L'icône et le bandeau débordent d'environ 70 px au-dessus du panneau : on les compte dans la hauteur et on descend le panneau de la moitié pour que l'ensemble soit centré et jamais coupé.
-		local overhang = 70
+		-- L'icône et le bandeau débordent d'environ 48 px au-dessus du panneau : on les compte dans la hauteur et on descend le panneau de la moitié pour que l'ensemble soit centré et jamais coupé.
+		local overhang = 48
 		-- Centrée sur l'écran ENTIER (captures iPhone du propriétaire, 2026-12-20 : centrée sous la barre Roblox, elle paraissait trop basse),
 		-- avec la même marge en haut et en bas : l'ensemble (icône comprise) n'est jamais coupé.
 		local margin = 12
@@ -190,78 +135,51 @@ function ClassicUI.window(
 		end
 	end)
 
-	-- Bandeau-cartel : plaque dorée centrée, deux queues de ruban derrière, texte nuit extrudé.
-	local ribbonW = math.clamp(options.width * 0.52, 200, 340)
+	-- Titre : gélule d'or à cheval sur le haut du cadre, grande icône à sa gauche.
+	local ribbonW = math.clamp(options.width * 0.56, 220, 360)
 	local ribbon = new("Frame", {
 		Name = "Ribbon",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 0, 6),
-		Size = UDim2.fromOffset(ribbonW, 40),
+		Position = UDim2.fromScale(0.5, 0),
+		Size = UDim2.fromOffset(ribbonW, 48),
 		BackgroundColor3 = Color3.new(1, 1, 1),
 		ZIndex = 6,
 	}, panel)
-	new("UICorner", { CornerRadius = UDim.new(0, 10) }, ribbon)
-	new("UIGradient", {
-		Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, T.frameLight),
-			ColorSequenceKeypoint.new(0.5, T.frame),
-			ColorSequenceKeypoint.new(1, T.frameDark),
-		}),
-		Rotation = 90,
-	}, ribbon)
-	new("UIStroke", { Color = T.outline, Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, ribbon)
-	for _, side in { -1, 1 } do
-		local tail = new("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new(0.5, side * (ribbonW / 2 + 6), 0, 12),
-			Size = UDim2.fromOffset(34, 30),
-			BackgroundColor3 = T.frameDark,
-			Rotation = side * 8,
-			ZIndex = 5,
-		}, panel)
-		new("UICorner", { CornerRadius = UDim.new(0, 6) }, tail)
-		new("UIStroke", { Color = T.outline, Thickness = 2.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, tail)
-	end
-	-- Le titre est un enfant du PANNEAU (nom « Title ») : certains écrans (Rebirth, Caisses) changent son texte ; posé par-dessus le bandeau.
+	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, ribbon)
+	new("UIGradient", { Color = ColorSequence.new(T.frameLight, Color3.fromRGB(214, 149, 43)), Rotation = 90 }, ribbon)
+	new("UIStroke", { Color = T.outline, Thickness = 3.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, ribbon)
+	-- Le titre est un enfant du PANNEAU (nom « Title ») : certains écrans (Rebirth, Caisses) changent son texte.
 	local title = new("TextLabel", {
 		Name = "Title",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 0, 6),
-		Size = UDim2.fromOffset(ribbonW - 24, 40),
+		Position = UDim2.new(0.5, 20, 0, 0),
+		Size = UDim2.fromOffset(ribbonW - 96, 44),
 		BackgroundTransparency = 1,
-		FontFace = FONT_HEAVY,
-		TextSize = 22,
-		TextColor3 = Color3.fromRGB(46, 28, 6),
-		Text = upper(options.title),
+		Font = Enum.Font.FredokaOne,
+		TextSize = 28,
+		TextColor3 = C.INK,
+		Text = options.title,
 		ZIndex = 7,
 	}, panel)
-	BaseUI.fit(title, 12)
-	-- Un écran qui réécrit son titre (« Rebirth 2 », nom d'une caisse) le garde en capitales accentuées, comme toutes les fenêtres.
-	title:GetPropertyChangedSignal("Text"):Connect(function()
-		local wanted = upper(title.Text)
-		if title.Text ~= wanted then
-			title.Text = wanted
-		end
-	end)
-	-- Icône 3D centrée, qui chevauche le haut du bandeau.
+	BaseUI.fit(title, 14)
 	BaseUI.icon(panel, options.icon, {
 		Name = "Badge",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, 0),
-		Size = UDim2.fromOffset(62, 62),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, -ribbonW / 2 + 26, 0, -8),
+		Size = UDim2.fromOffset(76, 76),
 		ZIndex = 8,
 	})
 	local close = new("TextButton", {
 		Name = "Close",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(1, -6, 0, 6),
-		Size = UDim2.fromOffset(40, 40),
-		TextSize = 24,
-		Text = "X",
+		Position = UDim2.new(1, -10, 0, 10),
+		Size = UDim2.fromOffset(50, 50),
+		Text = "",
 		ZIndex = 9,
 	}, panel)
 	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, close)
 	BaseUI.skinButton(close, "velours")
+	BaseUI.buttonIcon(close, "close", 26)
 	local content = new("Frame", {
 		Name = "Content",
 		Position = UDim2.fromOffset(0, options.top or 34),
@@ -320,7 +238,7 @@ function ClassicUI.card(parent: GuiObject, color: Color3, special: boolean?): Fr
 	local card = new("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), ClipsDescendants = true }, parent)
 	new("UICorner", { CornerRadius = UDim.new(0, 12) }, card)
 	new("UIGradient", {
-		Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), 0.3), color:Lerp(Color3.new(0, 0, 0), 0.15)),
+		Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), 0.08), color:Lerp(T.outline, 0.45)),
 		Rotation = 90,
 	}, card)
 	ClassicUI.pattern(
@@ -343,7 +261,7 @@ function ClassicUI.tag(parent: GuiObject, text: string, color: Color3?): TextLab
 		BackgroundColor3 = color or T.frame,
 		FontFace = FONT_HEAVY,
 		TextSize = 13,
-		TextColor3 = Color3.fromRGB(46, 28, 6),
+		TextColor3 = C.INK,
 		Text = text,
 		ZIndex = 6,
 	}, parent)
@@ -352,15 +270,10 @@ function ClassicUI.tag(parent: GuiObject, text: string, color: Color3?): TextLab
 	return label
 end
 
--- Décor d'une carte déjà créée par un écran (appelé par BaseUI.new pour les cadres « carte ») : dégradé lapis, rayures fines, contour sombre ; les coins sont ceux que l'écran ajoute (10 par défaut sur le motif).
+-- Décor d'une carte déjà créée par un écran (appelé par BaseUI.new pour les cadres « carte ») : dégradé et contour sombre.
 function ClassicUI.skinCard(card: GuiObject)
 	card.BackgroundColor3 = Color3.new(1, 1, 1)
-	new("UIGradient", {
-		Color = ColorSequence.new(T.card:Lerp(Color3.new(1, 1, 1), 0.12), T.card:Lerp(Color3.new(0, 0, 0), 0.25)),
-		Rotation = 90,
-	}, card)
-	local pattern = ClassicUI.pattern(card, "stripe", Color3.new(1, 1, 1), 0.93, 36)
-	new("UICorner", { CornerRadius = UDim.new(0, 10) }, pattern)
+	new("UIGradient", { Color = ColorSequence.new(T.card, Color3.fromRGB(70, 15, 26)), Rotation = 90 }, card)
 	new("UIStroke", { Color = T.outline, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, card)
 end
 

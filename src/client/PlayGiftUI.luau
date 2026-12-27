@@ -80,50 +80,16 @@ function PlayGiftUI.start()
 	}, playerGui)
 	BaseUI.hideInExpedition(gui)
 
-	-- Bouton de la pile en bas à gauche (même gabarit que « Inviter » et « Cadeau du jour » : 150 x 44, UIScale sur le cadre porteur).
-	local holder = new("Frame", {
-		Name = "PlayGiftHolder",
-		AnchorPoint = Vector2.new(0, 1),
-		Size = UDim2.fromOffset(150, 44),
-		BackgroundTransparency = 1,
-		Visible = false,
-	}, gui)
-	local holderScale = new("UIScale", {}, holder)
-	local function dailyShown(): boolean
-		local dailyGui = playerGui:FindFirstChild("DailyGui")
-		local dailyHolder = dailyGui and dailyGui:FindFirstChild("DailyHolder")
-		return dailyHolder ~= nil and dailyHolder:IsA("GuiObject") and dailyHolder.Visible
-	end
-	local function place()
-		local scale = math.clamp(gui.AbsoluteSize.X / 1100, 0.68, 1)
-		holderScale.Scale = scale
-		-- Accueil en bas (BaseUI.leftStackBottom), puis Inviter, puis (si affiché) Cadeau du jour : chaque place = 44 + 8 d'écart, à l'échelle.
-		local slot = if dailyShown() then 3 else 2
-		holder.Position = UDim2.new(0, 12, 1, BaseUI.leftStackBottom() - 52 * slot * scale)
-	end
-	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
-	BaseUI.onPreferredInputChanged(place)
-	local button = new("TextButton", {
-		Name = "PlayGiftButton",
-		Size = UDim2.fromScale(1, 1),
-		TextSize = 16,
-		TextWrapped = true,
-		Text = text("playgift.ready"),
-	}, holder)
-	BaseUI.skinButton(button, "vert")
-	BaseUI.buttonIcon(button, "gift", 26, -75 + 22)
-	BaseUI.insetText(button, 36)
-	local dot = new("Frame", {
-		Name = "Pastille",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(1, -4, 0, 4),
-		Size = UDim2.fromOffset(18, 18),
-		BackgroundColor3 = C.BORDEAUX_LIGHT,
-		ZIndex = 20,
-		Visible = false,
-	}, holder)
-	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, dot)
-	BaseUI.brass(dot, 1)
+	local holder = BaseUI.stackLeft(gui, "PlayGiftHolder", 6)
+	holder.Visible = false
+	local round = BaseUI.roundButton(holder, {
+		name = "PlayGiftButton",
+		kind = "vert",
+		icon = "gift",
+		label = text("hud.gift"),
+	})
+	round.setBadge("!")
+	local button = round.button
 
 	-- Fenêtre.
 	local dim = new("TextButton", {
@@ -157,7 +123,7 @@ function PlayGiftUI.start()
 		Position = UDim2.new(0.5, 0, 1, -8),
 		Size = UDim2.new(1, -32, 0, 22),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBold,
+		Font = Enum.Font.FredokaOne,
 		TextSize = 15,
 		TextColor3 = C.INK_SOFT,
 	}, content)
@@ -230,9 +196,9 @@ function PlayGiftUI.start()
 						Position = UDim2.new(centerX, 0, 0, 84),
 						Size = UDim2.new(1 / count, -6, 0, 18),
 						BackgroundTransparency = 1,
-						Font = Enum.Font.GothamBold,
+						Font = Enum.Font.FredokaOne,
 						TextSize = 15,
-						TextColor3 = C.INK,
+						TextColor3 = C.TEXT,
 						Text = amountText(part),
 					}, tile),
 					9
@@ -275,8 +241,6 @@ function PlayGiftUI.start()
 		-- Affiché seulement quand un cadeau est PRÊT (2026-12-22, « trop de boutons ») : plus de compte à rebours dans le HUD.
 		local ready = left ~= nil and left <= 0
 		holder.Visible = ready and tutorialDone and not dim.Visible and not BaseUI.anyPanelOpen()
-		dot.Visible = ready
-		place()
 	end
 
 	local wasReady = false
@@ -321,22 +285,12 @@ function PlayGiftUI.start()
 		end)
 	end
 	player:GetAttributeChangedSignal("TutorialStep"):Connect(refreshButton)
-	-- La pile bouge quand le « Cadeau du jour » apparaît ou disparaît.
-	task.spawn(function()
-		local dailyGui = playerGui:WaitForChild("DailyGui", 30)
-		local dailyHolder = dailyGui and dailyGui:WaitForChild("DailyHolder", 30)
-		if dailyHolder ~= nil and dailyHolder:IsA("GuiObject") then
-			dailyHolder:GetPropertyChangedSignal("Visible"):Connect(place)
-			place()
-		end
-	end)
 	task.spawn(function()
 		while gui.Parent ~= nil do
 			tickSecond()
 			task.wait(1)
 		end
 	end)
-	place()
 	refreshButton()
 end
 

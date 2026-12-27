@@ -68,48 +68,16 @@ function CrateUI.start()
 		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
 	}, player:WaitForChild("PlayerGui"))
 
-	-- Bouton discret quand il y a des caisses à ouvrir. Il fait partie de la pile en bas à gauche, au-dessus de Maison, Inviter et des cadeaux
-	-- (2026-12-27 : à une hauteur fixe, il recouvrait « Inviter » sur téléphone).
-	local badge = new("Frame", {
-		Name = "CratesHolder",
-		AnchorPoint = Vector2.new(0, 1),
-		Size = UDim2.fromOffset(150, 44),
-		BackgroundTransparency = 1,
-		Visible = false,
-	}, gui)
-	local badgeScale = new("UIScale", {}, badge)
-	local badgeButton = new("TextButton", {
-		Name = "CratesButton",
-		Size = UDim2.fromScale(1, 1),
-		TextSize = 16,
-		Text = "",
-	}, badge)
-	BaseUI.skinButton(badgeButton, "bronze")
-	local neighbours: { GuiObject } = {} -- cadeaux affichés sous lui : chacun prend une place
-	local function placeBadge()
-		local slot = 2
-		for _, neighbour in neighbours do
-			if neighbour.Visible then
-				slot += 1
-			end
-		end
-		badgeScale.Scale = math.clamp(gui.AbsoluteSize.X / 1100, 0.68, 1)
-		badge.Position = UDim2.new(0, 12, 1, BaseUI.leftStackBottom() - 52 * slot * badgeScale.Scale)
-	end
-	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeBadge)
-	BaseUI.onPreferredInputChanged(placeBadge)
-	placeBadge()
-	for guiName, holderName in { DailyGui = "DailyHolder", PlayGiftGui = "PlayGiftHolder" } do
-		task.spawn(function()
-			local other = player:WaitForChild("PlayerGui"):WaitForChild(guiName, 60)
-			local holder = other and other:WaitForChild(holderName, 60)
-			if holder ~= nil and holder:IsA("GuiObject") then
-				table.insert(neighbours, holder)
-				holder:GetPropertyChangedSignal("Visible"):Connect(placeBadge)
-				placeBadge()
-			end
-		end)
-	end
+	-- Bouton de la pile de gauche, quand il y a des caisses à ouvrir ; la pastille dit combien.
+	local badge = BaseUI.stackLeft(gui, "CratesHolder", 7)
+	badge.Visible = false
+	local crateRound = BaseUI.roundButton(badge, {
+		name = "CratesButton",
+		kind = "noyer",
+		icon = "chest",
+		label = text("hud.crates"),
+	})
+	local badgeButton = crateRound.button
 
 	-- Panneau principal : 600 x 340 de conception (paysage mobile), mis à l'échelle de l'écran. À gauche le coffre, les stocks et les boutons ; à droite le cartel, les chances en barres
 	-- (TOUTES les issues, somme 100 %) et les barres de pitié.
@@ -134,7 +102,7 @@ function CrateUI.start()
 	local function label(parent: Instance, props: { [string]: any }): TextLabel
 		props.BackgroundTransparency = 1
 		props.TextColor3 = props.TextColor3 or COLOR_TEXT
-		props.Font = props.Font or Enum.Font.GothamBold
+		props.Font = props.Font or Enum.Font.FredokaOne
 		props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
 		return new("TextLabel", props, parent)
 	end
@@ -156,17 +124,17 @@ function CrateUI.start()
 
 	BaseUI.icon(panel, "gem", { Position = UDim2.fromOffset(20, 128), Size = UDim2.fromOffset(24, 24) })
 	local fragmentsLabel =
-		label(panel, { Position = UDim2.fromOffset(50, 128), Size = UDim2.fromOffset(150, 24), TextSize = 17 })
-	BaseUI.icon(panel, "chest", { Position = UDim2.fromOffset(20, 154), Size = UDim2.fromOffset(24, 24) })
+		label(panel, { Position = UDim2.fromOffset(50, 128), Size = UDim2.fromOffset(62, 24), TextSize = 17 })
+	BaseUI.icon(panel, "chest", { Position = UDim2.fromOffset(116, 126), Size = UDim2.fromOffset(28, 28) })
 	local stockLabel =
-		label(panel, { Position = UDim2.fromOffset(50, 154), Size = UDim2.fromOffset(150, 24), TextSize = 17 })
+		label(panel, { Position = UDim2.fromOffset(148, 128), Size = UDim2.fromOffset(52, 24), TextSize = 17 })
 	local waitingLabel = label(panel, {
-		Position = UDim2.fromOffset(20, 180),
-		Size = UDim2.fromOffset(180, 32),
-		TextSize = 13,
+		Position = UDim2.fromOffset(20, 153),
+		Size = UDim2.fromOffset(180, 24),
+		TextSize = 12,
 		TextWrapped = true,
 		TextYAlignment = Enum.TextYAlignment.Top,
-		TextColor3 = C.BORDEAUX_LIGHT,
+		TextColor3 = C.BRASS_LIGHT,
 	})
 
 	-- Boutons, empilés depuis le bas de la colonne gauche (ceux qui disparaissent libèrent la place).
@@ -188,7 +156,7 @@ function CrateUI.start()
 		local b = new("TextButton", {
 			LayoutOrder = order,
 			Size = UDim2.new(1, 0, 0, 38),
-			Font = Enum.Font.GothamBold,
+			Font = Enum.Font.FredokaOne,
 			TextSize = 15,
 			TextWrapped = true,
 		}, buttons)
@@ -248,7 +216,7 @@ function CrateUI.start()
 		local tab = new("TextButton", {
 			LayoutOrder = index,
 			Size = UDim2.new(1 / #Crates.List, -6, 1, 0),
-			Font = Enum.Font.GothamBold,
+			Font = Enum.Font.FredokaOne,
 			TextSize = 14,
 			Text = text(crate.nameKey),
 		}, tabsRow)
@@ -422,7 +390,7 @@ function CrateUI.start()
 			totalStock += number("Crate_" .. other.id)
 		end
 		badge.Visible = totalStock > 0 and not dim.Visible
-		badgeButton.Text = text("ui.crates.badge", totalStock)
+		crateRound.setBadge(tostring(totalStock))
 	end
 
 	local function send(remoteName: string, count: number)
