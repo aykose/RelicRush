@@ -99,6 +99,8 @@ H.test("Rebirth : ce qui survit dépend du niveau, Réserve comprise", function(
 	H.eq(RebirthRules.keepOrderFor(nil), 5, "sans niveau : Légendaire et plus")
 	H.eq(RebirthRules.keepRarityKey(1), "rarity.epic", "texte du Rebirth 1 : Épique")
 	H.eq(RebirthRules.keepRarityKey(5), "rarity.legendary", "texte du Rebirth 5 : Légendaire")
+	H.eq(RebirthRules.loseRarityKey(1), "rarity.rare", "perdu au Rebirth 1 : Rare et moins")
+	H.eq(RebirthRules.loseRarityKey(5), "rarity.epic", "perdu au Rebirth 5 : Épique et moins")
 	H.eq(RebirthRules.isKept("egypt_was", 1), true, "Épique gardée au Rebirth 1")
 	H.eq(RebirthRules.isKept("egypt_was", 5), false, "Épique perdue au Rebirth 5")
 	H.eq(RebirthRules.isKept("egypt_scarab", 1), false, "Commune perdue")

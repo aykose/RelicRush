@@ -1,8 +1,8 @@
 --!strict
 
 -- Fenêtre du Rebirth (2026-12-27, demandes du propriétaire : peu de texte, mais on doit comprendre ce qu'il faut et ce qu'on perd).
--- En haut IL TE FAUT : une carte par condition (pièces, reliques en couleur avec leur nom, et « Tu l'as » / « En Réserve » / « À trouver »).
--- En bas TU GAGNES / TU PERDS / TU GARDES en images, puis le bouton à MAINTENIR qui envoie RequestRebirth.
+-- Trois blocs bien séparés : IL TE FAUT à gauche (pièces et reliques dans la même liste, avec « Tu l'as » / « En Réserve » / « À trouver »),
+-- TU GAGNES au milieu, en vedette, TU PERDS à droite. Puis le bouton à MAINTENIR qui envoie RequestRebirth.
 -- Affichage seulement : le serveur recalcule tout et refuse si besoin.
 
 local Players = game:GetService("Players")
@@ -17,6 +17,7 @@ local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local ReserveRules = require(ReplicatedStorage.Shared.ReserveRules)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
+local ToolRules = require(ReplicatedStorage.Shared.ToolRules)
 
 local HOLD_SECONDS = 1.5 -- maintien du bouton de confirmation
 
@@ -137,34 +138,62 @@ function RebirthUI.start()
 			end
 		end
 	end
-	local function rowOf(parent: Instance, y: number, height: number, gap: number): Frame
-		local row = new("Frame", {
-			Position = UDim2.fromOffset(0, y),
-			Size = UDim2.new(1, 0, 0, height),
+	-- Un bloc : fond de sa couleur, bord, titre en gélule à cheval sur le haut. Rend la liste (verticale) où poser les lignes.
+	local BLOCK_TOP, BLOCK_HEIGHT, GAP = 16, 284, 6
+	local LIST_HEIGHT = BLOCK_HEIGHT - 30
+	local function block(name: string, x: number, width: number, headKey: string, color: Color3, rim: Color3): Frame
+		local frame = new("Frame", {
+			Name = name,
+			Position = UDim2.fromOffset(x, BLOCK_TOP),
+			Size = UDim2.fromOffset(width, BLOCK_HEIGHT),
+			BackgroundColor3 = C.WHITE,
+		}, content)
+		rounded(frame, 20)
+		new("UIGradient", {
+			Rotation = 90,
+			Color = ColorSequence.new(color:Lerp(C.OUTLINE, 0.25), color:Lerp(C.OUTLINE, 0.6)),
+		}, frame)
+		new("UIStroke", { Color = rim, Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, frame)
+		local head = new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0),
+			Size = UDim2.fromOffset(math.min(width - 30, 160), 32),
+			BackgroundColor3 = rim,
+			ZIndex = 5,
+		}, frame)
+		new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, head)
+		new("UIStroke", { Color = C.OUTLINE, Thickness = 2.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, head)
+		outlined(label(head, { Size = UDim2.fromScale(1, 1), TextSize = 20, Text = text(headKey), ZIndex = 6 }))
+		local list = new("Frame", {
+			Position = UDim2.fromOffset(10, 22),
+			Size = UDim2.new(1, -20, 0, LIST_HEIGHT),
 			BackgroundTransparency = 1,
-		}, parent)
+		}, frame)
 		new("UIListLayout", {
-			FillDirection = Enum.FillDirection.Horizontal,
 			HorizontalAlignment = Enum.HorizontalAlignment.Center,
 			VerticalAlignment = Enum.VerticalAlignment.Center,
 			SortOrder = Enum.SortOrder.LayoutOrder,
-			Padding = UDim.new(0, gap),
-		}, row)
-		return row
+			Padding = UDim.new(0, GAP),
+		}, list)
+		return list
+	end
+	local NEED_WIDTH, GAIN_WIDTH, LOSE_WIDTH = 254, 236, 170
+	local needList = block("Need", 20, NEED_WIDTH, "ui.rebirth.needHead", C.BLUE, C.BLUE)
+	local gainList = block("Gain", 284, GAIN_WIDTH, "ui.rebirth.gainHead", GREEN, Color3.fromRGB(214, 149, 43))
+	local loseList = block("Lose", 530, LOSE_WIDTH, "ui.rebirth.loseHead", RED, RED)
+	local function heightFor(count: number, most: number): number
+		return math.min(most, (LIST_HEIGHT - GAP * (count - 1)) / math.max(count, 1))
+	end
+	local function picture3D(parent: Instance, icon: string, item: string?, color: Color3, props: { [string]: any })
+		local picture = BaseUI.icon(parent, icon, table.clone(props))
+		if item ~= nil then
+			ModelView.preview(parent :: GuiObject, item, color, props, function()
+				picture:Destroy()
+			end)
+		end
 	end
 
-	-- IL TE FAUT : une carte par condition.
-	label(content, {
-		Position = UDim2.fromOffset(0, 0),
-		Size = UDim2.new(1, 0, 0, 24),
-		TextSize = 20,
-		TextColor3 = C.BRASS_LIGHT,
-		Text = text("ui.rebirth.needHead"),
-	})
-	local CARD_HEIGHT = 158
-	local needRow = rowOf(content, 28, CARD_HEIGHT, 10)
-
-	-- `share` : 0 à 1, remplit le bandeau du bas (pièces, set, mutations) ; `state` : texte de ce bandeau.
+	-- IL TE FAUT. `share` : 0 à 1, remplit la gélule (pièces, set, mutations) ; `state` : texte de cette gélule.
 	type Need = {
 		item: string?,
 		name: string,
@@ -175,7 +204,7 @@ function RebirthUI.start()
 		share: number?,
 		waiting: boolean?, -- possédée mais en Réserve : il reste à l'exposer
 	}
-	local shownKey = "" -- les cartes (modèles 3D) ne sont refaites que si les conditions changent ; sinon seuls les bandeaux bougent
+	local shownKey = "" -- les lignes (modèles 3D) ne sont refaites que si les conditions changent ; sinon seules les gélules bougent
 	local bands: { { fill: Frame, value: TextLabel } } = {}
 	local function drawNeeds(needs: { Need })
 		local parts = {}
@@ -185,64 +214,67 @@ function RebirthUI.start()
 		local key = table.concat(parts, "|")
 		if key ~= shownKey then
 			shownKey = key
-			clearRow(needRow)
+			clearRow(needList)
 			table.clear(bands)
-			local width = math.min(150, (WIDTH - 40 - 10 * (#needs - 1)) / math.max(#needs, 1))
+			local height = heightFor(#needs, 78)
+			local bandHeight = math.min(26, height * 0.44)
 			for index, need in needs do
-				local card = new("Frame", {
+				local row = new("Frame", {
 					Name = "Need" .. index,
 					LayoutOrder = index,
-					Size = UDim2.fromOffset(width, CARD_HEIGHT - 8),
-					BackgroundColor3 = C.WHITE,
-				}, needRow)
-				rounded(card, 18)
-				new("UIGradient", {
-					Rotation = 90,
-					Color = ColorSequence.new(need.color:Lerp(C.WHITE, 0.15), need.color:Lerp(C.OUTLINE, 0.55)),
-				}, card)
+					Size = UDim2.new(1, 0, 0, height),
+					BackgroundTransparency = 1,
+				}, needList)
+				-- Vignette de la relique, sur la couleur de sa rareté.
+				local tile = new("Frame", {
+					Size = UDim2.fromOffset(height, height),
+					BackgroundColor3 = need.color:Lerp(C.OUTLINE, 0.15),
+				}, row)
+				rounded(tile, 14)
 				new("UIStroke", {
 					Color = if need.have then C.BRASS else C.OUTLINE,
-					Thickness = 3,
+					Thickness = 2.5,
 					ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-				}, card)
-				local pictureProps = {
-					AnchorPoint = Vector2.new(0.5, 0),
-					Position = UDim2.new(0.5, 0, 0, 6),
-					Size = UDim2.fromOffset(84, 84),
-				}
-				local picture = BaseUI.icon(card, need.icon or "amphora", table.clone(pictureProps))
-				if need.item ~= nil then
-					ModelView.preview(card, need.item, need.color, pictureProps, function()
-						picture:Destroy()
-					end)
+				}, tile)
+				picture3D(tile, need.icon or "amphora", need.item, need.color, {
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = UDim2.fromScale(0.5, 0.5),
+					Size = UDim2.fromScale(0.94, 0.94),
+				})
+				if need.have then
+					BaseUI.icon(tile, "check", {
+						AnchorPoint = Vector2.new(0.5, 0.5),
+						Position = UDim2.new(1, -6, 0, 8),
+						Size = UDim2.fromScale(0.46, 0.46),
+						ZIndex = 5,
+					})
 				end
+				local left = height + 10
 				BaseUI.fit(
-					outlined(label(card, {
-						Position = UDim2.fromOffset(6, 92),
-						Size = UDim2.new(1, -12, 0, 24),
-						TextSize = 18,
+					outlined(label(row, {
+						AnchorPoint = Vector2.new(0, 1),
+						Position = UDim2.new(0, left, 0.5, 0),
+						Size = UDim2.new(1, -left, 0, 24),
+						TextSize = 19,
+						TextXAlignment = Enum.TextXAlignment.Left,
 						Text = need.name,
-						ZIndex = 3,
 					})),
-					11
+					10
 				)
 				local band = new("Frame", {
-					AnchorPoint = Vector2.new(0.5, 1),
-					Position = UDim2.new(0.5, 0, 1, -6),
-					Size = UDim2.new(1, -14, 0, 26),
+					Position = UDim2.new(0, left, 0.5, 3),
+					Size = UDim2.new(1, -left, 0, bandHeight),
 					BackgroundColor3 = if need.have
 						then GREEN
-						elseif need.waiting then C.BRASS
+						elseif need.waiting then Color3.fromRGB(190, 126, 34)
 						elseif need.share ~= nil then C.PARCH_DARK
 						else RED,
-					ZIndex = 3,
-				}, card)
+				}, row)
 				new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, band)
 				local fill = new("Frame", {
 					Size = UDim2.fromScale(0, 1),
 					BackgroundColor3 = Color3.fromRGB(214, 149, 43),
 					Visible = false,
-					ZIndex = 3,
 				}, band)
 				new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, fill)
 				local value = BaseUI.fit(
@@ -252,19 +284,11 @@ function RebirthUI.start()
 						Size = UDim2.new(1, -12, 1, 0),
 						TextSize = 17,
 						Text = need.state,
-						ZIndex = 4,
+						ZIndex = 3,
 					})),
 					10
 				)
 				bands[index] = { fill = fill, value = value }
-				if need.have then
-					BaseUI.icon(card, "check", {
-						AnchorPoint = Vector2.new(0.5, 0.5),
-						Position = UDim2.new(1, -12, 0, 12),
-						Size = UDim2.fromOffset(38, 38),
-						ZIndex = 5,
-					})
-				end
 			end
 		end
 		for index, need in needs do
@@ -276,78 +300,106 @@ function RebirthUI.start()
 		end
 	end
 
-	-- TU GAGNES / TU PERDS / TU GARDES : trois cadres, des images et un ou deux mots.
-	type Chip = { icon: string, label: string, value: string?, item: string? }
-	local BOX_HEIGHT = 104
-	local function box(x: number, width: number, headKey: string, color: Color3): Frame
-		local frame = new("Frame", {
-			Position = UDim2.fromOffset(x, 194),
-			Size = UDim2.fromOffset(width, BOX_HEIGHT),
-			BackgroundColor3 = color:Lerp(C.OUTLINE, 0.6),
-		}, content)
-		rounded(frame, 18)
-		new("UIStroke", { Color = color, Thickness = 2.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, frame)
-		label(frame, {
-			Position = UDim2.fromOffset(0, 4),
-			Size = UDim2.new(1, 0, 0, 20),
-			TextSize = 17,
-			TextColor3 = color:Lerp(C.WHITE, 0.55),
-			Text = text(headKey),
-		})
-		return rowOf(frame, 24, BOX_HEIGHT - 26, 4)
-	end
-	local gainRow = box(20, 240, "ui.rebirth.gainHead", GREEN)
-	local loseRow = box(270, 205, "ui.rebirth.loseHead", RED)
-	local keepRow = box(485, 215, "ui.rebirth.keepHead", C.BRASS)
-	local chipKeys: { [Instance]: string } = {}
-	local function drawChips(row: Frame, width: number, chips: { Chip })
+	-- TU GAGNES : une ligne par gain, l'image, le chiffre en grand, le nom.
+	type Gain = { icon: string, label: string, value: string?, item: string? }
+	local gainKey = ""
+	local function drawGains(gains: { Gain })
 		local parts = {}
-		for _, chip in chips do
-			table.insert(parts, `{chip.icon}:{chip.label}:{chip.value or ""}`)
+		for _, gain in gains do
+			table.insert(parts, `{gain.icon}:{gain.label}:{gain.value or ""}`)
 		end
 		local key = table.concat(parts, "|")
-		if chipKeys[row] == key then
+		if key == gainKey then
 			return
 		end
-		chipKeys[row] = key
-		clearRow(row)
-		local each = math.min(104, (width - 12 - 4 * (#chips - 1)) / math.max(#chips, 1))
-		for index, chip in chips do
+		gainKey = key
+		clearRow(gainList)
+		local height = heightFor(#gains, 68)
+		for index, gain in gains do
+			local row = new("Frame", {
+				LayoutOrder = index,
+				Size = UDim2.new(1, 0, 0, height),
+				BackgroundColor3 = C.OUTLINE,
+				BackgroundTransparency = 0.65,
+			}, gainList)
+			rounded(row, 14)
+			picture3D(row, gain.icon, gain.item, C.BRASS, {
+				AnchorPoint = Vector2.new(0, 0.5),
+				Position = UDim2.new(0, 4, 0.5, 0),
+				Size = UDim2.fromOffset(height - 4, height - 4),
+			})
+			local left = height + 8
+			if gain.value ~= nil then
+				outlined(label(row, {
+					Position = UDim2.fromOffset(left, 0),
+					Size = UDim2.new(0, 72, 1, 0),
+					TextSize = 27,
+					TextColor3 = C.BRASS_LIGHT,
+					TextXAlignment = Enum.TextXAlignment.Left,
+					Text = gain.value,
+				}))
+				left += 76
+			end
+			local name = outlined(label(row, {
+				Position = UDim2.fromOffset(left, 0),
+				Size = UDim2.new(1, -left - 4, 1, 0),
+				TextSize = if gain.value ~= nil then 19 else 17,
+				TextWrapped = gain.value == nil, -- titre, Aile, relique : un nom long passe sur deux lignes
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Text = gain.label,
+			}))
+			if gain.value ~= nil then
+				BaseUI.fit(name, 10)
+			end
+		end
+	end
+
+	-- TU PERDS : l'image, ce que c'est, et une précision en petit.
+	type Loss = { icon: string, label: string, detail: string? }
+	local lossKey = ""
+	local function drawLosses(losses: { Loss })
+		local parts = {}
+		for _, loss in losses do
+			table.insert(parts, `{loss.label}:{loss.detail or ""}`)
+		end
+		local key = table.concat(parts, "|")
+		if key == lossKey then
+			return
+		end
+		lossKey = key
+		clearRow(loseList)
+		for index, loss in losses do
 			local cell = new("Frame", {
 				LayoutOrder = index,
-				Size = UDim2.new(0, each, 1, 0),
+				Size = UDim2.new(1, 0, 0, if loss.detail ~= nil then 122 else 104),
 				BackgroundTransparency = 1,
-			}, row)
-			local pictureProps = {
+			}, loseList)
+			BaseUI.icon(cell, loss.icon, {
 				AnchorPoint = Vector2.new(0.5, 0),
 				Position = UDim2.fromScale(0.5, 0),
-				Size = UDim2.fromOffset(52, 52),
-			}
-			local picture = BaseUI.icon(cell, chip.icon, table.clone(pictureProps))
-			if chip.item ~= nil then
-				ModelView.preview(cell, chip.item, C.BRASS, pictureProps, function()
-					picture:Destroy()
-				end)
-			end
-			if chip.value ~= nil then
-				outlined(label(cell, {
-					AnchorPoint = Vector2.new(0.5, 0),
-					Position = UDim2.new(0.5, 0, 0, 30),
-					Size = UDim2.new(1, 0, 0, 22),
-					TextSize = 20,
-					Text = chip.value,
-					ZIndex = 4,
-				}))
-			end
+				Size = UDim2.fromOffset(68, 68),
+			})
 			BaseUI.fit(
-				label(cell, {
-					Position = UDim2.fromOffset(0, 53),
-					Size = UDim2.new(1, 0, 0, 20),
-					TextSize = 16,
-					Text = chip.label,
-				}),
+				outlined(label(cell, {
+					Position = UDim2.fromOffset(0, 70),
+					Size = UDim2.new(1, 0, 0, 24),
+					TextSize = 19,
+					Text = loss.label,
+				})),
 				10
 			)
+			if loss.detail ~= nil then
+				BaseUI.fit(
+					label(cell, {
+						Position = UDim2.fromOffset(0, 94),
+						Size = UDim2.new(1, 0, 0, 20),
+						TextSize = 15,
+						TextColor3 = Color3.fromRGB(255, 190, 180),
+						Text = loss.detail,
+					}),
+					10
+				)
+			end
 		end
 	end
 
@@ -459,22 +511,11 @@ function RebirthUI.start()
 		end
 		drawNeeds(needs)
 
-		-- Ce qu'on gagne.
-		local bonus =
-			math.round((RebirthRules.incomeMultiplier(level + 1) - RebirthRules.incomeMultiplier(level)) * 100)
-		local gains: { Chip } = { { icon = "coin", label = text("ui.rebirth.income"), value = `+{bonus} %` } }
-		local slots = math.min(RebirthRules.slotsFor(level + 1), MuseumLayout.capacity)
-			- math.min(RebirthRules.slotsFor(level), MuseumLayout.capacity)
-		if slots > 0 then
-			table.insert(gains, { icon = "frame", label = text("ui.rebirth.cases"), value = `+{slots}` })
-		end
-		local reward = RebirthRules.rewardFor(level + 1)
-		if reward ~= nil then
-			table.insert(gains, { icon = "crown", label = text(reward.nameKey) })
-		end
+		-- Ce qu'on gagne, le plus tentant d'abord.
+		local gains: { Gain } = {}
 		local wingReward = RebirthRules.wingUnlockedAt(level + 1)
-		if wingReward ~= nil then
-			table.insert(gains, { icon = "museum", label = text(wingReward.nameKey) })
+		if wingReward ~= nil and wingReward.enabled then -- une Aile pas encore sortie n'est pas promise
+			table.insert(gains, { icon = "museum", label = text("ui.rebirth.newWing", text(wingReward.nameKey)) })
 		end
 		local relicReward = RebirthRules.bonusRelicAt(level + 1)
 		if relicReward ~= nil then
@@ -485,29 +526,41 @@ function RebirthUI.start()
 				label = if info ~= nil then text(info.nameKey) else relicReward.item,
 			})
 		end
-		drawChips(gainRow, 240, gains)
+		local bonus =
+			math.round((RebirthRules.incomeMultiplier(level + 1) - RebirthRules.incomeMultiplier(level)) * 100)
+		table.insert(gains, { icon = "coin", label = text("ui.rebirth.income"), value = `+{bonus} %` })
+		local slots = math.min(RebirthRules.slotsFor(level + 1), MuseumLayout.capacity)
+			- math.min(RebirthRules.slotsFor(level), MuseumLayout.capacity)
+		if slots > 0 then
+			table.insert(gains, { icon = "frame", label = text("ui.rebirth.cases"), value = `+{slots}` })
+		end
+		local power = math.round((ToolRules.renownBonus(level + 1) - ToolRules.renownBonus(level)) * 100)
+		if power > 0 then
+			table.insert(gains, { icon = "pick", label = text("ui.rebirth.pickaxe"), value = `+{power} %` })
+		end
+		local reward = RebirthRules.rewardFor(level + 1)
+		if reward ~= nil then
+			table.insert(gains, { icon = "crown", label = text("ui.rebirth.newTitle", text(reward.nameKey)) })
+		end
+		drawGains(gains)
 
-		-- Ce qu'on perd et ce qu'on garde : le même calcul que le serveur (musée + Réserve).
+		-- Ce qu'on perd : la règle (« Épique et moins ») et le nombre exact, calculé comme le serveur (musée + Réserve).
 		local lost = RebirthRules.plan(records, evaluation.protect, level + 1)
 		local _, lostReserve = RebirthRules.planReserve(reserve, level + 1)
 		local lostCount = #lost + lostReserve
-		local losses: { Chip } = { { icon = "coin", label = text("ui.rebirth.allCoins") } }
-		if lostCount > 0 then
+		local losses: { Loss } = { { icon = "coin", label = text("ui.rebirth.allCoins") } }
+		local loseKey = RebirthRules.loseRarityKey(level + 1)
+		if loseKey ~= nil then
 			table.insert(losses, {
 				icon = "amphora",
-				label = text(if lostCount > 1 then "ui.rebirth.lostRelics" else "ui.rebirth.lostRelic", lostCount),
+				label = text("ui.rebirth.andBelow", text(loseKey)),
+				detail = if lostCount > 0
+					then text(if lostCount > 1 then "ui.rebirth.lostRelics" else "ui.rebirth.lostRelic", lostCount)
+					elseif #evaluation.items > 0 then text("ui.rebirth.exceptAsked")
+					else nil,
 			})
 		end
-		drawChips(loseRow, 205, losses)
-		local keepKey = RebirthRules.keepRarityKey(level + 1)
-		local kept: { Chip } = {}
-		if keepKey ~= nil then
-			table.insert(kept, { icon = "gem", label = text("ui.rebirth.andUp", text(keepKey)) })
-		end
-		if #evaluation.items > 0 then
-			table.insert(kept, { icon = "check", label = text("ui.rebirth.asked") })
-		end
-		drawChips(keepRow, 215, kept)
+		drawLosses(losses)
 
 		confirm.Text = if canConfirm
 			then text("ui.rebirth.go", bonus)

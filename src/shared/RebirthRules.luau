@@ -54,15 +54,23 @@ function RebirthRules.keepOrderFor(level: number?): number
 	return order
 end
 
--- Clé de texte de la rareté à partir de laquelle on garde ses reliques au Rebirth de niveau `level` (écrans avant et après le Rebirth).
-function RebirthRules.keepRarityKey(level: number?): string?
-	local order = RebirthRules.keepOrderFor(level)
+local function rarityKeyOf(order: number): string?
 	for _, rarity in Relics.Rarities do
 		if rarity.order == order then
 			return rarity.nameKey
 		end
 	end
 	return nil
+end
+
+-- Clé de texte de la rareté à partir de laquelle on garde ses reliques au Rebirth de niveau `level` (écran d'après Rebirth).
+function RebirthRules.keepRarityKey(level: number?): string?
+	return rarityKeyOf(RebirthRules.keepOrderFor(level))
+end
+
+-- L'inverse : la plus haute rareté PERDUE à ce Rebirth (« Épique et moins » dans la fenêtre).
+function RebirthRules.loseRarityKey(level: number?): string?
+	return rarityKeyOf(RebirthRules.keepOrderFor(level) - 1)
 end
 
 -- Cette relique survit au Rebirth de niveau `level`. Un item inconnu de la config est GARDÉ : on ne perd jamais une relique par erreur.
