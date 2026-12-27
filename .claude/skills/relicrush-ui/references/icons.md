@@ -1,5 +1,7 @@
 # Icons
 
+> Outdated for looks since 2026-12-27: see `docs/STYLE_GUIDE.md`. Kept for technical hints only.
+
 Every icon goes through `src/shared/Config/Icons.luau` (`Icons.get(name)`). A screen never holds
 an asset id. One icon family on screen at a time: the cartoon "1st Outline" look (full color,
 thick dark outline). No thin line icons, no emoji, no mixed flat/3D on the same bar.

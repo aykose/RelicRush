@@ -1374,3 +1374,5 @@ Choix du propriétaire entre le masque et le sarcophage : le sarcophage.
   La porte scellée montre une barre (blocs du Noyau cassés) et le temps minimum restant ; ouverte, elle a un gros bouton « Entrer » (`DigPromptUI`).
   Le message « le Tombeau est ouvert » est supprimé : le bandeau le dit déjà (seule l'ouverture forcée après 1 h garde son message, qui dit pourquoi).
   Un joueur qui a déjà fait ce Tombeau ne voit plus le bandeau, et la porte dit « Déjà visité » (attribut `TombDone`, affichage seulement).
+- 2026-12-27 : fiche de style unique `docs/STYLE_GUIDE.md` (interface « Velours et or », icônes, 3D, style et création d'une Aile). Les anciennes fiches ne comptent plus
+  pour l'apparence. Les styles Aztèque et Préhistoire y sont des propositions, à valider. Boutique : une image par passe, textes plus grands et plus courts ; onglets du Marché.

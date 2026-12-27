@@ -1,5 +1,7 @@
 # Roblox — Style Guide UI & règles de dev
 
+> **Remplacé pour le STYLE le 2026-12-27 par [docs/STYLE_GUIDE.md](docs/STYLE_GUIDE.md)** (couleurs, polices, boutons, icônes, 3D, Ailes). Restent valables ici : les règles non négociables (1), la boutique (4), la méthode des maps (5) et la liste avant publication (7).
+
 > **Dans Relic Rush (2026-12-24)** : le module appelé `UIKit` ci-dessous est `src/client/BaseUI.luau`. Les couleurs, polices et composants réels sont dans le skill `relicrush-ui`. Les textes EN/FR passent par `Config/Locale`. Les images de `design/refs/` ne sont pas dans git.
 
 > À lire **avant** toute création d'UI, de map ou de modèle.

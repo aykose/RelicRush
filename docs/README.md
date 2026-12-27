@@ -12,7 +12,7 @@ puis les autres documents.
 | [REBIRTHS.md](REBIRTHS.md) | Les 20 niveaux de Rebirth |
 | [CODES.md](CODES.md) | Codes cadeaux |
 | [GUIDE_PASSES_ET_PRODUITS.md](GUIDE_PASSES_ET_PRODUITS.md) | Articles en Robux |
-| [STYLE_GUIDE.md](STYLE_GUIDE.md) | Style des modèles 3D |
+| [STYLE_GUIDE.md](STYLE_GUIDE.md) | **La fiche de style** : interface, icônes, modèles 3D, Ailes |
 | [TEST_VOL.md](TEST_VOL.md) | Scénarios de test du vol à deux joueurs |
 
 ## Conception (l'intention ; l'état réel est indiqué en tête de chaque fichier)

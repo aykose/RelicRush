@@ -24,7 +24,7 @@ Ordre : le plus vu par un nouveau joueur d'abord. Chaque étape est montrée en 
 | Jour | Travail |
 | --- | --- |
 | dim. 27 | UI : planche de style (couleurs, boutons, fenêtres, textes) à valider, puis écran de jeu |
-| lun. 28 | UI : toutes les fenêtres (Boutique, Catalogue, Réserve, Marché, Améliorations, Rebirth, Quêtes, Saison, Caisses, Tombeau) |
+| lun. 28 | UI : fenêtres (Boutique, Catalogue, Réserve, Marché, Améliorations, Rebirth, Quêtes, Saison, Caisses, Tombeau) : **déjà faites le 27** (`27524dd`, `1e04255`) ; reste des petits défauts, puis la fiche de style unique |
 | mar. 29 | 3D : musées des joueurs, rotonde, guichets ; animation de la pioche et des autres actions du personnage |
 | mer. 30 | 3D : Gouffre et ambiance (lumière, particules, sons) ; préparation de l'event Nouvel An |
 | jeu. 31 | Sortie de l'event ; 3D : Fouilles (Classique et Égypte) |

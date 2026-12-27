@@ -1,164 +1,224 @@
-# STYLE_GUIDE : assets 3D (Blender vers Roblox)
+# Fiche de style de Relic Rush (UI, icônes, 3D, Ailes)
 
-> **En vigueur (2026-12-24)** : tout est modélisé dans Blender par script ou par MCP (section 6). **Meshy n'est pas utilisé** : ses réglages, prompts et étapes sont gardés pour mémoire. Les palettes, motifs, budgets et noms restent valables. Dernières reliques : `assets/relics4` à `relics6`.
+**La seule fiche à suivre**, écrite le 2026-12-27 à partir de l'interface validée par le propriétaire. Elle remplace le style de `ROBLOX_STYLE_GUIDE.md` et
+du skill `relicrush-ui` (leurs règles techniques restent valables). Les vraies valeurs sont dans le code cité : en cas d'écart, le code gagne.
 
-Ce fichier fait référence pour **toute** génération d'asset 3D du jeu.
-Claude Code doit le relire avant chaque création de modèle.
-
----
-
-## 1. Règles communes (tous les mondes)
-
-### Style de base
-- **Low poly à facettes**, flat shading : chaque face a une couleur unie, sans dégradé ni bruit de texture.
-- Proportions **légèrement stylisées** : silhouettes simples et lisibles, détails grossis plutôt que fins.
-- Lisibilité d'abord : l'objet doit rester reconnaissable à petite taille (vitrine, icône d'inventaire).
-- 3 à 5 couleurs par objet maximum, toutes tirées de la palette du monde.
-- Ne faire varier entre les mondes **que la palette, les matériaux et les motifs**. La forme, le niveau de détail et l'échelle restent communs.
-
-### Budgets de triangles (après remesh)
-| Catégorie | Cible | Max |
-|---|---|---|
-| Relique | 1 500 – 3 000 | 4 000 |
-| Cosmétique | 2 000 – 4 000 | 5 000 |
-| Monstre (riggé) | 5 000 – 8 000 | 10 000 |
-| Bâtiment (par pièce modulaire) | 2 000 – 5 000 | 6 000 |
-| Portail / tapis | 3 000 – 6 000 | 8 000 |
-
-La limite dure de Roblox est de 20 000 triangles par MeshPart. Ne jamais s'en approcher.
-
-### Textures et matériaux
-- Résolution : 1024 px par défaut, 512 px pour les petites reliques et cosmétiques.
-- Métal (or, bronze) : à régler dans Roblox via `SurfaceAppearance` (Metalness/Roughness), pas dans la texture.
-- Gemmes : couleur unie et vive, facettes visibles, une facette claire pour le reflet.
-
-### Réglages Meshy
-- **Itération** : Meshy 6 Lite (10 crédits), sans texture, pour valider la forme.
-- **Final** : Image to 3D avec Meshy 7.1 + Texture.
-- Toujours passer par **Remesh** (gratuit) avec la cible de triangles du tableau ci-dessus.
-- Monstres : Rigging + Animation dans Meshy (gratuit).
-- Export : **FBX** pour Roblox Studio.
-- Télécharger les modèles immédiatement : la rétention API est de 3 jours.
-- Noter la version du modèle Meshy utilisée dans le log en bas de ce fichier. Si Meshy change de version, refaire un test sur 2 reliques existantes avant de continuer.
-
-### Conventions techniques
-- Pivot : centre de la base de l'objet, axe Y vers le haut.
-- Échelle : taille réelle en studs, à fixer dans Roblox (référence : un avatar fait ~5 studs).
-- Nommage : `<TYPE>_<MONDE>_<NUM>_<nom>`
-  - Types : `REL` (relique), `COS` (cosmétique), `MON` (monstre), `BLD` (bâtiment), `ENV` (portail, tapis, décor)
-  - Mondes : `EGY` (Égypte), `CLA` (Classique), `HUB` (hall commun)
-  - Exemple : `REL_EGY_007_scarabee`, `BLD_CLA_002_mur_arche`
-- Bâtiments : toujours en **pièces modulaires** (mur, toit, porte, colonne, angle), jamais en bloc monolithique.
-
-### Template de prompt commun (en anglais, Meshy le comprend mieux)
-```
-low poly stylized {OBJET}, flat shaded faceted surfaces, solid colors per face,
-simple readable silhouette, slightly exaggerated proportions, game asset for Roblox,
-{PALETTE DU MONDE}, {MOTIFS DU MONDE}, clean geometry, centered, no base, no background
-```
-À éviter dans les résultats : textures photo-réalistes, bruit, rayures fines, dégradés, texte, détails trop fins.
+1. [L'idée](#1-lidée) · 2. [Interface](#2-interface) · 3. [Icônes](#3-icônes) · 4. [Modèles 3D](#4-modèles-3d) · 5. [Une Aile](#5-le-style-dune-aile) ·
+6. [Créer une Aile](#6-créer-une-aile-dans-lordre) · 7. [Avant de dire « fini »](#7-avant-de-dire--fini-)
 
 ---
 
-## 2. Monde Égypte — « Or et lapis »
+## 1. L'idée
 
-**Principe** : l'or est **dominant**, le lapis-lazuli est la couleur secondaire, la turquoise et la cornaline sont des accents.
+**« Velours et or »** : un vieux musée chic, en version jouet. Velours bordeaux, cadres dorés, gros boutons ronds, images 3D brillantes.
 
-### Palette
-| Rôle | Couleur | Hex |
-|---|---|---|
-| Or clair (face éclairée) | Or | `#F5C84C` |
-| Or moyen | Or | `#D9A227` |
-| Or sombre (face à l'ombre) | Or | `#A87714` |
-| Secondaire | Lapis | `#1F4FA0` |
-| Secondaire sombre | Lapis profond | `#163A78` |
-| Accent | Turquoise | `#2FB5A8` |
-| Accent | Cornaline | `#C0402A` |
-| Détails (yeux, traits) | Noir | `#1E1410` |
+- **Le musée ne change jamais de style.** Menus, HUD et boutique sont en velours et or partout, même au fond de l'Égypte.
+- **Ce qui change avec l'Aile** : le Gouffre, le Tombeau, la Fouille et les reliques.
+- **L'image parle d'abord**, le texte confirme en deux ou trois mots.
 
-### Motifs et détails
-- Bandes horizontales alternées or et lapis (némès, colliers, bracelets).
-- Gemmes en losange : cornaline ou lapis, au centre des objets.
-- Ailes et plumes découpées en grandes facettes triangulaires.
-- Uræus (cobra) et disques solaires comme ornements de tête.
+### Ce que le propriétaire aime, et refuse
 
-### Prompt du monde
-```
-PALETTE : dominant polished gold, lapis lazuli blue secondary, turquoise and carnelian red accents
-MOTIFS  : ancient Egyptian style, alternating gold and blue stripes, diamond-shaped gems, hieroglyph-free
-```
+| Oui | Non |
+| --- | --- |
+| Peu de texte, une image par idée | Cacher une information utile : **simple ne veut pas dire cacher** |
+| En Fouille : textes et images posés sur le jeu | Une fenêtre de menu juste recolorée |
+| Un seul message à la fois | **« Pop sur pop »** : un message qui répète un bandeau, une fenêtre sur une autre |
+| Dire ce qu'on gagne, puis ce qu'il faut, puis ce qu'on perd | Une récompense vide (« +8 % c'est pas assez ») |
+| Des boutons qui gardent leur place | Des boutons qui sautent, clignotent ou apparaissent pour rien |
+
+Un nouveau bouton permanent à l'écran se demande toujours avant.
 
 ---
 
-## 3. Monde Classique — « Or et bordeaux »
+## 2. Interface
 
-**Principe** : le bordeaux, le vert sombre et l'ivoire **dominent**. L'or n'est qu'un **accent** (cadres, filets, ornements).
-Ne jamais faire un objet majoritairement doré.
+### Couleurs (`BaseUI.Colors`)
 
-### Palette
-| Rôle | Couleur | Hex |
-|---|---|---|
-| Dominante | Bordeaux | `#7A1E2A` |
-| Dominante claire | Bordeaux clair | `#9A2E3A` |
-| Dominante | Vert sombre | `#3E5A3A` |
-| Matière | Ivoire / marbre clair | `#F2E6D0` |
-| Matière ombrée | Marbre ombré | `#D8C8AA` |
-| Matière sombre | Marbre profond | `#BCA884` |
-| Accent | Or vieilli | `#D9A227` |
-| Accent clair | Or reflet | `#F0C44E` |
-| Bois / cuir | Brun | `#3A2416` |
+On choisit par **rôle**, jamais une couleur en dur dans un écran.
 
-### Motifs et détails
-- Moulures et filets dorés sur les bords, jamais de grandes surfaces d'or.
-- Petits ornements en losange aux angles et aux points cardinaux.
-- Laurier et volutes discrets sur les bustes et objets nobles.
-- Velours bordeaux pour les socles, coussins et écrins.
+| Rôle | Nom | Hex |
+| --- | --- | --- |
+| Fond de fenêtre, velours (haut → bas) | `ClassicUI.Theme.bodyLight` → `PARCH` | `#7D2233` → `#54121F` |
+| Carte posée dessus | `PARCH_LIGHT` | `#641A28` |
+| Creux, rail de barre | `PARCH_DARK` | `#2E0810` |
+| Or : cadres, filets, remplissages | `GOLD` | `#E8B64C` |
+| Or clair / or sombre (dégradé) | `BRASS_LIGHT` / `BRASS_DARK` | `#FFE194` / `#8A5516` |
+| Contour de tout | `OUTLINE` | `#2A0A10` (jamais du noir pur) |
+| Texte principal / secondaire | `TEXT` / `INK_SOFT` | `#FFF4D8` / `#EACEBC` |
+| Légende, petit titre | `SEPIA` | `#F4CC80` |
+| Texte posé sur de l'or | `INK` | `#3A1C08` |
+| Positif / alerte | `FOREST` / `BORDEAUX_LIGHT` | `#6EB878` / `#F06858` |
 
-### Règle spéciale : les tableaux
-- La toile **n'est pas générée par Meshy**. Il faut générer 2-3 modèles de cadres réutilisables (ovale, rectangulaire, orné).
-- La peinture est appliquée comme texture 2D (`Decal` ou `SurfaceAppearance`) sur la toile.
-- On utilise des œuvres du domaine public (Léonard de Vinci, Raphaël, Botticelli…), éventuellement simplifiées pour coller au style.
-- Le **clair-obscur** est autorisé uniquement dans les peintures elles-mêmes, pas dans les objets 3D.
+Les couleurs de **rareté** viennent toujours de `Config/Relics` (`RelicInfo.getRarity(id).color`).
 
-### Prompt du monde
-```
-PALETTE : burgundy red, dark green and ivory marble dominant, antique gold used only as thin accents and trims
-MOTIFS  : Italian Renaissance style, gilded moldings, small diamond ornaments, laurel and scroll details, velvet
-```
+### Texte
+
+- Une seule police : **Fredoka One**.
+- Texte posé sur le jeu : blanc ou or, avec un contour sombre (`DigKit.text`).
+- Titre : 1 à 3 mots. Description : deux lignes au plus, environ 30 lettres.
+- Une fenêtre est réduite sur téléphone (environ 0,65) : **jamais moins de 16** en taille de texte pour une description.
+- Un nom long rétrécit avec `BaseUI.fit`, il n'est jamais coupé par « … ».
+- EN et FR obligatoires (`Config/LocaleRefonte`). Le français est environ 20 % plus long : c'est lui qu'on teste.
+
+### Boutons (`BaseUI.skinButton(bouton, sorte)`)
+
+| Sorte | Couleur | Quand |
+| --- | --- | --- |
+| `vert` | vert sapin | acheter, confirmer, prendre |
+| `laiton` | or | action principale, onglet choisi |
+| `velours` | rouge | quitter, danger |
+| `bleu` | bleu marine | action secondaire : retour, ranger, inviter |
+| `noyer` | bois | action neutre |
+| `violet` | prune | spécial, rare |
+| `bois` | brun éteint | indisponible, possédé, onglet pas choisi |
+
+- Forme : gélule (arrondi 22 px), contour sombre, dégradé, tranche plus foncée en bas. L'animation et le son sont inclus.
+- Boutons du jeu (Sac, Outils, Musée…) : **médaillon rond cerclé d'or**, nom dessous (`BaseUI.roundButton`).
+- Au doigt : 44 px au minimum à l'écran.
+
+### Quel composant pour quoi
+
+| Besoin | Composant |
+| --- | --- |
+| Fenêtre de menu | `ClassicUI.window` : velours, cadre doré, titre en gélule d'or avec une grande icône à gauche, croix rouge ronde |
+| Carte d'article ou de récompense | `ClassicUI.card`, étiquette `ClassicUI.tag` ; mise en valeur (losanges, étincelles) pour **une seule** carte par écran |
+| Bandeau avec un compte à rebours | celui de `TombUI` : image à gauche, titre doré, détail blanc, temps à droite, dans `ScreenFlow.stack` |
+| Fenêtre qui s'ouvre toute seule | passer par la file de `ScreenFlow`, jamais directement |
+| Texte, image ou barre pendant une Fouille | `DigKit.stage`, `DigKit.text`, `DigKit.bar` : sans cadre |
+| Bouton posé dans le monde (« Entrer », « Prendre ») | `DigPromptUI` : gros bouton rond aux couleurs de l'Aile |
+
+### Mise en page et mouvement
+
+- Téléphone d'abord : iPhone couché, 750 × 381. Rien sous le joystick, le bouton de saut ou la barre Roblox.
+- Bandeaux en haut au centre, boutons sur les côtés, **le milieu de l'écran reste libre**.
+- Bouton du monde : à hauteur des yeux. Au fond d'un puits la caméra est serrée, un bouton trop haut sort de l'écran.
+- Ouverture d'une fenêtre : petit rebond de 0,2 s. Un changement : un seul « pop ». Jamais d'animation en boucle sur ce qui n'attend rien.
+- `BaseUI.hideInExpedition(gui)` pour tout ce qui ne sert pas pendant une Fouille.
 
 ---
 
-## 4. Workflow de génération (checklist)
+## 3. Icônes
 
-1. Relire ce fichier et choisir le prompt du monde.
-2. *(Recommandé)* Générer une image de concept, puis passer en Image to 3D. C'est plus cohérent que Text to 3D.
-3. Itérer en **Meshy 6 Lite** jusqu'à ce que la forme soit validée.
-4. Lancer la version finale en Meshy 7.1 + Texture.
-5. Remesh vers la cible de triangles.
-6. Vérifier : palette respectée, silhouette lisible, pas de détails parasites.
-7. Exporter en FBX, nommer selon la convention et ranger dans `assets/<MONDE>/<TYPE>/`.
-8. Importer dans Roblox Studio, ajouter la `SurfaceAppearance` (métal, gemmes) et vérifier l'échelle à côté d'un avatar.
-9. Ajouter une ligne au log ci-dessous.
+**Le style** : petit objet 3D en plastique brillant ou en or, vu de face et un peu de haut, lumière chaude, **contour sombre épais**, fond transparent.
+
+- Un seul objet par icône, reconnaissable à 30 px. Pas de texte dedans, pas de détail fin.
+- 2 ou 3 couleurs : or, plus une couleur de peinture (rouge, vert, bleu marine, cuir).
+- **Une image = un sens.** Deux articles voisins n'ont jamais la même image.
+- Dans le code, toujours `Icons.get("nom")` ; les identifiants sont dans `Config/Icons`.
+
+| Sens | Icône | Sens | Icône |
+| --- | --- | --- | --- |
+| Pièces, revenu | `coin` | Atelier, restaurer | `brush` |
+| Sac, Boutique | `bag` | Relique brute | `gangue` |
+| Creuser, outils | `pick` | Fragments | `gem` |
+| Musée | `museum` | Caisse / caisse au choix | `chest` / `chest_choice` |
+| Durée, hors ligne | `clock` | Cadeau | `gift` |
+| Vitrine | `frame` | Potion, chance | `flask` |
+| Alarme, sécurité | `bell` | VIP, Saison | `crown` |
+| Fermé, scellé | `lock` | Vitesse, énergie | `bolt` |
+| Amis / joueur | `friends` / `person` | Catalogue, quêtes | `book` |
+| Rebirth | `rebirth` | Fait | `check` |
+
+`star` sert de secours seulement : si on la choisit, c'est qu'il manque une icône.
+
+**En créer une**
+
+1. Écrire une fonction dans `tools/blender/ui_icons_v2.py` (ou `ui_icons_digs.py` pour une Aile) : quelques formes simples, bords arrondis.
+2. Rendu : `blender -b --factory-startup -P tools/blender/ui_icons_v2.py -- nom`.
+3. Contour : `python tools/blender/ui_icons_v2_outline.py nom` (sort en 256 px).
+4. La montrer au propriétaire, **demander avant de l'envoyer** sur Roblox, puis ajouter l'identifiant dans `Config/Icons`.
+
+Dépannage : la bibliothèque Stud-UI (variantes « 1st Outline », déjà sur Roblox). `clock`, `sword`, `shoe` et `teleporter` en viennent.
 
 ---
 
-## 5. Log des générations
+## 4. Modèles 3D
 
-| Date | Asset | Monde | Modèle Meshy | Triangles | Notes |
-|---|---|---|---|---|---|
-| 2026-11-08 | 24 reliques (REL_EGY_001 à 024) | Égypte | Blender (script, sans Meshy) | 840 à 3 150 | `tools/blender/relics_egy.py` ; atlas `assets/EGY/palette_EGY.png` |
-| 2026-11-08 | 14 reliques + 3 cadres + 3 toiles (REL_CLA_001 à 038) | Classique | Blender (script, sans Meshy) | 530 à 3 420 (cadres 1 400 à 3 100, toiles 2 à 32) | `tools/blender/relics_cla.py` ; atlas `assets/CLA/palette_CLA.png` |
+- **Gros, simple, jouet** : silhouette reconnaissable de loin, détails grossis, peu de pièces.
+- 3 à 5 couleurs **unies** par objet, prises dans la palette de son Aile. Pas de texture réaliste, pas de dégradé, pas de texte.
+- D'une Aile à l'autre, seuls **la palette, les matières et les motifs** changent. La taille et le niveau de détail restent les mêmes.
+- La rareté se lit à l'aura et à la plaque, pas à la couleur de l'objet.
 
+| Type | Triangles visés | Maximum |
+| --- | --- | --- |
+| Relique | 1 500 à 3 000 | 4 000 |
+| Cosmétique | 2 000 à 4 000 | 5 000 |
+| Monstre, boss | 5 000 à 8 000 | 10 000 |
+| Pièce de décor | 2 000 à 5 000 | 6 000 |
+
+- Tout est fait dans Blender par script (`tools/blender`), sans Meshy. Reliques : `relics4_from_parts.py`, puis `relics4_to_luau.py` ; décor `decor_*.py` ;
+  monstres `monsters_*.py` (bras séparés, pour l'animation).
+- Repères : pivot au centre du dessous, avant = -Z dans Roblox. Décor : 1 unité Blender = 1 stud. Relique : plus grande dimension = 1.
+- Couleurs par un atlas de palette (une petite image de cases de couleur) posé en `TextureID`, sans teinte.
+- Noms : `TYPE_MONDE_NUM_nom`, par exemple `REL_EGY_007_scarabee` (types `REL`, `MON`, `BLD`, `ENV`, `COS` ; mondes `CLA`, `EGY`, `AZT`, `PRE`, `HUB`).
+- Tableaux : un cadre 3D et une peinture 2D du domaine public sur la toile.
+- Piège : `decor_egy.py` et `monsters_egy.py` pointent encore vers l'ancien dossier `D:/dev/RelicRush`, à corriger avant de les relancer.
 
 ---
 
-## 6. Variante « Blender seul » (sans Meshy), en vigueur depuis le 2026-11-08
+## 5. Le style d'une Aile
 
-Les reliques sont modélisées par script Python dans Blender (kit : `tools/blender/relic_kit2.py` ; Égypte : `relics_egy.py` ; Classique : `relics_cla.py`). Mêmes règles de style que ci-dessus, avec ces précisions :
+Une Aile tient en **une phrase, une forme, trois couleurs**. On les choisit avant de modéliser.
 
-- **Couleurs** : chaque face reçoit un UV au centre de sa couleur dans un **atlas de palette** (`assets/<MONDE>/palette_<MONDE>.png`, 128 x 128, grille 4 x 4). Dans Roblox : téléverser l'atlas du monde et le poser en `MeshPart.TextureID` (aucune couleur à régler). Les familles à trois tons (or, ivoire, bordeaux, lapis) sont ombrées par face selon l'orientation : clair, moyen, sombre.
-- **Tableaux** : 3 cadres (`cadre_rect`, `cadre_ovale`, `cadre_orne`) et 3 toiles planes à UV 0-1 (`toile_*`) normalisées comme leur cadre ; la peinture 2D se pose en `TextureID` sur la toile. Choix du cadre par tableau : `PAINTING_FRAME` dans `relics_cla.py`.
-- **Normalisation** : la plus grande dimension vaut 1, pivot au centre du dessous, axe Z (Blender) vers le haut devient Y vers le haut dans Roblox ; l'échelle réelle se fixe dans Roblox. Tout est triangulé avant l'export (le compteur est exact).
-- **Export** : un FBX par modèle (`assets/<MONDE>/REL/REL_<MONDE>_<NUM>_<nom>.fbx`) et un FBX combiné `_all_<MONDE>.fbx` pour un seul téléversement. Nommage : numéro = ordre dans `Config/Relics` pour les objets ; 033 et plus pour les cadres, 036 et plus pour les toiles.
-- **Budget** : relique 1 500 à 3 000 visés, 4 000 maximum. Quelques objets simples restent entre 530 et 1 000 triangles (tyet, livre des morts, pinceau, fusain, chevalet) : à enrichir si besoin.
-- **Intégration au jeu (faite le 2026-11-08)** : les deux FBX combinés sont des Models Roblox (Égypte 111952237735045, Classique 71392421040074) ; les atlas sont téléversés (EGY 111786410239352, CLA 109002814199274) ; `Config/RelicModels` liste les 41 maillages (+ 3 toiles) avec leur atlas ; `ModelView` pose la texture du monde SANS teinte et ajoute une **aura très légère** (halo `106228008021591`) à la couleur de la rareté : c'est elle, avec la plaque de nom, qui montre la rareté (le contour `Highlight` est limité à ~31 éléments, trop peu). Les 18 tableaux utilisent un des 3 cadres + une toile ivoire (la peinture 2D reste à poser en `TextureID` sur la toile). Anciens modèles v1 : `assets/3d/relics` et `tools/blender/relics_batch*.py`, plus utilisés.
+| | Classique | Égypte | Aztèque (**proposition**) | Préhistoire (**proposition**) |
+| --- | --- | --- | --- | --- |
+| Phrase | les réserves d'un vieux musée | un tombeau rempli d'or | un temple avalé par la jungle | une grotte au temps des dinosaures |
+| Forme des boutons | rond, comme un sceau | pierre carrée, coins ronds | pierre à pans coupés | galet irrégulier |
+| Dominante | bordeaux `#7A1E2A`, ivoire `#F2E6D0` | or `#D9A227` | vert jade `#3CA078`, pierre `#787D6E` | os `#E9DCC0`, roche `#6B5A4A` |
+| Second | vert sombre `#3E5A3A` | lapis `#1F4FA0` | rouge sang `#C82832` | fougère `#4F7A3A` |
+| Accent | or, **en filets seulement** | turquoise `#2FB5A8`, cornaline `#C0402A` | or `#FFBE28` | ambre `#F0962D` |
+| Motifs | moulures, losanges, velours | rayures, disque solaire, ailes | serpent, escaliers, plumes | empreintes, fougères, os |
+| Gouffre, de haut en bas | terre, argile, pierre, grès, obsidienne, cristal | sable, calcaire, grès, granit, lapis, or | jungle, terre rouge, pierre, jade, basalte, or | humus, boue, calcaire, charbon, lave figée, ambre |
+| Noyau | magenta | turquoise | rouge sang | à choisir, visible de loin |
+| Lumière, poussière | chaude, poussière grise | dorée, sable qui coule | verte, lucioles | orange, cendres |
+| Tombeau | Les Réserves du musée | Le Tombeau des Pharaons | Le Temple du Serpent | à nommer |
+| Gardien | Conservateur Fantôme | Anubis | à créer | à créer |
+| Relique à morceaux | Le Tableau | Le Sarcophage d'or | à créer | à créer |
+
+Les colonnes Aztèque et Préhistoire sont **à valider par le propriétaire**. Le Gouffre, la lumière et le Noyau aztèques sont déjà dans `Config/Pit`.
+
+**Pour que ça marche**
+
+- **Reconnaissable en une seconde** : une capture en noir et blanc doit encore dire quelle Aile c'est (la forme), la couleur ensuite.
+- **Pas deux Ailes avec la même dominante.** L'or est à l'Égypte ; ailleurs il reste un accent.
+- Le Noyau a la couleur la plus vive, absente des autres couches.
+- Le contour des textes prend une teinte très sombre de l'Aile, jamais du noir.
+- La place des boutons, la carte et l'écran de fin sont **identiques** partout : on change l'habillage, pas les habitudes du joueur.
+
+---
+
+## 6. Créer une Aile, dans l'ordre
+
+1. **La fiche** : remplir une colonne du tableau ci-dessus, plus une planche d'images. Validation du propriétaire.
+2. **Les icônes de Fouille** (4) : pouvoir (arme), esquive (chaussure), boss, relique à morceaux. Validation avant l'envoi.
+3. **Les modèles** : reliques, décor du Gouffre et de la Fouille, porte, monstres, gardien.
+4. **Les données** : tout est en tables, les écrans n'ont rien à changer.
+
+| Fichier (`src/shared/Config`) | Ce qu'on ajoute |
+| --- | --- |
+| `Wings` | la ligne de l'Aile : ordre, Rebirth demandé, `enabled` |
+| `Relics`, `RelicModels` | les reliques et leurs maillages |
+| `Mutations` | 4 mutations à elle, mêmes chances et multiplicateurs que les autres Ailes |
+| `Pit.Sites` | couches, couleurs, matières, sons, décor, porte, lumière, poussière |
+| `Pit.WingAltar.emblems` | la relique qui flotte sur l'autel des Ailes |
+| `DigLooks` | l'habillage de la Fouille : 4 icônes, boutons, contour, dos des cartes, carte |
+| `Digs`, `Labyrinth`, `Combat` | la Fouille : arènes, vagues, gardien, relique à morceaux |
+| Un kit de décor, comme `ClassicDecor` ; `EnemyModels` | les pièces 3D et les monstres |
+| `SecretWing`, `Rebirth`, `Crates` | relique secrète, chapitre de Rebirth, caisse si besoin |
+| `Sounds`, `Locale` et `LocaleRefonte` | sons, et tous les noms en EN et FR |
+
+5. **Les arènes** : 3 par Fouille, dans la place Studio (`Workspace.Labyrinths`).
+6. **L'essai** dans Studio, avec les commandes de test `pitSite("Aztec")`, puis `openTomb` : porte, entrée, victoire, défaite, sortie.
+7. `enabled = true` seulement quand tout est validé.
+
+---
+
+## 7. Avant de dire « fini »
+
+- [ ] Vu en Play sur l'iPhone simulé, en français, avec de vraies données dedans
+- [ ] Rien n'est coupé, rien ne se chevauche, aucun texte minuscule
+- [ ] Un seul message à la fois
+- [ ] Deux images voisines ne sont pas les mêmes
+- [ ] Clavier, doigt et manette : le bon bouton est affiché
+- [ ] `bash tools/check.sh`, tests Lune et suite Studio sans erreur
+- [ ] Captures montrées au propriétaire, et ce qui n'a pas été vérifié est dit

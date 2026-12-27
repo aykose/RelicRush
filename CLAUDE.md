@@ -102,8 +102,8 @@ Expéditions de 4 joueurs, 8 min : creuser (mini-jeu), courtes vagues, boss Gard
 Crée l'arborescence du projet (ServerScriptService, ReplicatedStorage/Config, StarterGui), les modules de config (Relics, Mutations, Wings, Products), et le prototype de l'étape 1 : tapis, achat serveur-autoritaire, vitrines, revenu par seconde et sauvegarde. Explique-moi chaque module avant d'écrire le suivant.
 
 ## Règles de travail
-- Lis ROBLOX_STYLE_GUIDE.md avant toute UI, map ou modèle. Il a priorité sur les skills en cas de conflit.
-- Avant TOUTE UI (écran, bouton, bandeau, icône, texte affiché), charge le skill `relicrush-ui` et suis sa checklist jusqu'au bout (Play + simulateur iPhone). Les autres skills d'UI du dossier ne sont que des références.
+- Lis `docs/STYLE_GUIDE.md` avant toute UI, icône, map, modèle ou nouvelle Aile : c'est LA fiche de style (2026-12-27), prioritaire sur `ROBLOX_STYLE_GUIDE.md` et les skills.
+- Avant TOUTE UI (écran, bouton, bandeau, icône, texte affiché), charge le skill `relicrush-ui` pour ses règles techniques et suis sa checklist jusqu'au bout (Play + simulateur iPhone). Les autres skills d'UI du dossier ne sont que des références.
 - Les scripts se modifient uniquement dans les fichiers de src/ (Rojo est la source de vérité). Ne jamais éditer un script via le MCP Studio.
 - Le MCP Studio sert à lire l'état, lire la console, placer des objets et construire dans Workspace.
 - Blender (MCP) sert aux modèles ; exporter en FBX ou GLB, puis importer dans Studio.

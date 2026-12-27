@@ -43,6 +43,7 @@ Icons.Ids = {
 	home = "rbxassetid://88059403714556",
 	net = "rbxassetid://94377645431540",
 	chest_choice = "rbxassetid://81342191465698", -- caisse « Aile au choix » (violette, étoile)
+	clock = "rbxassetid://138525712797372", -- Stud-UI « Golden Clock 1st Outline » : revenu hors ligne, durées
 	coins_s = "rbxassetid://111617118062859", -- pile de pièces
 	coins_m = "rbxassetid://111617118062859", -- sac de pièces
 	coins_l = "rbxassetid://111617118062859", -- coffre qui déborde de pièces

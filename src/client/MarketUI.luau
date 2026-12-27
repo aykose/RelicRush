@@ -155,7 +155,7 @@ function MarketUI.start()
 			Text = label,
 			LayoutOrder = order,
 		}, tabs)
-		BaseUI.skinButton(b, "bleu")
+		BaseUI.skinButton(b, "bois")
 		return b
 	end
 	local buyTab = tabButton(text("market.tab.buy"), 1, "BuyTab")
@@ -385,8 +385,8 @@ function MarketUI.start()
 	end
 
 	render = function()
-		BaseUI.skinButton(buyTab, if tab == "buy" then "bordeaux" else "bleu")
-		BaseUI.skinButton(sellTab, if tab == "sell" then "bordeaux" else "bleu")
+		BaseUI.skinButton(buyTab, if tab == "buy" then "laiton" else "bois")
+		BaseUI.skinButton(sellTab, if tab == "sell" then "laiton" else "bois")
 		scroll.redraw(if tab == "sell" and selected ~= nil then "price" else tab, function()
 			clearBody()
 			if tab == "buy" then

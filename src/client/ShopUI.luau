@@ -90,10 +90,12 @@ function ShopUI.start()
 	-- Image et couleur de chaque article (l'image parle avant le texte).
 	local PASS_STYLE: { [string]: { icon: string, color: Color3 } } = {
 		slots6 = { icon = "frame", color = C.BLUE },
-		offline8 = { icon = "star", color = C.ORANGE },
+		offline8 = { icon = "clock", color = C.ORANGE },
 		vip = { icon = "crown", color = C.BORDEAUX },
 		speed20 = { icon = "bolt", color = C.FOREST },
 		vaults3 = { icon = "chest", color = C.PURPLE },
+		bigBackpack = { icon = "bag", color = C.BLUE },
+		restoreSpeed = { icon = "brush", color = C.FOREST },
 	}
 	local PACK_ICON: { [string]: string } = { coinsS = "coins_s", coinsM = "coins_m", coinsL = "coins_l" } -- une image par taille de pack
 	local SPECIAL_PASSES: { [string]: boolean } = { vip = true } -- carte mise en valeur (losanges, filet d'or, étincelles)
@@ -103,7 +105,7 @@ function ShopUI.start()
 		alarm = { icon = "bell", color = C.BORDEAUX },
 		crates = { icon = "chest", color = C.FOREST },
 		dynamite = { icon = "bolt", color = C.ORANGE },
-		restore = { icon = "flask", color = C.FOREST },
+		restore = { icon = "brush", color = C.FOREST },
 	}
 
 	-- Bouton d'achat d'une carte : « R$ 499 », « Possédé » ou « Bientôt ». Le prix affiché est celui lu chez Roblox (prix régional possible, tests de prix) ; le prix de la config n'est qu'un
@@ -336,13 +338,13 @@ function ShopUI.start()
 		end
 		BaseUI.icon(card, style.icon, {
 			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, 12),
-			Size = UDim2.fromOffset(78, 78),
+			Position = UDim2.new(0.5, 0, 0, 8),
+			Size = UDim2.fromOffset(72, 72),
 			ZIndex = 5,
 		})
 		local name = label(card, {
 			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, 96),
+			Position = UDim2.new(0.5, 0, 0, 82),
 			Size = UDim2.new(1, -10, 0, 24),
 			TextSize = 17,
 			TextColor3 = C.WHITE,
@@ -355,9 +357,9 @@ function ShopUI.start()
 		BaseUI.fit(name, 10)
 		label(card, {
 			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, 122),
-			Size = UDim2.new(1, -14, 0, 32),
-			TextSize = 12,
+			Position = UDim2.new(0.5, 0, 0, 108),
+			Size = UDim2.new(1, -10, 0, 44),
+			TextSize = 16, -- 10 px à l'écran sur téléphone (fenêtre réduite) : deux lignes, donc des textes courts
 			TextColor3 = C.WHITE,
 			TextStrokeColor3 = C.OUTLINE,
 			TextStrokeTransparency = 0.5,

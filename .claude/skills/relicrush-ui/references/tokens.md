@@ -1,5 +1,7 @@
 # Tokens (source: `src/client/BaseUI.luau`, `BaseUI.Colors`)
 
+> Outdated for looks since 2026-12-27: see `docs/STYLE_GUIDE.md`. Kept for technical hints only.
+
 Use the NAME, never the RGB. Names keep their ROLE even when a restyle changes the tone
 (PARCH is "window background" even though it is night blue now).
 

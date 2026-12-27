@@ -6,13 +6,13 @@ description: Relic Rush house rules for ANY player-facing UI - new screen, HUD e
 # Relic Rush UI rules
 
 One style, one kit, the same checks for every screen. These rules come from
-`ROBLOX_STYLE_GUIDE.md` (the owner's guide, it wins on any conflict), the code in
+`docs/STYLE_GUIDE.md` (the owner's style sheet, it wins on any conflict), the code in
 `src/client/BaseUI.luau`, and bugs found in Play. Follow them in this order.
 
 ## 0. Before writing anything
 
-1. Read `ROBLOX_STYLE_GUIDE.md` sections 1-3 (rule of the project CLAUDE.md).
-2. Read `references/tokens.md` (colors, fonts, sizes) and `references/hud-map.md` (where things already sit).
+1. Read `docs/STYLE_GUIDE.md` (rule of the project CLAUDE.md).
+2. Read `references/hud-map.md` (where things already sit).
 3. Say in ONE line which BaseUI components the screen will use. If one is missing, add it to
    `BaseUI` (shared kit), never style it locally in the screen.
 4. Structural UI decisions (new main menu, new theme, moving the HUD) go through `/conseil` first.
@@ -31,25 +31,11 @@ One style, one kit, the same checks for every screen. These rules come from
   as a pure function with a Lune test (`tools/lune/tests`), the screen only displays it.
   Example: `PitRules.tombPhase` for `TombUI`.
 
-## 2. Style (current choice: "Déco costaud", 2026-11-08)
+## 2. Style
 
-Night-blue windows, gold double rule, thick candy buttons gold / turquoise / carnelian, dark
-outline on everything. Details and values: `references/tokens.md`.
-
-- Every element: `UICorner` 8-16 px, `UIStroke` 3 px `C.OUTLINE` with
-  `ApplyStrokeMode = Border`, vertical `UIGradient` (light top, darker bottom).
-- Text on colored fill: white or cream + a text `UIStroke` 2 px (Contextual) in a dark shade of
-  the fill. Text on night background: `C.TEXT`; secondary: `C.INK_SOFT`.
-- `TextScaled = true` + `UITextSizeConstraint` (MaxTextSize 22-28 for HUD, 40 for titles).
-  Long FR names: `BaseUI.fit(label)` instead of TextScaled cuts.
-- Buttons: `BaseUI.skinButton(button, kind)` (gives bevel, shine, studs, click juice and sound).
-  Never a flat TextButton.
-- Windows: `BaseUI.window(...)` (title band, icon disc, red X) or `BaseUI.modal(...)`.
-  Register with `BaseUI.bindPanel` so only one panel is open at a time.
-- Rarity colors: always from `RelicInfo.getRarity(id).color`, same order everywhere
-  (Common grey → ... → Secret). Never re-pick them.
-- Banners (event, countdown): copy the pattern of `HeistUI` / `TombUI`
-  (one TextLabel, gradient, `UIScale` fit, pop once on phase change).
+The style lives in ONE file: `docs/STYLE_GUIDE.md` ("Velours et or", 2026-12-27). Read its sections 2 and 3
+before any UI: colors by role, text sizes, button kinds, which component for which need, icons.
+It wins over anything about looks in this skill, `references/tokens.md` and `ROBLOX_STYLE_GUIDE.md`.
 
 ## 3. Layout and mobile (phone first)
 
