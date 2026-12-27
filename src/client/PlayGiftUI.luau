@@ -80,7 +80,7 @@ function PlayGiftUI.start()
 	}, playerGui)
 	BaseUI.hideInExpedition(gui)
 
-	local holder = BaseUI.stackLeft(gui, "PlayGiftHolder", 6)
+	local holder = BaseUI.stackLeft(gui, "PlayGiftHolder", 3)
 	holder.Visible = false
 	local round = BaseUI.roundButton(holder, {
 		name = "PlayGiftButton",
@@ -88,7 +88,6 @@ function PlayGiftUI.start()
 		icon = "gift",
 		label = text("hud.gift"),
 	})
-	round.setBadge("!")
 	local button = round.button
 
 	-- Fenêtre.
@@ -235,12 +234,21 @@ function PlayGiftUI.start()
 			else text("playgift.played", math.floor(number("PlayGiftSeconds", 0) / 60))
 	end
 
+	local shownReady: boolean? = nil
 	local function refreshButton()
 		local left = secondsLeft()
 		local tutorialDone = number("TutorialStep", 1) > #Tutorial.Steps
-		-- Affiché seulement quand un cadeau est PRÊT (2026-12-22, « trop de boutons ») : plus de compte à rebours dans le HUD.
+		-- 2026-12-27 (demande du propriétaire : « qu'on voie le compte à rebours, mais que ça ne gêne pas ») : en attente, une petite image et le
+		-- temps restant ; PRÊT, le vrai bouton rond avec son aura. Tout est pris : plus rien jusqu'à demain.
 		local ready = left ~= nil and left <= 0
-		holder.Visible = ready and tutorialDone and not dim.Visible and not BaseUI.anyPanelOpen()
+		if ready ~= shownReady then
+			shownReady = ready
+			round.setQuiet(not ready)
+			round.setBadge(if ready then "!" else nil)
+			BaseUI.aura(button, ready)
+		end
+		round.setLabel(if ready or left == nil then text("hud.gift") else clock(left))
+		holder.Visible = left ~= nil and tutorialDone and not dim.Visible and not BaseUI.anyPanelOpen()
 	end
 
 	local wasReady = false

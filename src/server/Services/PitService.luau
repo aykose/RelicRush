@@ -37,6 +37,7 @@ local FriendService = require(script.Parent.FriendService)
 local MuseumService = require(script.Parent.MuseumService)
 local CrateService = require(script.Parent.CrateService)
 local AnalyticsHub = require(script.Parent.AnalyticsHub)
+local RebirthRules = require(ReplicatedStorage.Shared.RebirthRules)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local QuestService = require(script.Parent.QuestService)
 local TutorialService = require(script.Parent.TutorialService)
@@ -1097,6 +1098,27 @@ function PitService.grantTombGangue(player: Player): boolean
 	local rarityDef = RelicInfo.getRarity(gangue.rarity)
 	AnalyticsHub.event(player, "TombRewarded", if rarityDef ~= nil then rarityDef.order else 0)
 	return true
+end
+
+-- Cadeau d'un Rebirth : `count` Gangues de cette taille dans l'Atelier (jamais perdues, même sac plein). Rend le nombre versé. Aucun yield.
+function PitService.grantGiftGangues(player: Player, size: string, count: number): number
+	local data = DataService.get(player)
+	if data == nil or not enabled() then
+		return 0
+	end
+	local granted = 0
+	for _ = 1, count do
+		local rarity = RebirthRules.rollGangueRarity(size, rng:NextNumber())
+		local gangue = rollGangue(player, rarity, 1)
+		if gangue ~= nil and PitData.addToWorkshop(data.pit, HttpService:GenerateGUID(false), gangue) then
+			granted += 1
+		end
+	end
+	if granted > 0 then
+		PitData.startJobs(data.pit, os.time(), durationFor(data))
+		publishMine(player)
+	end
+	return granted
 end
 
 -- Produit « Dynamite » : ajoutée au stock du joueur (utilisée plus tard, dans le Gouffre).

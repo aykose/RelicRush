@@ -11,19 +11,18 @@ local RunService = game:GetService("RunService")
 
 local Format = require(ReplicatedStorage.Shared.Format)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
-local MuseumLayout = require(ReplicatedStorage.Shared.MuseumLayout)
 local RebirthRules = require(ReplicatedStorage.Shared.RebirthRules)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local ReserveRules = require(ReplicatedStorage.Shared.ReserveRules)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
-local ToolRules = require(ReplicatedStorage.Shared.ToolRules)
 
 local HOLD_SECONDS = 1.5 -- maintien du bouton de confirmation
 
 local BaseUI = require(script.Parent.BaseUI)
 local ClassicUI = require(script.Parent.ClassicUI)
 local ModelView = require(script.Parent.ModelView)
+local RebirthGains = require(script.Parent.RebirthGains)
 
 local RebirthUI = {}
 
@@ -177,10 +176,10 @@ function RebirthUI.start()
 		}, list)
 		return list
 	end
-	local NEED_WIDTH, GAIN_WIDTH, LOSE_WIDTH = 254, 236, 170
+	local NEED_WIDTH, GAIN_WIDTH, LOSE_WIDTH = 236, 276, 148
 	local needList = block("Need", 20, NEED_WIDTH, "ui.rebirth.needHead", C.BLUE, C.BLUE)
-	local gainList = block("Gain", 284, GAIN_WIDTH, "ui.rebirth.gainHead", GREEN, Color3.fromRGB(214, 149, 43))
-	local loseList = block("Lose", 530, LOSE_WIDTH, "ui.rebirth.loseHead", RED, RED)
+	local gainList = block("Gain", 266, GAIN_WIDTH, "ui.rebirth.gainHead", GREEN, Color3.fromRGB(214, 149, 43))
+	local loseList = block("Lose", 552, LOSE_WIDTH, "ui.rebirth.loseHead", RED, RED)
 	local function heightFor(count: number, most: number): number
 		return math.min(most, (LIST_HEIGHT - GAP * (count - 1)) / math.max(count, 1))
 	end
@@ -300,57 +299,12 @@ function RebirthUI.start()
 		end
 	end
 
-	-- TU GAGNES : une ligne par gain, l'image, le chiffre en grand, le nom.
-	type Gain = { icon: string, label: string, value: string?, item: string? }
-	local gainKey = ""
-	local function drawGains(gains: { Gain })
-		local parts = {}
-		for _, gain in gains do
-			table.insert(parts, `{gain.icon}:{gain.label}:{gain.value or ""}`)
-		end
-		local key = table.concat(parts, "|")
-		if key == gainKey then
-			return
-		end
-		gainKey = key
-		clearRow(gainList)
-		local height = heightFor(#gains, 68)
-		for index, gain in gains do
-			local row = new("Frame", {
-				LayoutOrder = index,
-				Size = UDim2.new(1, 0, 0, height),
-				BackgroundColor3 = C.OUTLINE,
-				BackgroundTransparency = 0.65,
-			}, gainList)
-			rounded(row, 14)
-			picture3D(row, gain.icon, gain.item, C.BRASS, {
-				AnchorPoint = Vector2.new(0, 0.5),
-				Position = UDim2.new(0, 4, 0.5, 0),
-				Size = UDim2.fromOffset(height - 4, height - 4),
-			})
-			local left = height + 8
-			if gain.value ~= nil then
-				outlined(label(row, {
-					Position = UDim2.fromOffset(left, 0),
-					Size = UDim2.new(0, 72, 1, 0),
-					TextSize = 27,
-					TextColor3 = C.BRASS_LIGHT,
-					TextXAlignment = Enum.TextXAlignment.Left,
-					Text = gain.value,
-				}))
-				left += 76
-			end
-			local name = outlined(label(row, {
-				Position = UDim2.fromOffset(left, 0),
-				Size = UDim2.new(1, -left - 4, 1, 0),
-				TextSize = if gain.value ~= nil then 19 else 17,
-				TextWrapped = gain.value == nil, -- titre, Aile, relique : un nom long passe sur deux lignes
-				TextXAlignment = Enum.TextXAlignment.Left,
-				Text = gain.label,
-			}))
-			if gain.value ~= nil then
-				BaseUI.fit(name, 10)
-			end
+	-- TU GAGNES : des cases en images (RebirthGains, aussi utilisé par l'écran de fête).
+	local gainLevel = -1
+	local function drawGains(level: number)
+		if level ~= gainLevel then
+			gainLevel = level
+			RebirthGains.draw(gainList, RebirthGains.list(level), 2, GAIN_WIDTH - 20, LIST_HEIGHT)
 		end
 	end
 
@@ -371,19 +325,19 @@ function RebirthUI.start()
 		for index, loss in losses do
 			local cell = new("Frame", {
 				LayoutOrder = index,
-				Size = UDim2.new(1, 0, 0, if loss.detail ~= nil then 122 else 104),
+				Size = UDim2.new(1, 0, 0, if loss.detail ~= nil then 82 else 66),
 				BackgroundTransparency = 1,
 			}, loseList)
 			BaseUI.icon(cell, loss.icon, {
 				AnchorPoint = Vector2.new(0.5, 0),
 				Position = UDim2.fromScale(0.5, 0),
-				Size = UDim2.fromOffset(68, 68),
+				Size = UDim2.fromOffset(46, 46),
 			})
 			BaseUI.fit(
 				outlined(label(cell, {
-					Position = UDim2.fromOffset(0, 70),
-					Size = UDim2.new(1, 0, 0, 24),
-					TextSize = 19,
+					Position = UDim2.fromOffset(0, 45),
+					Size = UDim2.new(1, 0, 0, 20),
+					TextSize = 17,
 					Text = loss.label,
 				})),
 				10
@@ -391,9 +345,9 @@ function RebirthUI.start()
 			if loss.detail ~= nil then
 				BaseUI.fit(
 					label(cell, {
-						Position = UDim2.fromOffset(0, 94),
-						Size = UDim2.new(1, 0, 0, 20),
-						TextSize = 15,
+						Position = UDim2.fromOffset(0, 64),
+						Size = UDim2.new(1, 0, 0, 17),
+						TextSize = 14,
 						TextColor3 = Color3.fromRGB(255, 190, 180),
 						Text = loss.detail,
 					}),
@@ -511,38 +465,7 @@ function RebirthUI.start()
 		end
 		drawNeeds(needs)
 
-		-- Ce qu'on gagne, le plus tentant d'abord.
-		local gains: { Gain } = {}
-		local wingReward = RebirthRules.wingUnlockedAt(level + 1)
-		if wingReward ~= nil and wingReward.enabled then -- une Aile pas encore sortie n'est pas promise
-			table.insert(gains, { icon = "museum", label = text("ui.rebirth.newWing", text(wingReward.nameKey)) })
-		end
-		local relicReward = RebirthRules.bonusRelicAt(level + 1)
-		if relicReward ~= nil then
-			local info = RelicInfo.getItem(relicReward.item)
-			table.insert(gains, {
-				icon = "amphora",
-				item = relicReward.item,
-				label = if info ~= nil then text(info.nameKey) else relicReward.item,
-			})
-		end
-		local bonus =
-			math.round((RebirthRules.incomeMultiplier(level + 1) - RebirthRules.incomeMultiplier(level)) * 100)
-		table.insert(gains, { icon = "coin", label = text("ui.rebirth.income"), value = `+{bonus} %` })
-		local slots = math.min(RebirthRules.slotsFor(level + 1), MuseumLayout.capacity)
-			- math.min(RebirthRules.slotsFor(level), MuseumLayout.capacity)
-		if slots > 0 then
-			table.insert(gains, { icon = "frame", label = text("ui.rebirth.cases"), value = `+{slots}` })
-		end
-		local power = math.round((ToolRules.renownBonus(level + 1) - ToolRules.renownBonus(level)) * 100)
-		if power > 0 then
-			table.insert(gains, { icon = "pick", label = text("ui.rebirth.pickaxe"), value = `+{power} %` })
-		end
-		local reward = RebirthRules.rewardFor(level + 1)
-		if reward ~= nil then
-			table.insert(gains, { icon = "crown", label = text("ui.rebirth.newTitle", text(reward.nameKey)) })
-		end
-		drawGains(gains)
+		drawGains(level + 1)
 
 		-- Ce qu'on perd : la règle (« Épique et moins ») et le nombre exact, calculé comme le serveur (musée + Réserve).
 		local lost = RebirthRules.plan(records, evaluation.protect, level + 1)
@@ -560,8 +483,18 @@ function RebirthUI.start()
 					else nil,
 			})
 		end
+		-- La pioche et le sac repartent du niveau 1 (PitService.onRenown).
+		if Settings.Features.pit then
+			table.insert(losses, {
+				icon = "pick",
+				label = text("ui.rebirth.tools"),
+				detail = text("ui.rebirth.toolsDetail"),
+			})
+		end
 		drawLosses(losses)
 
+		local bonus =
+			math.round((RebirthRules.incomeMultiplier(level + 1) - RebirthRules.incomeMultiplier(level)) * 100)
 		confirm.Text = if canConfirm
 			then text("ui.rebirth.go", bonus)
 			elseif not evaluation.available then text("ui.rebirth.soon")

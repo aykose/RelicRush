@@ -22,6 +22,9 @@ local CrateService = require(script.Parent.CrateService)
 local RelicFactory = require(script.Parent.RelicFactory)
 local PitService = require(script.Parent.PitService)
 local CodexRules = require(ReplicatedStorage.Shared.CodexRules)
+local RebirthConfig = require(ReplicatedStorage.Shared.Config.Rebirth)
+local BoostService = require(script.Parent.BoostService)
+local FragmentService = require(script.Parent.FragmentService)
 
 local RebirthService = {}
 
@@ -32,6 +35,36 @@ local notifyRemote: RemoteEvent
 local function notify(player: Player, key: string)
 	if player.Parent == Players then
 		notifyRemote:FireClient(player, key)
+	end
+end
+
+-- Cadeau du niveau atteint (Config/Rebirth.Gifts). Chaque élément est versé à part : un plafond atteint (500 caisses) ne bloque pas les autres.
+-- Aucun yield : versé dans la même section que le reset, donc une seule fois par Rebirth.
+local function grantGift(player: Player, level: number)
+	local gift = RebirthRules.giftAt(level)
+	if gift == nil then
+		return
+	end
+	if gift.fragments ~= nil then
+		FragmentService.addCapped(player, gift.fragments)
+	end
+	if gift.crate ~= nil and not CrateService.addCrates(player, gift.crate.id, gift.crate.count) then
+		warn(`[RebirthService] caisses du Rebirth {level} non versées à {player.Name} (stock plein)`)
+	end
+	if gift.dynamite ~= nil then
+		PitService.addDynamite(player, gift.dynamite)
+	end
+	if gift.gangues ~= nil then
+		local granted = PitService.grantGiftGangues(player, gift.gangues.size, gift.gangues.count)
+		if granted < gift.gangues.count then
+			warn(`[RebirthService] {granted} Gangue(s) sur {gift.gangues.count} versée(s) à {player.Name}`)
+		end
+	end
+	if gift.luckMinutes ~= nil then
+		BoostService.activate(gift.luckMinutes, RebirthConfig.giftLuckMultiplier, RebirthConfig.giftLuckMaxMinutes)
+		for _, other in Players:GetPlayers() do
+			notify(other, "ok.luckPotion") -- tout le serveur en profite : tout le serveur le sait
+		end
 	end
 end
 
@@ -126,6 +159,10 @@ local function handleRequest(player: Player)
 			-- Relique spéciale du niveau : jamais perdue (vitrine libre, sinon réserve), une seule fois (le Catalogue la retient).
 			CodexRules.discover(data.codex, bonus.item)
 			CrateService.grantRelic(player, data, bonus.item, bonusMutation)
+		end
+		local giftOk, giftErr = pcall(grantGift, player, newLevel)
+		if not giftOk then
+			warn(`[RebirthService] cadeau du Rebirth {newLevel} échoué pour {player.Name} : {giftErr}`)
 		end
 		local displayOk, displayErr = pcall(function()
 			player:SetAttribute("Rebirths", data.rebirths)

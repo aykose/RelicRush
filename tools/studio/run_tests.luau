@@ -802,11 +802,11 @@ check(
 check("pas d'Aile au Rebirth 5", RebirthRules.wingUnlockedAt(5), nil)
 check("pas d'Aile au niveau 0 (Égypte de départ)", RebirthRules.wingUnlockedAt(0), nil)
 check(
-	"relique spéciale au Rebirth 20 (fin du chapitre Égypte)",
-	RebirthRules.bonusRelicAt(20) ~= nil and RebirthRules.bonusRelicAt(20).item,
+	"relique spéciale au Rebirth 30",
+	RebirthRules.bonusRelicAt(30) ~= nil and RebirthRules.bonusRelicAt(30).item,
 	"special_curator"
 )
-check("pas de relique spéciale au Rebirth 19", RebirthRules.bonusRelicAt(19), nil)
+check("pas de relique spéciale au Rebirth 20", RebirthRules.bonusRelicAt(20), nil)
 local chap, idxIn, sizeIn = RebirthRules.chapterOf(13)
 check("Rebirth 13 = chapitre Égypte, 3e sur 10", chap ~= nil and chap.id .. idxIn .. "/" .. sizeIn, "Egypt3/10")
 check("Rebirth 1 = chapitre Classique", RebirthRules.chapterOf(1) ~= nil and RebirthRules.chapterOf(1).id, "Classic")

@@ -115,7 +115,7 @@ function DefenseUI.start()
 	new("UITextSizeConstraint", { MaxTextSize = 34 }, netButton)
 
 	-- Alarme : en dernier dans la pile de gauche, pour ne jamais déplacer « Musée » et « Amis » sous le pouce. La pastille dit le temps ou le prix.
-	local alarmHolder = BaseUI.stackLeft(gui, "AlarmHolder", 3)
+	local alarmHolder = BaseUI.stackLeft(gui, "AlarmHolder", 6)
 	alarmHolder.Visible = false
 	local alarm = BaseUI.roundButton(alarmHolder, {
 		name = "AlarmButton",

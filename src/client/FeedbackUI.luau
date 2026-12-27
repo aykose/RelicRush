@@ -14,11 +14,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local BaseUI = require(script.Parent.BaseUI)
+local RebirthGains = require(script.Parent.RebirthGains)
 local ConveyorView = require(script.Parent.ConveyorView)
 local RebirthUI = require(script.Parent.RebirthUI)
 local ScreenFlow = require(script.Parent.ScreenFlow)
 local CodexRules = require(ReplicatedStorage.Shared.CodexRules)
-local Cosmetics = require(ReplicatedStorage.Shared.Config.Cosmetics)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local RebirthRules = require(ReplicatedStorage.Shared.RebirthRules)
@@ -242,29 +242,23 @@ function FeedbackUI.start()
 			title = text("ui.rebirthDone.title", payload.level),
 		}, 0.1)
 		celebration = modalGui
-		local lines: { string } = {
-			text("ui.rebirthDone.income", string.format("%.2f", tonumber(payload.incomeBonus) or 1)),
-			text("ui.rebirthDone.slots", tonumber(payload.slots) or 0),
-		}
-		if type(payload.titleId) == "string" then
-			for _, cosmetic in Cosmetics.Rewards do
-				if cosmetic.id == payload.titleId then
-					table.insert(lines, text("ui.rebirthDone.title2", text(cosmetic.nameKey)))
-				end
-			end
-		end
-		-- `payload.level` = le Rebirth qu'on vient de faire : c'est lui qui a décidé des reliques gardées.
-		local keepKey = RebirthRules.keepRarityKey(payload.level)
-		table.insert(lines, text("ui.rebirthDone.keep", if keepKey ~= nil then text(keepKey) else "?"))
+		-- Les mêmes cases que dans la fenêtre du Rebirth : ce qu'on vient de gagner, sans phrase.
+		local grid = new("Frame", {
+			Position = UDim2.fromOffset(24, 74),
+			Size = UDim2.fromOffset(332, 200),
+			BackgroundTransparency = 1,
+		}, card)
+		RebirthGains.draw(grid, RebirthGains.list(payload.level), 3, 332, 200)
+		local gift = RebirthRules.giftAt(payload.level)
 		new("TextLabel", {
-			Position = UDim2.fromOffset(24, 90),
-			Size = UDim2.new(1, -48, 1, -90 - 90),
+			Position = UDim2.fromOffset(20, 278),
+			Size = UDim2.new(1, -40, 0, 24),
 			BackgroundTransparency = 1,
 			Font = Enum.Font.FredokaOne,
-			TextSize = 19,
-			TextWrapped = true,
+			TextSize = 17,
 			TextColor3 = C.TEXT,
-			Text = table.concat(lines, "\n"),
+			Text = text("ui.rebirthDone.workshop"),
+			Visible = gift ~= nil and gift.gangues ~= nil,
 		}, card)
 		local bar = BaseUI.buttonBar(card, 48)
 		BaseUI.button(bar, text("ui.rebirthDone.ok"), true, 1, 1).Activated:Connect(function()

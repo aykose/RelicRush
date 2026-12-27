@@ -353,8 +353,34 @@ end
 
 -- Relique spéciale offerte en gagnant ce niveau, nil sinon.
 function RebirthRules.bonusRelicAt(level: number): RebirthConfig.BonusRelic?
-	local row = RebirthConfig.Levels[level]
-	return if row then row.bonusRelic else nil
+	return RebirthConfig.BonusRelics[level]
+end
+
+-- Cadeau du Rebirth qui fait arriver à ce niveau (Gangues, caisses, dynamites, potion, Fragments), nil sinon.
+function RebirthRules.giftAt(level: number): RebirthConfig.Gift?
+	return RebirthConfig.Gifts[level]
+end
+
+-- Rareté d'une Gangue offerte de cette taille. `roll` : nombre entre 0 et 1 tiré par le serveur.
+function RebirthRules.rollGangueRarity(size: string, roll: number): string
+	local weights = RebirthConfig.GangueWeights[size] or RebirthConfig.GangueWeights.small
+	local total = 0
+	for _, weight in weights do
+		total += weight
+	end
+	local left = roll * total
+	local last = "Common"
+	for _, rarity in Relics.Rarities do -- ordre fixe : le résultat ne dépend que de `roll`
+		local weight = weights[rarity.id]
+		if weight ~= nil then
+			last = rarity.id
+			left -= weight
+			if left < 0 then
+				break
+			end
+		end
+	end
+	return last
 end
 
 -- Chapitre d'un niveau de Rebirth (1 = premier Rebirth) : { chapter, index dans le chapitre, nombre de niveaux du chapitre }, nil si aucun chapitre ne le couvre.

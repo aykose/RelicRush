@@ -1346,3 +1346,11 @@ Choix du propriétaire entre le masque et le sarcophage : le sarcophage.
   vrai bouton du kit (bleu, rouge quand il est plein) ; « Atelier » reste une étiquette, il n'y a rien à toucher. Planning : `docs/PLANNING.md`.
 - 2026-12-27 (retour du propriétaire) : bulle du haut au centre exact de l'écran sur téléphone (avant : 36 px à gauche) quand elle tient sur la rangée des
   pièces. Touches de manette : `BaseUI.usingGamepad` = manette préférée par Roblox ET vraiment utilisée (un appui, un stick poussé) ; branchée ne suffit plus.
+- 2026-12-27 (demande du propriétaire : « il faut un intérêt à faire des Rebirths, plus que les 8 % ») : un CADEAU à chaque Rebirth, `Config/Rebirth.Gifts` :
+  des Gangues partout (petites R1 à R3, moyennes ensuite, grosses à R10 et de R15 à R20), plus un ou deux extras parmi Fragments, Caisse, Caisse d'Aile, 1 ou 2
+  dynamites, potion de chance (serveur, plafond 10 min). Montants PROVISOIRES. Versé par `RebirthService.grantGift` dans la section sans yield du Rebirth ; un
+  plafond atteint ne bloque pas le reste. Même liste en images avant et après : `client/RebirthGains`. Une relique sortie d'une dynamite offerte reste marquée
+  « payée » (le stock ne distingue pas offerte et achetée). « Tu perds » montre enfin la pioche et le sac, qui repartent au niveau 1 (`PitService.onRenown`).
+- 2026-12-27 : cadeaux des 60 minutes : place fixe dans la pile de gauche ; en attente, petite image et compte à rebours sans cercle ; prêt, vrai bouton rond.
+  Relique du Conservateur : offerte au Rebirth 30 (décision du propriétaire ; avant : 20), donc pas encore obtenable, 20 niveaux seulement sont jouables.
+  Indices du Tableau et du Sarcophage corrigés : il faut les 3 morceaux (une fois par jour), la victoire n'est pas exigée.

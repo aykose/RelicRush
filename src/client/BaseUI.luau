@@ -417,6 +417,7 @@ export type RoundButton = {
 	setLabel: (string) -> (),
 	setBadge: (string?, Color3?) -> (),
 	setKind: (string) -> (),
+	setQuiet: (boolean) -> (), -- petit et sans cercle : une information, pas un appel à toucher
 }
 function BaseUI.roundButton(
 	parent: Instance,
@@ -456,7 +457,7 @@ function BaseUI.roundButton(
 	local face = disc("Face", 14, 1)
 	face.BackgroundColor3 = FACE_REST
 	local gradient = new("UIGradient", { Rotation = 90 }, face)
-	BaseUI.icon(button, options.icon, {
+	local picture = BaseUI.icon(button, options.icon, {
 		Name = "Icon",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.48),
@@ -514,6 +515,15 @@ function BaseUI.roundButton(
 			end
 		end,
 		setKind = setKind,
+		setQuiet = function(quiet: boolean)
+			button.BackgroundTransparency = if quiet then 1 else 0
+			rim.Visible = not quiet
+			face.Visible = not quiet
+			picture.Size = if quiet then UDim2.fromOffset(36, 36) else UDim2.fromOffset(54, 54)
+			picture.Position = UDim2.fromScale(0.5, if quiet then 0.66 else 0.48) -- tout près du texte
+			picture.ImageTransparency = if quiet then 0.25 else 0
+			label.TextTransparency = if quiet then 0.15 else 0
+		end,
 	}
 end
 
@@ -864,9 +874,9 @@ function BaseUI.usingGamepad(): boolean
 end
 
 -- PILE DE GAUCHE : boutons ronds rangés du bas vers le haut, puis colonne suivante vers la droite quand la hauteur manque (téléphone).
--- Musée et Amis (ordres 1 et 2) ont leur place à eux. Les autres (cadeaux, caisses, alarme) prennent la première place libre quand ils
+-- Musée, Amis et Cadeaux de jeu (ordres 1 à 3) ont leur place à eux. Les autres (cadeau du jour, caisses, alarme) prennent la première place libre quand ils
 -- apparaissent et la GARDENT tant qu'ils sont affichés : aucun bouton ne bouge quand un autre arrive ou part (retour du 2026-12-27).
-local LEFT_FIXED = 2
+local LEFT_FIXED = 3
 type LeftCell = { holder: Frame, order: number, gui: ScreenGui, scale: UIScale, x: number, slot: number? }
 local leftCells: { LeftCell } = {}
 local LEFT_TOP = 58 -- px gardés en haut pour les boutons Roblox

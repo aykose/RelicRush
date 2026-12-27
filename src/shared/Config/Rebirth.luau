@@ -25,7 +25,15 @@ export type Level = {
 	mutated: number?, -- parmi les reliques exigées, combien doivent porter une mutation (n'importe laquelle)
 	extraMutated: number?, -- en plus : combien de reliques SUPPLÉMENTAIRES (n'importe laquelle de rareté Rare ou mieux, non déjà exigée) doivent porter une mutation
 	wingSet: WingSet?, -- set d'une Aile à posséder en plus
-	bonusRelic: BonusRelic?, -- relique spéciale offerte en gagnant CE Rebirth
+}
+
+-- Cadeau versé avec le Rebirth (2026-12-27, demande du propriétaire : « il faut un intérêt à faire des Rebirths, plus que les 8 % »).
+export type Gift = {
+	gangues: { size: string, count: number }?, -- posées dans l'Atelier ; leur relique est tirée au sort selon GangueWeights
+	crate: { id: string, count: number }?, -- Config/Crates : "basic" ou "choice" (Caisse d'Aile)
+	dynamite: number?, -- fait découvrir la dynamite (vendue en boutique)
+	luckMinutes: number?, -- potion de chance x2 pour tout le serveur
+	fragments: number?,
 }
 
 export type Chapter = {
@@ -70,8 +78,47 @@ Rebirth.Levels = {
 		relics = { "egypt_book_thoth", "egypt_eye_ra", "egypt_feather_maat" },
 		extraMutated = 1,
 		wingSet = { wing = "Egypt", count = 8 },
-		bonusRelic = { item = "special_curator", mutationWing = "Egypt", mutationLuck = 8 },
 	},
 } :: { Level }
+
+-- Relique spéciale offerte en gagnant ce Rebirth. Hors de `Levels` : un niveau peut être promis avant d'être jouable (le 30 attend une prochaine Aile).
+Rebirth.BonusRelics = {
+	[30] = { item = "special_curator", mutationWing = "Egypt", mutationLuck = 8 }, -- décision du propriétaire, 2026-12-27 (avant : 20)
+} :: { [number]: BonusRelic }
+
+-- Raretés d'une Gangue offerte, selon sa taille (mêmes tailles que Pit.GangueSizeByRarity).
+Rebirth.GangueWeights = {
+	small = { Common = 70, Uncommon = 30 },
+	medium = { Rare = 80, Epic = 20 },
+	large = { Legendary = 92, Mythic = 8 },
+} :: { [string]: { [string]: number } }
+
+Rebirth.giftLuckMultiplier = 2
+Rebirth.giftLuckMaxMinutes = 10 -- la potion offerte n'allonge jamais l'effet au-delà (comme la récompense de connexion)
+
+-- Gifts[n] = le cadeau du Rebirth n : des Gangues à CHAQUE niveau (petites, puis moyennes, puis grosses), plus un ou deux extras qui changent.
+-- PROVISOIRE, à régler avec la bêta. Au plus 6 gains affichés par niveau (fenêtre du Rebirth).
+Rebirth.Gifts = {
+	{ gangues = { size = "small", count = 3 }, fragments = 25 },
+	{ gangues = { size = "small", count = 4 }, dynamite = 1 },
+	{ gangues = { size = "small", count = 5 }, fragments = 50 },
+	{ gangues = { size = "medium", count = 1 }, crate = { id = "basic", count = 1 } },
+	{ gangues = { size = "medium", count = 2 }, dynamite = 1, fragments = 75 },
+	{ gangues = { size = "medium", count = 2 }, luckMinutes = 5, fragments = 50 },
+	{ gangues = { size = "medium", count = 2 }, crate = { id = "basic", count = 1 }, fragments = 50 },
+	{ gangues = { size = "medium", count = 3 }, crate = { id = "choice", count = 1 } },
+	{ gangues = { size = "medium", count = 3 }, dynamite = 1, fragments = 75 },
+	{ gangues = { size = "large", count = 1 }, crate = { id = "choice", count = 1 }, fragments = 150 },
+	{ gangues = { size = "medium", count = 3 }, dynamite = 1, fragments = 100 },
+	{ gangues = { size = "medium", count = 3 }, crate = { id = "basic", count = 2 }, luckMinutes = 5 },
+	{ gangues = { size = "medium", count = 4 }, crate = { id = "choice", count = 1 }, fragments = 100 },
+	{ gangues = { size = "medium", count = 4 }, dynamite = 1, luckMinutes = 10 },
+	{ gangues = { size = "large", count = 1 }, crate = { id = "choice", count = 1 }, fragments = 200 },
+	{ gangues = { size = "large", count = 1 }, dynamite = 2, fragments = 150 },
+	{ gangues = { size = "large", count = 1 }, crate = { id = "basic", count = 3 }, luckMinutes = 10 },
+	{ gangues = { size = "large", count = 2 }, crate = { id = "choice", count = 1 }, fragments = 200 },
+	{ gangues = { size = "large", count = 2 }, dynamite = 2, fragments = 200 },
+	{ gangues = { size = "large", count = 3 }, crate = { id = "choice", count = 2 }, fragments = 300 },
+} :: { Gift }
 
 return Rebirth

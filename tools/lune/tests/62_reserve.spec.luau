@@ -115,3 +115,29 @@ H.test("Rebirth : ce qui survit dépend du niveau, Réserve comprise", function(
 	local lostIds = RebirthRules.plan({ a = { item = "egypt_was" }, b = { item = "egypt_scarab" } }, nil, 2)
 	H.eq(#lostIds, 1, "musée au Rebirth 2 : seule la Commune part")
 end)
+
+H.test("Rebirth : un cadeau valable à chaque niveau jouable", function()
+	local RebirthRules = H.shared("RebirthRules")
+	local Config = H.shared("Config/Rebirth")
+	local Pit = H.shared("Config/Pit")
+	H.eq(#Config.Gifts, #Config.Levels, "autant de cadeaux que de niveaux")
+	for level, gift in Config.Gifts do
+		H.ok(gift.gangues ~= nil and gift.gangues.count >= 1, "Gangues au niveau " .. level)
+		H.ok(Config.GangueWeights[gift.gangues.size] ~= nil, "taille connue au niveau " .. level)
+		local extras = 0
+		for _, key in { "crate", "dynamite", "luckMinutes", "fragments" } do
+			extras += if gift[key] ~= nil then 1 else 0
+		end
+		H.ok(extras >= 1 and extras <= 2, "un ou deux extras au niveau " .. level)
+		H.ok(gift.crate == nil or gift.crate.id == "basic" or gift.crate.id == "choice", "caisse connue " .. level)
+	end
+	for size, weights in Config.GangueWeights do
+		for rarity in weights do
+			H.eq(Pit.GangueSizeByRarity[rarity], size, rarity .. " sort bien d'une Gangue " .. size)
+		end
+	end
+	H.eq(RebirthRules.rollGangueRarity("small", 0), "Common", "petit tirage : Commune")
+	H.eq(RebirthRules.rollGangueRarity("small", 0.99), "Uncommon", "grand tirage : Peu commune")
+	H.eq(RebirthRules.rollGangueRarity("medium", 0.79), "Rare", "Gangue moyenne : Rare")
+	H.eq(RebirthRules.rollGangueRarity("large", 0.95), "Mythic", "grosse Gangue : Mythique")
+end)
