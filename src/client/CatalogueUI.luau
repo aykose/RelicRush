@@ -160,7 +160,7 @@ function CatalogueUI.start()
 	-- « Mes reliques » : la liste de mes vitrines avec vente de n'importe où (autre fenêtre, MyRelicsUI) ; à droite des onglets.
 	local myRelicsButton = new("TextButton", {
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromOffset(604, 8),
+		Position = UDim2.fromOffset(590, 8),
 		Size = UDim2.fromOffset(128, 30),
 		TextSize = 14,
 		Text = text("ui.myRelics"),
@@ -174,7 +174,7 @@ function CatalogueUI.start()
 	-- Grille des reliques (défilante : sur un petit écran toutes les cases restent accessibles).
 	local grid = new("ScrollingFrame", {
 		Position = UDim2.fromOffset(16, 46),
-		Size = UDim2.fromOffset(588, 206),
+		Size = UDim2.fromOffset(574, 206),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		ScrollBarThickness = 5,
@@ -195,7 +195,7 @@ function CatalogueUI.start()
 	}, grid)
 	local soonLabel = label(content, {
 		Position = UDim2.fromOffset(24, 110),
-		Size = UDim2.fromOffset(572, 30),
+		Size = UDim2.fromOffset(574, 30),
 		TextSize = 22,
 		TextColor3 = C.SEPIA,
 		TextXAlignment = Enum.TextXAlignment.Center,
@@ -206,7 +206,7 @@ function CatalogueUI.start()
 	-- Pied : barre de progression vers le prochain set (le texte DANS la barre), puis Aile et bonus.
 	local track = new("Frame", {
 		Position = UDim2.fromOffset(16, 260),
-		Size = UDim2.fromOffset(588, 24),
+		Size = UDim2.fromOffset(574, 24),
 		BackgroundColor3 = C.OUTLINE,
 		BorderSizePixel = 0,
 		ClipsDescendants = true,

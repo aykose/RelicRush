@@ -14,6 +14,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local LightingMood = require(script.Parent.LightingMood)
+local StyleCView = require(script.Parent.StyleCView)
 
 local MeteorView = {}
 
@@ -72,6 +73,10 @@ end
 
 -- Pièces du dôme (une seule recherche par événement).
 local function hideDome()
+	for _, part in StyleCView.domeParts() do
+		part.LocalTransparencyModifier = 1
+		table.insert(hiddenParts, part)
+	end
 	local rotunda = Workspace:FindFirstChild("Rotunda")
 	if rotunda == nil then
 		return
@@ -80,7 +85,11 @@ local function hideDome()
 		local group = rotunda:FindFirstChild(name)
 		if group ~= nil then
 			for _, descendant in group:GetDescendants() do
-				if descendant:IsA("BasePart") and descendant.Position.Y >= DOME_Y then
+				if
+					descendant:IsA("BasePart")
+					and descendant.Position.Y >= DOME_Y
+					and descendant.LocalTransparencyModifier < 1 -- déjà cachée par StyleCView : ne pas la faire réapparaître après
+				then
 					descendant.LocalTransparencyModifier = 1
 					table.insert(hiddenParts, descendant)
 				elseif descendant:IsA("Light") then

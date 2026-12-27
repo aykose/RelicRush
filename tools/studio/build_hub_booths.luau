@@ -104,6 +104,7 @@ local function part(parent: Instance, name: string, size: Vector3, cf: CFrame, c
 	return p
 end
 
+-- 2026-12-27 : ces guides à casquette sont ensuite remplacés par les Bacon Hair de build_hub_guides.luau (à lancer après ce script).
 local function makeGuide(spec, base: CFrame, parent: Instance)
 	local d = Instance.new("HumanoidDescription")
 	d.HeightScale = 1.45 * SCALE

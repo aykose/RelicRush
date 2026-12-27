@@ -181,7 +181,7 @@ function SeasonUI.start()
 	})
 	local scroller = new("ScrollingFrame", {
 		Position = UDim2.fromOffset(16, 76),
-		Size = UDim2.fromOffset(588, 234),
+		Size = UDim2.fromOffset(574, 234),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		ScrollingDirection = Enum.ScrollingDirection.Y,

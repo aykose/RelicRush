@@ -1,7 +1,7 @@
 --!strict
 
--- FENÊTRES ET CARTES du style « Velours et or » (2026-12-27) : velours bordeaux, cadre doré, titre en gélule d'or qui dépasse en haut avec
--- sa grande icône, croix rouge ronde. Couleurs et boutons : BaseUI. Le nom du module vient de l'ancien thème.
+-- FENÊTRES ET CARTES du style « Cadre de tableau » (choisi par le propriétaire le 2026-12-27, planche 2, B) : cadre doré sculpté, filet bleu,
+-- velours damassé bordeaux, plaque de titre dorée avec sa grande icône, croix rouge cerclée d'or. Couleurs et boutons : BaseUI. Le nom du module vient de l'ancien thème.
 
 local TweenService = game:GetService("TweenService")
 
@@ -29,6 +29,21 @@ ClassicUI.Theme = {
 	cardLight = Color3.fromRGB(150, 52, 70),
 	special = Color3.fromRGB(126, 62, 112), -- carte mise en valeur (prune)
 	specialLight = Color3.fromRGB(214, 140, 190),
+	liner = Color3.fromRGB(29, 63, 143), -- filet bleu du cadre
+	-- Dorure sculptée : la lumière accroche deux fois le cadre.
+	gilt = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 233, 166)),
+		ColorSequenceKeypoint.new(0.22, Color3.fromRGB(233, 169, 47)),
+		ColorSequenceKeypoint.new(0.48, Color3.fromRGB(154, 97, 26)),
+		ColorSequenceKeypoint.new(0.62, Color3.fromRGB(255, 215, 113)),
+		ColorSequenceKeypoint.new(0.8, Color3.fromRGB(201, 138, 36)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(124, 74, 18)),
+	}),
+	plate = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 240, 188)),
+		ColorSequenceKeypoint.new(0.45, Color3.fromRGB(243, 188, 73)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(194, 128, 31)),
+	}),
 }
 local T = ClassicUI.Theme
 
@@ -60,10 +75,10 @@ function ClassicUI.pattern(
 	return image
 end
 
--- Cadre doré : un trait d'or épais (clair en haut, foncé en bas) entre deux traits sombres. Rend le cadre intérieur.
+-- Cadre de tableau : dorure sculptée épaisse, filet sombre, filet bleu, fin filet d'or. Rend le cadre intérieur.
 function ClassicUI.frame(panel: GuiObject, thickness: number?)
 	local corner = panel:FindFirstChildOfClass("UICorner")
-	local radius = if corner ~= nil then corner.CornerRadius.Offset else 16
+	local radius = if corner ~= nil then corner.CornerRadius.Offset else 10
 	new("UIStroke", { Color = T.outline, Thickness = 3.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, panel)
 	local function line(name: string, inset: number, color: Color3, width: number): UIStroke
 		local frame = new("Frame", {
@@ -74,17 +89,19 @@ function ClassicUI.frame(panel: GuiObject, thickness: number?)
 			BackgroundTransparency = 1,
 			ZIndex = 2,
 		}, panel)
-		new("UICorner", { CornerRadius = UDim.new(0, math.max(4, radius - inset / 2)) }, frame)
+		new("UICorner", { CornerRadius = UDim.new(0, math.max(2, radius - inset / 2)) }, frame)
 		return new(
 			"UIStroke",
 			{ Color = color, Thickness = width, ApplyStrokeMode = Enum.ApplyStrokeMode.Border },
 			frame
 		)
 	end
-	local width = thickness or 5
+	local width = thickness or 9
 	local gold = line("GoldFrame", width * 2, Color3.new(1, 1, 1), width)
-	new("UIGradient", { Color = ColorSequence.new(T.frameLight, T.frameDark), Rotation = 90 }, gold)
-	local inner = line("InnerLine", width * 2 + 3, T.outline, 1.5)
+	new("UIGradient", { Color = T.gilt, Rotation = 70 }, gold)
+	local inner = line("InnerLine", width * 2 + 4, T.outline, 2)
+	line("BlueLine", width * 2 + 10, T.liner, 3)
+	line("ThinGold", width * 2 + 13, T.frame, 1.5)
 	return inner.Parent :: Frame
 end
 
@@ -100,9 +117,21 @@ function ClassicUI.window(
 		Size = UDim2.fromOffset(options.width, options.height),
 		BackgroundColor3 = Color3.new(1, 1, 1), -- blanc : le dégradé donne la couleur
 	}, dim)
-	new("UICorner", { CornerRadius = UDim.new(0, 26) }, panel)
+	new("UICorner", { CornerRadius = UDim.new(0, 10) }, panel)
 	new("UIGradient", { Color = ColorSequence.new(T.bodyLight, T.body), Rotation = 90 }, panel)
+	ClassicUI.pattern(panel, "diamond", C.BRASS_LIGHT, 0.95, 46)
 	ClassicUI.frame(panel)
+	-- Coins sculptés : feuilles d'or et rubis, tournés à chaque coin.
+	for i, at in { Vector2.new(0, 0), Vector2.new(1, 0), Vector2.new(1, 1), Vector2.new(0, 1) } do
+		BaseUI.icon(panel, "frame_corner", {
+			Name = "Corner",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(at.X, 24 - 48 * at.X, at.Y, 24 - 48 * at.Y),
+			Size = UDim2.fromOffset(74, 74),
+			Rotation = (i - 1) * 90,
+			ZIndex = 5,
+		})
+	end
 
 	local scale = new("UIScale", {}, panel)
 	local gui = dim:FindFirstAncestorOfClass("ScreenGui")
@@ -110,15 +139,16 @@ function ClassicUI.window(
 		local size = if gui ~= nil then gui.AbsoluteSize else Vector2.new(800, 400)
 		-- L'icône et le bandeau débordent d'environ 48 px au-dessus du panneau : on les compte dans la hauteur et on descend le panneau de la moitié pour que l'ensemble soit centré et jamais coupé.
 		local overhang = 48
+		local below = 14 -- les coins sculptés débordent un peu en bas
 		-- Centrée sur l'écran ENTIER (captures iPhone du propriétaire, 2026-12-20 : centrée sous la barre Roblox, elle paraissait trop basse),
 		-- avec la même marge en haut et en bas : l'ensemble (icône comprise) n'est jamais coupé.
 		local margin = 12
 		scale.Scale = math.clamp(
-			math.min(size.X * 0.94 / options.width, (size.Y - 2 * margin) / (options.height + overhang)),
+			math.min(size.X * 0.94 / options.width, (size.Y - 2 * margin) / (options.height + overhang + below)),
 			0.4,
 			2
 		)
-		panel.Position = UDim2.new(0.5, 0, 0.5, overhang / 2 * scale.Scale)
+		panel.Position = UDim2.new(0.5, 0, 0.5, (overhang - below) / 2 * scale.Scale)
 	end
 	fit()
 	if gui ~= nil then
@@ -135,7 +165,7 @@ function ClassicUI.window(
 		end
 	end)
 
-	-- Titre : gélule d'or à cheval sur le haut du cadre, grande icône à sa gauche.
+	-- Titre : plaque dorée à cheval sur le haut du cadre, grande icône à sa gauche.
 	local ribbonW = math.clamp(options.width * 0.56, 220, 360)
 	local ribbon = new("Frame", {
 		Name = "Ribbon",
@@ -145,9 +175,19 @@ function ClassicUI.window(
 		BackgroundColor3 = Color3.new(1, 1, 1),
 		ZIndex = 6,
 	}, panel)
-	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, ribbon)
-	new("UIGradient", { Color = ColorSequence.new(T.frameLight, Color3.fromRGB(214, 149, 43)), Rotation = 90 }, ribbon)
+	new("UICorner", { CornerRadius = UDim.new(0, 12) }, ribbon)
+	new("UIGradient", { Color = T.plate, Rotation = 90 }, ribbon)
 	new("UIStroke", { Color = T.outline, Thickness = 3.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, ribbon)
+	local engraved = new("Frame", {
+		Name = "Engraved",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(1, -10, 1, -10),
+		BackgroundTransparency = 1,
+		ZIndex = 6,
+	}, ribbon)
+	new("UICorner", { CornerRadius = UDim.new(0, 8) }, engraved)
+	new("UIStroke", { Color = T.frameDark, Thickness = 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, engraved)
 	-- Le titre est un enfant du PANNEAU (nom « Title ») : certains écrans (Rebirth, Caisses) changent son texte.
 	local title = new("TextLabel", {
 		Name = "Title",
@@ -179,11 +219,23 @@ function ClassicUI.window(
 	}, panel)
 	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, close)
 	BaseUI.skinButton(close, "velours")
+	local ring = new("Frame", {
+		Name = "Ring",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(1, -7, 1, -7),
+		BackgroundTransparency = 1,
+		ZIndex = 7,
+		Active = false,
+	}, close)
+	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, ring)
+	new("UIStroke", { Color = T.frame, Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, ring)
 	BaseUI.buttonIcon(close, "close", 26)
 	local content = new("Frame", {
 		Name = "Content",
-		Position = UDim2.fromOffset(0, options.top or 34),
-		Size = UDim2.new(1, 0, 1, -(options.top or 34)),
+		-- marge de 7 px : le cadre sculpté est plus épais que l'ancien, le contenu ne doit pas le toucher
+		Position = UDim2.fromOffset(7, options.top or 34),
+		Size = UDim2.new(1, -14, 1, -(options.top or 34) - 10),
 		BackgroundTransparency = 1,
 		ZIndex = 3,
 	}, panel)
@@ -238,7 +290,7 @@ function ClassicUI.card(parent: GuiObject, color: Color3, special: boolean?): Fr
 	local card = new("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), ClipsDescendants = true }, parent)
 	new("UICorner", { CornerRadius = UDim.new(0, 12) }, card)
 	new("UIGradient", {
-		Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), 0.08), color:Lerp(T.outline, 0.45)),
+		Color = ColorSequence.new(color:Lerp(T.outline, 0.06), color:Lerp(T.outline, 0.52)),
 		Rotation = 90,
 	}, card)
 	ClassicUI.pattern(
@@ -248,7 +300,12 @@ function ClassicUI.card(parent: GuiObject, color: Color3, special: boolean?): Fr
 		if special then 0.84 else 0.92,
 		if special then 28 else 36
 	)
-	BaseUI.brass(card, if special then 3 else 1.5, if special then T.frameLight else nil)
+	local gold = new("UIStroke", {
+		Color = Color3.new(1, 1, 1),
+		Thickness = if special then 4 else 3,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+	}, card)
+	new("UIGradient", { Color = T.gilt, Rotation = 70 }, gold)
 	return card
 end
 
@@ -274,7 +331,12 @@ end
 function ClassicUI.skinCard(card: GuiObject)
 	card.BackgroundColor3 = Color3.new(1, 1, 1)
 	new("UIGradient", { Color = ColorSequence.new(T.card, Color3.fromRGB(70, 15, 26)), Rotation = 90 }, card)
-	new("UIStroke", { Color = T.outline, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, card)
+	local gold = new(
+		"UIStroke",
+		{ Color = Color3.new(1, 1, 1), Thickness = 2.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border },
+		card
+	)
+	new("UIGradient", { Color = T.gilt, Rotation = 70 }, gold)
 end
 
 return ClassicUI

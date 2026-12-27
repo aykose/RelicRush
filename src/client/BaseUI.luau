@@ -1,7 +1,7 @@
 --!strict
 
--- STYLE « VELOURS ET OR » (choisi par le propriétaire le 2026-12-27, maquette « style A ») : fenêtres en velours bordeaux, cadre et titre
--- dorés, boutons très arrondis aux couleurs de peinture (vert, or, bordeaux, bleu marine, noyer), police ronde Fredoka One.
+-- STYLE « CADRE DE TABLEAU » (choisi par le propriétaire le 2026-12-27, planche 2, B) : fenêtres en velours bordeaux, cadre et plaque de titre
+-- dorés, boutons émaillés aux couleurs de peinture (vert, or, bordeaux, bleu marine, noyer), police ronde Fredoka One.
 -- Palette, boutons, boutons ronds du HUD, aura, messages : tout est ici. Le cadre des fenêtres est dans ClassicUI.
 -- Les Fouilles gardent EgyptUI ; ce module offre la même interface (modal, bouton, barre de boutons, gemme, éclats).
 
@@ -128,13 +128,13 @@ local function theme(top: Color3, bottom: Color3, lip: Color3, textColor: Color3
 	return { top = top, bottom = bottom, lip = lip, text = textColor or C.TEXT, outlined = textColor == nil }
 end
 local THEMES: { [string]: ButtonTheme } = {
-	green = theme(RGB(88, 152, 105), RGB(44, 95, 65), RGB(23, 58, 39)),
-	gold = theme(RGB(247, 207, 109), RGB(214, 149, 43), RGB(138, 85, 22), RGB(58, 28, 8)),
-	red = theme(RGB(190, 60, 80), RGB(125, 28, 46), RGB(74, 13, 25)),
-	navy = theme(RGB(66, 110, 168), RGB(33, 66, 113), RGB(17, 37, 68)),
-	wood = theme(RGB(172, 109, 62), RGB(117, 67, 31), RGB(68, 36, 15)),
+	green = theme(RGB(96, 200, 130), RGB(28, 122, 72), RGB(11, 74, 38)),
+	gold = theme(RGB(255, 232, 164), RGB(214, 149, 43), RGB(138, 82, 16), RGB(58, 28, 8)),
+	red = theme(RGB(224, 66, 92), RGB(140, 24, 48), RGB(78, 8, 24)),
+	navy = theme(RGB(75, 135, 224), RGB(29, 63, 143), RGB(14, 32, 78)),
+	wood = theme(RGB(160, 98, 56), RGB(92, 48, 25), RGB(54, 26, 12)),
 	plum = theme(RGB(150, 80, 134), RGB(96, 42, 84), RGB(54, 20, 48)),
-	off = theme(RGB(128, 98, 88), RGB(92, 66, 60), RGB(56, 36, 34), RGB(226, 204, 190)), -- indisponible
+	off = theme(RGB(124, 82, 60), RGB(80, 50, 38), RGB(48, 28, 22), RGB(232, 208, 186)), -- indisponible
 }
 local KIND_TO_THEME = {
 	bordeaux = "gold",
@@ -283,7 +283,7 @@ local function syncLabels(button: TextButton, texte: TextLabel, ombre: TextLabel
 	update()
 end
 
-local BUTTON_RADIUS = 22 -- px : une gélule jusqu'à 44 px de haut, un gros arrondi au-delà
+local BUTTON_RADIUS = 13 -- px : plaque émaillée aux coins doux
 function BaseUI.skinButton(button: GuiButton, kind: string)
 	addJuice(button)
 	local look = THEMES[KIND_TO_THEME[kind] or "gold"]
@@ -456,8 +456,10 @@ function BaseUI.roundButton(
 	end
 	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, button)
 	local rim = disc("Cercle", 5, 0)
-	new("UIGradient", { Color = ColorSequence.new(C.BRASS_LIGHT, Color3.fromRGB(206, 142, 42)), Rotation = 90 }, rim)
-	local face = disc("Face", 14, 1)
+	new("UIGradient", { Color = require(script.Parent.ClassicUI).Theme.gilt, Rotation = 70 }, rim)
+	local groove = disc("Filet", 15, 0)
+	groove.BackgroundColor3 = C.OUTLINE
+	local face = disc("Face", 18, 1)
 	face.BackgroundColor3 = FACE_REST
 	local gradient = new("UIGradient", { Rotation = 90 }, face)
 	local picture = BaseUI.icon(button, options.icon, {
@@ -521,6 +523,7 @@ function BaseUI.roundButton(
 		setQuiet = function(quiet: boolean)
 			button.BackgroundTransparency = if quiet then 1 else 0
 			rim.Visible = not quiet
+			groove.Visible = not quiet
 			face.Visible = not quiet
 			picture.Size = if quiet then UDim2.fromOffset(36, 36) else UDim2.fromOffset(54, 54)
 			picture.Position = UDim2.fromScale(0.5, if quiet then 0.66 else 0.48) -- tout près du texte

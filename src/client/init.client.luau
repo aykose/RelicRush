@@ -54,6 +54,7 @@ local TradeUI = require(script.TradeUI)
 local MarketUI = require(script.MarketUI)
 local Gamepad = require(script.Gamepad)
 local Music = require(script.Music)
+local StyleCView = require(script.StyleCView)
 
 Gamepad.start() -- manette : menus navigables (2026-12-23), avant les écrans
 Music.start() -- musique de fond, pendant tout le jeu (2026-12-23)
@@ -70,6 +71,7 @@ SecurityUI.start()
 RebirthUI.start()
 TutorialUI.start()
 EnemyView.start()
+StyleCView.start() -- décor sculpté (2026-12-27), par-dessus les pièces d'origine
 CombatFx.start() -- gestes d'attaque et impacts des Fouilles
 CombatUI.start()
 CrateUI.start()
