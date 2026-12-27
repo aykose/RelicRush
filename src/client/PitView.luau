@@ -26,6 +26,7 @@ local PitAudio = require(script.Parent.PitAudio)
 local Gamepad = require(script.Parent.Gamepad)
 local PickaxeView = require(script.Parent.PickaxeView)
 local PitDecorView = require(script.Parent.PitDecorView)
+local BlockFx = require(script.Parent.BlockFx)
 
 local PitView = {}
 
@@ -50,6 +51,7 @@ local originPos = Vector3.zero
 local broken: { [string]: boolean } = {}
 local parts: { [string]: BasePart } = {}
 local localDamage: { [string]: number } = {}
+local contactAt: { [string]: number } = {} -- moment où ma pioche touche ce bloc : la casse affichée attend ce contact
 local rubble: { [string]: boolean } = {} -- cases remplies par les éboulis (Pit.Rubble) : bloc ordinaire, comme côté serveur
 local pickaxeLevel = 1
 local refilling = false -- Effondrement en cours (12 s) : le serveur refuse les coups, donc pas de fissure ni de son
@@ -140,6 +142,7 @@ local function rebuild()
 	folder:ClearAllChildren()
 	parts = {}
 	localDamage = {}
+	contactAt = {}
 	local r = Pit.Grid.radius
 	for x = -r, r do
 		for z = -r, r do
@@ -166,7 +169,7 @@ end
 -- Gerbe d'éclats à la couleur du bloc cassé (purement visuel, local). Un seul émetteur réutilisé, déplacé à chaque casse.
 local debrisAttachment: Attachment? = nil
 local debrisEmitter: ParticleEmitter? = nil
-local function burst(position: Vector3, color: Color3)
+local function burst(position: Vector3, color: Color3, count: number)
 	if debrisAttachment == nil or debrisAttachment.Parent == nil then
 		local attachment = Instance.new("Attachment")
 		attachment.Name = "PitDebris"
@@ -174,13 +177,15 @@ local function burst(position: Vector3, color: Color3)
 		local emitter = Instance.new("ParticleEmitter")
 		emitter.Enabled = false
 		emitter.Texture = "rbxasset://textures/particles/smoke_main.dds"
-		emitter.Lifetime = NumberRange.new(0.35, 0.7)
-		emitter.Speed = NumberRange.new(9, 16)
+		emitter.Lifetime = NumberRange.new(0.5, 0.95)
+		emitter.Speed = NumberRange.new(4, 9)
+		emitter.Drag = 3
 		emitter.SpreadAngle = Vector2.new(180, 180)
-		emitter.Acceleration = Vector3.new(0, -50, 0)
+		emitter.Acceleration = Vector3.new(0, -9, 0)
 		emitter.Rotation = NumberRange.new(0, 360)
-		emitter.RotSpeed = NumberRange.new(-200, 200)
-		emitter.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.4), NumberSequenceKeypoint.new(1, 0.2) })
+		emitter.RotSpeed = NumberRange.new(-60, 60)
+		emitter.Size = NumberSequence.new(1.2, 3)
+		emitter.Transparency = NumberSequence.new(0.45, 1)
 		emitter.LightEmission = 0.35
 		emitter.Parent = attachment
 		debrisAttachment, debrisEmitter = attachment, emitter
@@ -189,7 +194,26 @@ local function burst(position: Vector3, color: Color3)
 	local emitter = debrisEmitter :: ParticleEmitter
 	attachment.WorldPosition = position
 	emitter.Color = ColorSequence.new(color)
-	emitter:Emit(18)
+	emitter:Emit(count)
+end
+
+-- La casse affichée : son, poussière, morceaux (BlockFx).
+local function shatter(part: BasePart, floor: number)
+	if part.Parent == nil then
+		return
+	end
+	burst(part.Position, part.Color, 10)
+	-- La casse seulement pour les blocs proches, plus faible avec la distance : à 11 joueurs, entendre tout le Gouffre deviendrait un
+	-- bruit de fond.
+	local root = Players.LocalPlayer.Character and Players.LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+	local distance = if root ~= nil and root:IsA("BasePart")
+		then (root.Position - part.Position).Magnitude
+		else math.huge
+	if distance < 24 then
+		local soft = part:GetAttribute("Surface") == "soft"
+		PitAudio.play(if soft then "breakSoft" else "breakHard", 1 - distance / 32)
+	end
+	BlockFx.shatter(part, floor)
 end
 
 local function removeBlock(key: string)
@@ -197,25 +221,22 @@ local function removeBlock(key: string)
 	localDamage[key] = nil
 	rubble[key] = nil
 	local part = parts[key]
+	local pending = (contactAt[key] or 0) - os.clock()
+	contactAt[key] = nil
 	if part ~= nil then
 		parts[key] = nil
-		burst(part.Position, part.Color)
-		-- La casse seulement pour les blocs proches, plus faible avec la distance : à 11 joueurs, entendre tout le Gouffre deviendrait un
-		-- bruit de fond.
-		local root = Players.LocalPlayer.Character and Players.LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
-		local distance = if root ~= nil and root:IsA("BasePart")
-			then (root.Position - part.Position).Magnitude
-			else math.huge
-		if distance < 24 then
-			local soft = part:GetAttribute("Surface") == "soft"
-			PitAudio.play(if soft then "breakSoft" else "breakHard", 1 - distance / 32)
-		end
 		part.CanCollide = false
-		local tween = TweenService:Create(part, TweenInfo.new(0.18), { Size = Vector3.zero, Transparency = 1 })
-		tween.Completed:Once(function()
-			part:Destroy()
-		end)
-		tween:Play()
+		part.CanQuery = false -- la pioche vise déjà le bloc de derrière
+		local bx, by, bz = cellOf(part)
+		local floor = -math.huge
+		if bx ~= nil and by ~= nil and bz ~= nil and not broken[PitRules.key(bx, by + 1, bz)] then
+			floor = part.Position.Y - part.Size.Y / 2
+		end
+		if pending > 0 then
+			task.delay(pending, shatter, part, floor) -- la pioche est encore en l'air
+		else
+			shatter(part, floor)
+		end
 	end
 	local x, y, z = string.match(key, "^(-?%d+),(-?%d+),(-?%d+)$")
 	if x ~= nil then
@@ -224,7 +245,7 @@ local function removeBlock(key: string)
 end
 
 -- Retour immédiat d'un coup : le bloc s'assombrit selon les dégâts prévus (le serveur confirmera la casse).
-local function crack(part: BasePart, key: string)
+local function crack(part: BasePart, key: string, delay: number)
 	local current = site()
 	local x, y, z = cellOf(part)
 	if current == nil or x == nil then
@@ -236,11 +257,23 @@ local function crack(part: BasePart, key: string)
 		+ ToolRules.hitDamage(pickaxeLevel, current, renown, block.health, block.layer.minHits)
 	local ratio = math.clamp(localDamage[key] / block.health, 0, 0.95)
 	-- Le bloc s'assombrit au lieu de rétrécir (2026-12-21) : rétréci, il ouvrait des fentes sur le vide non dessiné derrière lui.
-	local baseColor = part:GetAttribute("BaseColor")
-	if typeof(baseColor) == "Color3" then
-		part.Color = baseColor:Lerp(Color3.new(0, 0, 0), 0.5 * ratio)
-	end
-	PitAudio.play(if part:GetAttribute("Surface") == "soft" then "hitSoft" else "hitHard")
+	contactAt[key] = os.clock() + delay
+	task.delay(delay, function()
+		if part.Parent == nil then
+			return
+		end
+		PitAudio.play(if part:GetAttribute("Surface") == "soft" then "hitSoft" else "hitHard")
+		if parts[key] ~= part then
+			return -- il casse sur ce coup : BlockFx.shatter s'en occupe
+		end
+		BlockFx.punch(part)
+		burst(part.Position:Lerp(part.Position + Vector3.new(0, part.Size.Y / 2, 0), 0.9), part.Color, 3)
+		local baseColor = part:GetAttribute("BaseColor")
+		if typeof(baseColor) == "Color3" then
+			local dark = baseColor:Lerp(Color3.new(0, 0, 0), 0.5 * ratio)
+			TweenService:Create(part, TweenInfo.new(0.15), { Color = dark }):Play()
+		end
+	end)
 end
 
 local pointer: Vector2? = nil -- dernière position du doigt (tactile) ; nil = souris
@@ -521,6 +554,7 @@ function PitView.start()
 	end
 	folder = Instance.new("Folder")
 	folder.Name = "PitBlocks"
+	BlockFx.start()
 	folder.Parent = Workspace
 	hitRemote = Remotes.get(Remotes.Names.PitHit)
 
@@ -740,8 +774,9 @@ function PitView.start()
 		local tooFar = root ~= nil
 			and root:IsA("BasePart")
 			and (root.Position - part.Position).Magnitude > Pit.Grid.reach + Pit.Grid.reachTolerance
+		local contact = 0
 		if not tooFar then
-			PickaxeView.hit(part.Position, pickaxeLevel) -- bloc trop dur : le geste part quand même, le message explique
+			contact = PickaxeView.hit(part.Position, pickaxeLevel) -- bloc trop dur : le geste part quand même, le message explique
 		end
 		if tooHard or tooFar then
 			if now >= nextRefused then
@@ -750,7 +785,7 @@ function PitView.start()
 			end
 			return
 		end
-		crack(part, part.Name)
+		crack(part, part.Name, contact)
 		hitRemote:FireServer(x, y, z)
 	end)
 

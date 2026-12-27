@@ -22,44 +22,92 @@ local localPlayer = Players.LocalPlayer
 
 local RANGE = 120 -- studs : au-delà, on n'anime pas les autres joueurs
 local REMOTE_ACTIVE = 0.7 -- s : un autre joueur continue de piocher tant que le dernier signal est plus récent
-local TURN_SPEED = 14 -- vitesse à laquelle le joueur local se tourne vers le bloc
+local TURN_SPEED = 10 -- vitesse à laquelle le joueur local se tourne vers le bloc
 
--- Poses en degrés : {levée, impact}. x = avant/arrière, y = torsion, z = écart.
+-- Poses en degrés : {levée, impact}. x = avant/arrière, y = torsion, z = écart. « Drop » : bassin qui descend (y, en studs) quand les genoux plient.
+-- Jambes : cheville = -(hanche + genou), le pied reste à plat. Elles ne bougent qu'à l'arrêt (en marche, la marche normale garde les jambes).
 type Pose = { up: Vector3, down: Vector3 }
-local DIG: { [string]: Pose } = {
-	RightShoulder = { up = Vector3.new(165, 0, -12), down = Vector3.new(38, 0, -14) },
-	LeftShoulder = { up = Vector3.new(150, 0, 22), down = Vector3.new(44, 0, 26) },
-	RightElbow = { up = Vector3.new(38, 0, 0), down = Vector3.new(8, 0, 0) },
-	LeftElbow = { up = Vector3.new(48, 0, 0), down = Vector3.new(22, 0, 0) },
-	RightWrist = { up = Vector3.new(0, 0, 0), down = Vector3.new(-36, 0, 0) },
-	Waist = { up = Vector3.new(10, -8, 0), down = Vector3.new(-34, 8, 0) },
-	Neck = { up = Vector3.new(-6, 0, 0), down = Vector3.new(14, 0, 0) },
-}
+local function pose(ux: number, uy: number, uz: number, dx: number, dy: number, dz: number): Pose
+	return { up = Vector3.new(ux, uy, uz), down = Vector3.new(dx, dy, dz) }
+end
 
--- Combat des Fouilles (2026-12-23). Épaule : z positif = vers la droite. Poignet : x négatif = pioche dans le prolongement du bras, y = plan du coup, z = 90 couche les lames.
 local STYLES: { [string]: { [string]: Pose } } = {
-	dig = DIG,
-	-- Coup circulaire : up = en garde, down = bras et pioche tendus sur le côté ; le corps fait un tour (articulation Root).
-	spin = {
-		RightShoulder = { up = Vector3.new(58, 0, 18), down = Vector3.new(16, 0, 66) },
-		LeftShoulder = { up = Vector3.new(40, 0, -16), down = Vector3.new(-14, 0, -58) },
-		RightElbow = { up = Vector3.new(46, 0, 0), down = Vector3.new(4, 0, 0) },
-		LeftElbow = { up = Vector3.new(58, 0, 0), down = Vector3.new(18, 0, 0) },
-		RightWrist = { up = Vector3.new(-20, 0, 60), down = Vector3.new(-82, 0, 90) },
-		Waist = { up = Vector3.new(-6, -10, 0), down = Vector3.new(-14, -14, 0) },
-		Neck = { up = Vector3.new(4, 8, 0), down = Vector3.new(8, 14, 0) },
+	dig = {
+		RightShoulder = pose(130, 0, -12, 40, 0, -14),
+		LeftShoulder = pose(116, 0, 22, 46, 0, 26),
+		RightElbow = pose(40, 0, 0, 8, 0, 0),
+		LeftElbow = pose(56, 0, 0, 22, 0, 0),
+		RightWrist = pose(-8, 0, 0, -36, 0, 0),
+		Waist = pose(13, -14, 0, -32, 10, 0),
+		Neck = pose(-8, 8, 0, 14, -6, 0),
+		LeftHip = pose(14, 0, -5, 34, 0, -6),
+		LeftKnee = pose(-16, 0, 0, -44, 0, 0),
+		LeftAnkle = pose(2, 0, 5, 10, 0, 6),
+		RightHip = pose(-10, 0, 6, -4, 0, 7),
+		RightKnee = pose(-10, 0, 0, -34, 0, 0),
+		RightAnkle = pose(20, 0, -6, 38, 0, -7),
+		Drop = pose(0, -0.03, 0, 0, -0.17, 0),
 	},
-	-- Pouvoir : grand coup au sol, tout le buste suit.
+	-- Coup circulaire : up = en garde, down = bras et pioche tendus sur le côté ; le corps fait un tour (articulation Root).
+	-- Épaule : z positif = vers la droite. Poignet : x négatif = pioche dans le prolongement du bras, z = 90 couche les lames.
+	spin = {
+		RightShoulder = pose(58, 0, 18, 20, 0, 68),
+		LeftShoulder = pose(40, 0, -16, -10, 0, -58),
+		RightElbow = pose(50, 0, 0, 4, 0, 0),
+		LeftElbow = pose(62, 0, 0, 22, 0, 0),
+		RightWrist = pose(-20, 0, 60, -82, 0, 90),
+		Waist = pose(-7, -16, 0, -15, 12, -6),
+		Neck = pose(5, 12, 0, 8, -10, 0),
+		LeftHip = pose(18, 0, -9, 30, 0, -15),
+		LeftKnee = pose(-26, 0, 0, -42, 0, 0),
+		LeftAnkle = pose(8, 0, 9, 12, 0, 15),
+		RightHip = pose(-4, 0, 9, 6, 0, 16),
+		RightKnee = pose(-20, 0, 0, -36, 0, 0),
+		RightAnkle = pose(24, 0, -9, 30, 0, -16),
+		Drop = pose(0, -0.09, 0, 0, -0.2, 0),
+	},
+	-- Pouvoir : saut, puis grand coup au sol, tout le corps suit.
 	slam = {
-		RightShoulder = { up = Vector3.new(182, 0, -10), down = Vector3.new(30, 0, -14) },
-		LeftShoulder = { up = Vector3.new(176, 0, 16), down = Vector3.new(36, 0, 24) },
-		RightElbow = { up = Vector3.new(52, 0, 0), down = Vector3.new(4, 0, 0) },
-		LeftElbow = { up = Vector3.new(58, 0, 0), down = Vector3.new(16, 0, 0) },
-		RightWrist = { up = Vector3.new(14, 0, 0), down = Vector3.new(-46, 0, 0) },
-		Waist = { up = Vector3.new(20, 0, 0), down = Vector3.new(-50, 0, 0) },
-		Neck = { up = Vector3.new(-10, 0, 0), down = Vector3.new(26, 0, 0) },
+		RightShoulder = pose(176, 0, -10, 32, 0, -14),
+		LeftShoulder = pose(170, 0, 16, 38, 0, 24),
+		RightElbow = pose(60, 0, 0, 4, 0, 0),
+		LeftElbow = pose(66, 0, 0, 16, 0, 0),
+		RightWrist = pose(18, 0, 0, -46, 0, 0),
+		Waist = pose(24, 0, 0, -48, 0, 0),
+		Neck = pose(-12, 0, 0, 26, 0, 0),
+		LeftHip = pose(34, 0, -6, 50, 0, -9),
+		LeftKnee = pose(-62, 0, 0, -75, 0, 0),
+		LeftAnkle = pose(14, 0, 6, 25, 0, 9),
+		RightHip = pose(-6, 0, 6, 5, 0, 9),
+		RightKnee = pose(-58, 0, 0, -55, 0, 0),
+		RightAnkle = pose(24, 0, -6, 50, 0, -9),
+		Drop = pose(0, -0.05, 0, 0, -0.34, 0),
 	},
 }
+local LEGS: { [string]: boolean } = {
+	LeftHip = true,
+	LeftKnee = true,
+	LeftAnkle = true,
+	RightHip = true,
+	RightKnee = true,
+	RightAnkle = true,
+	Drop = true,
+}
+-- Avance de chaque articulation (part du geste) : le mouvement part du bassin et finit au poignet, comme un vrai coup.
+local LEAD: { [string]: number } = {
+	Waist = 0.05,
+	Neck = 0.04,
+	RightShoulder = 0.03,
+	LeftShoulder = 0.03,
+	RightElbow = 0.01,
+	LeftElbow = 0.01,
+	RightWrist = 0,
+}
+local UP = Vector3.new(0, 1, 0)
+local LEG_LEAD = 0.05
+local HOP_HEIGHT = 1.7 -- studs : saut du pouvoir (affiché seulement, le vrai personnage reste au sol)
+local DODGE_TIME = 0.5 -- s : penché pendant l'esquive, puis retour
+local DODGE_TILT = math.rad(34)
 
 type Digger = {
 	character: Model,
@@ -74,7 +122,10 @@ type Digger = {
 	style: string,
 	duration: number,
 	angles: { [string]: Vector3 }, -- dernière pose montrée
-	from: { [string]: Vector3 }, -- pose au départ du geste en cours (fondu)
+	offset: { [string]: Vector3 }, -- écart avec la pose de départ du geste en cours, effacé en douceur (jamais de saut)
+	legs: number, -- 0 = jambes de la marche, 1 = jambes du geste
+	dodgeAt: number,
+	dodge: Vector3,
 	trail: Trail,
 }
 local diggers: { [Player]: Digger } = {}
@@ -171,7 +222,8 @@ function PickaxeView.build(level: number): (Model, BasePart)
 	trail.Transparency = NumberSequence.new(0.25, 1)
 	trail.LightEmission = 0.8
 	trail.LightInfluence = 0
-	trail.Lifetime = 0.18
+	trail.Lifetime = 0.26
+	trail.WidthScale = NumberSequence.new(1, 0.15)
 	trail.MinLength = 0.05
 	trail.Enabled = false
 	trail.Parent = handle
@@ -209,7 +261,7 @@ local function take(player: Player, level: number): Digger?
 		return nil -- pas là, mort, ou avatar R6
 	end
 	local joints = {}
-	for name in DIG do
+	for name in STYLES.dig do
 		joints[name] = findJoint(character, name)
 	end
 	joints.Root = findJoint(character, "Root")
@@ -236,39 +288,83 @@ local function take(player: Player, level: number): Digger?
 		activeUntil = 0,
 		target = nil,
 		style = "dig",
-		duration = 0,
+		duration = 0.5,
 		angles = {},
-		from = {},
+		offset = {},
+		legs = 0,
+		dodgeAt = 0,
+		dodge = Vector3.zero,
 		trail = handle:FindFirstChildOfClass("Trail") :: Trail,
 	}
 	diggers[player] = created
 	return created
 end
 
--- Coup du joueur local, au moment exact où PitView l'envoie.
-function PickaxeView.hit(target: Vector3, level: number)
-	local digger = take(localPlayer, level)
-	if digger ~= nil then
-		digger.style = "dig"
-		digger.hitAt = os.clock()
-		digger.target = target
+-- Pose d'une articulation à un instant du geste.
+local function angleAt(name: string, style: string, elapsed: number, duration: number): Vector3
+	local item = STYLES[style][name]
+	local ahead = elapsed + (LEAD[name] or LEG_LEAD) * duration
+	if style == "spin" then
+		return item.up:Lerp(item.down, SwingRules.reach(ahead, duration))
 	end
+	local power = style == "slam"
+	local up = item.up
+	if not power then
+		up = item.down:Lerp(up, SwingRules.amplitude(duration))
+	end
+	return up + (item.down - up) * SwingRules.strike(ahead, duration, if power then SwingRules.POWER_CONTACT else nil)
+end
+
+local function begin(digger: Digger, style: string, duration: number)
+	digger.style = style
+	digger.duration = duration
+	digger.hitAt = os.clock()
+	for name in STYLES[style] do
+		local last = digger.angles[name]
+		digger.offset[name] = if last ~= nil then last - angleAt(name, style, 0, duration) else Vector3.zero
+	end
+end
+
+local function digDuration(level: number): number
+	return SwingRules.duration(ToolRules.pickaxe(level).speed)
+end
+
+-- Coup du joueur local. Renvoie l'attente (s) avant le contact : la fissure et la casse du bloc attendent ce moment.
+function PickaxeView.hit(target: Vector3, level: number): number
+	local digger = take(localPlayer, level)
+	if digger == nil then
+		return 0
+	end
+	local duration = digDuration(level)
+	begin(digger, "dig", duration)
+	digger.target = target
+	return SwingRules.contactDelay(duration)
 end
 
 -- Coup de combat d'un joueur du groupe, annoncé par le serveur. `kind` : "swing" (tour complet) ou "power". Renvoie l'attente avant le contact.
 function PickaxeView.attack(player: Player, level: number, kind: string): number
-	local duration = if kind == "power" then SwingRules.POWER_DURATION else SwingRules.ATTACK_DURATION
+	local power = kind == "power"
+	local duration = if power then SwingRules.POWER_DURATION else SwingRules.ATTACK_DURATION
 	local digger = take(player, level)
 	if digger ~= nil then
-		local now = os.clock()
-		digger.style = if kind == "power" then "slam" else "spin"
-		digger.from = table.clone(digger.angles)
-		digger.duration = duration
-		digger.hitAt = now
-		digger.activeUntil = 0
-		digger.target = nil
+		-- Un coup automatique ne coupe pas le pouvoir en plein saut : ses dégâts s'affichent, le geste du pouvoir finit.
+		local busy = digger.style == "slam" and os.clock() - digger.hitAt < SwingRules.POWER_DURATION * 0.7
+		if power or not busy then
+			begin(digger, if power then "slam" else "spin", duration)
+			digger.activeUntil = 0
+			digger.target = nil
+		end
 	end
-	return SwingRules.impactDelay(duration)
+	return SwingRules.contactDelay(duration, if power then SwingRules.POWER_CONTACT else SwingRules.ATTACK_CONTACT)
+end
+
+-- Esquive du joueur local : le corps se penche dans la direction de l'élan. Sans pioche en main (aucun coup récent), rien à faire.
+function PickaxeView.dodge(direction: Vector3)
+	local digger = diggers[localPlayer]
+	if digger ~= nil and direction.Magnitude > 0.1 then
+		digger.dodgeAt = os.clock()
+		digger.dodge = direction.Unit
+	end
 end
 
 local function radians(angles: Vector3): CFrame
@@ -295,7 +391,7 @@ local function face(digger: Digger, dt: number)
 		return -- bloc sous les pieds : pas de direction
 	end
 	local goal = CFrame.lookAt(root.Position, root.Position + flat)
-	root.CFrame = root.CFrame:Lerp(goal, math.min(1, dt * TURN_SPEED))
+	root.CFrame = root.CFrame:Lerp(goal, 1 - math.exp(-dt * TURN_SPEED))
 end
 
 local function step(dt: number)
@@ -303,11 +399,10 @@ local function step(dt: number)
 	local camera = Workspace.CurrentCamera
 	local eye = if camera ~= nil then camera.CFrame.Position else Vector3.zero
 	for player, digger in diggers do
-		local digging = digger.style == "dig"
-		local duration = if digging then SwingRules.duration(ToolRules.pickaxe(digger.level).speed) else digger.duration
-		if player ~= localPlayer and now < digger.activeUntil and now - digger.hitAt >= duration then
-			digger.hitAt = now
+		if player ~= localPlayer and now < digger.activeUntil and now - digger.hitAt >= digger.duration then
+			begin(digger, "dig", digDuration(digger.level))
 		end
+		local duration = digger.duration
 		local sinceHit = now - digger.hitAt
 		if
 			digger.character ~= player.Character
@@ -326,27 +421,48 @@ local function step(dt: number)
 		if digger.animator ~= nil and digger.animator.EvaluationThrottled then
 			continue
 		end
-		local spinning = digger.style == "spin"
-		local strike = if spinning then SwingRules.reach(sinceHit, duration) else SwingRules.strike(sinceHit, duration)
+		local style = digger.style
 		local weight = SwingRules.weight(now - digger.startedAt, sinceHit, duration)
-		digger.trail.Enabled = not digging and sinceHit < duration * (if spinning then SwingRules.SPIN_END else 0.55)
-		local blend = if digging then 1 else math.clamp(sinceHit / SwingRules.BLEND, 0, 1)
-		for name, pose in STYLES[digger.style] do
-			local angles = pose.up:Lerp(pose.down, strike)
-			local from = digger.from[name]
-			if from ~= nil and blend < 1 then
-				angles = from:Lerp(angles, blend)
-			end
+		local part = sinceHit / duration
+		digger.trail.Enabled = (style == "spin" and part > SwingRules.SPIN_START and part < SwingRules.SPIN_END)
+			or (style == "slam" and part > SwingRules.POWER_CONTACT * 0.6 and part < SwingRules.POWER_CONTACT + 0.05)
+		local humanoid = digger.character:FindFirstChildOfClass("Humanoid")
+		local still = humanoid ~= nil
+			and humanoid.MoveDirection.Magnitude < 0.05
+			and humanoid.FloorMaterial ~= Enum.Material.Air
+		digger.legs += ((if still or style == "slam" then 1 else 0) - digger.legs) * (1 - math.exp(-10 * dt))
+		local settle = 1 - SwingRules.smooth(sinceHit / SwingRules.BLEND)
+		for name in STYLES[style] do
+			local angles = angleAt(name, style, sinceHit, duration) + (digger.offset[name] or Vector3.zero) * settle
 			digger.angles[name] = angles
 			local joint = digger.joints[name]
 			if joint ~= nil then
-				joint.Transform = joint.Transform:Lerp(radians(angles), weight)
+				local share = if LEGS[name] then weight * digger.legs else weight
+				joint.Transform = joint.Transform:Lerp(radians(angles), share)
 			end
 		end
 		local hips = digger.joints.Root
-		if spinning and hips ~= nil then
-			-- Le tour se voit seulement : le HumanoidRootPart (position, regard, caméra) ne bouge pas.
-			hips.Transform = CFrame.Angles(0, SwingRules.spin(sinceHit, duration) * 2 * math.pi, 0) * hips.Transform
+		if hips ~= nil then
+			-- Bassin : descend, saute, tourne ou se penche. Le HumanoidRootPart (position, regard, caméra) ne bouge pas.
+			local size = if humanoid ~= nil and humanoid.HipHeight > 0 then humanoid.HipHeight / 2 else 1
+			local move = CFrame.new(0, digger.angles.Drop.Y * weight * digger.legs * size, 0)
+			if style == "slam" then
+				move += Vector3.new(0, HOP_HEIGHT * SwingRules.hop(sinceHit, duration), 0)
+			elseif style == "spin" then
+				move *= CFrame.Angles(0, SwingRules.spin(sinceHit, duration) * 2 * math.pi, 0)
+			end
+			local lean = (now - digger.dodgeAt) / DODGE_TIME
+			local root = digger.character:FindFirstChild("HumanoidRootPart")
+			if lean < 1 and root ~= nil and root:IsA("BasePart") then
+				local axis = UP:Cross(root.CFrame:VectorToObjectSpace(digger.dodge))
+				if axis.Magnitude > 0.01 then
+					local amount = if lean < 0.3
+						then SwingRules.smooth(lean / 0.3)
+						else 1 - SwingRules.smooth((lean - 0.3) / 0.7)
+					move = CFrame.fromAxisAngle(axis.Unit, DODGE_TILT * amount) * move
+				end
+			end
+			hips.Transform = move * hips.Transform
 		end
 	end
 end
@@ -359,7 +475,6 @@ local function watch(player: Player)
 		local level = player:GetAttribute("DigLevel")
 		local digger = take(player, if type(level) == "number" then level else 1)
 		if digger ~= nil then
-			digger.style = "dig"
 			digger.activeUntil = os.clock() + REMOTE_ACTIVE
 		end
 	end)

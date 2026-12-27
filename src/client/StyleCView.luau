@@ -1390,6 +1390,20 @@ function StyleCView.start()
 		for name in StyleC.Pieces do
 			proto(name)
 		end
+		-- textures des monstres d'avance : sinon ils sont gris quelques secondes à la première rencontre
+		local samples = {}
+		local function want(name)
+			for _, item in proto(name) do
+				table.insert(samples, item[1])
+			end
+		end
+		for _, look in LOOK do
+			want(look.body)
+			for _, arm in look.arms or {} do
+				want(arm)
+			end
+		end
+		ContentProvider:PreloadAsync(samples)
 	end)
 end
 

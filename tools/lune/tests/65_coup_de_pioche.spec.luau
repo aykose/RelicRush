@@ -15,7 +15,7 @@ end)
 H.test("Coup de pioche : levée, impact, puis remontée", function()
 	local d = 0.4
 	H.eq(SwingRules.strike(0, d), 0, "départ levée")
-	H.ok(math.abs(SwingRules.strike(d * SwingRules.STRIKE, d) - 1) < 1e-6, "impact")
+	H.ok(math.abs(SwingRules.strike(d * SwingRules.CONTACT, d) - 1) < 1e-6, "impact")
 	H.eq(SwingRules.strike(d, d), 0, "revenue levée")
 	H.eq(SwingRules.strike(d * 10, d), 0, "reste levée après")
 end)
@@ -34,9 +34,22 @@ H.test("Combat : le geste touche puis finit avant le coup suivant, et le corps f
 	local d = SwingRules.ATTACK_DURATION
 	H.ok(d < Combat.Player.attackInterval, "fini avant le coup suivant")
 	H.ok(d + SwingRules.HOLD >= Combat.Player.attackInterval, "la pioche reste en garde entre deux coups")
-	H.ok(SwingRules.impactDelay(d) < 0.2, "contact rapide")
+	H.ok(SwingRules.contactDelay(d, SwingRules.ATTACK_CONTACT) < 0.3, "contact rapide")
 	H.eq(SwingRules.spin(0, d), 0, "départ du tour")
+	H.ok(SwingRules.spin(d * 0.1, d) < 0, "élan en arrière avant le tour")
 	H.eq(SwingRules.spin(d, d), 1, "tour complet : le corps revient exactement en place")
 	H.eq(SwingRules.reach(d * 0.3, d), 1, "pioche tendue pendant le tour")
 	H.eq(SwingRules.reach(d, d), 0, "revenue en garde")
+end)
+
+H.test("Gestes : aucun saut d'une image à l'autre", function()
+	local d = 0.5
+	local curves = { SwingRules.strike, SwingRules.spin, SwingRules.reach, SwingRules.hop }
+	for index, curve in curves do
+		for i = 1, 200 do
+			local change = math.abs(curve(i / 200 * d, d) - curve((i - 1) / 200 * d, d))
+			H.ok(change < 0.08, `courbe {index}, instant {i}`)
+		end
+	end
+	H.eq(SwingRules.hop(d * SwingRules.POWER_CONTACT, d), 0, "retombé au contact")
 end)

@@ -22,8 +22,8 @@ local WHITE = Color3.new(1, 1, 1)
 local NIGHT = Color3.fromRGB(20, 14, 34)
 local FONT = Font.fromEnum(Enum.Font.FredokaOne)
 local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
-local NUMBER_TIME = 0.6 -- s
-local RING_TIME = 0.4 -- s
+local NUMBER_TIME = 0.9 -- s
+local RING_TIME = 0.6 -- s
 
 local localPlayer = Players.LocalPlayer
 local anchor: Part -- support invisible des effets, fixe à l'origine du monde
@@ -38,7 +38,7 @@ local function sparks(position: Vector3, color: Color3, count: number)
 	emitter.LightEmission = 1
 	emitter.LightInfluence = 0
 	emitter.Size = NumberSequence.new(0.7, 0)
-	emitter.Lifetime = NumberRange.new(0.2, 0.38)
+	emitter.Lifetime = NumberRange.new(0.3, 0.6)
 	emitter.Speed = NumberRange.new(10, 18)
 	emitter.SpreadAngle = Vector2.new(180, 180)
 	emitter.Drag = 5
@@ -46,7 +46,7 @@ local function sparks(position: Vector3, color: Color3, count: number)
 	emitter.Enabled = false
 	emitter.Parent = attachment
 	emitter:Emit(count)
-	task.delay(0.6, attachment.Destroy, attachment)
+	task.delay(0.8, attachment.Destroy, attachment)
 end
 
 local function number(position: Vector3, amount: number, color: Color3, big: boolean)
@@ -77,7 +77,7 @@ local function number(position: Vector3, amount: number, color: Color3, big: boo
 	local scale = Instance.new("UIScale")
 	scale.Scale = 0.4
 	scale.Parent = label
-	TweenService:Create(scale, TweenInfo.new(0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
+	TweenService:Create(scale, TweenInfo.new(0.26, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
 		:Play()
 	TweenService:Create(
 		gui,
@@ -133,7 +133,7 @@ local function onHit(userId: any, kind: any, level: any, hits: any)
 	local mine = attacker == localPlayer
 	local delay = PickaxeView.attack(attacker, level, if power then "power" else "swing")
 	if mine then
-		BaseUI.play("slash")
+		task.delay(delay * 0.5, BaseUI.play, "slash") -- quand la pioche part, après l'élan
 	end
 	if power then
 		task.delay(delay, function()
@@ -167,6 +167,11 @@ function CombatFx.start()
 	anchor.CFrame = CFrame.identity
 	anchor.Parent = Workspace
 	Remotes.get(Remotes.Names.CombatHit).OnClientEvent:Connect(onHit)
+	Remotes.get(Remotes.Names.DodgeStart).OnClientEvent:Connect(function(x: any, z: any)
+		if type(x) == "number" and type(z) == "number" and x == x and z == z then
+			PickaxeView.dodge(Vector3.new(x, 0, z))
+		end
+	end)
 end
 
 return CombatFx
