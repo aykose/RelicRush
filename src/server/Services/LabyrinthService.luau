@@ -134,6 +134,17 @@ function LabyrinthService.claim(dig: Digs.Dig): (Model?, string)
 	return nil, ""
 end
 
+-- Arènes de cette Fouille encore réservées (partie en cours, ou joueurs qui retournent leurs cartes).
+function LabyrinthService.countUsed(dig: Digs.Dig): number
+	local count = 0
+	for index = 1, dig.arenas do
+		if used[dig.arenaPrefix .. index] then
+			count += 1
+		end
+	end
+	return count
+end
+
 -- Remet le labyrinthe dans son état de repos (toutes les portes fermées, plus de sceau, plus de type de salle, plus de coffres ni de dalles) et le libère.
 function LabyrinthService.release(model: Model, key: string)
 	local props = model:FindFirstChild("Props")
@@ -247,16 +258,16 @@ end
 -- Habille un morceau du tableau de son modèle 3D (le Part reste le support : position, lueur, invite à maintenir) ; en cas d'échec de chargement, le Part doré simple reste visible.
 -- Le modèle est un enfant « PieceSkin » du support : ExpeditionService le détruit quand le morceau est ramassé.
 -- Habillage d'un morceau. "painting" : un éclat du tableau (Fouille Classique). "sarcophagus" : un cartouche d'or (Égypte), le maillage de la
--- relique « Cartouche » en métal doré, debout : on le repère de loin dans une salle vide. Sans maillage chargé, la pièce de base reste visible.
+-- relique « Cartouche » en métal doré, debout : sa lueur dépasse de sa cachette. Sans maillage chargé, la pièce de base reste visible.
 local function dressPiece(part: BasePart, style: string?)
 	local meshId: string
 	local size: Vector3
 	if style == "sarcophagus" then
 		local cartouche = RelicModels.Meshes.egypt_cartouche
-		meshId, size = cartouche.mesh, cartouche.size * 3.2
+		meshId, size = cartouche.mesh, cartouche.size * 2.1 -- assez petit pour tenir derrière une urne
 	else
 		local piece = ClassicDecor.Pieces.painting_piece
-		meshId, size = piece.mesh, piece.size
+		meshId, size = piece.mesh, piece.size * 0.7 -- tient derrière une caisse
 	end
 	local ok, mesh = pcall(function()
 		return AssetService:CreateMeshPartAsync(Content.fromUri(meshId))
@@ -280,6 +291,27 @@ local function dressPiece(part: BasePart, style: string?)
 	skin.CFrame = part.CFrame
 	skin.Parent = part
 	part.Transparency = 1
+end
+
+-- Cachettes d'une salle : juste DERRIÈRE un meuble (vu du centre de la salle), du côté du mur. Les meubles viennent du décor préconstruit.
+local function hidingSpots(roomModel: Instance, center: Vector3, roomSize: Vector3): { Vector3 }
+	local spots: { Vector3 } = {}
+	local function scan(parent: Instance)
+		for _, child in parent:GetChildren() do
+			if child:IsA("BasePart") and Labyrinth.HidingProps[child.Name] then
+				local spot = LabyrinthRules.hideSpot(center, child.Position, child.Size, roomSize)
+				if spot ~= nil then
+					table.insert(spots, spot)
+				end
+			end
+		end
+	end
+	scan(roomModel) -- Égypte : meubles posés directement dans la salle
+	local furniture = roomModel:FindFirstChild("Furniture") -- Classique
+	if furniture ~= nil then
+		scan(furniture)
+	end
+	return spots
 end
 
 -- Pose les accessoires de l'expédition dans les salles cachées : un coffre (avec son invite à maintenir) dans chaque salle cachée qui en a un, et les dalles
@@ -332,7 +364,7 @@ function LabyrinthService.populate(
 			prompt.MaxActivationDistance = 12
 			prompt.RequiresLineOfSight = false
 			prompt.KeyboardKeyCode = Enum.KeyCode.E
-			prompt:SetAttribute("Chest", true)
+			prompt:SetAttribute("Chest", room.kind)
 			prompt.Parent = part
 			table.insert(
 				props.chests,
@@ -354,36 +386,41 @@ function LabyrinthService.populate(
 			end
 		end
 	end
-	-- Morceaux de la relique de la Fouille : `pieceCount` emplacements tirés AU HASARD (graine du serveur). Classique : parmi les « PieceSpot » des
-	-- salles à fouiller. Égypte (pas de PieceSpot) : un par salle de passage, hors du chemin du boss d'abord (LabyrinthRules.pieceRoomIds), près du
-	-- centre (les piliers y sont masqués). Chacun est un coffre de kind « piece » (même invite, même vérification serveur, Fragments à la fin validée).
+	-- Morceaux de la relique de la Fouille : `pieceCount` cachettes tirées AU HASARD (graine du serveur), toujours derrière un meuble (hidingSpots).
+	-- Plan fixe (Classique) : dans les salles à fouiller. Égypte : une par salle de passage, hors du chemin du boss d'abord (LabyrinthRules.pieceRoomIds).
+	-- Chacun est un coffre de kind « piece » (même invite, même vérification serveur, Fragments à la fin validée).
 	if pieceCount > 0 then
+		local function pick(n: number): number
+			return rng:NextInteger(1, n)
+		end
 		local spots: { { roomId: string, position: Vector3 } } = {}
-		for _, room in layout.rooms do
-			if room.kind == "start" or room.kind == "search" then
-				local roomModel = model:FindFirstChild("Room_" .. LabyrinthRules.cellId(room))
-				local spotFolder = if roomModel ~= nil then roomModel:FindFirstChild("PieceSpots") else nil
-				if spotFolder ~= nil then
-					for _, spot in spotFolder:GetChildren() do
-						if spot:IsA("BasePart") then
-							table.insert(spots, { roomId = room.id, position = spot.Position })
-						end
-					end
+		local function spotsOf(roomId: string): { Vector3 }
+			local roomModel = model:FindFirstChild("Room_" .. LabyrinthRules.cellId(layout.rooms[roomId]))
+			local center = LabyrinthRules.roomCenter(layout, roomId, origin)
+			return if roomModel ~= nil then hidingSpots(roomModel, center, layout.roomSize) else {}
+		end
+		for _, id in layout.order do
+			local kind = layout.rooms[id].kind
+			if layout.openRooms and (kind == "start" or kind == "search") then
+				for _, position in spotsOf(id) do
+					table.insert(spots, { roomId = id, position = position })
 				end
 			end
 		end
 		for index = #spots, 2, -1 do
-			local other = rng:NextInteger(1, index)
+			local other = pick(index)
 			spots[index], spots[other] = spots[other], spots[index]
 		end
 		if #spots == 0 then
-			local roomIds = LabyrinthRules.pieceRoomIds(layout, pieceCount, function(n: number): number
-				return rng:NextInteger(1, n)
-			end)
-			for _, roomId in roomIds do
-				local center = LabyrinthRules.roomCenter(layout, roomId, origin)
-				local offset = Vector3.new(rng:NextNumber(-8, 8), 2, rng:NextNumber(-8, 8))
-				table.insert(spots, { roomId = roomId, position = center + offset })
+			for _, roomId in LabyrinthRules.pieceRoomIds(layout, pieceCount, pick) do
+				local found = spotsOf(roomId)
+				-- Décor sans meuble : dans un coin, jamais au milieu.
+				local corner = LabyrinthRules.roomCenter(layout, roomId, origin)
+					+ Vector3.new(layout.roomSize.X / 2 - 3, 0, layout.roomSize.Z / 2 - 3)
+				table.insert(spots, {
+					roomId = roomId,
+					position = if #found > 0 then found[pick(#found)] else corner,
+				})
 			end
 		end
 		local config = Labyrinth.Chests.piece
@@ -396,7 +433,7 @@ function LabyrinthService.populate(
 			part.Size = Vector3.new(3, 2.4, 0.5)
 			part.Color = Color3.fromRGB(214, 168, 74)
 			part.Material = Enum.Material.Metal
-			part.CFrame = CFrame.new(entry.position)
+			part.CFrame = CFrame.new(entry.position + Vector3.new(0, 1.2, 0))
 				* CFrame.Angles(0, rng:NextNumber() * math.pi * 2, math.rad(rng:NextInteger(-12, 12)))
 			part.Parent = container
 			local glow = Instance.new("PointLight")
@@ -408,10 +445,10 @@ function LabyrinthService.populate(
 			dressPiece(part, pieceStyle)
 			local prompt = Instance.new("ProximityPrompt")
 			prompt.HoldDuration = config.holdSeconds
-			prompt.MaxActivationDistance = 10
+			prompt.MaxActivationDistance = 8
 			prompt.RequiresLineOfSight = false
 			prompt.KeyboardKeyCode = Enum.KeyCode.E
-			prompt:SetAttribute("Chest", true)
+			prompt:SetAttribute("Chest", "piece")
 			prompt.Parent = part
 			table.insert(
 				props.chests,

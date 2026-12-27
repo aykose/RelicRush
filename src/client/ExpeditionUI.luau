@@ -506,7 +506,7 @@ function ExpeditionUI.start()
 				else text("expedition.wait", clock(check.waitSeconds))
 		end
 
-		runRow.Visible = inRun
+		runRow.Visible = inRun and player:GetAttribute("ExpeditionEnding") ~= true
 		if inRun then
 			local endsAt = player:GetAttribute("ExpeditionEndsAt")
 			runClock.Text = clock(if type(endsAt) == "number" then endsAt - workspace:GetServerTimeNow() else 0)

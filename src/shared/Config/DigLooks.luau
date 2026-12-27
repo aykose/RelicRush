@@ -72,6 +72,7 @@ DigLooks.MapKinds = {
 	treasure = Color3.fromRGB(240, 180, 41),
 	trap = Color3.fromRGB(217, 70, 127),
 	unknown = Color3.fromRGB(201, 173, 119),
+	shut = Color3.fromRGB(88, 72, 62), -- porte encore fermée
 	cleared = Color3.fromRGB(74, 160, 92),
 } :: { [string]: Color3 }
 

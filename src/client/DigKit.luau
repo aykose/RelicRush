@@ -95,6 +95,7 @@ end
 
 export type Bar = { frame: Frame, set: (number) -> (), stroke: UIStroke }
 
+DigKit.GOLD = Color3.fromRGB(255, 216, 96) -- titres
 DigKit.RED = { Color3.fromRGB(255, 130, 115), Color3.fromRGB(199, 31, 43) }
 DigKit.PURPLE = { Color3.fromRGB(192, 139, 240), Color3.fromRGB(107, 51, 176) }
 

@@ -22,6 +22,7 @@ local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local DataService = require(script.Parent.DataService)
 local FragmentService = require(script.Parent.FragmentService)
 local MuseumService = require(script.Parent.MuseumService)
+local LabyrinthService = require(script.Parent.LabyrinthService)
 local PitService = require(script.Parent.PitService)
 local StealService = require(script.Parent.StealService)
 local TutorialService = require(script.Parent.TutorialService)
@@ -54,6 +55,7 @@ local ExpeditionLobbyService = {}
 local waiting: { [Player]: Entry } = {}
 local active: { [string]: Active } = {}
 local playerGroup: { [Player]: string } = {}
+local ending: { [Player]: boolean } = {} -- Fouille finie, mais le joueur y est encore : il retourne ses cartes (ExpeditionService le ramène ensuite)
 local lastJoin: { [Player]: number } = {}
 local readyListeners: { ReadyListener } = {}
 local finishedListeners: { FinishedListener } = {}
@@ -90,11 +92,12 @@ local function publish(player: Player)
 		player:SetAttribute("ExpeditionCooldownUntil", data.digs.cooldownUntil)
 	end
 	local state: string? = nil
-	if playerGroup[player] ~= nil then
+	if playerGroup[player] ~= nil or ending[player] then
 		state = "inExpedition"
 	elseif waiting[player] ~= nil then
 		state = "queued"
 	end
+	player:SetAttribute("ExpeditionEnding", if ending[player] then true else nil)
 	player:SetAttribute("ExpeditionState", state)
 	player:SetAttribute("ExpeditionQueuedAt", if waiting[player] ~= nil then workspace:GetServerTimeNow() else nil)
 	if waiting[player] == nil then
@@ -134,7 +137,7 @@ local function eligibility(player: Player, tutorial: boolean?, digId: string?): 
 	if data == nil or not MuseumService.hasMuseum(player) then
 		return false, nil, "err.tryAgain"
 	end
-	if playerGroup[player] ~= nil or waiting[player] ~= nil then
+	if ExpeditionLobbyService.isInExpedition(player) or waiting[player] ~= nil then
 		return false, nil, "err.expedition.already"
 	end
 	-- Un voleur qui porte une relique ne s'échappe pas en expédition.
@@ -209,7 +212,6 @@ local function startGroup(candidates: { Player }, digId: string)
 		playerGroup[player] = groupId
 		if kinds[player] == "tomb" then
 			PitService.markTombEntry(player)
-			notify(player, "ok.tomb.run") -- sans ce message, rien ne distingue le Tombeau d'une Fouille ordinaire (vu en Play)
 		end
 		publish(player)
 	end
@@ -294,7 +296,7 @@ local function enterTomb(player: Player)
 		notify(player, if data == nil then "err.tryAgain" else "err.expedition.busy")
 		return
 	end
-	if playerGroup[player] ~= nil or waiting[player] ~= nil then
+	if ExpeditionLobbyService.isInExpedition(player) or waiting[player] ~= nil then
 		return
 	end
 	waiting[player] = {
@@ -353,7 +355,9 @@ function ExpeditionLobbyService.finish(
 				else
 					data.digs.reserved = false
 				end
-				notify(player, "ok.expedition.done")
+				if not ending[player] then
+					notify(player, "ok.expedition.done") -- sinon l'écran des cartes le dit déjà
+				end
 			else
 				data.digs.reserved = false
 				if group.kinds[player] == "tomb" then
@@ -454,12 +458,20 @@ end
 -- Branche la règle « en expédition » sur le vol : un joueur parti ne vole pas et n'est pas volé.
 function ExpeditionLobbyService.registerStealRule()
 	StealService.setAwayCheck(function(player)
-		return playerGroup[player] ~= nil
+		return ExpeditionLobbyService.isInExpedition(player)
 	end)
 end
 
 function ExpeditionLobbyService.isInExpedition(player: Player): boolean
-	return playerGroup[player] ~= nil
+	return playerGroup[player] ~= nil or ending[player] == true
+end
+
+-- Le joueur reste dans la Fouille finie pour retourner ses cartes (true), ou il vient d'en sortir (false). Appelé par ExpeditionService seulement.
+function ExpeditionLobbyService.setEnding(player: Player, value: boolean)
+	ending[player] = if value then true else nil
+	if player.Parent == Players then
+		publish(player)
+	end
 end
 
 -- La Faille d'entraînement du tutoriel ? (labyrinthe simplifié, ennemis affaiblis ; décidé ici par le serveur)
@@ -508,7 +520,8 @@ end
 
 -- Un tour de mise en relation pour UNE Fouille : ses départs en solo d'abord (une arène chacun), puis sa file anonyme. Les files des Fouilles ne se mélangent jamais.
 local function matchDig(dig: Digs.Dig, solos: { Entry }, queue: { Entry })
-	local freeArenas = dig.arenas - countActive(dig.id)
+	-- Une arène reste prise après la fin tant qu'un joueur y retourne ses cartes.
+	local freeArenas = dig.arenas - math.max(countActive(dig.id), LabyrinthService.countUsed(dig))
 	table.sort(solos, function(a, b)
 		return a.joinedAt < b.joinedAt
 	end)
@@ -632,6 +645,7 @@ function ExpeditionLobbyService.init()
 	Players.PlayerRemoving:Connect(function(player)
 		lastJoin[player] = nil
 		lastLeave[player] = nil
+		ending[player] = nil
 	end)
 end
 

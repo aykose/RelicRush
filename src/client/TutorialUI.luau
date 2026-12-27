@@ -894,6 +894,9 @@ function TutorialUI.start()
 		if activeHint ~= nil or type(step) ~= "number" or step <= #Tutorial.Steps then
 			return -- jamais pendant les étapes forcées, ni deux astuces en même temps
 		end
+		if player:GetAttribute("ExpeditionState") ~= nil then
+			return -- pas d'astuce du musée pendant une Fouille
+		end
 		for _, hint in Tutorial.Hints do
 			local check = TRIGGERS[hint.trigger]
 			if not seen[hint.id] and check ~= nil and check() then

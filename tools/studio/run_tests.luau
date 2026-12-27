@@ -1500,6 +1500,33 @@ check("un point pile au centre est repoussé aussi", math.sqrt((cx - ob.x) ^ 2 +
 local trapCenter = Vector3.new(100, 0, 200)
 local tileCenters = LabyrinthRules.trapTileCenters(trapCenter)
 check("dalles : grille moins la case du coffre", #tileCenters, LabyrinthCfg.Trap.grid * LabyrinthCfg.Trap.grid - 1)
+-- Cachettes des morceaux (2026-12-27) : derrière le meuble, jamais au milieu ni dans un mur.
+do
+	local hideRoom, hideCenter = Vector3.new(50, 16, 50), Vector3.new(100, 0, 200)
+	local allHidden = true
+	for _, corner in { { -20, -20 }, { 20, -20 }, { -20, 20 }, { 20, 20 } } do
+		local spot = LabyrinthRules.hideSpot(
+			hideCenter,
+			hideCenter + Vector3.new(corner[1], 1.2, corner[2]),
+			Vector3.new(1.25, 2.4, 1.25),
+			hideRoom
+		)
+		if spot == nil or math.abs(spot.X - 100) <= 20 or math.abs(spot.X - 100) > 25 - require(game:GetService("ReplicatedStorage").Shared.Config.Labyrinth).HideWallMargin then
+			allHidden = false
+		end
+	end
+	check("morceau caché derrière le meuble, hors du mur", allHidden, true)
+	check(
+		"meuble trop au centre : pas de cachette",
+		LabyrinthRules.hideSpot(hideCenter, Vector3.new(105, 1, 200), Vector3.new(3, 3, 3), hideRoom),
+		nil
+	)
+	check(
+		"meuble contre le mur : pas de cachette",
+		LabyrinthRules.hideSpot(hideCenter, Vector3.new(123, 1, 200), Vector3.new(4, 8, 4), hideRoom),
+		nil
+	)
+end
 local tileOnChest = false
 for _, c in tileCenters do
 	if (c - trapCenter).Magnitude < 0.01 then

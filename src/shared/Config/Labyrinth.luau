@@ -144,7 +144,7 @@ export type Variant = {
 	geometry: Geometry?,
 	openRooms: boolean?,
 	pieces: number?, -- morceaux de la relique de la Fouille cachés par expédition ; nil = aucun
-	-- Où les cacher : les « PieceSpot » du décor (Classique, salles à fouiller) ; sans PieceSpot (Égypte, labyrinthe tiré d'une graine), un morceau par
+	-- Où les cacher : derrière un meuble (HidingProps), dans les salles à fouiller en Classique ; en Égypte (labyrinthe tiré d'une graine), un morceau par
 	-- salle de passage, d'abord hors du chemin du boss (LabyrinthRules.pieceRoomIds). `pieceStyle` : l'allure du morceau ("painting" ou "sarcophagus").
 	pieceStyle: string?,
 }
@@ -177,6 +177,22 @@ Labyrinth.Chests = {
 	-- Morceau de la relique de la Fouille (Tableau, Sarcophage d'or) : même mécanique qu'un coffre (invite maintenue, vérifié par le serveur, Fragments versés à la fin VALIDÉE seulement).
 	piece = { fragments = 5, holdSeconds = 1.2 },
 }
+
+-- Meubles du décor derrière lesquels un morceau peut être caché (LabyrinthRules.hideSpot), et réglages de la cachette (studs).
+Labyrinth.HidingProps = {
+	urn = true,
+	rubble = true,
+	crate = true,
+	crate_stack = true,
+	pedestal = true,
+	dust_sheet = true,
+} :: { [string]: boolean }
+Labyrinth.HideGap = 0.9 -- entre le bord du meuble et le morceau
+Labyrinth.HideMinDistance = 14 -- un meuble plus près du centre ne cache rien
+Labyrinth.HideWallMargin = 1.8
+
+-- Fin d'une Fouille : le joueur reste sur place pour retourner ses cartes ; au bout de ce temps (absent, client planté), le serveur le ramène au musée.
+Labyrinth.EndStaySeconds = 45
 
 -- Énigme d'équipe (mode B) : 2 dalles dorées de part et d'autre de la salle. Une dalle s'allume quand un joueur marche dessus et RESTE allumée
 -- `litSeconds` après son départ : à deux, chacun se tient sur une dalle ; seul, on court de l'une à l'autre. Les 2 allumées ensemble = résolue,

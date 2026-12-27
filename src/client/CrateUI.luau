@@ -67,6 +67,7 @@ function CrateUI.start()
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
 	}, player:WaitForChild("PlayerGui"))
+	BaseUI.hideInExpedition(gui) -- ni bouton ni caisses pendant une Fouille
 
 	-- Bouton de la pile de gauche, quand il y a des caisses à ouvrir ; la pastille dit combien.
 	local badge = BaseUI.stackLeft(gui, "CratesHolder", 7)

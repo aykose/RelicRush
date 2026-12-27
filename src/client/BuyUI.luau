@@ -485,6 +485,13 @@ function BuyUI.start()
 		if key == "err.museumFull" and ReplaceUI.isOpening() then
 			return -- le choix de la relique à remplacer s'ouvre : pas de message d'erreur en plus
 		end
+		if
+			player:GetAttribute("ExpeditionEnding") == true
+			and type(key) == "string"
+			and string.sub(key, 1, 3) == "ok."
+		then
+			return -- fin de Fouille : les cartes disent déjà tout
+		end
 		if type(key) == "string" and string.sub(key, 1, 4) ~= "run." then -- les événements d'expédition (« run. ») ont leur propre bandeau (RunBannerUI)
 			-- Une erreur (« err. ») reste sur la cornaline ; tout le reste (succès, annonces) sur fond nuit avec un texte or.
 			if key == "err.notEnoughCoins" then

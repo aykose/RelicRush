@@ -1,7 +1,7 @@
 --!strict
 
 -- Mini-carte de la Fouille, flèche vers le boss et bouton Quitter (maquette validée le 2026-12-27). La carte ne montre que les salles DÉCOUVERTES par le groupe,
--- telles que le serveur les envoie (remote LabyrinthMap) : une case par salle, avec son icône, les couloirs, et « ? » pour une salle encore inconnue. Aucun cadre
+-- telles que le serveur les envoie (remote LabyrinthMap) : une case par salle, avec son icône, les couloirs, « ? » pour une salle encore inconnue et un cadenas quand sa porte est encore fermée. Aucun cadre
 -- derrière : on voit le jeu au travers. Toucher la carte l'agrandit au centre, toucher encore la referme. Un point bleu et blanc marque le joueur. Quand les
 -- combats sont vaincus, le serveur publie ExpeditionHint : la flèche en haut de l'écran s'oriente vers ce point. Le client ne décide rien, il dessine.
 
@@ -20,7 +20,7 @@ local MazeMapUI = {}
 local player = Players.LocalPlayer
 local new = BaseUI.new
 
-type MapCell = { c: number, r: number, k: string, cl: boolean, ex: { { number } } }
+type MapCell = { c: number, r: number, k: string, cl: boolean, ex: { { any } } } -- ex : { colonne, rangée, porte encore fermée ? }
 type MapData = {
 	cols: number,
 	rows: number,
@@ -244,7 +244,7 @@ function MazeMapUI.start()
 		}
 		for _, cell in map.cells do
 			for _, exit in cell.ex do
-				local ec, er = exit[1], exit[2]
+				local ec, er, shut = exit[1], exit[2], exit[3] == true
 				local mid = (center(cell.c, cell.r) + center(ec, er)) / 2
 				-- Couloir : un trait sombre puis un trait clair par-dessus.
 				for layer, width in { pitch * 0.32, pitch * 0.2 } do
@@ -252,7 +252,7 @@ function MazeMapUI.start()
 						AnchorPoint = Vector2.new(0.5, 0.5),
 						Position = UDim2.fromOffset(mid.X, mid.Y),
 						Size = if er == cell.r then UDim2.fromOffset(pitch, width) else UDim2.fromOffset(width, pitch),
-						BackgroundColor3 = if layer == 1 then look.mapLine else look.mapHall,
+						BackgroundColor3 = if layer == 1 or shut then look.mapLine else look.mapHall,
 						BorderSizePixel = 0,
 						ZIndex = layer,
 					}, canvas)
@@ -261,9 +261,19 @@ function MazeMapUI.start()
 					known[ec .. "," .. er] = true -- une seule case, même si deux salles y mènent
 					if map.boss ~= nil and map.boss[1] == ec and map.boss[2] == er then
 						tile(ec, er, DigLooks.MapKinds.boss, icons.boss)
+					elseif shut then
+						tile(ec, er, DigLooks.MapKinds.shut, "lock")
 					else
 						tile(ec, er, DigLooks.MapKinds.unknown, nil, "?")
 					end
+				elseif shut then
+					-- Deux salles déjà vues, porte fermée entre elles (combat en cours) : le cadenas est sur le couloir.
+					BaseUI.icon(canvas, "lock", {
+						AnchorPoint = Vector2.new(0.5, 0.5),
+						Position = UDim2.fromOffset(mid.X, mid.Y),
+						Size = UDim2.fromOffset(pitch * 0.42, pitch * 0.42),
+						ZIndex = 6,
+					})
 				end
 			end
 		end
@@ -306,23 +316,6 @@ function MazeMapUI.start()
 		redraw()
 	end)
 
-	-- Invites des coffres (créées par le serveur) : textes traduits ici (le serveur ne connaît pas la langue du joueur).
-	local function styleChestPrompt(instance: Instance)
-		if instance:IsA("ProximityPrompt") and instance:GetAttribute("Chest") == true then
-			instance.ActionText = Locale.get(player.LocaleId, "labyrinth.chest.open")
-			instance.ObjectText = Locale.get(player.LocaleId, "labyrinth.chest.name")
-		end
-	end
-	task.spawn(function()
-		local labyrinths = workspace:WaitForChild("Labyrinths", 30)
-		if labyrinths ~= nil then
-			labyrinths.DescendantAdded:Connect(styleChestPrompt)
-			for _, descendant in labyrinths:GetDescendants() do
-				styleChestPrompt(descendant)
-			end
-		end
-	end)
-
 	local remote = Remotes.get(Remotes.Names.LabyrinthMap)
 	remote.OnClientEvent:Connect(function(payload: any)
 		-- Données du serveur : on vérifie la forme avant de dessiner (un champ manquant ne doit jamais planter l'interface).
@@ -345,6 +338,7 @@ function MazeMapUI.start()
 		end
 		accumulator = 0
 		local inRun = player:GetAttribute("ExpeditionState") == "inExpedition"
+			and player:GetAttribute("ExpeditionEnding") ~= true -- les cartes de fin prennent tout l'écran
 		gui.Enabled = inRun
 		if not inRun then
 			if data ~= nil then

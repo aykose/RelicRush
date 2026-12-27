@@ -730,6 +730,22 @@ function LabyrinthRules.pieceRoomIds(layout: Layout, count: number, random: (num
 	return chosen
 end
 
+-- Cachette derrière un meuble : contre lui, du côté opposé au centre de la salle. nil si elle tombe dans un mur, ou si le meuble est trop au centre pour cacher.
+function LabyrinthRules.hideSpot(center: Vector3, prop: Vector3, size: Vector3, roomSize: Vector3): Vector3?
+	local out = Vector3.new(prop.X - center.X, 0, prop.Z - center.Z)
+	if out.Magnitude < Labyrinth.HideMinDistance then
+		return nil
+	end
+	local spot = Vector3.new(prop.X, center.Y, prop.Z) + out.Unit * ((size.X + size.Z) / 4 + Labyrinth.HideGap)
+	if
+		math.abs(spot.X - center.X) > roomSize.X / 2 - Labyrinth.HideWallMargin
+		or math.abs(spot.Z - center.Z) > roomSize.Z / 2 - Labyrinth.HideWallMargin
+	then
+		return nil
+	end
+	return spot
+end
+
 -- Plafond des Fragments bonus d'UNE expédition (RewardService) : un coffre de chaque salle cachée, l'énigme, et TOUS les morceaux de la variante
 -- qui en cache le plus. Avant le 2026-12-21, un seul morceau et pas l'énigme : en Égypte, coffre + piège + énigme (25) étaient plafonnés à 20.
 function LabyrinthRules.maxBonusFragments(): number

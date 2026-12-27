@@ -59,7 +59,9 @@ type Run = {
 	tutorial: boolean, -- Faille d'ENTRAÎNEMENT : labyrinthe simplifié, vagues et vie réduites, messages d'aide (attribut TutorialRiftHint)
 	waves: { { { type: string, count: number } } }, -- vagues de CETTE expédition (Digs.waves, ou Digs.tutorialWaves)
 	bossKilled: boolean, -- un coup du joueur a VRAIMENT tué Anubis (signal d'EnemyService) : seule condition de victoire
+	characters: { [Player]: Model? }, -- personnage de chaque joueur à son entrée
 	ended: boolean,
+	released: boolean, -- labyrinthe rendu (après la sortie du dernier joueur)
 }
 
 local TICK = 0.5
@@ -170,20 +172,68 @@ local function buildWaveQueue(
 	return queue
 end
 
--- Termine l'expédition : tout le monde rentre chez soi sans perte, l'arène est libérée, le salon applique le délai si elle est terminée.
+-- Joueurs restés dans leur Fouille FINIE pour retourner leurs cartes : ils rentrent quand leur écran le demande (ExpeditionExit), au plus tard à `deadline`.
+local exits: { [Player]: { run: Run, deadline: number } } = {}
+
+-- Libère le labyrinthe quand la Fouille est finie ET que plus personne n'y regarde ses cartes.
+local function releaseArena(run: Run)
+	if not run.ended or run.released then
+		return
+	end
+	for _, exit in exits do
+		if exit.run == run then
+			return
+		end
+	end
+	run.released = true
+	local ok, err = pcall(LabyrinthService.release, run.labyrinth, run.labyrinthIndex)
+	if not ok then
+		warn(`[ExpeditionService] libération du labyrinthe : {err}`)
+	end
+end
+
+-- Est-il encore debout ou KO DANS l'arène, avec le personnage de son entrée ? (après une réapparition, il est déjà dans son musée)
+local function isStillInside(run: Run, player: Player): boolean
+	local character = player.Character
+	local humanoid = if character ~= nil then character:FindFirstChildOfClass("Humanoid") else nil
+	return player.Parent == Players and character == run.characters[player] and humanoid ~= nil and humanoid.Health > 0
+end
+
+-- À appeler AVANT de verser la récompense (elle ouvre l'écran des cartes) : le joueur reste où il est.
+local function stayForCards(run: Run, player: Player)
+	exits[player] = { run = run, deadline = os.clock() + Labyrinth.EndStaySeconds }
+	ExpeditionLobbyService.setEnding(player, true)
+end
+
+local function sendHome(player: Player)
+	local exit = exits[player]
+	if exit == nil then
+		return
+	end
+	exits[player] = nil
+	pcall(MuseumService.teleportHome, player) -- d'abord le retour : l'écran noir du client se lève quand l'état change
+	ExpeditionLobbyService.setEnding(player, false)
+	releaseArena(exit.run)
+end
+
+-- Termine l'expédition sans aucune perte. Avec des cartes à retourner, chacun reste sur place (stayForCards) ; sinon (annulée, entraînement perdu) il rentre tout de suite.
 local function endRun(run: Run, completed: boolean, messageKey: string?)
 	if run.ended then
 		return
 	end
 	run.ended = true
 	runs[run.groupId] = nil
+	local victory = messageKey == "ok.expedition.victory"
+	local cards = completed and (victory or not run.tutorial)
 	-- Chaque étape est protégée : une erreur sur un joueur ne doit JAMAIS empêcher de libérer l'arène ni de prévenir le salon.
 	pcall(EnemyService.removeGroup, run.groupId)
 	for _, player in run.players do
 		local ok, err = pcall(function()
 			HealthService.leave(player)
 			clearRunAttributes(player)
-			if player.Parent == Players then
+			if cards and isStillInside(run, player) then
+				stayForCards(run, player)
+			elseif player.Parent == Players then
 				-- Si le retour échoue (pas de personnage), le prochain respawn se fait de toute façon dans son musée.
 				MuseumService.teleportHome(player)
 				if messageKey ~= nil then
@@ -195,57 +245,14 @@ local function endRun(run: Run, completed: boolean, messageKey: string?)
 			warn(`[ExpeditionService] fin d'expédition, joueur {player.Name} : {err}`)
 		end
 	end
-	-- Le labyrinthe est remis à zéro (portes fermées, sceaux retirés) puis libéré ; une erreur ici ne bloque pas la suite.
-	local released, releaseErr = pcall(LabyrinthService.release, run.labyrinth, run.labyrinthIndex)
-	if not released then
-		warn(`[ExpeditionService] libération du labyrinthe : {releaseErr}`)
-	end
+	releaseArena(run)
 	ExpeditionLobbyService.finish(
 		run.groupId,
 		completed,
-		if messageKey == "ok.expedition.victory" then "victory" else "defeat",
+		if victory then "victory" else "defeat",
 		run.bonus,
 		run.piecesTotal > 0 and run.piecesFound >= run.piecesTotal
 	)
-end
-
--- Carte du groupe : seulement les cellules DÉCOUVERTES (avec leur type, si elles sont vaincues et leurs passages), jamais le plan entier. Le boss n'apparaît
--- qu'une fois tous les combats vaincus. Le client ne fait que dessiner ce qu'il reçoit.
-local function sendMap(run: Run)
-	local pitchX, pitchZ = LabyrinthRules.pitch(run.layout)
-	local cells = {}
-	for id in run.discovered do
-		local room = run.layout.rooms[id]
-		local exits = {}
-		for _, other in LabyrinthRules.neighbours(run.layout, id) do
-			local o = run.layout.rooms[other]
-			table.insert(exits, { o.col, o.row })
-		end
-		table.insert(cells, {
-			c = room.col,
-			r = room.row,
-			k = room.kind,
-			cl = run.roomState[id] == "cleared"
-				or (run.puzzle ~= nil and run.puzzle.solved and run.puzzle.roomId == id),
-			ex = exits,
-		})
-	end
-	local boss = run.layout.rooms[run.layout.bossId]
-	local payload = {
-		cols = run.variant.maze.cols,
-		rows = run.variant.maze.rows,
-		ox = run.origin.X,
-		oz = run.origin.Z,
-		pitchX = pitchX,
-		pitchZ = pitchZ,
-		cells = cells,
-		boss = if run.bossRevealed then { boss.col, boss.row } else nil,
-	}
-	for _, player in run.players do
-		if player.Parent == Players then
-			mapRemote:FireClient(player, payload)
-		end
-	end
 end
 
 -- Toutes les salles de combat du plan sont-elles vaincues ?
@@ -306,6 +313,45 @@ local function refreshDoors(run: Run)
 			if not blocked then
 				LabyrinthService.setDoor(run.labyrinth, run.layout, door[1], door[2], false)
 			end
+		end
+	end
+end
+
+-- Carte du groupe : seulement les cellules DÉCOUVERTES (avec leur type, si elles sont vaincues et leurs passages), jamais le plan entier. Le boss n'apparaît
+-- qu'une fois tous les combats vaincus. Le client ne fait que dessiner ce qu'il reçoit.
+local function sendMap(run: Run)
+	local pitchX, pitchZ = LabyrinthRules.pitch(run.layout)
+	local cells = {}
+	for id in run.discovered do
+		local room = run.layout.rooms[id]
+		local passages = {}
+		for _, other in LabyrinthRules.neighbours(run.layout, id) do
+			local o = run.layout.rooms[other]
+			table.insert(passages, { o.col, o.row, not shouldBeOpen(run, id, other) } :: { any }) -- 3e valeur : porte encore fermée (cadenas sur la carte)
+		end
+		table.insert(cells, {
+			c = room.col,
+			r = room.row,
+			k = room.kind,
+			cl = run.roomState[id] == "cleared"
+				or (run.puzzle ~= nil and run.puzzle.solved and run.puzzle.roomId == id),
+			ex = passages,
+		})
+	end
+	local boss = run.layout.rooms[run.layout.bossId]
+	local payload = {
+		cols = run.variant.maze.cols,
+		rows = run.variant.maze.rows,
+		ox = run.origin.X,
+		oz = run.origin.Z,
+		pitchX = pitchX,
+		pitchZ = pitchZ,
+		cells = cells,
+		boss = if run.bossRevealed then { boss.col, boss.row } else nil,
+	}
+	for _, player in run.players do
+		if player.Parent == Players then
+			mapRemote:FireClient(player, payload)
 		end
 	end
 end
@@ -414,7 +460,9 @@ local function startRun(groupId: string, players: { Player })
 		bossRevealed = false,
 		bossDepths = nil,
 		lastCell = {},
+		characters = {},
 		ended = false,
+		released = false,
 	}
 	-- La préparation est protégée : si elle plante, on défait tout (joueurs ramenés, labyrinthe libéré) et l'expédition est annulée sans coût.
 	local ok, err = pcall(function()
@@ -423,6 +471,7 @@ local function startRun(groupId: string, players: { Player })
 		for position, player in present do
 			EnemyService.resetContribution(player)
 			HealthService.enter(player, groupId)
+			run.characters[player] = player.Character
 			local offset = (position - (#present + 1) / 2) * ENTRY_SPACING
 			teleport(player, CFrame.new(startCenter + Vector3.new(offset, 3, layout.roomSize.Z / 4)))
 		end
@@ -480,13 +529,14 @@ local function startRun(groupId: string, players: { Player })
 		refreshDoors(run) -- tous les passages du plan s'ouvrent, sauf ceux du boss
 		publishRun(run)
 		for _, member in present do
-			notify(member, if tutorial then "run.start.tutorial" else "run.start")
 			-- Première Fouille de cette Aile pour ce joueur : l'écran qui explique quoi faire (une seule fois par compte et par Fouille).
 			local data = DataService.get(member)
 			local seenKey = "digIntro_" .. dig.id
 			if data ~= nil and not data.tutorial.seen[seenKey] then
 				data.tutorial.seen[seenKey] = true
 				Remotes.get(Remotes.Names.DigIntro):FireClient(member, dig.id)
+			else
+				notify(member, if tutorial then "run.start.tutorial" else "run.start") -- pas en plus de l'explication : un seul message à la fois
 			end
 		end
 		setHint(run, "tutorial.run.explore")
@@ -535,14 +585,17 @@ openChest = function(run: Run, chest: LabyrinthService.Chest, player: Player)
 	end
 	chest.opened = true -- avant tout le reste : deux joueurs qui déclenchent ensemble ne comptent qu'une fois
 	chest.prompt.Enabled = false
-	chest.part.Transparency = 0.5
+	-- Ramassé : le morceau ou le coffre disparaît (support invisible, modèle et lueur retirés).
+	chest.part.Transparency = 1
+	chest.part.CanCollide = false
+	for _, child in chest.part:GetChildren() do
+		if child:IsA("BasePart") or child:IsA("Light") then
+			child:Destroy()
+		end
+	end
 	run.bonus += config.fragments
 	local isPiece = chest.kind == "piece"
 	if isPiece then
-		local skin = chest.part:FindFirstChild("PieceSkin")
-		if skin ~= nil then
-			skin:Destroy() -- le morceau a été ramassé : il disparaît de la salle
-		end
 		run.piecesFound += 1
 		for _, member in run.players do
 			member:SetAttribute("ExpeditionPiecesFound", run.piecesFound)
@@ -555,7 +608,7 @@ openChest = function(run: Run, chest: LabyrinthService.Chest, player: Player)
 		if isPiece then
 			notify(member, run.pieceKey, run.piecesFound, run.piecesTotal)
 		else
-			notify(member, "run.treasure")
+			notify(member, "run.treasure", config.fragments)
 		end
 	end
 end
@@ -610,7 +663,7 @@ local function updatePuzzle(run: Run)
 		LabyrinthService.setPlateLook(plate, "solved")
 	end
 	for _, member in run.players do
-		notify(member, "run.puzzle.solved")
+		notify(member, "run.puzzle.solved", Labyrinth.Puzzle.fragments)
 	end
 	run.mapDirty = true
 	refreshDoors(run)
@@ -684,6 +737,7 @@ end
 local function engageRoom(run: Run, roomId: string, now: number): boolean
 	local room = run.layout.rooms[roomId]
 	run.roomState[roomId] = "active"
+	run.mapDirty = true -- ses portes se ferment : la carte le montre
 	EnemyService.setBounds(run.groupId, LabyrinthRules.roomBounds(run.layout, roomId, run.origin, ROOM_MARGIN))
 	if room.kind == "combat" then
 		run.activeRoom = roomId
@@ -871,10 +925,16 @@ function ExpeditionService.init()
 	local abandoning: { [Player]: boolean } = {}
 	HealthService.onEliminated(function(player)
 		clearRunAttributes(player)
-		MuseumService.teleportHome(player)
 		local abandoned = abandoning[player] == true
-		notify(player, if abandoned then "ok.expedition.abandoned" else "err.expedition.eliminated")
 		abandoning[player] = nil
+		local ownGroup = ExpeditionLobbyService.getGroupId(player)
+		local run = if ownGroup ~= nil then runs[ownGroup] else nil
+		if run ~= nil and not abandoned and not run.tutorial and isStillInside(run, player) then
+			stayForCards(run, player) -- KO non relevé : ses cartes, là où il est tombé, pendant que l'équipe continue
+		else
+			MuseumService.teleportHome(player)
+			notify(player, if abandoned then "ok.expedition.abandoned" else "err.expedition.eliminated")
+		end
 		-- Il a joué : l'expédition compte pour lui (gratuite du jour, délai) et il quitte le groupe, donc « Maison » et la file lui sont rendus.
 		local groupId = ExpeditionLobbyService.getGroupId(player)
 		if groupId ~= nil then
@@ -901,7 +961,14 @@ function ExpeditionService.init()
 	Players.PlayerRemoving:Connect(function(player)
 		lastAbandon[player] = nil
 		abandoning[player] = nil
+		local exit = exits[player]
+		exits[player] = nil
+		if exit ~= nil then
+			releaseArena(exit.run)
+		end
 	end)
+	-- Cartes retournées : retour au musée. Sans Fouille finie en attente, le message ne fait rien.
+	Remotes.get(Remotes.Names.ExpeditionExit).OnServerEvent:Connect(sendHome)
 	-- « Maison » est refusé pendant une expédition (sinon on la quitterait sans en subir la règle de départ).
 	MuseumService.addHomeBlocker(function(player)
 		if ExpeditionLobbyService.isInExpedition(player) then
@@ -919,6 +986,11 @@ function ExpeditionService.start()
 	task.spawn(function()
 		while true do
 			task.wait(TICK)
+			for player, exit in table.clone(exits) do
+				if os.clock() >= exit.deadline then
+					sendHome(player)
+				end
+			end
 			for groupId, run in runs do
 				local ok, err = pcall(tickRun, run)
 				if not ok then

@@ -119,6 +119,7 @@ Sounds.ByNotify = {
 	["run.piece"] = "piece",
 	["run.piece.Egypt"] = "piece", -- morceau du Sarcophage d'or (2026-12-21 : le message d'Égypte était muet)
 	["run.treasure"] = "chest",
+	["run.puzzle.solved"] = "chest",
 } :: { [string]: string }
 
 -- Sons du Gouffre (étape 5c, 2026-12-21), joués avec la nouvelle API audio (AudioPlayer, client/PitAudio). Tous viennent de la banque

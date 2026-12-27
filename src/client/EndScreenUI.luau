@@ -3,6 +3,8 @@
 -- Écran de fin d'une Fouille (maquette validée le 2026-12-27) : des cartes à retourner, une par récompense. Le joueur est BLOQUÉ ici (il ne bouge plus, aucun
 -- bouton pour passer) : il touche ses cartes, et l'écran se ferme tout seul après la dernière (demande du propriétaire). Le client n'invente rien : il montre ce que
 -- RewardService envoie par RewardSummary, récompenses déjà versées. Défaite : ton encourageant, vie restante du boss et cartes fermées de ce que la victoire donne.
+-- Il est encore DANS la Fouille, là où elle s'est finie (attribut ExpeditionEnding) : après la dernière carte, l'écran passe au noir, le client demande la sortie
+-- (ExpeditionExit) et ne se lève qu'une fois le joueur revenu dans son musée.
 -- Le joueur ne doit JAMAIS rester coincé : une erreur, ou aucune carte à toucher, referme aussi l'écran.
 
 local Players = game:GetService("Players")
@@ -31,6 +33,9 @@ local CARD_BORDER = 8
 local TOUCH_DELAY = 0.8 -- s : on ne retourne pas une carte par accident en martelant Pouvoir
 local FLIP_HALF = 0.14
 local READ_SECONDS = 2.2 -- après la dernière carte
+local BLACK_SECONDS = 0.35 -- passage au noir avant la sortie, puis retour de l'image
+local EXIT_WAIT = 4 -- s : retour au musée au plus tard, sinon on rend la main quand même
+local NO_SCREEN_SECONDS = 6 -- Fouille finie mais aucun résumé reçu : on demande la sortie
 local EMPTY_SECONDS = 3.5 -- rien à toucher : le message, puis on ferme
 local GOLD = Color3.fromRGB(232, 182, 76)
 local GOLD_LIGHT = Color3.fromRGB(255, 224, 138)
@@ -356,15 +361,69 @@ function EndScreenUI.show(payload: any)
 		gui:Destroy()
 	end
 	gui.Destroying:Once(finish)
-	local ok, err = pcall(build, gui, summary, finish)
+	-- Sortie : noir, retour au musée demandé au serveur, puis l'image revient sur le musée.
+	local leaving = false
+	local function leave()
+		if leaving or finished then
+			return
+		end
+		leaving = true
+		local black = new("Frame", {
+			Name = "Black",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.new(1, 400, 1, 400),
+			BackgroundColor3 = Color3.fromRGB(8, 2, 2),
+			BackgroundTransparency = 1,
+			ZIndex = 50,
+		}, gui)
+		TweenService:Create(black, TweenInfo.new(BLACK_SECONDS), { BackgroundTransparency = 0 }):Play()
+		task.wait(BLACK_SECONDS)
+		local dim = gui:FindFirstChild("Dim")
+		if dim ~= nil then
+			dim:Destroy()
+		end
+		release() -- avant la téléportation : un personnage ancré ici ne suivrait pas
+		Remotes.get(Remotes.Names.ExpeditionExit):FireServer()
+		local limit = os.clock() + EXIT_WAIT
+		while player:GetAttribute("ExpeditionEnding") == true and os.clock() < limit do
+			task.wait()
+		end
+		task.wait(0.25) -- la caméra rejoint le personnage
+		TweenService:Create(black, TweenInfo.new(BLACK_SECONDS), { BackgroundTransparency = 1 }):Play()
+		task.wait(BLACK_SECONDS)
+		finish()
+	end
+	-- Le serveur l'a déjà ramené (trop longtemps sans toucher ses cartes) : on ferme.
+	local connection = player:GetAttributeChangedSignal("ExpeditionEnding"):Connect(function()
+		if player:GetAttribute("ExpeditionEnding") ~= true and not leaving then
+			finish()
+		end
+	end)
+	gui.Destroying:Once(function()
+		connection:Disconnect()
+	end)
+	local ok, err = pcall(build, gui, summary, leave)
 	if not ok then
 		warn(`[EndScreenUI] {err}`)
-		finish()
+		task.spawn(leave)
 	end
 end
 
 function EndScreenUI.start()
 	Remotes.get(Remotes.Names.RewardSummary).OnClientEvent:Connect(EndScreenUI.show)
+	player:GetAttributeChangedSignal("ExpeditionEnding"):Connect(function()
+		if player:GetAttribute("ExpeditionEnding") ~= true then
+			return
+		end
+		task.wait(NO_SCREEN_SECONDS)
+		if
+			player:GetAttribute("ExpeditionEnding") == true
+			and player.PlayerGui:FindFirstChild("EndScreenGui") == nil
+		then
+			Remotes.get(Remotes.Names.ExpeditionExit):FireServer()
+		end
+	end)
 	player:GetAttributeChangedSignal("ExpeditionBossHealth"):Connect(function()
 		local value = player:GetAttribute("ExpeditionBossHealth")
 		if type(value) == "number" then

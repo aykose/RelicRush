@@ -32,6 +32,7 @@ Remotes.Names = {
 	CombatDodge = "CombatDodge", -- () esquiver (le serveur choisit la direction, la distance, applique le délai et fait le déplacement)
 	ExpeditionJoin = "ExpeditionJoin", -- (mode: "solo" | "queue" | "tutorial", digId: string) demande à partir en expédition (le serveur vérifie la Fouille et son Aile, le droit, le délai)
 	ExpeditionLeave = "ExpeditionLeave", -- () quitte la file d'attente
+	ExpeditionExit = "ExpeditionExit", -- () les cartes de fin sont retournées : ramène-moi au musée (le serveur le fait de toute façon après Labyrinth.EndStaySeconds)
 	ExpeditionAbandon = "ExpeditionAbandon", -- () abandonne la Fouille EN COURS : le joueur rentre chez lui, l'expédition compte pour lui (délai de la Faille), comme un KO non relevé
 	CrateBuy = "CrateBuy", -- (crateId: string, count: number) acheter des caisses avec des Fragments (le serveur vérifie le prix, le stock, le plafond)
 	CrateOpen = "CrateOpen", -- (crateId: string, count: number, wingId: string?) ouvrir des caisses du stock (le serveur tire, pose les reliques, met en réserve si besoin) ; wingId ne sert qu'à la caisse « Aile au choix » : le serveur vérifie que l'Aile est activée et débloquée
@@ -54,7 +55,7 @@ Remotes.Names = {
 	RelicSpawned = "RelicSpawned", -- ({id, itemId, mutationId, spawnTime}) à tous
 	RelicTaken = "RelicTaken", -- (relicId: string, takerUserId: number) à tous
 	Announce = "Announce", -- ({itemId, mutationId}) à tous : une relique Divine ou Secrète vient d'apparaître
-	LabyrinthMap = "LabyrinthMap", -- ({ cols, rows, ox, oz, pitchX, pitchZ, cells = { {c, r, k, cl, ex} }, boss? }) plan DÉCOUVERT du labyrinthe, aux joueurs du groupe
+	LabyrinthMap = "LabyrinthMap", -- ({ cols, rows, ox, oz, pitchX, pitchZ, cells = { {c, r, k, cl, ex = { {c, r, fermée?} } } }, boss? }) plan DÉCOUVERT du labyrinthe, aux joueurs du groupe
 	Notify = "Notify", -- (key: string) clé de traduction, au joueur concerné
 	DigIntro = "DigIntro", -- (digId: string) au joueur, au début de SA première Fouille de cette Aile : écran qui explique quoi faire
 	RelicBought = "RelicBought", -- ({ itemId, mutationId, newCodex, newRarity }) à l'ACHETEUR : retour de l'achat (son, message, première fois) ; affichage seulement

@@ -1361,3 +1361,12 @@ Choix du propriétaire entre le masque et le sarcophage : le sarcophage.
   joueur immobile, fermeture automatique après la dernière carte ; sans rien à toucher (il n'a pas combattu) ou en cas d'erreur, l'écran se ferme seul.
   Les deux écrans pleins passent devant tout (`ScreenFlow.block`). La caisse gagnée va dans le stock : plus de bouton « Ouvrir la caisse » à la fin.
   Quitter soi-même la Fouille ne montre pas de cartes (rien n'est gagné, règle inchangée).
+- 2026-12-27 (retours du propriétaire après un essai de la Fouille d'Égypte ; vérifié aussi en Classique) :
+  (1) La fin se joue DANS la Fouille : on reste où l'on est mort (ou où l'on a gagné), on retourne ses cartes, puis noir et retour au musée. Le serveur garde l'arène
+  (`ExpeditionService.stayForCards`, attribut `ExpeditionEnding`), le client demande la sortie (`ExpeditionExit`), 45 s au plus (`Labyrinth.EndStaySeconds`).
+  Quitter soi-même, une Fouille annulée ou l'entraînement perdu : retour immédiat, sans cartes.
+  (2) Morceaux cachés DERRIÈRE un meuble (`Labyrinth.HidingProps`, `LabyrinthRules.hideSpot`), dans les deux Fouilles ; les « PieceSpots » du décor ne servent plus.
+  (3) Carte : une porte encore fermée (boss, combat en cours) porte un cadenas ; avant, la salle du boss avait l'air ouverte.
+  (4) Messages sans cadre (`RunBannerUI`), explication de la première Fouille en 3 images (`DigIntroUI`), invites des coffres et morceaux au style des boutons de
+  combat (`DigPromptUI`). Le compte des morceaux s'affichait « {0}/{1} » : les nombres n'étaient pas transmis au texte.
+  (5) Coffre de la salle au trésor (Égypte) : gardé, il annonce ses 10 Fragments. L'énigme sera revue plus tard, ou pas.
