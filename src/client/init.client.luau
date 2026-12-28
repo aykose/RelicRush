@@ -2,6 +2,8 @@
 
 -- Démarrage du client : affichage du tapis puis interface d'achat.
 
+local Remotes = require(game:GetService("ReplicatedStorage").Shared.Remotes)
+local BaseUI = require(script.BaseUI)
 local ConveyorView = require(script.ConveyorView)
 local MuseumView = require(script.MuseumView)
 local CarryView = require(script.CarryView)
@@ -55,6 +57,11 @@ local MarketUI = require(script.MarketUI)
 local Gamepad = require(script.Gamepad)
 local Music = require(script.Music)
 local StyleCView = require(script.StyleCView)
+
+-- Mesure : quelles fenêtres les joueurs ouvrent (entonnoirs, docs/FUNNELS.md).
+BaseUI.onPanelOpened(function(name)
+	Remotes.get(Remotes.Names.UiOpened):FireServer(name)
+end)
 
 Gamepad.start() -- manette : menus navigables (2026-12-23), avant les écrans
 Music.start() -- musique de fond, pendant tout le jeu (2026-12-23)

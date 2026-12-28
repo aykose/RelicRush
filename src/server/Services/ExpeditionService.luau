@@ -755,6 +755,7 @@ local function engageRoom(run: Run, roomId: string, now: number): boolean
 		return false
 	end
 	run.bossSpawned = true
+	ExpeditionLobbyService.bossReached(run.groupId)
 	run.wave = run.combatTotal
 	publishRun(run)
 	setHint(run, "tutorial.run.boss")

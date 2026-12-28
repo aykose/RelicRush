@@ -21,6 +21,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local DataService = require(script.Parent.DataService)
 local FragmentService = require(script.Parent.FragmentService)
+local FunnelService = require(script.Parent.FunnelService)
 local MuseumService = require(script.Parent.MuseumService)
 local LabyrinthService = require(script.Parent.LabyrinthService)
 local PitService = require(script.Parent.PitService)
@@ -212,6 +213,7 @@ local function startGroup(candidates: { Player }, digId: string)
 		playerGroup[player] = groupId
 		if kinds[player] == "tomb" then
 			PitService.markTombEntry(player)
+			FunnelService.tomb(player, 3)
 		end
 		publish(player)
 	end
@@ -308,6 +310,7 @@ local function enterTomb(player: Player)
 		digId = digId,
 	}
 	nextEntryId += 1
+	FunnelService.tomb(player, 2)
 	publish(player)
 end
 
@@ -391,6 +394,7 @@ function ExpeditionLobbyService.finish(
 			for _, player in paid do
 				if group.kinds[player] == "tomb" then
 					gangues[player] = PitService.grantTombGangue(player)
+					FunnelService.tomb(player, 5)
 				end
 			end
 		end
@@ -486,6 +490,19 @@ function ExpeditionLobbyService.isTutorial(groupId: string): boolean
 		end
 	end
 	return false
+end
+
+-- La salle du boss vient de s'ouvrir : étape de l'entonnoir du Tombeau pour les membres entrés par sa porte.
+function ExpeditionLobbyService.bossReached(groupId: string)
+	local group = active[groupId]
+	if group == nil then
+		return
+	end
+	for _, player in group.players do
+		if group.kinds[player] == "tomb" then
+			FunnelService.tomb(player, 4)
+		end
+	end
 end
 
 function ExpeditionLobbyService.getGroupId(player: Player): string?

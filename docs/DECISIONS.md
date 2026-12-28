@@ -1376,3 +1376,6 @@ Choix du propriétaire entre le masque et le sarcophage : le sarcophage.
   Un joueur qui a déjà fait ce Tombeau ne voit plus le bandeau, et la porte dit « Déjà visité » (attribut `TombDone`, affichage seulement).
 - 2026-12-27 : fiche de style unique `docs/STYLE_GUIDE.md` (interface « Velours et or », icônes, 3D, style et création d'une Aile). Les anciennes fiches ne comptent plus
   pour l'apparence. Les styles Aztèque et Préhistoire y sont des propositions, à valider. Boutique : une image par passe, textes plus grands et plus courts ; onglets du Marché.
+- 2026-12-28 : remise à zéro de TOUS les profils avant les pubs (demande du propriétaire) : `Settings.Data.storeName` passe à « PlayerData_v5 ».
+  Rien n'est effacé : revenir à « PlayerData_v4 » rend les anciennes données. Effet à la prochaine publication.
+- 2026-12-28 : 7 entonnoirs en plus de l'accueil (`docs/FUNNELS.md`). L'accueil commence maintenant par l'arrivée : ses étapes sont décalées d'un numéro.

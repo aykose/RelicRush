@@ -98,6 +98,7 @@ export type PlayerData = {
 	alarmFreeAt: number, -- os.time() à partir duquel l'alarme gratuite est de nouveau disponible (0 = tout de suite)
 	alarmReadyAt: number, -- os.time() à partir duquel on peut réactiver l'alarme (délai après un bouclier) : persisté pour qu'un changement de serveur ne le contourne pas
 	antiGrief: AntiGriefData, -- limites anti-grief qui doivent survivre à un changement de serveur
+	funnelStep: number, -- mesure : dernière étape de l'entonnoir Progression déjà envoyée (FunnelService)
 	pit: PitData.PitState, -- Gouffre (refonte 2026-12-19) : outils, Gangues, parrainage ; nettoyé par PitData.sanitize
 }
 
@@ -143,6 +144,7 @@ local TEMPLATE: PlayerData = {
 	alarmFreeAt = 0,
 	alarmReadyAt = 0,
 	antiGrief = { stealTimes = {}, protectedUntil = 0 },
+	funnelStep = 0,
 	pit = PitData.newState(),
 }
 
@@ -240,6 +242,7 @@ local function sanitize(data: PlayerData)
 	migrate(data)
 	cleanRelics(data)
 	data.pit = PitData.sanitize((data :: any).pit)
+	data.funnelStep = cleanNumber((data :: any).funnelStep, 0, 100)
 	data.coins = cleanNumber(data.coins, 0, maxInt)
 	data.slots = math.max(
 		cleanNumber(data.slots, Settings.Museum.startingSlots, Settings.Museum.maxSlots),

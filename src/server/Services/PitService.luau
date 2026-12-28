@@ -37,6 +37,7 @@ local FriendService = require(script.Parent.FriendService)
 local MuseumService = require(script.Parent.MuseumService)
 local CrateService = require(script.Parent.CrateService)
 local AnalyticsHub = require(script.Parent.AnalyticsHub)
+local FunnelService = require(script.Parent.FunnelService)
 local RebirthRules = require(ReplicatedStorage.Shared.RebirthRules)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local QuestService = require(script.Parent.QuestService)
@@ -557,6 +558,7 @@ local function reward(player: Player, block: PitRules.Block, blast: Blast?)
 	end
 	data.pit.blocks += 1
 	QuestService.onPitBlock(player)
+	FunnelService.blockBroken(player)
 	if block.layerIndex >= Quests.deepLayerMin then
 		QuestService.onPitDeepBlock(player)
 	end
@@ -576,6 +578,7 @@ local function reward(player: Player, block: PitRules.Block, blast: Blast?)
 			local id = HttpService:GenerateGUID(false)
 			if PitData.addToBag(data.pit, id, gangue, capacity) or PitData.addToWorkshop(data.pit, id, gangue) then
 				blast.gangues += 1
+				FunnelService.gangueFound(player)
 			end
 		end
 		return
@@ -589,6 +592,7 @@ local function reward(player: Player, block: PitRules.Block, blast: Blast?)
 				size = gangue.size
 				publishMine(player)
 				TutorialService.complete(player, "pit_gangue")
+				FunnelService.gangueFound(player)
 				AnalyticsHub.event(player, "PitGangueFound", PitData.total(data.pit)) -- valeur : Gangues possédées (sac + Atelier)
 			end
 		end
@@ -631,6 +635,7 @@ end
 local function openTomb(forced: boolean)
 	tombOpen = true
 	resetTombEntries()
+	FunnelService.tombOpened(PitService.tombWing())
 	if forced then
 		for _, player in Players:GetPlayers() do
 			notify(player, "pit.tombForced") -- dit pourquoi ; sinon le bandeau du Tombeau (TombUI) suffit
@@ -899,6 +904,7 @@ local function deposit(player: Player, data: DataService.PlayerData): boolean
 	if PitData.deposit(data.pit) > 0 then
 		PitData.startJobs(data.pit, os.time(), durationFor(data))
 		TutorialService.complete(player, "pit_deposit")
+		FunnelService.deposited(player)
 		warnedFull[player] = nil
 		publishMine(player)
 		return true
@@ -1009,6 +1015,7 @@ local function tickRestores()
 						table.insert(reveals, { id = id, i = gangue.item, m = gangue.mutation })
 						QuestService.onGangueRestored(player)
 						TutorialService.complete(player, "pit_reveal")
+						FunnelService.revealed(player)
 						local rarity = RelicInfo.getRarity(gangue.rarity)
 						AnalyticsHub.event(player, "PitRevealed", if rarity ~= nil then rarity.order else 0)
 						revealRemote:FireClient(player, {

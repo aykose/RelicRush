@@ -9,7 +9,7 @@ Demandé par le propriétaire le 2026-12-27. Rythme : **une mise à jour chaque 
 | --- | --- | --- |
 | jeudi 31 décembre | **Event Nouvel An** (jusqu'au dimanche 10 janvier) | boosts, codes, décor léger ; publié avec les corrections du 27/12 |
 | **samedi 2 janvier** | **MISE À JOUR GRAPHIQUE COMPLÈTE** (date limite : avant le dimanche 3) | UI/UX, 3D, actions du personnage, funnels |
-| lundi 4 → mercredi 13 janvier | **Pub** : 10 € par jour, 10 jours | le propriétaire envoie les chiffres, Claude les analyse |
+| à partir du mardi 29 décembre | **Pub** : 10 € par jour, 10 jours (avancée le 28/12, pour que l'event tombe pendant) | le propriétaire envoie les chiffres, Claude les analyse |
 | samedi 9 janvier | **Échange entre joueurs** | déjà codé et testé à deux, coupé ; fenêtre à refaire au nouveau style ; corrections vues avec la pub |
 | samedi 16 janvier | **Aile Aztèque** | site du Gouffre, reliques, mutations, Tombeau, gardien, relique spéciale |
 | samedi 23 janvier | **Event 2** (idée : la Grande Ruée, à valider) | objectif commun du serveur : blocs cassés ensemble, récompense pour tous |
@@ -34,11 +34,9 @@ Ordre : le plus vu par un nouveau joueur d'abord. Chaque étape est montrée en 
 **Si le temps manque** : on sort samedi ce qui est validé. Ce qui peut glisser au samedi 9 : les reliques déjà correctes et les Fouilles.
 Ce qui ne glisse pas : l'écran de jeu, les fenêtres, le musée, la pioche, les funnels (sans eux la pub n'apprend rien).
 
-## Funnels (à coder le 1er janvier, pas avant)
+## Funnels
 
-But : savoir combien de joueurs font chaque action, et où ils s'arrêtent. Existe déjà : `AnalyticsHub` et le funnel des étapes du tutoriel.
-À ajouter : première Gangue, première relique exposée, première amélioration, premier Rebirth, ouverture de chaque fenêtre, parcours d'achat en
-Robux (boutique ouverte → objet touché → achat fini), entrée et fin de Tombeau, participation aux events.
+Faits le 28 décembre, avancés avec les pubs : `docs/FUNNELS.md`. Reste celui de l'event.
 
 ## Décisions prises
 - Aile 3 = Aztèque, Aile 4 = Préhistoire (2026-12-27). `Config/Wings` est à changer : l'Aztèque y est au Rebirth 40, la Préhistoire au Rebirth 20.

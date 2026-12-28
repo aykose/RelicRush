@@ -42,6 +42,7 @@ local FriendService = require(Services.FriendService)
 local PolicyService = require(Services.PolicyService)
 local MatchmakingService = require(Services.MatchmakingService)
 local PitService = require(Services.PitService)
+local FunnelService = require(Services.FunnelService)
 local MovementGuard = require(Services.MovementGuard)
 local ReferralService = require(Services.ReferralService)
 local TradeService = require(Services.TradeService)
@@ -82,6 +83,8 @@ TradeService.init() -- échange direct (refonte 2026-12-19), Settings.Features.t
 MarketService.init() -- marché du serveur (refonte 2026-12-19), Settings.Features.market
 ReserveService.init() -- Réserve du musée (2026-12-22)
 PitService.init() -- Gouffre (refonte 2026-12-19) : remotes branchés, inactif tant que Settings.Features.pit est false
+
+FunnelService.init() -- entonnoirs du tableau de bord (docs/FUNNELS.md) : après QuestService (les quêtes du jour sont déjà tirées)
 
 MuseumService.start() -- avant DataService : le musée est assigné avant l'apparition du personnage
 DataService.start()

@@ -83,6 +83,7 @@ function TutorialService.complete(player: Player, event: string): boolean
 		end
 		return false
 	end
+	local first = data.tutorial.step
 	data.tutorial.step += 1
 	local memo = early[player]
 	while memo ~= nil do
@@ -94,8 +95,10 @@ function TutorialService.complete(player: Player, event: string): boolean
 		data.tutorial.step += 1
 	end
 	publish(player, data)
-	-- Entonnoir d'accueil : l'étape qui VIENT d'être terminée (son numéro et son nom).
-	AnalyticsHub.funnel(player, data.tutorial.step - 1, step.id)
+	-- Entonnoir d'accueil : chaque étape qui VIENT d'être terminée. Le numéro 1 est l'arrivée (FunnelService).
+	for index = first, data.tutorial.step - 1 do
+		AnalyticsHub.funnel(player, index + 1, Tutorial.Steps[index].id)
+	end
 	TutorialService.armGift(player, data)
 	if Tutorial.Steps[data.tutorial.step] == nil then
 		for _, listener in finishedListeners do
@@ -145,6 +148,7 @@ local function handleSkip(player: Player)
 	lastSkip[player] = now
 	local step = Tutorial.Steps[data.tutorial.step]
 	if step ~= nil then
+		AnalyticsHub.event(player, "TutorialSkipped", 1, { `Step - {step.id}` })
 		TutorialService.complete(player, step.completedBy)
 	end
 end

@@ -1,0 +1,21 @@
+# Entonnoirs (funnels) : lire les statistiques
+
+Code : `Config/Funnels` (étapes), `FunnelRules` (règles), `FunnelService` (envoi). Ajouté le 2026-12-28, avant les pubs.
+Où : create.roblox.com > Creations > Relic Rush > Analytics > **Funnel events** et **Custom events**. Il faut environ 24 h avant les premiers graphiques. Studio n'envoie rien.
+
+| Entonnoir | Question | Étapes |
+| --- | --- | --- |
+| Onboarding | Où les nouveaux abandonnent le tutoriel ? | arrivée, bienvenue, cadeau, creuser, déposer, révéler, fin |
+| Progression | Jusqu'où va un joueur ? | 1, 3, 10 reliques restaurées, amélioration, 25 % et 100 % des pièces, Rebirth 1, 2, 3, 5, 10, 20 |
+| DigLoop | La boucle du Gouffre est-elle finie ? | bloc cassé, Gangue trouvée, déposée, relique révélée |
+| RobuxPurchase | Où perd-on les acheteurs ? | fenêtre ouverte, article touché, fenêtre Roblox, acheté |
+| Rebirth | Qu'est-ce qui bloque un niveau ? | niveau commencé, fenêtre ouverte, conditions remplies, fait |
+| Tomb | Qui va au Tombeau et qui gagne ? | ouvert, porte passée, Fouille commencée, boss, victoire |
+| Crates | Les caisses sont-elles comprises ? | fenêtre ouverte, caisse possédée, caisse ouverte |
+| DailyQuests | Les quêtes sont-elles faites ? | reçues, une finie, une réclamée, toutes réclamées |
+
+Événements en plus : `LeftGame` (minutes jouées, étape du tutoriel, lieu, Rebirth au moment du départ), `WindowOpened` (fenêtres découvertes), `RobuxItemTapped` (articles qui attirent), `TutorialSkipped`.
+
+- Limite Roblox : 10 entonnoirs. 8 utilisés, le 9e est pour l'event du Nouvel An, 1 libre.
+- Ne jamais renuméroter une étape publiée : ajouter à la fin.
+- Une étape sautée est validée d'office par Roblox. « Passer » dans le tutoriel compte donc comme une étape faite : comparer avec `TutorialSkipped`.

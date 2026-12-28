@@ -23,6 +23,7 @@ local BoostService = require(script.Parent.BoostService)
 local CrateService = require(script.Parent.CrateService)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
+local FunnelService = require(script.Parent.FunnelService)
 local MovementService = require(script.Parent.MovementService)
 local MuseumService = require(script.Parent.MuseumService)
 local PitService = require(script.Parent.PitService)
@@ -153,6 +154,7 @@ local function onPassFinished(player: Player, gamePassId: number, wasPurchased: 
 				if granted then
 					DataService.saveNow(player)
 					notify(player, "ok.shop.purchased")
+					FunnelService.purchased(player)
 				end
 				return
 			end
@@ -298,7 +300,18 @@ local function processReceipt(info: { [string]: any }): Enum.ProductPurchaseDeci
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
 	notify(player, "ok.shop.purchased")
+	FunnelService.purchased(player)
 	return Enum.ProductPurchaseDecision.PurchaseGranted
+end
+
+local function promptPass(player: Player, gamePassId: number)
+	MarketplaceService:PromptGamePassPurchase(player, gamePassId)
+	FunnelService.promptShown(player)
+end
+
+local function promptProduct(player: Player, productId: number)
+	MarketplaceService:PromptProductPurchase(player, productId)
+	FunnelService.promptShown(player)
 end
 
 -- Intention du client : ouvrir la fenêtre d'achat Roblox d'un article de la boutique.
@@ -321,17 +334,19 @@ local function handleBuy(player: Player, kind: any, id: any)
 		if pass == nil then
 			return
 		end
+		FunnelService.itemTapped(player, id)
 		if pass.gamePassId <= 0 then
 			notify(player, "err.shop.unavailable")
 		elseif ProductRules.owns(data.passes, id) then
 			notify(player, "err.shop.owned")
 		else
-			MarketplaceService:PromptGamePassPurchase(player, pass.gamePassId)
+			promptPass(player, pass.gamePassId)
 		end
 	elseif kind == "season" then
 		if id ~= "premium" then
 			return
 		end
+		FunnelService.itemTapped(player, "seasonPremium")
 		local phase = SeasonRules.phase(os.time())
 		if Season.Current.premiumGamePassId <= 0 then
 			notify(player, "err.shop.unavailable")
@@ -340,23 +355,25 @@ local function handleBuy(player: Player, kind: any, id: any)
 		elseif data.season.premium then
 			notify(player, "err.shop.owned")
 		else
-			MarketplaceService:PromptGamePassPurchase(player, Season.Current.premiumGamePassId)
+			promptPass(player, Season.Current.premiumGamePassId)
 		end
 	elseif kind == "potion" then
 		local potion = ProductRules.getPotion(id)
 		if potion == nil then
 			return
 		end
+		FunnelService.itemTapped(player, id)
 		if potion.productId <= 0 then
 			notify(player, "err.shop.unavailable")
 		else
-			MarketplaceService:PromptProductPurchase(player, potion.productId)
+			promptProduct(player, potion.productId)
 		end
 	elseif kind == "item" then
 		local item = ProductRules.getItem(id)
 		if item == nil then
 			return
 		end
+		FunnelService.itemTapped(player, id)
 		if item.productId <= 0 then
 			notify(player, "err.shop.unavailable")
 		elseif item.random == true and player:GetAttribute("PaidRandomRestricted") ~= false then
@@ -373,19 +390,20 @@ local function handleBuy(player: Player, kind: any, id: any)
 		elseif item.kind == "alarm" and recentAlarmBuys(player.UserId) >= (item.maxPerHour or 3) then
 			notify(player, "err.shop.limit")
 		else
-			MarketplaceService:PromptProductPurchase(player, item.productId)
+			promptProduct(player, item.productId)
 		end
 	elseif kind == "pack" then
 		local pack = ProductRules.getPack(id)
 		if pack == nil then
 			return
 		end
+		FunnelService.itemTapped(player, id)
 		if pack.productId <= 0 then
 			notify(player, "err.shop.unavailable")
 		elseif pack.oneTime == true and (data == nil or data.starterBought) then
 			notify(player, "err.shop.owned") -- offre unique déjà prise : la fenêtre d'achat n'est même pas ouverte
 		else
-			MarketplaceService:PromptProductPurchase(player, pack.productId)
+			promptProduct(player, pack.productId)
 		end
 	end
 end
