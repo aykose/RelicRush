@@ -195,7 +195,8 @@ local function classicSpecs(p)
 	elseif n == "Floor" or n == "Ceiling" then
 		local base = if n == "Floor" then pos + Vector3.new(0, s.Y / 2, 0) else pos - Vector3.new(0, s.Y / 2 + 1.5, 0)
 		local nx, nz = math.max(1, math.round(s.X / 20)), math.max(1, math.round(s.Z / 17.5))
-		local scale = Vector3.new(s.X / nx / 20, 1, s.Z / nz / 17.5)
+		-- Les modèles font 19,96 x 17,46 : agrandis d'un cheveu pour se toucher (sinon le vide se voit entre deux dalles)
+		local scale = Vector3.new(s.X / nx / 19.95, 1, s.Z / nz / 17.45)
 		local out = {}
 		for i = 1, nx do
 			for k = 1, nz do
@@ -222,7 +223,7 @@ local function classicSpecs(p)
 			table.insert(out, {
 				if i % 2 == 0 then "c_wallB" else "c_wallA",
 				base * CFrame.new((i - 0.5) * long / count - long / 2, 0, 0),
-				Vector3.new(long / count / 20, 1, 1),
+				Vector3.new(long / count / 19.98, 1, 1),
 			})
 		end
 		return out
@@ -337,6 +338,24 @@ local function core(p)
 	}
 end
 
+-- Poteau sombre derrière chaque angle d'une salle classique : bouche le jour entre deux murs
+local function cornerPost(floor, sx, sz)
+	local s = floor.Size
+	local q = Instance.new("Part")
+	q.Name = "Core"
+	q.Anchored, q.CanCollide, q.CanTouch, q.CastShadow = true, false, false, false
+	q.Material, q.Color = Enum.Material.Wood, Color3.fromRGB(92, 50, 28)
+	q.Size = Vector3.new(1.6, 18, 1.6)
+	q.CFrame = floor.CFrame * CFrame.new(sx * (s.X / 2 + 0.75), s.Y / 2 + 9, sz * (s.Z / 2 + 0.75))
+	q.Parent = root
+	return {
+		destroy = function()
+			q:Destroy()
+		end,
+		fade = function() end,
+	}
+end
+
 local function dress(p)
 	if dressed[p] or not p:IsA("BasePart") then
 		return
@@ -410,6 +429,10 @@ local function dress(p)
 			end
 			if string.sub(p.Name, 1, 4) == "Wall" or p.Name == "Ceiling" then
 				table.insert(entry.parts, core(p))
+			elseif p.Name == "Floor" and classic(p) and string.sub(p.Parent.Name, 1, 4) == "Room" then
+				for _, c in { { -1, -1 }, { -1, 1 }, { 1, -1 }, { 1, 1 } } do
+					table.insert(entry.parts, cornerPost(p, c[1], c[2]))
+				end
 			end
 			if isBrazier then
 				entry.flame = addFlame(bottom(p) * CFrame.new(0, 4.1, 0), false)
@@ -766,7 +789,7 @@ local function tiles(p, out)
 			table.insert(out, {
 				"m_sol",
 				p.CFrame * CFrame.new((i - 0.5) * s.X / nx - s.X / 2, s.Y / 2 + 0.02, (k - 0.5) * s.Z / nz - s.Z / 2),
-				Vector3.new(s.X / nx / 15.5, 1, s.Z / nz / 14.6),
+				Vector3.new(s.X / nx / 15.46, 1, s.Z / nz / 14.56), -- un cheveu plus grand : pas de jour entre deux dalles
 			})
 		end
 	end

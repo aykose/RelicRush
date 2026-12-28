@@ -217,13 +217,13 @@ function LabyrinthService.prepare(model: Model, layout: LabyrinthRules.Layout): 
 end
 
 -- Apparence d'une dalle selon son état : repos, avertissement (orange) ou frappe (rouge vif).
--- Aspect d'une dalle d'énigme : éteinte (pierre dorée sombre), allumée (néon or), résolue (néon vert).
+-- Aspect d'une dalle d'énigme : éteinte (dorée, comme le dit la consigne), allumée (néon or), résolue (néon vert).
 function LabyrinthService.setPlateLook(plate: Plate, state: string)
-	plate.part.Material = if state == "off" then Enum.Material.Slate else Enum.Material.Neon
+	plate.part.Material = if state == "off" then Enum.Material.SmoothPlastic else Enum.Material.Neon
 	plate.part.Color = if state == "solved"
 		then Color3.fromRGB(80, 220, 120)
 		elseif state == "lit" then Color3.fromRGB(255, 205, 60)
-		else Color3.fromRGB(150, 116, 52)
+		else Color3.fromRGB(214, 158, 46)
 end
 
 function LabyrinthService.setTileLook(tile: Tile, state: string)

@@ -62,7 +62,7 @@ for rid in sorted(rep):
     canv.append("\t},")
 canv += keep_cadres(cs, ce) + [lines[ce]]
 
-alias = ["RelicModels.Aliases = {", '\tspecial_painting = "cadre_orne", -- « Le Tableau » : le grand cadre orné de la Fouille Classique', lines[ae]]
+alias = ["RelicModels.Aliases = {", '\tspecial_painting = "art_starry_night", -- « Le Tableau » : celui que la Fouille Classique montre (icône et morceaux)', lines[ae]]
 
 new = lines[:ms] + meshes + lines[me + 1:cs] + canv + lines[ce + 1:as_] + alias + lines[ae + 1:]
 open(cfg, "w", encoding="utf-8", newline="\n").write("\n".join(new))

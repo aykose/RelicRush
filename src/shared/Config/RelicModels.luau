@@ -296,8 +296,14 @@ RelicModels.Meshes = {
 	},
 	-- « Le Sarcophage d'or » (relique de la Fouille d'Égypte, 2026-12-21) : même maillage, en or massif, pour le distinguer d'un coup d'œil.
 	special_sarcophagus = {
-		mesh = "rbxassetid://76430936362846",
-		size = Vector3.new(0.4496, 1.0000, 0.3083),
+		mesh = "rbxassetid://97848793333407",
+		size = Vector3.new(0.4434, 1.0000, 0.3990),
+		color = Color3.fromRGB(242, 190, 58),
+	},
+	-- « La Relique du Conservateur » (Rebirth 20, 2026-12-28) : statue en or du boss de la Fouille Classique.
+	special_curator = {
+		mesh = "rbxassetid://140653798318307",
+		size = Vector3.new(0.4279, 1.0000, 0.3335),
 		color = Color3.fromRGB(242, 190, 58),
 	},
 	egypt_scarab = {
@@ -482,7 +488,7 @@ RelicModels.Canvases = {
 } :: { [string]: Canvas }
 
 RelicModels.Aliases = {
-	special_painting = "cadre_orne", -- « Le Tableau » : le grand cadre orné de la Fouille Classique
+	special_painting = "art_starry_night", -- « Le Tableau » : celui que la Fouille Classique montre (icône et morceaux)
 } :: { [string]: string }
 
 -- Hauteur d'affichage d'une relique en studs (la plus grande dimension normalisée vaut 1 : on multiplie).

@@ -239,15 +239,17 @@ function SeasonUI.start()
 			Size = UDim2.fromOffset(36, 36),
 			ImageTransparency = if isClaimed then 0.35 else 0,
 		})
-		BaseUI.fit(label(frame, {
+		local rewardLabel = label(frame, {
 			AnchorPoint = Vector2.new(0, 0.5),
 			Position = UDim2.new(0, 52, 0.5, 0),
-			Size = UDim2.new(1, -52 - 102, 0, 22),
-			TextSize = 16,
+			Size = UDim2.new(1, -52 - 102, 0, 36), -- deux lignes : « Titre : Grand Conservateur » reste lisible sur un petit téléphone
+			TextScaled = true,
+			TextWrapped = true,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextColor3 = C.TEXT,
 			Text = rewardText(reward),
-		}))
+		})
+		new("UITextSizeConstraint", { MaxTextSize = 16 }, rewardLabel)
 		local status = new("TextButton", {
 			AnchorPoint = Vector2.new(1, 0.5),
 			Position = UDim2.new(1, -8, 0.5, 0),

@@ -183,7 +183,7 @@ function CatalogueUI.start()
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 	}, content)
 	new("UIGridLayout", {
-		CellSize = UDim2.fromOffset(104, 88),
+		CellSize = UDim2.fromOffset(100, 88), -- 5 colonnes : la grille remplit toute la largeur
 		CellPadding = UDim2.fromOffset(8, 8),
 		SortOrder = Enum.SortOrder.LayoutOrder,
 	}, grid)

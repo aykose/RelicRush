@@ -326,6 +326,10 @@ local function setup()
 			local local_ = plate.part.CFrame:PointToObjectSpace(root.Position)
 			local half = plate.part.Size.X / 2 + TRIGGER_MARGIN
 			local inside = math.abs(local_.X) <= half and math.abs(local_.Z) <= half and math.abs(local_.Y) <= 6
+			-- Une fenêtre est déjà ouverte : la plaque attend (jamais deux fenêtres), elle s'ouvre à la fermeture si on est encore dessus.
+			if inside and not plate.inside and BaseUI.anyPanelOpen() then
+				continue
+			end
 			if inside ~= plate.inside then
 				plate.inside = inside
 				-- La plaque s'éclaire quand on est dessus.
