@@ -199,12 +199,13 @@ function PitData.addToBag(state: PitState, id: string, gangue: Gangue, capacity:
 	return true
 end
 
--- Récompense déposée DIRECTEMENT dans la file de l'Atelier (Tombeau, parrainage...) : ne dépend pas de la place dans le sac.
-function PitData.addToWorkshop(state: PitState, id: string, gangue: Gangue): boolean
+-- Gangue OFFERTE (Rebirth, Tombeau, dynamite) : dans le sac même plein, pour que le joueur la raffine lui-même (2026-12-28 : posée dans
+-- l'Atelier, elle s'ouvrait toute seule derrière l'écran de Rebirth). Jamais perdue ; creuser attend que le sac repasse sous sa capacité.
+function PitData.addGift(state: PitState, id: string, gangue: Gangue): boolean
 	if PitData.total(state) >= MAX_GANGUES or state.gangues[id] ~= nil then
 		return false
 	end
-	gangue.state = "queued"
+	gangue.state = "bag"
 	gangue.order = state.nextOrder
 	state.nextOrder += 1
 	state.gangues[id] = gangue

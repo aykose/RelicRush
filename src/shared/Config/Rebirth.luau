@@ -29,7 +29,7 @@ export type Level = {
 
 -- Cadeau versé avec le Rebirth (2026-12-27, demande du propriétaire : « il faut un intérêt à faire des Rebirths, plus que les 8 % »).
 export type Gift = {
-	gangues: { size: string, count: number }?, -- posées dans l'Atelier ; leur relique est tirée au sort selon GangueWeights
+	gangues: { size: string, count: number }?, -- mises dans le sac ; leur relique est tirée au sort selon GangueWeights
 	crate: { id: string, count: number }?, -- Config/Crates : "basic" ou "choice" (Caisse d'Aile)
 	dynamite: number?, -- fait découvrir la dynamite (vendue en boutique)
 	luckMinutes: number?, -- potion de chance x2 pour tout le serveur

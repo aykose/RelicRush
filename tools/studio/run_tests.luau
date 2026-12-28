@@ -2410,6 +2410,7 @@ do
 		check("DevHooks et un joueur présents (lancer en Play)", false, true)
 	else
 		hooks:Invoke("grantTombGangue", player)
+		check("Gangue du Tombeau dans le sac : le joueur l'ouvre lui-même", hooks:Invoke("depositBag", player), true)
 		task.wait(1.5)
 		local museum = nil
 		for _, m in workspace.Museums:GetChildren() do

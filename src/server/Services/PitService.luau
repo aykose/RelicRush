@@ -576,7 +576,7 @@ local function reward(player: Player, block: PitRules.Block, blast: Blast?)
 		if gangue ~= nil then
 			gangue.paid = true
 			local id = HttpService:GenerateGUID(false)
-			if PitData.addToBag(data.pit, id, gangue, capacity) or PitData.addToWorkshop(data.pit, id, gangue) then
+			if PitData.addGift(data.pit, id, gangue) then
 				blast.gangues += 1
 				FunnelService.gangueFound(player)
 			end
@@ -941,9 +941,9 @@ local function handleBuy(player: Player, kind: any)
 	local mine = playerSite(data.rebirths)
 	local price: number? = nil
 	if kind == "pickaxe" then
-		price = ToolRules.nextPickaxePrice(data.pit.pickaxe, mine)
+		price = ToolRules.nextPickaxePrice(data.pit.pickaxe, mine, data.rebirths)
 	elseif kind == "backpack" then
-		price = ToolRules.nextBackpackPrice(data.pit.backpack, mine)
+		price = ToolRules.nextBackpackPrice(data.pit.backpack, mine, data.rebirths)
 	elseif kind == "table" then
 		price = RestoreRules.nextTablePrice(data.pit.tables, mine.coinScale)
 	elseif kind == "speed" then
@@ -1110,17 +1110,16 @@ function PitService.grantTombGangue(player: Player): boolean
 		end
 	end
 	local gangue = rollGangue(player, rarity, BoostService.rarityLuck())
-	if gangue == nil or not PitData.addToWorkshop(data.pit, HttpService:GenerateGUID(false), gangue) then
+	if gangue == nil or not PitData.addGift(data.pit, HttpService:GenerateGUID(false), gangue) then
 		return false
 	end
-	PitData.startJobs(data.pit, os.time(), durationFor(data))
 	publishMine(player)
 	local rarityDef = RelicInfo.getRarity(gangue.rarity)
 	AnalyticsHub.event(player, "TombRewarded", if rarityDef ~= nil then rarityDef.order else 0)
 	return true
 end
 
--- Cadeau d'un Rebirth : `count` Gangues de cette taille dans l'Atelier (jamais perdues, même sac plein). Rend le nombre versé. Aucun yield.
+-- Cadeau d'un Rebirth : `count` Gangues de cette taille dans le sac (jamais perdues, même sac plein). Rend le nombre versé. Aucun yield.
 function PitService.grantGiftGangues(player: Player, size: string, count: number): number
 	local data = DataService.get(player)
 	if data == nil or not enabled() then
@@ -1130,12 +1129,11 @@ function PitService.grantGiftGangues(player: Player, size: string, count: number
 	for _ = 1, count do
 		local rarity = RebirthRules.rollGangueRarity(size, rng:NextNumber())
 		local gangue = rollGangue(player, rarity, 1)
-		if gangue ~= nil and PitData.addToWorkshop(data.pit, HttpService:GenerateGUID(false), gangue) then
+		if gangue ~= nil and PitData.addGift(data.pit, HttpService:GenerateGUID(false), gangue) then
 			granted += 1
 		end
 	end
 	if granted > 0 then
-		PitData.startJobs(data.pit, os.time(), durationFor(data))
 		publishMine(player)
 	end
 	return granted
@@ -1283,6 +1281,12 @@ function PitService.start()
 			end
 		end
 	end)
+end
+
+-- Vide le sac sans être au musée (tests Studio, DevHooks).
+function PitService.debugDeposit(player: Player): boolean
+	local data = DataService.get(player)
+	return data ~= nil and deposit(player, data)
 end
 
 -- Studio SEULEMENT (DevHooks) : compte le Noyau comme creusé, pour tester le Tombeau sans vider le Gouffre.

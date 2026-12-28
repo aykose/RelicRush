@@ -36,21 +36,26 @@ function ToolRules.hitDamage(level: number, site: Pit.Site, renown: number, heal
 	return math.min(raw, math.ceil(health / hits))
 end
 
--- Prix du niveau SUIVANT (nil = niveau max). Le prix suit l'échelle de pièces du Site.
-function ToolRules.nextPickaxePrice(level: number, site: Pit.Site): number?
+-- Hausse des prix de la pioche et du sac selon le nombre de Rebirths, plafonnée.
+function ToolRules.priceFactor(rebirths: number): number
+	return 1 + math.min(Tools.Rules.rebirthPriceMax, Tools.Rules.rebirthPriceBonus * math.max(0, rebirths))
+end
+
+-- Prix du niveau SUIVANT (nil = niveau max). Le prix suit l'échelle de pièces du Site et le nombre de Rebirths.
+function ToolRules.nextPickaxePrice(level: number, site: Pit.Site, rebirths: number): number?
 	local nextOne = Tools.Pickaxes[level + 1]
 	if nextOne == nil then
 		return nil
 	end
-	return nextOne.price * site.coinScale
+	return math.round(nextOne.price * site.coinScale * ToolRules.priceFactor(rebirths))
 end
 
-function ToolRules.nextBackpackPrice(level: number, site: Pit.Site): number?
+function ToolRules.nextBackpackPrice(level: number, site: Pit.Site, rebirths: number): number?
 	local nextOne = Tools.Backpacks[level + 1]
 	if nextOne == nil then
 		return nil
 	end
-	return nextOne.price * site.coinScale
+	return math.round(nextOne.price * site.coinScale * ToolRules.priceFactor(rebirths))
 end
 
 function ToolRules.capacity(level: number, hasBigBackpackPass: boolean): number

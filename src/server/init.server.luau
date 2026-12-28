@@ -229,6 +229,9 @@ if game:GetService("RunService"):IsStudio() then
 		grantTombGangue = function(player: Player)
 			return PitService.grantTombGangue(player)
 		end,
+		depositBag = function(player: Player)
+			return PitService.debugDeposit(player)
+		end,
 		tombEntry = function(player: Player, action: string?)
 			if action == "mark" then
 				PitService.markTombEntry(player)

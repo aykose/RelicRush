@@ -196,13 +196,14 @@ function UpgradesUI.start()
 		if mine == nil or currentSite == nil then
 			return
 		end
+		local rebirths = (player:GetAttribute("Rebirths") :: number?) or 0
 		local pickaxe = ToolRules.pickaxe(mine.pickaxe)
 		show(
 			rows.pickaxe,
 			"upgrades.pickaxe",
 			mine.pickaxe,
 			text("upgrades.pickaxe.desc", text(pickaxe.nameKey)),
-			ToolRules.nextPickaxePrice(mine.pickaxe, currentSite)
+			ToolRules.nextPickaxePrice(mine.pickaxe, currentSite, rebirths)
 		)
 		local backpack = ToolRules.backpack(mine.backpack)
 		show(
@@ -214,7 +215,7 @@ function UpgradesUI.start()
 				text(backpack.nameKey),
 				mine.capacity or ToolRules.capacity(mine.backpack, false)
 			),
-			ToolRules.nextBackpackPrice(mine.backpack, currentSite)
+			ToolRules.nextBackpackPrice(mine.backpack, currentSite, rebirths)
 		)
 		show(
 			rows.table,

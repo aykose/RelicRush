@@ -17,15 +17,15 @@ Restore.Durations = {
 Restore.Tables = {
 	startCount = 1,
 	maxCount = 4,
-	prices = { 2_000, 25_000, 250_000 }, -- 2e, 3e et 4e table
+	prices = { 3_000, 40_000, 400_000 }, -- 2e, 3e et 4e table
 }
 
 -- Améliorations de vitesse (multiplicateur de vitesse, prix du niveau).
 Restore.SpeedLevels = {
 	{ factor = 1, price = 0 },
-	{ factor = 1.25, price = 5_000 },
-	{ factor = 1.5, price = 60_000 },
-	{ factor = 2, price = 500_000 },
+	{ factor = 1.25, price = 8_000 },
+	{ factor = 1.5, price = 100_000 },
+	{ factor = 2, price = 800_000 },
 } :: { { factor: number, price: number } }
 
 Restore.Rules = {

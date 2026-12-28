@@ -91,8 +91,8 @@ function SimPlayer.run(seed: number, renown: number?, verbose: boolean?): (numbe
 		local bought = true
 		while bought do
 			bought = false
-			local p = ToolRules.nextPickaxePrice(pick, site)
-			local b = ToolRules.nextBackpackPrice(bag, site)
+			local p = ToolRules.nextPickaxePrice(pick, site, renown)
+			local b = ToolRules.nextBackpackPrice(bag, site, renown)
 			local tp = RestoreRules.nextTablePrice(tables, site.coinScale)
 			if p and coins >= p then
 				coins -= p

@@ -1380,3 +1380,5 @@ Choix du propriétaire entre le masque et le sarcophage : le sarcophage.
   Rien n'est effacé : revenir à « PlayerData_v4 » rend les anciennes données. Effet à la prochaine publication.
 - 2026-12-28 : 7 entonnoirs en plus de l'accueil (`docs/FUNNELS.md`). L'accueil commence maintenant par l'arrivée : ses étapes sont décalées d'un numéro.
 - 2026-12-28 : une relique exigée par le Rebirth compte aussi dans la Réserve, et y est gardée (remplace la règle du 2026-12-22 « seulement au musée »). Vu sur la sauvegarde d'un testeur : 6 M de pièces, Rebirth 0.
+- 2026-12-28 : les Gangues offertes (Rebirth, Tombeau, dynamite) vont dans le sac, même plein, et non plus dans l'Atelier : le joueur les ouvre lui-même.
+- 2026-12-28 : prix relevés (pioche 4 à 12 : x1,4 à x2,5 ; sac, tables, vitesse : environ x1,6), plus +10 % par Rebirth sur la pioche et le sac (plafond +50 %). Simulateur : Rebirth 1 de 27 à 32 min, pioche 8 de 16 à 22 min.
