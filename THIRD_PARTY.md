@@ -9,10 +9,18 @@
 
 ## Claude Code skills (`.claude/skills/`)
 
-Development tools only: never shipped in the game. `conseil` and `relicrush-ui` were made for this project; the others are third-party
-and keep their own terms (see each folder).
+Development tools. The game itself also uses icons listed by `stud-ui-clean-roblox` (`src/shared/Config/Icons.luau`). `conseil` and `relicrush-ui` were made for this project. The others are third-party;
+origins checked on 2026-12-24 by comparing the files with the source repositories. License texts: `licenses/skills/`.
 
-- `building-maps`, `roblox-design-consultant`: https://github.com/ohzw/roblox-dev-skills
-- `roblox-animation`, `roblox-user-interfaces`, `roblox-vfx`: https://github.com/nonlooped/roblox-suite
-- `roblox-gui`: https://github.com/sentinelcore/roblox-skills
-- `roblox-ui`, `stud-ui-clean-roblox` and the `blender-*` skills: community skills added on 2026-11-09, some modified (external-API scripts removed)
+| Skill | Source | License |
+| --- | --- | --- |
+| `building-maps`, `roblox-design-consultant` | https://github.com/ohzw/roblox-dev-skills | MIT |
+| `roblox-animation`, `roblox-user-interfaces`, `roblox-vfx` | https://github.com/nonlooped/roblox-suite | MIT |
+| `stud-ui-clean-roblox` | https://github.com/TemporaryLooker22/Stud-UI-Clean-Roblox | MIT |
+| `roblox-ui` | https://github.com/SyphoDev-yt/roblox-ai-skills, by [SyphoDev on YouTube](https://www.youtube.com/@SyphoDev) | SyphoDev free licence (free sharing with a link to the channel, no resale) |
+| `roblox-gui` | https://github.com/sentinelcore/roblox-skills | No license stated |
+| `blender-asset-qa`, `blender-core`, `blender-export-pipelines`, `blender-game-optimization`, `blender-hardsurface-modeling`, `blender-texture-baking` | https://github.com/EL4CTEO/blender-skills | MIT |
+| `blender-lowpoly-style`, `blender-prop-artist`, `blender-qa-review`, `blender-uv-workflow` (some files modified) | https://github.com/arjun988/blender-skills | MIT |
+| `blender-lpm-skill` | https://github.com/ozanzeng/blender-LPM-skill | MIT |
+| `blender-asset-studio` | https://github.com/new-experement/blender-asset-studio | MIT |
+| `blender-image-to-3d` | https://github.com/majidmanzarpour/blender-game-skills | MIT |
