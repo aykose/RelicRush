@@ -841,8 +841,8 @@ local function museumSpecs(p, m)
 		},
 			"wood"
 	elseif p.Parent and p.Parent.Name == "Facade" then
-		if near(s.Y, 6.75) and s.X > 60 and not near(s.Z, 6.75) then
-			return { { "m_fronton", p.CFrame, 1, true } }
+		if near(s.Y, 6.75) and s.X > 50 and not near(s.Z, 6.75) then
+			return { { "m_fronton", p.CFrame, Vector3.new(s.X / 72.9, 1, 1), true } }
 		elseif s.X > 4 and not near(s.X, 6.75) and near(s.Y, 6.75) and near(s.Z, 6.75) then
 			return {
 				{

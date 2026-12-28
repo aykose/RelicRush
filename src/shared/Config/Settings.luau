@@ -102,7 +102,15 @@ Settings.Museum = {
 		upperFrom = 19.5, -- une pièce qui commence ici ou plus haut appartient au bandeau du 2e niveau
 		crownFrom = 42.4, -- ... ou à la couronne (corniche, fronton) si elle commence ici ou plus haut
 		shaftSlack = 6, -- un fût de colonne finit à moins de ça sous la couronne
+		frontScale = 0.77, -- largeur de la façade avant par rapport à la place (75,6 -> 58 studs) : laisse un passage entre deux musées
 		vaultDepth = 3, -- au-delà du mur du fond de plus de ça : salle des coffres (ne monte pas)
+	},
+	-- Toit des musées de joueurs (MuseumService.buildRoof, 2026-12-28) : `rise` = hauteur du faîte au-dessus du plafond.
+	roof = {
+		rise = 9,
+		color = Color3.fromRGB(122, 30, 42), -- bordeaux de l'Aile Classique
+		trim = Color3.fromRGB(232, 182, 76), -- or
+		ceiling = Color3.fromRGB(242, 230, 208), -- ivoire
 	},
 }
 

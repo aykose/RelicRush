@@ -9,6 +9,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local BaseUI = require(script.Parent.BaseUI)
 local Controls = require(ReplicatedStorage.Shared.Config.Controls)
 local ConveyorView = require(script.Parent.ConveyorView)
 local EgyptUI = require(script.Parent.EgyptUI)
@@ -45,16 +46,20 @@ local function createModel(): BasePart
 	part.CastShadow = false
 	part.Material = Enum.Material.Neon
 
+	-- Plaque plus petite sur téléphone : à taille fixe, celles des deux rangées se recouvraient.
+	local camera = workspace.CurrentCamera
+	local scale = if camera then math.clamp(camera.ViewportSize.Y / 700, 0.72, 1) else 1
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Label"
-	gui.Size = UDim2.fromOffset(170, 38)
-	gui.StudsOffset = Vector3.new(0, 3.6 + RelicModels.displayStuds * (RelicModels.beltScale - 1) / 2, 0) -- au-dessus du modèle agrandi (6 x beltScale studs de haut)
+	gui.Size = UDim2.fromOffset(170 * scale, 64 * scale) -- nom (38) puis revenu (24)
+	gui.SizeOffset = Vector2.new(0, 13 / 64) -- la plaque grandit vers le haut : elle ne descend pas sur la relique
+	gui.StudsOffset = Vector3.new(0, 4 + RelicModels.displayStuds * (RelicModels.beltScale - 1) / 2, 4) -- au-dessus du modèle agrandi (6 x beltScale studs de haut) et 4 studs vers la caméra : la relique ne cache pas le revenu
 	gui.AlwaysOnTop = false
 	gui.MaxDistance = 45
 
 	local text = Instance.new("TextLabel")
 	text.Name = "Text"
-	text.Size = UDim2.fromScale(1, 1)
+	text.Size = UDim2.new(1, 0, 0, 38 * scale)
 	-- Plaque cartoon : fond violet foncé translucide, coins ronds, nom dans la couleur de la rareté.
 	text.BackgroundColor3 = Color3.fromRGB(58, 31, 51)
 	text.BackgroundTransparency = 0.2
@@ -75,6 +80,27 @@ local function createModel(): BasePart
 	stroke.Color = Color3.fromRGB(58, 31, 51)
 	stroke.Thickness = 2
 	stroke.Parent = text
+
+	-- Revenu par seconde, juste sous le nom (2026-12-28) : on voit d'un coup d'œil quelle relique vendre.
+	local income = Instance.new("TextLabel")
+	income.Name = "Income"
+	income.AnchorPoint = Vector2.new(0.5, 1)
+	income.Position = UDim2.fromScale(0.5, 1)
+	income.Size = UDim2.fromOffset(0, 24 * scale)
+	income.AutomaticSize = Enum.AutomaticSize.X
+	income.BackgroundColor3 = BaseUI.Colors.OUTLINE
+	income.BackgroundTransparency = 0.1
+	income.TextColor3 = BaseUI.Colors.GOLD_LIGHT
+	income.TextSize = math.round(19 * scale)
+	income.Font = Enum.Font.FredokaOne
+	income.Parent = gui
+	local incomeCorner = Instance.new("UICorner")
+	incomeCorner.CornerRadius = UDim.new(1, 0)
+	incomeCorner.Parent = income
+	local incomePadding = Instance.new("UIPadding")
+	incomePadding.PaddingLeft = UDim.new(0, 10)
+	incomePadding.PaddingRight = UDim.new(0, 10)
+	incomePadding.Parent = income
 
 	gui.Parent = part
 
@@ -189,6 +215,15 @@ local function applyStealPrompt(model: BasePart)
 	prompt.Enabled = canSteal
 end
 
+-- Écrit le revenu sous le nom ; nil le cache (relique d'entraînement, vol en cours).
+local function setIncome(gui: Instance, perSecond: number?)
+	local income = gui:FindFirstChild("Income") :: TextLabel
+	income.Visible = perSecond ~= nil
+	if perSecond ~= nil then
+		income.Text = Locale.get(Players.LocalPlayer.LocaleId, "ui.perSecondPlus", Format.number(perSecond))
+	end
+end
+
 -- Reconstruit l'affichage d'un socle depuis ses attributs.
 local function update(pedestal: Instance)
 	clear(pedestal) -- l'ancien modèle part toujours d'abord : pas de fantôme après un vol ou un retrait
@@ -222,6 +257,11 @@ local function update(pedestal: Instance)
 		then description.name .. " " .. Locale.get(Players.LocalPlayer.LocaleId, "ui.stolen")
 		else description.name
 	label.TextColor3 = EgyptUI.readable(description.color)
+	-- Même revenu de base que « Mes reliques » ; un coffre n'en rapporte qu'une part.
+	local factor = if type(slotId) == "number" and VaultRules.isVaultSlot(slotId)
+		then VaultRules.incomeFactor(slotId)
+		else 1
+	setIncome(gui, if stolen then nil else math.floor(description.income * factor))
 	model.Parent = folder
 	model:SetAttribute("OwnerUserId", pedestal:GetAttribute("OwnerUserId"))
 	model:SetAttribute("Stolen", if stolen then true else nil)
@@ -358,6 +398,7 @@ function MuseumView.showStatic(pedestal: BasePart, itemId: string)
 	local label = gui:FindFirstChild("Text") :: TextLabel
 	label.Text = description.name
 	label.TextColor3 = EgyptUI.readable(description.color)
+	setIncome(gui, nil)
 	model.Parent = folder
 	model.CFrame = CFrame.new(pedestal.Position + Vector3.new(0, DISPLAY_HEIGHT, 0))
 	model:SetAttribute("ItemId", itemId)

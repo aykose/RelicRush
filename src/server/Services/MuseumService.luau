@@ -17,6 +17,7 @@ local ProductRules = require(ReplicatedStorage.Shared.ProductRules)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local Look = require(ReplicatedStorage.Shared.Config.Look)
+local FacadeRules = require(ReplicatedStorage.Shared.FacadeRules)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local VaultRules = require(ReplicatedStorage.Shared.VaultRules)
 local MuseumLayout = require(ReplicatedStorage.Shared.MuseumLayout)
@@ -191,6 +192,8 @@ function MuseumService.assign(player: Player)
 	end
 end
 
+local buildFloors: (model: Model, floorRoot: BasePart, count: number) -> ()
+
 -- Libère le musée du joueur : plus de propriétaire, socles vidés. La sauvegarde n'est pas touchée.
 -- Idempotent ; protégé pour qu'une erreur sur un socle ne laisse pas le reste en l'état.
 local function release(player: Player)
@@ -218,14 +221,17 @@ local function release(player: Player)
 		end
 		setSignText(model, "")
 		-- Étages construits à la demande (6 socles chacun), leurs escaliers et lampadaires : détruits, le musée suivant repart de son rez-de-chaussée.
-		for _, name in { "UpperFloors", "Lights" } do
+		for _, name in { "UpperFloors", "Lights", "Roof" } do
 			local built = model:FindFirstChild(name)
 			if built ~= nil then
 				built:Destroy()
 			end
 		end
 		model:SetAttribute("FloorCount", nil)
-		MuseumFacade.apply(model, 1)
+		local floor = model:FindFirstChild("Floor")
+		if floor ~= nil and floor:IsA("BasePart") then
+			buildFloors(model, floor, 1) -- rez-de-chaussée, lampes et toit
+		end
 	end)
 	if not ok then
 		warn(`[MuseumService] libération partielle du musée de {player.Name} : {err}`)
@@ -510,7 +516,68 @@ local function buildFloor(model: Model, floorRoot: BasePart, floorIndex: number)
 	group.Parent = folder
 end
 
-local function buildFloors(model: Model, floorRoot: BasePart, count: number)
+-- TOIT (2026-12-28, « il n'y a pas de toit sur la base ») : un plafond posé sur les murs du dernier étage et deux pentes au-dessus, derrière le
+-- fronton. Refait à chaque changement d'étage. La salle des coffres a son propre toit plat, à la hauteur de ses murs.
+local function buildRoof(model: Model, floorRoot: BasePart, floors: number)
+	local old = model:FindFirstChild("Roof")
+	if old ~= nil then
+		old:Destroy()
+	end
+	local look = Settings.Museum.roof
+	local group = Instance.new("Model")
+	group.Name = "Roof"
+	local function dress(part: BasePart, name: string, color: Color3): BasePart
+		part.Name = name
+		part.Anchored = true
+		part.CanTouch = false
+		part.CastShadow = false -- le dôme éclaire l'extérieur ; des ombres de toit noirciraient les musées voisins
+		part.Material = Enum.Material.SmoothPlastic
+		part.TopSurface = Enum.SurfaceType.Smooth
+		part.BottomSurface = Enum.SurfaceType.Smooth
+		part.Color = color
+		part.Parent = group
+		return part
+	end
+	local width, depth = floorRoot.Size.X, floorRoot.Size.Z
+	local thickness = floorRoot.Size.Y
+	-- Même hauteur que la dalle d'un étage de plus : les dalles lumineuses se posent dessous comme aux autres étages.
+	local ceilingY = MuseumLayout.floorOffset(floors) + Settings.Museum.floorHeight
+	local ceiling = dress(Instance.new("Part"), "Ceiling", look.ceiling)
+	ceiling.Size = Vector3.new(width, thickness, depth)
+	ceiling.CFrame = floorRoot.CFrame * CFrame.new(0, ceilingY, 0)
+	local base = ceilingY + thickness / 2
+	for _, side in { -1, 1 } do
+		-- Le haut d'un WedgePart est du côté +Z : on tourne ce côté vers le faîte.
+		local slope = dress(Instance.new("WedgePart"), "Slope", look.color)
+		slope.Size = Vector3.new(depth, look.rise, width / 2)
+		slope.CFrame = floorRoot.CFrame
+			* CFrame.new(side * width / 4, base + look.rise / 2, 0)
+			* CFrame.Angles(0, -side * math.pi / 2, 0)
+	end
+	local ridge = dress(Instance.new("Part"), "Ridge", look.trim)
+	ridge.Size = Vector3.new(1.2, 1.2, depth)
+	ridge.CFrame = floorRoot.CFrame * CFrame.new(0, base + look.rise, 0)
+
+	local vault = model:FindFirstChild("VaultRoom")
+	local vaultFloor = vault and vault:FindFirstChild("VaultFloor")
+	if vaultFloor ~= nil and vaultFloor:IsA("BasePart") then
+		-- La salle des coffres n'a que deux hauteurs possibles (FacadeRules.plan : elle ne monte jamais au-dessus du dessin d'origine).
+		local facade = Settings.Museum.facade
+		local top = if floors >= facade.designFloors then facade.designTop else FacadeRules.wallTop(1)
+		local lid = dress(Instance.new("Part"), "VaultCeiling", look.color)
+		lid.Size = Vector3.new(vaultFloor.Size.X, thickness, vaultFloor.Size.Z)
+		lid.CFrame = vaultFloor.CFrame * CFrame.new(0, top + thickness / 2, 0)
+		lightPart(
+			group,
+			"VaultLamp",
+			Vector3.new(6, 0.3, 4),
+			vaultFloor.CFrame * CFrame.new(0, facade.groundTop - 1, 0)
+		)
+	end
+	group.Parent = model
+end
+
+function buildFloors(model: Model, floorRoot: BasePart, count: number)
 	local built = model:GetAttribute("FloorCount")
 	local current = if type(built) == "number" then built else 1
 	for floorIndex = current + 1, count do
@@ -520,7 +587,10 @@ local function buildFloors(model: Model, floorRoot: BasePart, count: number)
 	local total = math.max(count, current)
 	MuseumFacade.apply(model, total)
 	for floorIndex = 1, total do
-		buildLighting(model, floorRoot, floorIndex, floorIndex < total)
+		buildLighting(model, floorRoot, floorIndex, true) -- tous couverts : le dernier étage a un toit
+	end
+	if total ~= current or model:FindFirstChild("Roof") == nil then
+		buildRoof(model, floorRoot, total)
 	end
 end
 
@@ -882,7 +952,10 @@ function MuseumService.start()
 			museumCount += 1
 			-- La façade de la place est dessinée pour 2 niveaux : tous les musées démarrent à 1 étage.
 			MuseumFacade.capture(child)
-			MuseumFacade.apply(child, 1)
+			local floor = child:FindFirstChild("Floor")
+			if floor ~= nil and floor:IsA("BasePart") then
+				buildFloors(child, floor, 1)
+			end
 			local vitrines, vaults = 0, 0
 			for _, pedestal in getPedestals(child) do
 				local slot = pedestal:GetAttribute("Slot")

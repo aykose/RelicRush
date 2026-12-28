@@ -31,12 +31,37 @@ local function verticalExtent(rotation: CFrame, size: Vector3): (number, Vector3
 	return x * size.X + y * size.Y + z * size.Z, axis
 end
 
+-- Resserre l'avant (colonnes, fronton, enseigne) vers l'axe du musée : dans la place, les façades de deux musées voisins se croisaient
+-- (2026-12-28, « un petit espace entre les musées »). Les murs et le sol ne bougent pas.
+local function narrowFront(model: Model, floor: BasePart)
+	local scale = Settings.Museum.facade.frontScale
+	local parts: { Instance } = { model:FindFirstChild("Sign") :: Instance }
+	local facade = model:FindFirstChild("Facade")
+	if facade ~= nil then
+		for _, part in facade:GetDescendants() do
+			table.insert(parts, part)
+		end
+	end
+	for _, part in parts do
+		if part:IsA("BasePart") then
+			local relative = floor.CFrame:ToObjectSpace(part.CFrame)
+			if relative.Position.Z < -floor.Size.Z / 2 then -- devant le sol : seulement la façade avant
+				if math.abs(relative.Position.X) < 1 then
+					part.Size *= Vector3.new(scale, 1, 1) -- pièce centrée (fronton, enseigne) : plus étroite
+				end
+				part.CFrame = floor.CFrame * (relative + Vector3.new(relative.Position.X * (scale - 1), 0, 0)) -- colonne : rapprochée, même grosseur
+			end
+		end
+	end
+end
+
 -- Mémorise le dessin d'origine. À appeler une fois par musée, avant toute construction d'étage.
 function MuseumFacade.capture(model: Model)
 	local floor = model:FindFirstChild("Floor")
 	if captured[model] ~= nil or floor == nil or not floor:IsA("BasePart") then
 		return
 	end
+	narrowFront(model, floor)
 	local pieces: { Piece } = {}
 	local function add(part: BasePart)
 		local relative = floor.CFrame:ToObjectSpace(part.CFrame)
