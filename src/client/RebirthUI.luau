@@ -76,6 +76,11 @@ function RebirthUI.readRecords(): { [string]: RebirthRules.Record }
 	return records
 end
 
+-- Musée et Réserve : ce que le serveur compte pour les reliques exigées.
+function RebirthUI.readAllRecords(): { [string]: RebirthRules.Record }
+	return RebirthRules.withReserve(RebirthUI.readRecords(), ReserveRules.decode(player:GetAttribute("ReserveItems")))
+end
+
 function RebirthUI.start()
 	local gui = new("ScreenGui", {
 		Name = "RebirthGui",
@@ -201,14 +206,13 @@ function RebirthUI.start()
 		icon: string?,
 		state: string,
 		share: number?,
-		waiting: boolean?, -- possédée mais en Réserve : il reste à l'exposer
 	}
 	local shownKey = "" -- les lignes (modèles 3D) ne sont refaites que si les conditions changent ; sinon seules les gélules bougent
 	local bands: { { fill: Frame, value: TextLabel } } = {}
 	local function drawNeeds(needs: { Need })
 		local parts = {}
 		for _, need in needs do
-			table.insert(parts, `{need.item or need.name}:{need.have}:{need.waiting == true}`)
+			table.insert(parts, `{need.item or need.name}:{need.have}`)
 		end
 		local key = table.concat(parts, "|")
 		if key ~= shownKey then
@@ -263,11 +267,7 @@ function RebirthUI.start()
 				local band = new("Frame", {
 					Position = UDim2.new(0, left, 0.5, 3),
 					Size = UDim2.new(1, -left, 0, bandHeight),
-					BackgroundColor3 = if need.have
-						then GREEN
-						elseif need.waiting then Color3.fromRGB(190, 126, 34)
-						elseif need.share ~= nil then C.PARCH_DARK
-						else RED,
+					BackgroundColor3 = if need.have then GREEN elseif need.share ~= nil then C.PARCH_DARK else RED,
 				}, row)
 				new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, band)
 				local fill = new("Frame", {
@@ -394,25 +394,13 @@ function RebirthUI.start()
 		local threshold = RebirthRules.threshold(level)
 		local coins = number("Coins")
 		local records = RebirthUI.readRecords()
-		local evaluation = RebirthRules.evaluate(records, level)
+		local evaluation = RebirthRules.evaluate(RebirthUI.readAllRecords(), level)
 		canConfirm = coins >= threshold and level < Settings.Rebirth.maxLevel and evaluation.available and evaluation.ok
 
 		BaseUI.skinButton(openButton, if canConfirm then "vert" else "bois")
 		titleLabel.Text = text("ui.rebirth.title", level + 1)
 		-- Conditions.
-		local inReserve: { [string]: boolean } = {}
 		local reserve = ReserveRules.decode(player:GetAttribute("ReserveItems"))
-		for _, entry in reserve do
-			inReserve[entry.item] = true
-		end
-		local function stateOf(have: boolean, waiting: boolean): string
-			return text(
-				if have
-					then "ui.rebirth.stateHave"
-					elseif waiting then "ui.rebirth.stateReserve"
-					else "ui.rebirth.stateMissing"
-			)
-		end
 		local needs: { Need } = {
 			{
 				name = text("ui.rebirth.coins"),
@@ -430,7 +418,6 @@ function RebirthUI.start()
 			local rarity = if entry.item ~= nil
 				then RelicInfo.getItemRarity(entry.item)
 				else RelicInfo.getRarity(entry.rarity or "")
-			local waiting = not entry.have and entry.item ~= nil and inReserve[entry.item] == true
 			table.insert(needs, {
 				item = entry.item,
 				name = if item ~= nil
@@ -439,8 +426,7 @@ function RebirthUI.start()
 					else entry.item or "?",
 				color = if rarity then rarity.color else C.BRASS,
 				have = entry.have,
-				waiting = waiting,
-				state = stateOf(entry.have, waiting),
+				state = text(if entry.have then "ui.rebirth.stateHave" else "ui.rebirth.stateMissing"),
 			})
 		end
 		if evaluation.mutatedNeed > 0 then
@@ -469,7 +455,7 @@ function RebirthUI.start()
 
 		-- Ce qu'on perd : la règle (« Épique et moins ») et le nombre exact, calculé comme le serveur (musée + Réserve).
 		local lost = RebirthRules.plan(records, evaluation.protect, level + 1)
-		local _, lostReserve = RebirthRules.planReserve(reserve, level + 1)
+		local _, lostReserve = RebirthRules.planReserve(reserve, level + 1, evaluation.protect)
 		local lostCount = #lost + lostReserve
 		local losses: { Loss } = { { icon = "coin", label = text("ui.rebirth.allCoins") } }
 		local loseKey = RebirthRules.loseRarityKey(level + 1)

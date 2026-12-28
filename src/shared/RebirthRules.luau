@@ -82,13 +82,30 @@ function RebirthRules.isKept(itemId: string, level: number?): boolean
 		or rarity.order >= RebirthRules.keepOrderFor(level)
 end
 
--- Réserve après le Rebirth de niveau `level` (2026-12-22 : elle est remise à zéro comme le musée, mêmes raretés gardées ; les reliques
--- exigées n'y sont jamais protégées, elles ne comptent que dans le musée). Rend la liste gardée (nouvelle table) et le nombre perdu.
-function RebirthRules.planReserve(list: { any }, level: number?): ({ any }, number)
+-- Reliques du musée ET de la Réserve pour `evaluate` (2026-12-28 : un joueur restait bloqué au Rebirth 0 avec sa relique exigée en Réserve).
+-- Les entrées de la Réserve portent le préfixe RESERVE_KEY : à égalité, la relique du musée est prise d'abord.
+local RESERVE_KEY = "reserve:"
+function RebirthRules.withReserve(
+	relics: { [string]: { item: string, mutation: string? } },
+	reserve: { any }
+): { [string]: { item: string, mutation: string? } }
+	local all = table.clone(relics)
+	for _, entry in reserve do
+		if type(entry.id) == "string" then
+			all[RESERVE_KEY .. entry.id] = { item = entry.item, mutation = entry.mutation }
+		end
+	end
+	return all
+end
+
+-- Réserve après le Rebirth de niveau `level` (2026-12-22 : elle est remise à zéro comme le musée, mêmes raretés gardées). `protected` :
+-- reliques exigées (Evaluation.protect), gardées aussi. Rend la liste gardée (nouvelle table) et le nombre perdu.
+function RebirthRules.planReserve(list: { any }, level: number?, protected: { [string]: boolean }?): ({ any }, number)
 	local keptList: { any } = {}
 	local lost = 0
 	for _, entry in list do
-		if RebirthRules.isKept(entry.item, level) then
+		local required = protected ~= nil and type(entry.id) == "string" and protected[RESERVE_KEY .. entry.id] == true
+		if required or RebirthRules.isKept(entry.item, level) then
 			table.insert(keptList, entry)
 		else
 			lost += 1

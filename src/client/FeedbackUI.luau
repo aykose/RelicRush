@@ -334,7 +334,7 @@ function FeedbackUI.start()
 			end
 		end
 		-- Bug du 2026-12-22 : « Rebirth disponible » s'affichait avec les pièces seulement, alors qu'une relique exigée manquait.
-		local relicsReady = coins >= threshold and RebirthRules.evaluate(RebirthUI.readRecords(), rebirths).ok
+		local relicsReady = coins >= threshold and RebirthRules.evaluate(RebirthUI.readAllRecords(), rebirths).ok
 		if coins >= threshold and relicsReady then
 			message = text("ui.goal.rebirthReady")
 		elseif coins >= threshold then

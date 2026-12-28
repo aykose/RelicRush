@@ -284,7 +284,11 @@ local function poll(player: Player, state: State, data: DataService.PlayerData)
 		log(player, "Rebirth", rebirth, 1, rebirthFields(data.rebirths))
 		-- Prêt : compté seulement après la fenêtre ouverte (jamais d'étape inventée).
 		if rebirth.step == 2 and RebirthRules.canRebirth(data.coins, data.rebirths) then
-			local evaluation = RebirthRules.evaluate(data.relics, data.rebirths, MuseumService.isLocked)
+			local evaluation = RebirthRules.evaluate(
+				RebirthRules.withReserve(data.relics, data.loot.reserve),
+				data.rebirths,
+				MuseumService.isLocked
+			)
 			if evaluation.available and evaluation.ok then
 				log(player, "Rebirth", rebirth, 3)
 			end

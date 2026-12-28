@@ -116,6 +116,22 @@ H.test("Rebirth : ce qui survit dépend du niveau, Réserve comprise", function(
 	H.eq(#lostIds, 1, "musée au Rebirth 2 : seule la Commune part")
 end)
 
+H.test("Rebirth : une relique exigée rangée dans la Réserve compte, et elle est gardée", function()
+	local RebirthRules = H.shared("RebirthRules")
+	local reserve = { { id = "r1", item = "art_great_wave" }, { id = "r2", item = "art_palette" } }
+	H.eq(RebirthRules.evaluate({}, 0).ok, false, "sans la relique : refusé")
+	local evaluation = RebirthRules.evaluate(RebirthRules.withReserve({}, reserve), 0)
+	H.eq(evaluation.ok, true, "relique en Réserve : accepté")
+	local kept, lost = RebirthRules.planReserve(reserve, 1, evaluation.protect)
+	H.eq(#kept, 1)
+	H.eq(kept[1].id, "r1", "la relique exigée est gardée")
+	H.eq(lost, 1)
+	-- Au musée ET en Réserve : c'est celle du musée qui sert.
+	local both = RebirthRules.evaluate(RebirthRules.withReserve({ a = { item = "art_great_wave" } }, reserve), 0)
+	H.eq(both.protect.a, true)
+	H.eq(#RebirthRules.planReserve(reserve, 1, both.protect), 0)
+end)
+
 H.test("Rebirth : un cadeau valable à chaque niveau jouable", function()
 	local RebirthRules = H.shared("RebirthRules")
 	local Config = H.shared("Config/Rebirth")

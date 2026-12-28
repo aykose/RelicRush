@@ -78,7 +78,11 @@ local function refusal(player: Player): string?
 	if data.rebirths >= Settings.Rebirth.maxLevel then
 		return "err.rebirth.max"
 	end
-	local evaluation = RebirthRules.evaluate(data.relics, data.rebirths, MuseumService.isLocked)
+	local evaluation = RebirthRules.evaluate(
+		RebirthRules.withReserve(data.relics, data.loot.reserve),
+		data.rebirths,
+		MuseumService.isLocked
+	)
 	if not evaluation.available then
 		return "err.rebirth.soon" -- ce niveau de Rebirth n'a pas encore d'exigence (arrive avec la prochaine Aile)
 	end
@@ -134,10 +138,14 @@ local function handleRequest(player: Player)
 		-- Section atomique : aucun yield jusqu'à la fin du reset. TOUT ce qui peut échouer (évaluation, tirage de la mutation de la relique bonus) est calculé AVANT la première écriture ;
 		-- les mutations de DONNÉES se font ensuite d'une traite ; l'affichage (attributs, socles, notification) est séparé dans son propre pcall : une erreur d'affichage ne laisse
 		-- jamais un reset à moitié fait dans la sauvegarde (audit 2026-11-05).
-		local evaluation = RebirthRules.evaluate(data.relics, data.rebirths, MuseumService.isLocked)
+		local evaluation = RebirthRules.evaluate(
+			RebirthRules.withReserve(data.relics, data.loot.reserve),
+			data.rebirths,
+			MuseumService.isLocked
+		)
 		local newLevel = data.rebirths + 1
 		local lost = RebirthRules.plan(data.relics, evaluation.protect, newLevel) -- les reliques exigées sont gardées
-		local keptReserve = RebirthRules.planReserve(data.loot.reserve, newLevel)
+		local keptReserve = RebirthRules.planReserve(data.loot.reserve, newLevel, evaluation.protect)
 		local reward = RebirthRules.rewardFor(newLevel)
 		local bonus = RebirthRules.bonusRelicAt(newLevel)
 		local bonusMutation: string? = nil
