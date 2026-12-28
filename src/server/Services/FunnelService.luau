@@ -8,8 +8,10 @@ local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local EventClock = require(ReplicatedStorage.Shared.EventClock)
 local FunnelRules = require(ReplicatedStorage.Shared.FunnelRules)
 local Funnels = require(ReplicatedStorage.Shared.Config.Funnels)
+local NewYearRules = require(ReplicatedStorage.Shared.NewYearRules)
 local RebirthRules = require(ReplicatedStorage.Shared.RebirthRules)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Restore = require(ReplicatedStorage.Shared.Config.Restore)
@@ -194,6 +196,22 @@ function FunnelService.rebirthDone(player: Player, newLevel: number)
 	end
 end
 
+-- 1 connecté pendant l'event, 2 fenêtre ouverte, 3 à 7 palier pris. L'étape atteinte est gardée dans le profil.
+function FunnelService.newYear(player: Player, step: number)
+	local data = DataService.get(player)
+	if data == nil or data.newYear.step >= step then
+		return
+	end
+	log(
+		player,
+		"NewYear",
+		{ id = `{player.UserId}:ny2027`, step = data.newYear.step },
+		step,
+		rebirthFields(data.rebirths)
+	)
+	data.newYear.step = step
+end
+
 -- FENÊTRES ----------------------------------------------------------------------------------------------------------------------
 local function handleWindow(player: Player, name: any)
 	local state = states[player]
@@ -220,6 +238,8 @@ local function handleWindow(player: Player, name: any)
 		if session ~= nil then
 			log(player, "Rebirth", session, 2, rebirthFields(state.rebirths))
 		end
+	elseif name == "newYear" and NewYearRules.isOn(EventClock.now()) then
+		FunnelService.newYear(player, 2)
 	elseif name == "crates" then
 		local session = open(player, "Crates")
 		if session ~= nil then

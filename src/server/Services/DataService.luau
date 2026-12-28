@@ -18,6 +18,7 @@ local ProductRules = require(ReplicatedStorage.Shared.ProductRules)
 local Season = require(ReplicatedStorage.Shared.Config.Season)
 local SeasonRules = require(ReplicatedStorage.Shared.SeasonRules)
 local DailyRules = require(ReplicatedStorage.Shared.DailyRules)
+local NewYearRules = require(ReplicatedStorage.Shared.NewYearRules)
 local PlayGiftRules = require(ReplicatedStorage.Shared.PlayGiftRules)
 local CodeRules = require(ReplicatedStorage.Shared.CodeRules)
 local SecretRules = require(ReplicatedStorage.Shared.SecretRules)
@@ -83,6 +84,7 @@ export type PlayerData = {
 	season: SeasonRules.State, -- progression du Pass de Saison (XP, paliers réclamés, plafonds du jour) ; remise à zéro quand une nouvelle saison commence
 	playGifts: PlayGiftRules.State, -- cadeaux de jeu : temps joué aujourd'hui (jour UTC) et cadeaux pris (PlayGiftService est le seul à l'écrire)
 	secret: SecretRules.State, -- Aile Secrète : reliques uniques déjà versées (SecretService est le seul à l'écrire)
+	newYear: NewYearRules.State, -- event du Nouvel An 2027 (NewYearPoints et NewYearService) ; gardé ensuite pour le bonus de l'Horloge
 	codes: { [string]: boolean }, -- codes cadeaux déjà utilisés (CodeService est le seul à l'écrire), jamais retirés
 	daily: DailyRules.State, -- récompense de connexion : jour du cycle à réclamer et dernier jour UTC réclamé (DailyService est le seul à l'écrire)
 	quests: QuestRules.State, -- quêtes quotidiennes : jour du tirage, 3 quêtes (progression, objectif figé, réclamée) et bonus du jour (QuestService est le seul à l'écrire)
@@ -121,6 +123,7 @@ local TEMPLATE: PlayerData = {
 	daily = DailyRules.newState(),
 	playGifts = PlayGiftRules.newState(),
 	secret = SecretRules.newState(),
+	newYear = NewYearRules.newState(),
 	codes = {},
 	quests = QuestRules.newState(),
 	tutorial = { step = 1, giftGiven = false, rewardGiven = false, seen = {} },
@@ -454,6 +457,7 @@ local function sanitize(data: PlayerData)
 	data.playGifts = PlayGiftRules.sanitize(data.playGifts, os.time()) -- cadeaux de jeu : jour jamais dans le futur, nombres bornés
 	data.codes = CodeRules.sanitizeUsed(data.codes)
 	data.secret = SecretRules.sanitize(data.secret)
+	data.newYear = NewYearRules.sanitize(data.newYear)
 	local rawDaily: any = if type(data.daily) == "table" then data.daily else {}
 	data.daily = {
 		next = math.max(1, cleanNumber(rawDaily.next, 1, DailyReward.cycleLength)),

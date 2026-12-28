@@ -8,6 +8,8 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
+local EventClock = require(ReplicatedStorage.Shared.EventClock)
+local NewYearRules = require(ReplicatedStorage.Shared.NewYearRules)
 local ProductRules = require(ReplicatedStorage.Shared.ProductRules)
 local DataService = require(script.Parent.DataService)
 local EventService = require(script.Parent.EventService)
@@ -35,7 +37,7 @@ local function permanentMultiplier(player: Player): number
 	if data == nil then
 		return 1
 	end
-	return ProductRules.totalIncomeMultiplier(data.rebirths, data.passes)
+	return ProductRules.totalIncomeMultiplier(data.rebirths, data.passes) * NewYearRules.clockMultiplier(data.newYear)
 end
 
 -- Multiplicateur du revenu EN LIGNE : permanent x bonus d'amis (+10 % par ami présent, max +50 %). L'événement Heure Dorée (x2) n'y est PAS : il ne s'applique qu'au tick de revenu
@@ -182,6 +184,7 @@ local function payIncome(player: Player)
 	local income = MuseumService.getIncomeData(data)
 		* getMultiplier(player)
 		* EventService.incomeMultiplier()
+		* NewYearRules.incomeMultiplier(EventClock.now())
 		* Settings.Economy.tickInterval
 	local total = (remainders[player] or 0) + income
 	local whole = math.floor(total)

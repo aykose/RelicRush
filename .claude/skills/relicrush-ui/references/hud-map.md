@@ -22,6 +22,7 @@ in pixels on desktop; on phone everything is scaled by UIScale, so keep the same
 | Right, left of the Pit column | "Quest ready" badge (QuestBadgeGui, 64 px, 188 px left of the right edge, y 90), below every window | top right | 6 |
 | Centre | Windows / modals (centred on the WHOLE screen, same 12 px margin top and bottom, icon included; `options.height` must cover the content, e.g. Rift 496) (Shop, Catalogue, Season, Daily, Quest, Rebirth, Reserve, MyRelics, Upgrades, Security, Rift, Market, Trade): all `BaseUI.window`, fitted under the top bar | centre | 16-17 |
 | Centre | WelcomeBackGui, TutorialGui → Welcome | centre | 8-19 |
+| Left stack (order 8) | NewYearGui → NewYearHolder « 2027 » round button, only during the New Year event (31 Dec to 10 Jan) or while a tier is waiting; window « ROUTE DE MINUIT » 690x362, panel "newYear". Countdown banner in the top stack (order 2), big digits in NewYearBigGui | 16 / 7 / 480 |
 | Run only | CombatGui (Power 1520,460; Dodge 1424,520; AbandonHolder bottom centre -12, 230x44 labelled pill « Quitter la Fouille » / « Appuie encore pour quitter », 2026-12-22) | - | 6 |
 
 ## Top stack and one-at-a-time moments (`client/ScreenFlow`, 2026-12-20)

@@ -16,6 +16,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
 local FragmentService = require(script.Parent.FragmentService)
+local NewYearPoints = require(script.Parent.NewYearPoints)
 
 local CLAIM_COOLDOWN = 0.3 -- secondes entre deux demandes d'un même joueur
 local LOOP_INTERVAL = 1 -- publication des barres (au plus une fois par seconde par joueur) et contrôle du jour
@@ -73,6 +74,7 @@ end
 -- Un achat de relique au tapis (appelé APRÈS l'achat réussi).
 function QuestService.onRelicBought(player: Player, itemId: string)
 	progress(player, "relicBought", 1)
+	NewYearPoints.add(player, "belt")
 	local rarity = RelicInfo.getItemRarity(itemId)
 	if rarity ~= nil and rarity.order >= Quests.rareMinOrder then
 		progress(player, "rareBought", 1)
@@ -91,6 +93,7 @@ end
 
 function QuestService.onGangueRestored(player: Player)
 	progress(player, "gangueRestored", 1)
+	NewYearPoints.add(player, "gangue")
 end
 
 -- Une expédition PAYÉE (appelée par RewardService, une seule fois par expédition grâce au journal). Plus aucune quête ne compte cet
@@ -149,6 +152,7 @@ local function handleClaim(player: Player, index: any)
 		return
 	end
 	QuestRules.markClaimed(data.quests, index)
+	NewYearPoints.add(player, "quest")
 	publish(player, data)
 	notify(player, "ok.quest.claimed")
 end
@@ -190,6 +194,7 @@ local function loop()
 		if seconds >= SECONDS_PER_MINUTE then
 			seconds -= SECONDS_PER_MINUTE
 			progress(player, "playMinutes", 1)
+			NewYearPoints.add(player, "minute")
 		end
 		playSeconds[player] = seconds
 		if dirty[player] then

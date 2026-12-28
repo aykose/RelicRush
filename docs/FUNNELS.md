@@ -12,10 +12,11 @@ Où : create.roblox.com > Creations > Relic Rush > Analytics > **Funnel events**
 | Rebirth | Qu'est-ce qui bloque un niveau ? | niveau commencé, fenêtre ouverte, conditions remplies, fait |
 | Tomb | Qui va au Tombeau et qui gagne ? | ouvert, porte passée, Fouille commencée, boss, victoire |
 | Crates | Les caisses sont-elles comprises ? | fenêtre ouverte, caisse possédée, caisse ouverte |
+| NewYear | La Route de Minuit donne-t-elle envie ? | présent pendant l'event, fenêtre ouverte, paliers 1 à 5 pris |
 | DailyQuests | Les quêtes sont-elles faites ? | reçues, une finie, une réclamée, toutes réclamées |
 
 Événements en plus : `LeftGame` (minutes jouées, étape du tutoriel, lieu, Rebirth au moment du départ), `WindowOpened` (fenêtres découvertes), `RobuxItemTapped` (articles qui attirent), `TutorialSkipped`.
 
-- Limite Roblox : 10 entonnoirs. 8 utilisés, le 9e est pour l'event du Nouvel An, 1 libre.
+- Limite Roblox : 10 entonnoirs. tous utilisés (accueil compris). Après l'event, retirer `NewYear` avant d'en ajouter un.
 - Ne jamais renuméroter une étape publiée : ajouter à la fin.
 - Une étape sautée est validée d'office par Roblox. « Passer » dans le tutoriel compte donc comme une étape faite : comparer avec `TutorialSkipped`.

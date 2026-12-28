@@ -34,14 +34,14 @@ H.test("Aile Secrète : configuration", function()
 	end
 	local uniques = 0
 	for _, item in Relics.Items do
-		if item.unique then
+		if item.unique and not item.event then -- reliques d'event : 74_nouvel_an
 			uniques += 1
 			H.ok(sources[item.id], item.id .. " s'obtient quelque part")
 			H.eq(item.wing, SecretWing.id, "Aile")
 			H.eq(item.obtainable, false, "jamais au hasard")
 			H.eq(RelicInfo.getIncome(item.id), 1, "rapporte très peu")
 		end
-		if item.wing == SecretWing.id then
+		if item.wing == SecretWing.id and not item.event then
 			local hint = SecretWing.Hints[item.id]
 			H.ok(hint ~= nil or item.base ~= nil, "indice de " .. item.id)
 			for _, key in { hint or "secret.hint.variant", item.nameKey } do

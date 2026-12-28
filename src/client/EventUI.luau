@@ -22,7 +22,7 @@ local EventUI = {}
 
 local player = Players.LocalPlayer
 
-local ICONS: { [string]: string } = { goldenHour = "coin", meteorShower = "star", heist = "bolt" }
+local ICONS: { [string]: string } = { goldenHour = "coin", meteorShower = "star", heist = "bolt", midnight = "clock" }
 
 local function text(key: string, ...: any): string
 	return Locale.get(player.LocaleId, key, ...)

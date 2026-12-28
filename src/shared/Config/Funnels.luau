@@ -1,7 +1,7 @@
 --!strict
 
 -- Entonnoirs (« funnels ») du tableau de bord Roblox : où les joueurs s'arrêtent. DONNÉES seulement ; mode d'emploi : docs/FUNNELS.md.
--- Limites Roblox : 10 entonnoirs au total (celui d'accueil compris), 100 étapes chacun. Il y en a 8 ici ; l'event du Nouvel An sera le 9e.
+-- Limites Roblox : 10 entonnoirs au total (celui d'accueil compris), 100 étapes chacun. Il y en a 9 ici : la limite est atteinte.
 -- NE JAMAIS renuméroter une étape déjà publiée (Roblox garde l'historique par numéro) : on ajoute à la fin.
 
 local Funnels = {}
@@ -34,6 +34,16 @@ Funnels.Steps = {
 	Crates = { "Window opened", "Has a crate", "Crate opened" },
 	-- Les quêtes d'une journée (UTC).
 	DailyQuests = { "Quests received", "One finished", "One claimed", "All claimed" },
+	-- Event du Nouvel An 2027, une fois par compte : la fenêtre, puis les 5 paliers de la Route de Minuit.
+	NewYear = {
+		"Joined during event",
+		"Road opened",
+		"Tier 1 claimed",
+		"Tier 2 claimed",
+		"Tier 3 claimed",
+		"Tier 4 claimed",
+		"Clock claimed",
+	},
 } :: { [string]: { string } }
 
 -- Fenêtres que le client peut annoncer (UiOpened) ; tout autre nom est refusé. Affichage seulement : aucune récompense n'y est attachée.
@@ -45,6 +55,7 @@ Funnels.Windows = {
 	daily = true,
 	dynamite = true,
 	market = true,
+	newYear = true,
 	pitWing = true,
 	playgift = true,
 	quests = true,

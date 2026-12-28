@@ -2258,7 +2258,9 @@ for _, e in EventsCfg.List do
 		and e.weight >= 0
 	if e.enabled then
 		enabledCount += 1
-		eventsOk = eventsOk and e.weight > 0 and (e.incomeMultiplier ~= nil or e.luckMultiplier ~= nil)
+		eventsOk = eventsOk
+			and (e.weight > 0 or e.id == "midnight") -- minuit suit l'heure (Config/NewYear), jamais le hasard
+			and (e.incomeMultiplier ~= nil or e.luckMultiplier ~= nil)
 	end
 end
 check("événements : durées, multiplicateurs >= 1 et poids valides", eventsOk, true)

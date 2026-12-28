@@ -10,10 +10,13 @@
 
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local EventClock = require(ReplicatedStorage.Shared.EventClock)
 local LightingMood = require(script.Parent.LightingMood)
+local NewYearRules = require(ReplicatedStorage.Shared.NewYearRules)
 local StyleCView = require(script.Parent.StyleCView)
 
 local MeteorView = {}
@@ -51,8 +54,13 @@ local restStars: number? = nil
 local hiddenParts: { BasePart } = {}
 local disabledLights: { Light } = {}
 
-local function eventActive(): boolean
+local function meteorsOn(): boolean
 	return Workspace:GetAttribute("ServerEvent") == EVENT_ID
+end
+
+-- Le ciel est ouvert pendant la pluie de météorites, et tout le temps pendant l'event du Nouvel An (NewYearView ajoute le reste).
+local function eventActive(): boolean
+	return meteorsOn() or NewYearRules.isOn(EventClock.now())
 end
 
 local function inExpedition(): boolean
@@ -253,12 +261,12 @@ local function launch()
 end
 
 local function meteorLoop()
-	if running then
+	if running or not meteorsOn() then
 		return
 	end
 	running = true
 	task.spawn(function()
-		while mode == "on" do
+		while mode == "on" and meteorsOn() do
 			launch()
 			task.wait(MIN_DELAY + math.random() * (MAX_DELAY - MIN_DELAY))
 		end
@@ -365,11 +373,19 @@ local function sync()
 				turnOn()
 			end
 		end
+		if mode == "on" then
+			meteorLoop() -- la pluie peut commencer alors que le ciel est déjà ouvert
+		end
 	elseif mode == "on" then
 		turnOff(true, "off")
 	elseif mode == "suspended" then
 		turnOff(false, "off")
 	end
+end
+
+-- L'event du Nouvel An commence et finit à l'heure, sans attribut : NewYearView redemande l'état.
+function MeteorView.refresh()
+	sync()
 end
 
 function MeteorView.start()

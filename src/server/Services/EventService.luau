@@ -8,7 +8,10 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local EventClock = require(ReplicatedStorage.Shared.EventClock)
 local Events = require(ReplicatedStorage.Shared.Config.Events)
+local NewYear = require(ReplicatedStorage.Shared.Config.NewYear)
+local NewYearRules = require(ReplicatedStorage.Shared.NewYearRules)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local BoostService = require(script.Parent.BoostService)
 
@@ -131,13 +134,32 @@ function EventService.run()
 		)
 	end
 	task.spawn(function()
-		task.wait(Events.firstDelaySeconds)
+		local bootAt = os.clock()
+		local lastAt: number? = nil
 		while true do
-			local id = pickId()
-			if id ~= nil then
-				EventService.start(id)
+			task.wait(1)
+			local now = EventClock.now()
+			local show = NewYearRules.showAt(now)
+			local running = EventService.getCurrent()
+			if show ~= nil then
+				-- Minuit remplace tout ; un serveur ouvert pendant le spectacle prend la fin.
+				if running == nil or running.id ~= "midnight" then
+					EventService.start("midnight", show + NewYear.showSeconds - now)
+					lastAt = os.clock()
+				end
+			elseif running == nil and NewYearRules.nextShow(now, NewYear.countdownSeconds + 300) == nil then
+				-- Rien de nouveau juste avant un minuit : l'événement en cours doit finir avant le compte à rebours.
+				local due = if lastAt ~= nil
+					then lastAt + NewYearRules.eventInterval(now, Events.intervalSeconds)
+					else bootAt + Events.firstDelaySeconds
+				if os.clock() >= due then
+					lastAt = os.clock()
+					local id = pickId()
+					if id ~= nil then
+						EventService.start(id)
+					end
+				end
 			end
-			task.wait(Events.intervalSeconds)
 		end
 	end)
 end

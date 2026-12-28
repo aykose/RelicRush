@@ -7,6 +7,8 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Boosts = require(ReplicatedStorage.Shared.Config.Boosts)
+local EventClock = require(ReplicatedStorage.Shared.EventClock)
+local NewYearRules = require(ReplicatedStorage.Shared.NewYearRules)
 
 local BoostService = {}
 
@@ -26,6 +28,7 @@ function BoostService.rarityLuck(): number
 	if now < eventUntil then
 		total += math.max(eventLuck, 1) - 1
 	end
+	total += NewYearRules.luckMultiplier(EventClock.now()) - 1
 	return math.clamp(total, 1, Boosts.Rules.maxMultiplier)
 end
 

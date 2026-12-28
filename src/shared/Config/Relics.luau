@@ -21,6 +21,7 @@ export type Item = {
 	unique: boolean?, -- relique de l'Aile Secrète donnée une seule fois par compte : ni vente, ni vol, ni échange, gardée au Rebirth
 	base: string?, -- VARIANTE secrète de cette relique de base : la remplace très rarement au tirage (SecretRules.rollVariant)
 	income: number?, -- revenu propre, à la place de celui de la rareté (Aile Secrète : très peu)
+	event: boolean?, -- relique d'un event : cachée du Catalogue tant que le joueur ne l'a pas (elle ne se regagne plus)
 	obtainable: boolean?, -- false : ne tombe jamais sur le tapis ni en caisse (récompense spéciale, ex. Rebirth 30)
 }
 
@@ -248,6 +249,27 @@ Relics.Items = {
 		nameKey = "relic.secret_sphinx",
 		income = 1,
 		unique = true,
+		obtainable = false,
+	},
+	-- Event du NOUVEL AN 2027 (Config/NewYear) : uniques. L'Horloge finit la Route de Minuit, la Fusée vient du code HAPPY2027.
+	{
+		id = "event_rocket",
+		wing = "Special",
+		rarity = "Rare",
+		nameKey = "relic.event_rocket",
+		income = 30,
+		unique = true,
+		event = true,
+		obtainable = false,
+	},
+	{
+		id = "event_clock",
+		wing = "Special",
+		rarity = "Legendary",
+		nameKey = "relic.event_clock",
+		income = 30, -- sa vraie valeur : +10 % de revenu (NewYearRules.clockMultiplier)
+		unique = true,
+		event = true,
 		obtainable = false,
 	},
 	-- VARIANTES (2026-12-22) : par Aile, une relique de base par rareté a un double secret (Config/SecretWing.variantOdds). Même rareté que la base.

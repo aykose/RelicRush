@@ -24,6 +24,7 @@ local ExpeditionLobbyService = require(script.Parent.ExpeditionLobbyService)
 local EnemyService = require(script.Parent.EnemyService)
 local FragmentService = require(script.Parent.FragmentService)
 local QuestService = require(script.Parent.QuestService)
+local NewYearPoints = require(script.Parent.NewYearPoints)
 local SeasonService = require(script.Parent.SeasonService)
 
 local RewardService = {}
@@ -106,6 +107,7 @@ function RewardService.grant(
 	AnalyticsHub.event(player, if outcome == "victory" then "ExpeditionVictory" else "ExpeditionDefeat", 1)
 	SeasonService.onExpedition(player, outcome)
 	QuestService.onExpedition(player)
+	NewYearPoints.add(player, if outcome == "victory" then "victory" else "defeat")
 	local today = ExpeditionRules.dayNumber(os.time())
 	if loot.day ~= today then
 		loot.day, loot.dayCount = today, 0

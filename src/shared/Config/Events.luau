@@ -53,6 +53,17 @@ Events.List = {
 		enabled = false, -- demande une décision sur le vol sans protection (anti-grief)
 		color = Color3.fromRGB(220, 70, 70),
 	},
+	{
+		id = "midnight", -- Nouvel An 2027 : lancé à minuit par EventService (Config/NewYear.Shows), jamais tiré au hasard
+		nameKey = "event.midnight",
+		descKey = "event.midnight.desc",
+		durationSeconds = 600,
+		incomeMultiplier = 3,
+		luckMultiplier = 3,
+		weight = 0,
+		enabled = true,
+		color = Color3.fromRGB(150, 90, 230),
+	},
 } :: { EventDef }
 
 return Events

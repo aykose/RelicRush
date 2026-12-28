@@ -48,6 +48,7 @@ local ReferralService = require(Services.ReferralService)
 local TradeService = require(Services.TradeService)
 local MarketService = require(Services.MarketService)
 local ReserveService = require(Services.ReserveService)
+local NewYearService = require(Services.NewYearService)
 
 MovementService.init()
 EconomyService.init()
@@ -84,6 +85,7 @@ MarketService.init() -- marché du serveur (refonte 2026-12-19), Settings.Featur
 ReserveService.init() -- Réserve du musée (2026-12-22)
 PitService.init() -- Gouffre (refonte 2026-12-19) : remotes branchés, inactif tant que Settings.Features.pit est false
 
+NewYearService.init() -- event du Nouvel An 2027 (Config/NewYear)
 FunnelService.init() -- entonnoirs du tableau de bord (docs/FUNNELS.md) : après QuestService (les quêtes du jour sont déjà tirées)
 
 MuseumService.start() -- avant DataService : le musée est assigné avant l'apparition du personnage
@@ -104,6 +106,7 @@ CodeService.start()
 SecretService.start() -- Aile Secrète (2026-12-22)
 ReferralService.start()
 MarketService.start()
+NewYearService.start()
 EventService.run() -- événements de serveur (Heure Dorée, météorites)
 
 -- Studio SEULEMENT : une porte vers les services qui tournent, pour les tests avec execute_luau (un require depuis l'outil donne une AUTRE copie
@@ -228,6 +231,27 @@ if game:GetService("RunService"):IsStudio() then
 		end,
 		grantTombGangue = function(player: Player)
 			return PitService.grantTombGangue(player)
+		end,
+		-- Event : avance l'horloge des events à cette heure UTC (nil = vraie heure).
+		eventClock = function(at: number?)
+			workspace:SetAttribute("EventClockOffset", if at ~= nil then at - os.time() else nil)
+			return at
+		end,
+		newYearPoints = function(player: Player, points: number)
+			local data = DataService.get(player)
+			if data ~= nil then
+				data.newYear.points = points
+				player:SetAttribute("NewYearPoints", points)
+			end
+		end,
+		boosts = function(player: Player)
+			local boost = require(Services.BoostService)
+			return {
+				luck = boost.rarityLuck(),
+				event = EventService.getCurrent(),
+				friend = FriendService.bonus(player),
+				income = EconomyService.getEffectiveIncome(player),
+			}
 		end,
 		depositBag = function(player: Player)
 			return PitService.debugDeposit(player)

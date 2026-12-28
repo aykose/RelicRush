@@ -27,6 +27,7 @@ local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
 local FragmentService = require(script.Parent.FragmentService)
 local FunnelService = require(script.Parent.FunnelService)
+local NewYearPoints = require(script.Parent.NewYearPoints)
 local MuseumService = require(script.Parent.MuseumService)
 local RelicFactory = require(script.Parent.RelicFactory)
 
@@ -373,6 +374,7 @@ local function handleOpen(player: Player, crateId: any, count: any, wingId: any)
 		CrateService.publish(player)
 		resultRemote:FireClient(player, crateId, results)
 		FunnelService.crateOpened(player)
+		NewYearPoints.add(player, "crate")
 	end)
 	busy[player] = nil
 	if not ok then

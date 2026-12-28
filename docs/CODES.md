@@ -24,3 +24,12 @@ arrive sur les serveurs ouverts en 5 minutes au plus, sans republier le jeu. Les
 - Une ligne fausse est ignorée en entier ; la raison est écrite dans les logs du serveur (`[CodeService]`).
 - Augmenter `max` plus tard rouvre le code ; retirer la ligne l'arrête.
 - Studio : codes `TEST-CADEAU`, `TEST-RELIQUE`, `TEST-FINI`, `TEST-EPUISE`, avec un compteur séparé du vrai jeu.
+
+## Codes de l'event du Nouvel An (à coller dans `promoCodes`)
+
+```json
+{
+  "HAPPY2027": { "max": 100000, "ends": "2027-01-10", "relic": "event_rocket" },
+  "MINUIT": { "max": 100000, "ends": "2027-01-01", "crates": 2 }
+}
+```

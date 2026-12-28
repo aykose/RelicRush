@@ -41,10 +41,11 @@ table.insert(
 )
 
 -- Reliques d'une Aile, de la plus commune à la plus rare (ordre stable : rareté, puis position dans la config).
-local function itemsOfWing(wingId: string): { Relics.Item }
+-- `found` : reliques découvertes ; celle d'un event reste cachée tant qu'on ne l'a pas.
+local function itemsOfWing(wingId: string, found: { [string]: boolean }): { Relics.Item }
 	local list: { { item: Relics.Item, index: number } } = {}
 	for index, item in Relics.Items do
-		if item.wing == wingId then
+		if item.wing == wingId and (item.event ~= true or found[item.id] == true) then
 			table.insert(list, { item = item, index = index })
 		end
 	end
@@ -255,7 +256,7 @@ function CatalogueUI.start()
 		for id, tab in tabs do
 			BaseUI.skinButton(tab, if id == selectedWing then "laiton" else "bois")
 		end
-		local items = if wing ~= nil and wing.enabled then itemsOfWing(selectedWing) else {}
+		local items = if wing ~= nil and wing.enabled then itemsOfWing(selectedWing, found) else {}
 		soonLabel.Visible = wing ~= nil and not wing.enabled
 		grid.Visible = wing ~= nil and wing.enabled
 

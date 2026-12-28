@@ -7,6 +7,8 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local EventClock = require(ReplicatedStorage.Shared.EventClock)
+local NewYearRules = require(ReplicatedStorage.Shared.NewYearRules)
 local SocialRules = require(ReplicatedStorage.Shared.SocialRules)
 
 local FriendService = {}
@@ -24,7 +26,7 @@ end
 
 -- Bonus de revenu actuel du joueur (0 à friendBonusMax).
 function FriendService.bonus(player: Player): number
-	return SocialRules.friendBonus(count(player))
+	return SocialRules.friendBonus(count(player), NewYearRules.friendBonus(EventClock.now()))
 end
 
 -- Les deux joueurs sont-ils amis Roblox (paire déjà vérifiée sur ce serveur) ? Sert au bonus de proximité du Gouffre.
@@ -45,6 +47,13 @@ local function refresh(player: Player)
 	player:SetAttribute("FriendBonus", FriendService.bonus(player))
 	for _, listener in changedListeners do
 		task.spawn(listener, player)
+	end
+end
+
+-- Début ou fin d'un event : la valeur d'un ami change pour tout le monde.
+function FriendService.refreshAll()
+	for player in table.clone(friends) do
+		refresh(player)
 	end
 end
 
