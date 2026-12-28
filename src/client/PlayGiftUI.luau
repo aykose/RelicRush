@@ -1,9 +1,8 @@
 --!strict
 
--- Cadeaux de jeu (2026-12-21, Config/PlayGifts) : un bouton dans la pile en bas à gauche (« Cadeau prêt ! » avec une pastille, visible
--- seulement quand un cadeau attend) et une fenêtre de 6 tuiles (5, 10, 20, 30, 45, 60 min de jeu aujourd'hui). Tout est AFFICHAGE : le serveur publie PlayGiftClaimed,
+-- Cadeaux de jeu (2026-12-21, Config/PlayGifts) : une fenêtre ouverte par le bouton « Cadeaux » (GiftsUI),
+-- avec de 6 tuiles (5, 10, 20, 30, 45, 60 min de jeu aujourd'hui). Tout est AFFICHAGE : le serveur publie PlayGiftClaimed,
 -- PlayGiftSeconds et PlayGiftReadyAt (heure serveur partagée du prochain cadeau, -1 si tout est pris) ; le client n'envoie que PlayGiftClaim.
--- Le bouton se range dans la pile : juste au-dessus d'« Inviter », ou au-dessus du « Cadeau du jour » quand celui-ci est affiché.
 -- Pas de fenêtre qui s'ouvre toute seule : un message (PlayGiftService) annonce chaque cadeau prêt.
 
 local Players = game:GetService("Players")
@@ -16,7 +15,6 @@ local DailyReward = require(ReplicatedStorage.Shared.Config.DailyReward)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local PlayGifts = require(ReplicatedStorage.Shared.Config.PlayGifts)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
-local Tutorial = require(ReplicatedStorage.Shared.Config.Tutorial)
 
 local C = BaseUI.Colors
 local new = BaseUI.new
@@ -69,6 +67,15 @@ local function secondsLeft(): number?
 	return math.max(0, readyAt - Workspace:GetServerTimeNow())
 end
 
+-- État pour le bouton « Cadeaux » (GiftsUI).
+function PlayGiftUI.status(): { ready: boolean, detail: string }
+	local left = secondsLeft()
+	if left == nil then
+		return { ready = false, detail = text("gifts.tomorrow") }
+	end
+	return { ready = left <= 0, detail = if left <= 0 then text("gifts.ready") else clock(left) }
+end
+
 function PlayGiftUI.start()
 	local playerGui = player:WaitForChild("PlayerGui")
 	local gui = new("ScreenGui", {
@@ -79,16 +86,6 @@ function PlayGiftUI.start()
 		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
 	}, playerGui)
 	BaseUI.hideInExpedition(gui)
-
-	local holder = BaseUI.stackLeft(gui, "PlayGiftHolder", 3)
-	holder.Visible = false
-	local round = BaseUI.roundButton(holder, {
-		name = "PlayGiftButton",
-		kind = "vert",
-		icon = "gift",
-		label = text("hud.gift"),
-	})
-	local button = round.button
 
 	-- Fenêtre.
 	local dim = new("TextButton", {
@@ -234,23 +231,6 @@ function PlayGiftUI.start()
 			else text("playgift.played", math.floor(number("PlayGiftSeconds", 0) / 60))
 	end
 
-	local shownReady: boolean? = nil
-	local function refreshButton()
-		local left = secondsLeft()
-		local tutorialDone = number("TutorialStep", 1) > #Tutorial.Steps
-		-- 2026-12-27 (demande du propriétaire : « qu'on voie le compte à rebours, mais que ça ne gêne pas ») : en attente, une petite image et le
-		-- temps restant ; PRÊT, le vrai bouton rond avec son aura. Tout est pris : plus rien jusqu'à demain.
-		local ready = left ~= nil and left <= 0
-		if ready ~= shownReady then
-			shownReady = ready
-			round.setQuiet(not ready)
-			round.setBadge(if ready then "!" else nil)
-			BaseUI.aura(button, ready)
-		end
-		round.setLabel(if ready or left == nil then text("hud.gift") else clock(left))
-		holder.Visible = left ~= nil and tutorialDone and not dim.Visible and not BaseUI.anyPanelOpen()
-	end
-
 	local wasReady = false
 	local function tickSecond()
 		local left = secondsLeft()
@@ -265,41 +245,33 @@ function PlayGiftUI.start()
 			end
 		end
 		wasReady = ready
-		refreshButton()
 	end
 
 	local function open()
 		dim.Visible = true
 		renderTiles()
-		refreshButton()
 	end
-	button.Activated:Connect(open)
 	closeButton.Activated:Connect(function()
 		dim.Visible = false
 	end)
-	-- Bouton FANTÔME pour BaseUI (comme DailyUI) : BaseUI force la visibilité des boutons enregistrés, alors que celui-ci suit son propre état.
+	-- Bouton FANTÔME : bindPanel en demande un, mais cette fenêtre s'ouvre depuis GiftsUI.
 	local hudProxy =
 		new("TextButton", { Name = "PlayGiftHudProxy", Visible = false, Size = UDim2.fromOffset(0, 0) }, gui)
 	BaseUI.bindPanel("playgift", dim, hudProxy, open)
-	dim:GetPropertyChangedSignal("Visible"):Connect(refreshButton)
-	BaseUI.panelsChanged:Connect(refreshButton) -- caché sous toute fenêtre ouverte (comme le Cadeau du jour)
 
 	for _, name in { "PlayGiftClaimed", "PlayGiftReadyAt", "PlayGiftSeconds" } do
 		player:GetAttributeChangedSignal(name):Connect(function()
 			if dim.Visible and name ~= "PlayGiftSeconds" then
 				renderTiles()
 			end
-			refreshButton()
 		end)
 	end
-	player:GetAttributeChangedSignal("TutorialStep"):Connect(refreshButton)
 	task.spawn(function()
 		while gui.Parent ~= nil do
 			tickSecond()
 			task.wait(1)
 		end
 	end)
-	refreshButton()
 end
 
 return PlayGiftUI

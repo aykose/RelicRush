@@ -143,8 +143,9 @@ function EventService.run()
 			local running = EventService.getCurrent()
 			if show ~= nil then
 				-- Minuit remplace tout ; un serveur ouvert pendant le spectacle prend la fin.
-				if running == nil or running.id ~= "midnight" then
-					EventService.start("midnight", show + NewYear.showSeconds - now)
+				local bonusEnd = NewYearRules.bonusEndsAt(now)
+				if bonusEnd ~= nil and (running == nil or running.id ~= "midnight") then
+					EventService.start("midnight", bonusEnd - now)
 					lastAt = os.clock()
 				end
 			elseif running == nil and NewYearRules.nextShow(now, NewYear.countdownSeconds + 300) == nil then

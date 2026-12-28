@@ -4,7 +4,7 @@
 -- une ICÔNE, la quantité en quelques mots, puis un bouton d'état : « Réclamer » (vert, touchable), « Fait » (jaune), compte à rebours (gris), cadenas (gris). Tout est AFFICHAGE : le jour du
 -- cycle (DailyNext) et le dernier jour réclamé (DailyLastDay) viennent d'attributs écrits par le serveur ; le client n'envoie que DailyClaim (sans paramètre) et le serveur vérifie tout.
 -- Le client lit l'heure du SERVEUR (GetServerTimeNow) pour l'affichage seulement. La fenêtre s'ouvre toute seule une fois par session quand une récompense attend (le tutoriel fini) ;
--- un petit bouton « cadeau » reste visible tant qu'elle n'est pas réclamée.
+-- le bouton « Cadeaux » (GiftsUI) la rouvre tant qu'elle n'est pas réclamée.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -99,6 +99,15 @@ local function available(): boolean
 	return type(last) == "number" and DailyRules.dayNumber(serverNow()) > last
 end
 
+-- État pour le bouton « Cadeaux » (GiftsUI).
+function DailyUI.status(): { ready: boolean, detail: string }
+	local ready = available()
+	return {
+		ready = ready,
+		detail = if ready then text("gifts.ready") else untilText(DailyRules.secondsToNextDay(serverNow())),
+	}
+end
+
 function DailyUI.start()
 	local gui = new("ScreenGui", {
 		Name = "DailyGui",
@@ -108,18 +117,6 @@ function DailyUI.start()
 		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
 	}, player:WaitForChild("PlayerGui"))
 	BaseUI.hideInExpedition(gui)
-
-	-- Bouton « Cadeau du jour » : dans la pile de gauche, visible seulement quand une récompense attend et que la fenêtre est fermée.
-	local giftHolder = BaseUI.stackLeft(gui, "DailyHolder", 5)
-	giftHolder.Visible = false
-	local giftRound = BaseUI.roundButton(giftHolder, {
-		name = "DailyButton",
-		kind = "laiton",
-		icon = "gift",
-		label = text("hud.daily"),
-	})
-	giftRound.setBadge("!")
-	local giftButton = giftRound.button
 
 	local dim = new("TextButton", {
 		Name = "Dim",
@@ -365,20 +362,8 @@ function DailyUI.start()
 		end
 	end
 
-	local shownOnce = false -- la fenêtre s'ouvre d'abord toute seule ; le bouton ne sert qu'après (il clignotait juste avant)
-	local function refreshGift()
-		-- Pas pendant le tutoriel : un nouveau joueur n'a qu'une chose à faire à la fois.
-		-- Caché sous toute fenêtre ouverte : son écran est au-dessus des fenêtres (vu au simulateur iPhone, 2026-12-21 : il couvrait les Cadeaux de jeu).
-		giftHolder.Visible = shownOnce
-			and available()
-			and not dim.Visible
-			and not BaseUI.anyPanelOpen()
-			and number("TutorialStep", 1) > #Tutorial.Steps
-	end
-
 	local function refresh()
 		renderTiles()
-		refreshGift()
 	end
 
 	closeButton.Activated:Connect(function()
@@ -389,22 +374,18 @@ function DailyUI.start()
 		dim.Visible = true
 		refresh()
 	end
-	giftButton.Activated:Connect(open)
-	-- Enregistrement auprès de BaseUI (ouverture par plaque, les autres boutons du HUD se cachent pendant que la fenêtre est ouverte). On lui passe un bouton FANTÔME : BaseUI force
-	-- la visibilité des boutons enregistrés (cachés en mode plaques), alors que le bouton cadeau doit rester visible tant qu'une récompense attend.
+	-- Bouton FANTÔME : bindPanel en demande un, mais cette fenêtre s'ouvre toute seule ou depuis GiftsUI.
 	local hudProxy = new("TextButton", { Name = "DailyHudProxy", Visible = false, Size = UDim2.fromOffset(0, 0) }, gui)
 	BaseUI.bindPanel("daily", dim, hudProxy, open)
-	dim:GetPropertyChangedSignal("Visible"):Connect(refreshGift)
 
 	for _, name in { "DailyNext", "DailyLastDay", "DailyBoost" } do
 		player:GetAttributeChangedSignal(name):Connect(refresh)
 	end
-	player:GetAttributeChangedSignal("TutorialStep"):Connect(refreshGift) -- le cadeau apparaît dès la fin du tutoriel
 
 	-- Ouverture automatique : une seule fois par session, quand une récompense attend et que le tutoriel est terminé (ou sauté).
 	-- Elle se déclenche tout de suite à la fin du tutoriel (après un court délai, le temps du message de fin), et la boucle ci-dessous
 	-- sert de filet (récompense qui devient disponible plus tard). Le compte à rebours et le passage de minuit sont suivis
-	-- toutes les 30 s pendant que la fenêtre est ouverte ; le bouton cadeau se met à jour toutes les 20 s.
+	-- toutes les 30 s pendant que la fenêtre est ouverte.
 	local autoOpened = false
 	local function tryAutoOpen()
 		-- Jamais par-dessus une autre fenêtre ouverte (capture du propriétaire, 2026-12-20 : le cadeau couvrait la page Améliorations) :
@@ -418,11 +399,9 @@ function DailyUI.start()
 		then
 			autoOpened = true
 			ScreenFlow.show("daily", function(done)
-				shownOnce = true
 				if not dim.Visible and not BaseUI.anyPanelOpen() then
 					open()
 				end
-				refreshGift()
 				ScreenFlow.untilHidden(dim, done)
 			end, { priority = ScreenFlow.Priority.welcome, cover = true })
 		end
@@ -431,7 +410,6 @@ function DailyUI.start()
 		task.delay(2, tryAutoOpen)
 	end)
 	BaseUI.panelsChanged:Connect(function()
-		refreshGift()
 		if not autoOpened and not BaseUI.anyPanelOpen() then
 			task.delay(1, tryAutoOpen)
 		end
@@ -446,9 +424,6 @@ function DailyUI.start()
 				end
 			else
 				tryAutoOpen()
-			end
-			if not dim.Visible then
-				refreshGift()
 			end
 			task.wait(if dim.Visible then 1 else 20)
 		end

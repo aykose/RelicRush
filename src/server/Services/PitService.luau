@@ -15,6 +15,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local ClubRules = require(ReplicatedStorage.Shared.ClubRules)
+local EventClock = require(ReplicatedStorage.Shared.EventClock)
+local NewYearRules = require(ReplicatedStorage.Shared.NewYearRules)
 local Pit = require(ReplicatedStorage.Shared.Config.Pit)
 local PitData = require(ReplicatedStorage.Shared.PitData)
 local PitDecorKit = require(ReplicatedStorage.Shared.PitDecorKit)
@@ -631,6 +633,28 @@ local function collapseShaft()
 	end
 end
 
+-- Fermeture : fin des 4 minutes, ou 10 min avant un minuit du Nouvel An. Plus de départ gratuit pendant l'Effondrement (avant, le Tombeau
+-- restait ouvert 12 s de trop).
+local function closeTomb()
+	if not collapsing or not tombOpen then
+		return
+	end
+	tombOpen = false
+	refilling = true
+	local now = Workspace:GetServerTimeNow()
+	tombEndsAt = math.min(tombEndsAt, now)
+	refillAt = tombEndsAt + Pit.Tomb.refillSeconds
+	updateDoor()
+	sendState(nil)
+	task.wait(Pit.Tomb.refillSeconds)
+	reseed()
+end
+
+-- Nouvel An : Tombeaux scellés avant minuit, pour que personne ne rate le film (NewYearRules).
+local function sealedForMidnight(): boolean
+	return NewYearRules.tombsSealed(EventClock.now())
+end
+
 -- Ouverture du Tombeau (Noyau assez creusé ou attente de 1 h dépassée).
 local function openTomb(forced: boolean)
 	tombOpen = true
@@ -650,15 +674,10 @@ local function openTomb(forced: boolean)
 	tombEndsAt = now + Pit.Tomb.openSeconds
 	refillAt = tombEndsAt + Pit.Tomb.refillSeconds
 	sendState(nil)
+	local mine = tombEndsAt
 	task.delay(Pit.Tomb.openSeconds, function()
-		if collapsing then
-			-- Fin des 4 minutes : plus de départ gratuit pendant l'Effondrement (avant, le Tombeau restait ouvert 12 s de trop).
-			tombOpen = false
-			refilling = true
-			updateDoor()
-			sendState(nil)
-			task.wait(Pit.Tomb.refillSeconds)
-			reseed()
+		if tombEndsAt == mine then -- pas si minuit l'a déjà fermé
+			closeTomb()
 		end
 	end)
 end
@@ -726,7 +745,9 @@ local function checkTomb()
 		end
 	end
 	if PitRules.isTombOpen(coreBroken, count) then
-		if PitRules.tombAllowed(seededAt, os.clock()) then
+		if sealedForMidnight() then
+			return -- il s'ouvrira juste après le film
+		elseif PitRules.tombAllowed(seededAt, os.clock()) then
 			openTomb(false)
 		elseif not sealedAnnounced then
 			-- Noyau creusé trop tôt (délai minimum de sécurité) : on le dit une fois, la boucle de 5 s l'ouvrira à l'heure.
@@ -1069,7 +1090,7 @@ function PitService.tombWing(): string
 end
 
 function PitService.isTombOpen(): boolean
-	return enabled() and tombOpen
+	return enabled() and tombOpen and not sealedForMidnight()
 end
 
 -- Un seul Tombeau par joueur et par ouverture (décision de l'utilisateur, 2026-12-20).
@@ -1230,12 +1251,23 @@ function PitService.start()
 	reseed()
 	-- Ouverture forcée (décision du propriétaire) : 1 h après la graine sans Tombeau, la terre s'ouvre. Serveur vide : l'attente repart de zéro.
 	task.spawn(function()
+		local sealed = false
 		while true do
 			task.wait(5)
+			local nowSealed = sealedForMidnight()
+			if nowSealed ~= sealed then
+				sealed = nowSealed
+				if sealed then
+					for _, player in Players:GetPlayers() do
+						notify(player, "pit.tombMidnight")
+					end
+					task.spawn(closeTomb)
+				end
+			end
 			if #Players:GetPlayers() == 0 then
 				seededAt = os.clock()
 				minOpenAt = Workspace:GetServerTimeNow() + Pit.Tomb.minWaitSeconds
-			elseif not tombOpen and not collapsing and PitRules.tombForced(seededAt, os.clock()) then
+			elseif not sealed and not tombOpen and not collapsing and PitRules.tombForced(seededAt, os.clock()) then
 				openTomb(true)
 			elseif not tombOpen and not collapsing then
 				checkTomb() -- fond atteint pendant le délai minimum : ouverture dès qu'il est écoulé

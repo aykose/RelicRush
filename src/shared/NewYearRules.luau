@@ -131,6 +131,29 @@ function NewYearRules.nextShow(now: number, within: number): number?
 	return nil
 end
 
+-- Tombeaux scellés : des 10 minutes d'avant jusqu'à la fin du film.
+function NewYearRules.tombsSealed(now: number): boolean
+	if NewYearRules.nextShow(now, NewYear.tombSealSeconds) ~= nil then
+		return true
+	end
+	local show = NewYearRules.showAt(now)
+	return show ~= nil and now - show < NewYear.bonusDelay
+end
+
+-- Fin du bonus de minuit, quand il doit être en cours (après le film) ; nil sinon.
+function NewYearRules.bonusEndsAt(now: number): number?
+	local show = NewYearRules.showAt(now)
+	if show == nil or now - show < NewYear.bonusDelay then
+		return nil
+	end
+	return show + NewYear.showSeconds
+end
+
+-- Le film peut être revu dès que le premier minuit est passé.
+function NewYearRules.filmSeen(now: number): boolean
+	return now >= NewYear.Shows[1] + NewYear.bonusDelay and NewYearRules.isOn(now)
+end
+
 -- Secondes entre deux événements de serveur (la grande soirée va plus vite).
 function NewYearRules.eventInterval(now: number, usual: number): number
 	if now >= NewYear.eveningStartsAt and now < NewYear.eveningEndsAt then

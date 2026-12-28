@@ -154,10 +154,11 @@ local FONT = Enum.Font.FredokaOne
 -- Un Sound par nom, créé une fois et rejoué (aucune instance par événement). Un nom sans identifiant dans Config/Sounds reste silencieux.
 local cachedSounds: { [string]: Sound } = {}
 local playCount: { [string]: number } = {}
-function BaseUI.play(name: string)
+-- Rend le Sound de ce nom (créé une seule fois, ce qui lance son chargement), ou nil. Appelé à l'avance, il évite un retard au premier son.
+function BaseUI.loadSound(name: string): Sound?
 	local id = (Sounds.Ids :: { [string]: string })[name]
 	if id == nil then
-		return
+		return nil
 	end
 	local sound = cachedSounds[name]
 	if sound == nil then
@@ -168,8 +169,16 @@ function BaseUI.play(name: string)
 		}, SoundService)
 		cachedSounds[name] = sound :: Sound
 	end
-	local ready = sound :: Sound
+	return sound
+end
+
+function BaseUI.play(name: string)
+	local ready = BaseUI.loadSound(name)
+	if ready == nil then
+		return
+	end
 	ready.TimePosition = 0
+	ready.Volume = (Sounds.Volume :: { [string]: number })[name] or 0.5 -- un fondu a pu le baisser
 	ready.PlaybackSpeed = (Sounds.Speed :: { [string]: number })[name] or 1
 	ready:Play()
 	local limit = (Sounds.MaxSeconds :: { [string]: number })[name]
@@ -177,9 +186,18 @@ function BaseUI.play(name: string)
 		playCount[name] = (playCount[name] or 0) + 1
 		local mine = playCount[name]
 		task.delay(limit, function()
-			if playCount[name] == mine then
-				ready:Stop() -- seulement si aucun nouveau déclenchement n'a relancé ce son entre-temps
+			if playCount[name] ~= mine then
+				return -- un nouveau déclenchement a relancé ce son entre-temps
 			end
+			local fade = (Sounds.FadeSeconds :: { [string]: number })[name]
+			if fade ~= nil then
+				TweenService:Create(ready, TweenInfo.new(fade), { Volume = 0 }):Play()
+				task.wait(fade)
+				if playCount[name] ~= mine then
+					return
+				end
+			end
+			ready:Stop()
 		end)
 	end
 end

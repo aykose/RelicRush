@@ -12,6 +12,20 @@ local Config = require(ReplicatedStorage.Shared.Config.Music)
 local Music = {}
 
 local started = false
+local ducked = false
+local current: AudioPlayer? = nil
+
+-- Éteint la musique de fond en `seconds` secondes (film de minuit), puis la rend.
+function Music.duck(on: boolean, seconds: number)
+	ducked = on
+	if current ~= nil then
+		TweenService:Create(
+			current,
+			TweenInfo.new(seconds, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut),
+			{ Volume = if on then 0 else Config.volume }
+		):Play()
+	end
+end
 
 function Music.start()
 	if started or #Config.tracks == 0 then
@@ -27,6 +41,7 @@ function Music.start()
 	player.Name = "Player"
 	player.Volume = 0
 	player.Parent = folder
+	current = player
 	local wire = Instance.new("Wire")
 	wire.SourceInstance = player
 	wire.TargetInstance = output
@@ -47,7 +62,13 @@ function Music.start()
 				player:Play()
 				if not faded then
 					faded = true
-					TweenService:Create(player, TweenInfo.new(Config.fadeSeconds), { Volume = Config.volume }):Play()
+					TweenService
+						:Create(
+							player,
+							TweenInfo.new(Config.fadeSeconds),
+							{ Volume = if ducked then 0 else Config.volume }
+						)
+						:Play()
 				end
 				player.Ended:Wait()
 			end

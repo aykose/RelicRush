@@ -35,8 +35,11 @@ NewYear.eveningInterval = 1200
 -- Minuit : Paris, Londres, New York. Compte à rebours, feu d'artifice, puis l'événement « midnight » (Config/Events).
 NewYear.Shows = { 1798758000, 1798761600, 1798779600 }
 NewYear.countdownSeconds = 600
-NewYear.showSeconds = 600
-NewYear.finaleSeconds = 60 -- bouquet du début
+NewYear.filmDelay = 20 -- le 2027 explose, chacun reprend sa partie, puis le film arrive par surprise (Config/Film)
+NewYear.bonusDelay = 105 -- le revenu x3 et la chance x3 commencent APRÈS le film : personne n'en perd une seconde
+NewYear.showSeconds = 705 -- le film, puis 10 min de bonus
+NewYear.finaleSeconds = 165 -- bouquet du début : il dure encore une minute au retour du film
+NewYear.tombSealSeconds = 600 -- Tombeaux fermés 10 min avant (une Fouille dure 6 min au plus) : tout le monde est là pour le film
 
 -- La Route de Minuit : points gagnés en jouant (serveur seulement). Environ 600 à 700 points par heure de jeu actif, 10 à 12 h pour tout finir.
 NewYear.Points = {

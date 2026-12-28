@@ -306,6 +306,17 @@ RelicModels.Meshes = {
 		size = Vector3.new(0.4279, 1.0000, 0.3335),
 		color = Color3.fromRGB(242, 190, 58),
 	},
+	-- Event du Nouvel An (2026-12-28, assets/relics7, Model Roblox 128403647415363).
+	event_clock = {
+		mesh = "rbxassetid://78259126913668",
+		size = Vector3.new(0.5091, 1.0000, 0.3127),
+		texture = RelicModels.Textures.V4,
+	},
+	event_rocket = {
+		mesh = "rbxassetid://117308706704177",
+		size = Vector3.new(0.5301, 1.0000, 0.5751),
+		texture = RelicModels.Textures.V4,
+	},
 	egypt_scarab = {
 		mesh = "rbxassetid://75716258496665",
 		size = Vector3.new(1.0000, 0.7287, 0.9194),

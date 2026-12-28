@@ -22,6 +22,7 @@ local EventUI = {}
 
 local player = Players.LocalPlayer
 
+local ANNOUNCE_SECONDS = 7
 local ICONS: { [string]: string } = { goldenHour = "coin", meteorShower = "star", heist = "bolt", midnight = "clock" }
 
 local function text(key: string, ...: any): string
@@ -139,6 +140,17 @@ function EventUI.start()
 	}, toast)
 	BaseUI.fit(toastLabel, 10)
 
+	-- Annonce en grand quelques secondes, puis une seule petite ligne (l'effet et le temps restant) : le haut de l'écran reste libre.
+	-- À minuit, le panneau 3D du Gouffre annonce déjà tout : petite ligne tout de suite.
+	local function setCompact(compact: boolean)
+		banner.Size = if compact then UDim2.fromOffset(250, 36) else UDim2.fromOffset(330, 58)
+		titleLabel.Visible = not compact
+		descLabel.Position = if compact then UDim2.fromOffset(40, 0) else UDim2.fromOffset(58, 32)
+		descLabel.Size = if compact then UDim2.new(1, -100, 1, 0) else UDim2.new(1, -140, 0, 20)
+		timerLabel.TextSize = if compact then 18 else 26
+		icon.Size = if compact then UDim2.fromOffset(26, 26) else UDim2.fromOffset(42, 42)
+	end
+
 	local shownId: string? = nil
 
 	local function tutorialDone(): boolean
@@ -163,6 +175,12 @@ function EventUI.start()
 		if shownId ~= definition.id then
 			shownId = definition.id
 			banner.Visible = true
+			setCompact(definition.id == "midnight")
+			task.delay(ANNOUNCE_SECONDS, function()
+				if shownId == definition.id then
+					setCompact(true)
+				end
+			end)
 			-- Apparition « pop » (une seule fois par événement).
 			bannerScale.Scale = 0.6
 			TweenService

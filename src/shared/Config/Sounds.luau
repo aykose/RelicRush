@@ -31,6 +31,9 @@ Sounds.Ids = {
 	tick = "rbxassetid://15675055424", -- Cute_Pop aigu : tic de la roulette
 	slash = "rbxassetid://15674975792", -- Whoosh_03 aigu : coup automatique dans les Fouilles
 	impact = "rbxassetid://15675055424", -- Cute_Pop grave : le coup touche un ennemi
+	boom = "rbxassetid://9125484367", -- Pro Sound Effects (fourni par Roblox) : grand coup sourd, minuit du Nouvel An
+	cheer = "rbxassetid://9112779173", -- Pro Sound Effects « Festival Of Fools 1 » : foule en fête et cornes de parade, minuit du Nouvel An
+	fireworks = "rbxassetid://9112780875", -- Pro Sound Effects « Fireworks Sparse 1 » : vrai feu d'artifice au loin, en boucle (NewYearView), jamais un son par fusée
 }
 
 Sounds.Volume = {
@@ -56,6 +59,9 @@ Sounds.Volume = {
 	tick = 0.3,
 	slash = 0.22,
 	impact = 0.4,
+	boom = 0.6,
+	cheer = 0.8,
+	fireworks = 0.4,
 }
 
 -- Vitesse de lecture (1 = normal) : un même fichier, plus aigu (> 1) ou plus grave (< 1), donne un son différent sans fichier de plus.
@@ -87,6 +93,12 @@ Sounds.MaxSeconds = {
 	alarm = 1.2,
 	open = 0.7,
 	hit = 0.6,
+	cheer = 3.5,
+} :: { [string]: number }
+
+-- Fondu de sortie (secondes) après MaxSeconds ; sans ligne ici, le son est coupé net.
+Sounds.FadeSeconds = {
+	cheer = 6, -- la foule s'éteint sous la musique du film qui monte
 } :: { [string]: number }
 
 -- Son joué quand le serveur envoie ce message (Notify) : une ligne par message, la logique ne change pas.

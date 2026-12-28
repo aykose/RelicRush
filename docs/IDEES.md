@@ -33,3 +33,9 @@ Idées de l'utilisateur, pas encore décidées. Rien ici n'est dans le jeu. Avan
 
 **v3 (2026-11-08)** : plafond relevé (mur 120, sommet du dôme ~189) pour laisser la place d'empiler des musées en étages ; 2 100 pièces au lieu de 2 900 ; couches du parquet espacées (anti z-fighting) ; ciel du skybox retiré (plus de bleu entre les dalles). Ctrl+S requis.
 **Suite v3 (2026-11-08)** : 24 tableaux peints (7 images générées par `tools/art/gen_paintings.py`, décalques sur toiles, cadres ×1,9 à y=42) ; 12 bannières de velours sur les colonnes ; verrières en verre ambre doux ; sous-couche sombre du dôme ; enseigne d'entrée agrandie (×1,7, y=66). Environ 2 300 pièces au total, aucune ombre portée. Non testé en Play.
+
+## Le Musée inversé (2026-12-28, idée de l'utilisateur) : seulement quand le jeu aura une vraie communauté
+
+Gardé exprès comme grande nouveauté pour un jeu qui a percé (choix du propriétaire).
+Une zone où tout est à l'envers, difficile à débloquer : la physique change, les reliques nulles donnent des choses énormes et les meilleures presque rien.
+**Intérêt** : redonne une valeur aux reliques Communes, que tout le monde vend. **À trancher** : comment on y entre, ce qu'on y gagne, et comment éviter que les Communes deviennent la seule bonne stratégie. Lancer `/conseil` avant.

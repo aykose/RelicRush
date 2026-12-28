@@ -1,6 +1,6 @@
 --!strict
 
--- Event du Nouvel An (Config/NewYear) : bouton de la pile de gauche (le temps de l'event), fenêtre « La Route de Minuit » (5 paliers), bandeau du
+-- Event du Nouvel An (Config/NewYear) : fenêtre « La Route de Minuit » (5 paliers, ouverte par le bouton « Cadeaux » de GiftsUI), bandeau du
 -- compte à rebours et grand « Bonne année » à minuit. AFFICHAGE : les points et les paliers viennent des attributs du serveur (NewYearPoints,
 -- NewYearClaimed) ; le client n'envoie que NewYearClaim. Les heures viennent d'EventClock (heure du serveur).
 
@@ -11,9 +11,10 @@ local TweenService = game:GetService("TweenService")
 local BaseUI = require(script.Parent.BaseUI)
 local ClassicUI = require(script.Parent.ClassicUI)
 local ModelView = require(script.Parent.ModelView)
+local NewYearFilm = require(script.Parent.NewYearFilm)
+local NewYearShow = require(script.Parent.NewYearShow)
 local ScreenFlow = require(script.Parent.ScreenFlow)
 local EventClock = require(ReplicatedStorage.Shared.EventClock)
-local Icons = require(ReplicatedStorage.Shared.Config.Icons)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local NewYear = require(ReplicatedStorage.Shared.Config.NewYear)
 local NewYearRules = require(ReplicatedStorage.Shared.NewYearRules)
@@ -77,6 +78,24 @@ local function rewardsOf(tier: NewYear.Tier): { { icon: string, label: string } 
 	return list
 end
 
+local seen = false -- fenêtre ouverte au moins une fois pendant cette visite
+
+-- État pour le bouton « Cadeaux » (GiftsUI), nil hors de l'event. Après la fin : seulement s'il reste un palier à prendre.
+function NewYearUI.status(): { ready: boolean, detail: string, call: boolean? }?
+	local now = EventClock.now()
+	local ready = claimable(now) ~= nil
+	if not ready and not NewYearRules.isOn(now) then
+		return nil
+	end
+	local points = number("NewYearPoints")
+	local nextTier = NewYear.Tiers[math.min(NewYearRules.reached(points) + 1, #NewYear.Tiers)]
+	return {
+		ready = ready,
+		detail = if ready then text("gifts.ready") else string.format("%d / %d", points, nextTier.points),
+		call = not seen,
+	}
+end
+
 function NewYearUI.start()
 	local playerGui = player:WaitForChild("PlayerGui")
 	local gui = new("ScreenGui", {
@@ -87,15 +106,6 @@ function NewYearUI.start()
 		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
 	}, playerGui)
 	BaseUI.hideInExpedition(gui)
-	local holder = BaseUI.stackLeft(gui, "NewYearHolder", 8)
-	holder.Visible = false
-	local round = BaseUI.roundButton(holder, {
-		name = "NewYearButton",
-		kind = "violet",
-		icon = "clock",
-		label = text("hud.newYear"),
-	})
-
 	-- FENÊTRE ---------------------------------------------------------------------------------------------------------------------
 	local dim = new("TextButton", {
 		Name = "Dim",
@@ -149,6 +159,22 @@ function NewYearUI.start()
 	}, rail)
 
 	local footer = line(TILES_TOP + TILE_H + 8, 16, C.INK_SOFT)
+	-- « Revoir le film » : pour ceux qui ont raté minuit.
+	local replay = new("TextButton", {
+		Name = "Replay",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(0.5, ROW / 2, 0, 14),
+		Size = UDim2.fromOffset(150, 44),
+		TextSize = 17,
+		Text = text("film.replay"),
+		Visible = false,
+		ZIndex = 5,
+	}, content)
+	BaseUI.skinButton(replay, "laiton")
+	replay.Activated:Connect(function()
+		dim.Visible = false
+		NewYearFilm.replay()
+	end)
 
 	type Tile = { button: TextButton, state: string }
 	local tiles: { Tile } = {}
@@ -259,6 +285,12 @@ function NewYearUI.start()
 			)
 			else text("newYear.over")
 		howTo.Text = text("newYear.howTo")
+		-- Les deux lignes du haut laissent la place au bouton.
+		local film = NewYearRules.filmSeen(now)
+		replay.Visible = film
+		for _, label in { boosts, howTo } do
+			label.Size = UDim2.fromOffset(if film then ROW - 160 else ROW, label.Size.Y.Offset)
+		end
 		footer.Text = if on
 			then text("newYear.endsIn", leftText(NewYear.endsAt - now))
 			else text("newYear.graceIn", leftText(NewYear.endsAt + NewYear.graceSeconds - now))
@@ -297,42 +329,21 @@ function NewYearUI.start()
 		end
 	end
 
-	local shownReady: boolean? = nil
-	local function refreshButton()
-		local now = EventClock.now()
-		local phase = NewYearRules.phase(now)
-		local ready = claimable(now) ~= nil
-		-- Après la fin : seulement s'il reste un palier à prendre.
-		holder.Visible = (phase == "on" or ready)
-			and BaseUI.tutorialDone()
-			and not dim.Visible
-			and not BaseUI.anyPanelOpen()
-		if ready ~= shownReady then
-			shownReady = ready
-			round.setBadge(if ready then "!" else nil)
-			BaseUI.aura(round.button, ready)
-		end
-	end
-
 	local function open()
 		dim.Visible = true
+		seen = true
 		refreshWindow()
-		refreshButton()
 	end
-	round.button.Activated:Connect(open)
 	closeButton.Activated:Connect(function()
 		dim.Visible = false
 	end)
 	local proxy = new("TextButton", { Name = "NewYearHudProxy", Visible = false, Size = UDim2.fromOffset(0, 0) }, gui)
 	BaseUI.bindPanel("newYear", dim, proxy, open)
-	dim:GetPropertyChangedSignal("Visible"):Connect(refreshButton)
-	BaseUI.panelsChanged:Connect(refreshButton)
 	for _, name in { "NewYearPoints", "NewYearClaimed" } do
 		player:GetAttributeChangedSignal(name):Connect(function()
 			if dim.Visible then
 				refreshWindow()
 			end
-			refreshButton()
 		end)
 	end
 
@@ -349,7 +360,7 @@ function NewYearUI.start()
 		Name = "Countdown",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 8),
-		Size = UDim2.fromOffset(330, 58),
+		Size = UDim2.fromOffset(220, 36),
 		BackgroundColor3 = C.WHITE,
 		Visible = false,
 	}, skyGui)
@@ -360,12 +371,11 @@ function NewYearUI.start()
 		Rotation = 90,
 	}, banner)
 	BaseUI.brass(banner, 2)
-	local bannerIcon = BaseUI.icon(banner, "clock", {
+	BaseUI.icon(banner, "clock", {
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0, 8, 0.5, 0),
-		Size = UDim2.fromOffset(42, 42),
+		Size = UDim2.fromOffset(26, 26),
 	})
-	bannerIcon.Image = Icons.get("clock")
 	local function bannerText(position: UDim2, size: UDim2, textSize: number, color: Color3, key: string): TextLabel
 		return BaseUI.fit(
 			new("TextLabel", {
@@ -383,9 +393,8 @@ function NewYearUI.start()
 			10
 		)
 	end
-	bannerText(UDim2.fromOffset(58, 5), UDim2.new(1, -140, 0, 26), 21, C.SEPIA, "newYear.countdown")
-	bannerText(UDim2.fromOffset(58, 32), UDim2.new(1, -140, 0, 20), 15, C.WHITE, "newYear.countdown.desc")
-	local timer = bannerText(UDim2.new(1, -78, 0, 12), UDim2.fromOffset(70, 34), 26, C.WHITE, "")
+	bannerText(UDim2.fromOffset(40, 5), UDim2.new(1, -104, 0, 26), 17, C.SEPIA, "newYear.countdown")
+	local timer = bannerText(UDim2.new(1, -60, 0, 5), UDim2.fromOffset(52, 26), 19, C.WHITE, "")
 
 	-- Les gros chiffres passent par-dessus une fenêtre ouverte : personne ne rate minuit.
 	local bigGui = new("ScreenGui", {
@@ -412,6 +421,9 @@ function NewYearUI.start()
 	local pop = new("UIScale", { Scale = 1 }, big)
 	local shownBig = ""
 	local function showBig(value: string)
+		if NewYearShow.inHall() and not BaseUI.anyPanelOpen() then
+			value = "" -- le panneau géant au-dessus du Gouffre suffit
+		end
 		if value == shownBig then
 			return
 		end
@@ -426,59 +438,45 @@ function NewYearUI.start()
 		end
 	end
 
-	local greeted = 0
+	local greeted, ticked = 0, 0
 	local function midnight(now: number)
 		local at = NewYearRules.nextShow(now, NewYear.countdownSeconds)
 		local tutorialDone = BaseUI.tutorialDone()
 		banner.Visible = at ~= nil and tutorialDone
 		if at ~= nil then
+			greeted = 0
 			local left = math.max(0, math.ceil(at - now))
 			timer.Text = string.format("%d:%02d", left // 60, left % 60)
 			if left <= LAST_SECONDS and left >= 1 then
-				if shownBig ~= tostring(left) then
+				if ticked ~= left then
+					ticked = left
 					BaseUI.play("tick")
 				end
+				NewYearShow.setSign(tostring(left), 40, true)
 				showBig(tostring(left))
 				return
 			end
+			NewYearShow.setSign(timer.Text, 22, false)
+			showBig("")
+			return
 		end
 		local show = NewYearRules.showAt(now)
+		NewYearShow.setSign(
+			if player:GetAttribute("Film") == "hall" or (show ~= nil and now - show < NewYear.finaleSeconds)
+				then text("newYear.sign")
+				else "",
+			17,
+			true
+		)
 		if show ~= nil and now - show < GREETING_SECONDS then
 			if greeted ~= show then
 				greeted = show
-				BaseUI.play("rebirth")
+				BaseUI.play("cheer")
 			end
 			showBig(text("newYear.greeting"))
 		else
 			showBig("")
 		end
-	end
-
-	-- Présentation de l'event : une fois par visite, quand rien d'autre n'est ouvert.
-	local presented = false
-	local quietSince = os.clock()
-	local function tryPresent(now: number)
-		if presented or not NewYearRules.isOn(now) then
-			return
-		end
-		if not BaseUI.tutorialDone() or BaseUI.anyPanelOpen() or ScreenFlow.isBusy() then
-			quietSince = os.clock()
-			return
-		end
-		if
-			os.clock() - quietSince < 6
-			or NewYearRules.nextShow(now, 60) ~= nil
-			or NewYearRules.showAt(now) ~= nil -- pas pendant le feu d'artifice
-		then
-			return
-		end
-		presented = true
-		ScreenFlow.show("newYear", function(done)
-			if not BaseUI.anyPanelOpen() then
-				open()
-			end
-			ScreenFlow.untilHidden(dim, done)
-		end, { priority = ScreenFlow.Priority.welcome, cover = true })
 	end
 
 	task.spawn(function()
@@ -488,8 +486,6 @@ function NewYearUI.start()
 			midnight(now)
 			if math.floor(now) ~= lastSecond then
 				lastSecond = math.floor(now)
-				refreshButton()
-				tryPresent(now)
 				if dim.Visible and lastSecond % 30 == 0 then
 					refreshWindow()
 				end

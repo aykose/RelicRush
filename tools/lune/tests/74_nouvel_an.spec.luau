@@ -84,7 +84,7 @@ H.test("Nouvel An : minuit et grande soirée", function()
 		end
 	end
 	H.eq(midnight.weight, 0, "jamais au hasard")
-	H.eq(midnight.durationSeconds, NewYear.showSeconds)
+	H.eq(midnight.durationSeconds, NewYear.showSeconds - NewYear.bonusDelay)
 end)
 
 H.test("Nouvel An : reliques gardées, jamais vendues, textes", function()
@@ -110,4 +110,15 @@ H.test("Nouvel An : codes de docs/CODES.md acceptés", function()
 	})
 	H.eq(#problems, 0)
 	H.eq(codes.HAPPY2027.relic, "event_rocket")
+end)
+
+H.test("Nouvel An : tous les signes du panneau 3D existent", function()
+	local Glyphs = H.shared("NewYearGlyphs")
+	for _, language in { "fr-fr", "en-us" } do
+		for _, char in Glyphs.characters(Locale.get(language, "newYear.sign") .. "0123456789:") do
+			H.eq(Glyphs.has(char), true)
+		end
+	end
+	H.eq(#Glyphs.layout("8:88") < 200, true)
+	H.eq(#Glyphs.layout(Locale.get("fr-fr", "newYear.sign")) < 330, true)
 end)
