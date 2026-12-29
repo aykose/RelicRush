@@ -22,6 +22,31 @@ ev.OnClientEvent:Connect(function(name, ...)
 		end
 		return
 	end
+	if name == "_ui" then -- ce que le joueur voit vraiment (échange)
+		local Players = game:GetService("Players")
+		local me = Players.LocalPlayer
+		local gui = me.PlayerGui
+		local trade, invite = gui:FindFirstChild("TradeGui"), gui:FindFirstChild("TradeInviteGui")
+		local report = { window = false, invite = false, prompt = false, theirs = 0, count = "" }
+		for _, other in Players:GetPlayers() do
+			local prompt = other ~= me and other.Character and other.Character:FindFirstChild("TradePrompt", true)
+			if prompt then
+				report.prompt = prompt.Enabled
+			end
+		end
+		if trade and invite then
+			report.window = trade.Dim.Visible
+			report.invite = invite.Invite.Visible
+			for _, cell in trade:FindFirstChild("Theirs", true).List:GetChildren() do
+				if cell:IsA("TextButton") then
+					report.theirs += 1
+					report.count = cell.Count.Text
+				end
+			end
+		end
+		ev:FireServer("ui", report)
+		return
+	end
 	R.get(name):FireServer(...)
 end)
 ev:FireServer("ready")

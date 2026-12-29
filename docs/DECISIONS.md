@@ -1390,3 +1390,7 @@ Choix du propriétaire entre le masque et le sarcophage : le sarcophage.
   Régler une image dans Studio : `workspace:SetAttribute("FilmTime", secondes)` côté client fige le film.
 - 2026-12-29 (choix du propriétaire) : vraie barre d'inventaire de Roblox (`HotbarService`, `HotbarUI`). Case 1 : la pioche ; case 2 : la dynamite, qui ouvre sa fenêtre. La pioche ne sort JAMAIS toute seule ; sans elle en main, on ne creuse pas (contrôle serveur, message `pit.noPickaxe`). La barre reste affichée, sauf derrière une fenêtre, en Fouille, et sur téléphone devant la carte d'achat. Manette : L1 et R1 vont à la barre ; filet sur L2, « Compris ! » sur Y.
 - 2026-12-29 (choix du propriétaire) : filtre « Mutation » du Catalogue, en menu déroulant à côté des Ailes (une page à part a été refusée). Sauvegarde : `data.mutations[mutation][relique]`, rempli par `MuseumService.publishCodex` ; aucun bonus de revenu.
+- 2026-12-29 : ÉCHANGE DIRECT (prévu pour le 3 janvier, COUPÉ jusque-là : `Settings.Features.trade`). Choix du propriétaire : reliques contre reliques,
+  sans pièces (elles contourneraient la taxe et les prix du Marché) ; autant de reliques qu'on veut (30 par côté, plafond technique) ; on l'ouvre en
+  s'approchant d'un joueur (touche T), dans le hall et les musées, jamais au bord du Gouffre ni pendant la Nuit des Voleurs. Aucun bouton de plus à l'écran.
+  La Réserve s'échange aussi, et sert quand le musée est plein. Donner sans rien recevoir : le bouton prévient.

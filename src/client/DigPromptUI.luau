@@ -1,6 +1,6 @@
 --!strict
 
--- Invites des Fouilles (2026-12-27) : entrer par la porte du Tombeau, ramasser un morceau, ouvrir un coffre. Le même bouton que Pouvoir et Esquive (couleurs et forme de la Fouille), avec l'image de
+-- Invites des Fouilles (2026-12-27) : entrer par la porte du Tombeau, ramasser un morceau, ouvrir un coffre ; et « Échanger » près d'un joueur. Le même bouton que Pouvoir et Esquive (couleurs et forme de la Fouille), avec l'image de
 -- ce qu'on gagne et le geste dessous, à la place de l'invite grise de Roblox. Une barre se remplit pendant le maintien. Affichage seulement : l'invite reste un
 -- ProximityPrompt du serveur, qui mesure lui-même le maintien et la distance (ExpeditionService).
 
@@ -42,6 +42,14 @@ local function faceOf(prompt: ProximityPrompt): Face?
 			icon = if done then "lock" else look.relic,
 			label = Locale.get(player.LocaleId, if done then "tomb.door.done" else "tomb.enter"),
 			height = 0, -- au fond du puits la caméra est serrée : plus haut, le bouton sortait de l'écran
+		}
+	end
+	if prompt:GetAttribute("TradeWith") ~= nil then -- un autre joueur, dans le hall ou un musée (TradeUI) : couleurs du musée
+		return {
+			look = DigLooks.get("Classic"),
+			icon = "friends",
+			label = Locale.get(player.LocaleId, "trade.button"),
+			height = 0,
 		}
 	end
 	local kind = prompt:GetAttribute("Chest")

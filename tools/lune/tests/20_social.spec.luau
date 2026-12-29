@@ -32,7 +32,6 @@ end)
 
 local function owner()
 	return {
-		coins = 1000,
 		playTime = 4000,
 		relics = {
 			a = {},
@@ -44,24 +43,30 @@ local function owner()
 end
 
 H.test("Échange : validation de l'offre", function()
-	H.eq(TradeRules.validateOffer({ relics = { "a" }, coins = 10 }, owner(), true), nil, "ok")
-	H.eq(TradeRules.validateOffer({ relics = { "a" }, coins = 5000 }, owner(), true), "err.trade.noCoins", "pas assez")
-	H.eq(TradeRules.validateOffer({ relics = { "a" }, coins = -1 }, owner(), true), "err.trade.invalid", "négatif")
-	H.eq(TradeRules.validateOffer({ relics = { "a" }, coins = 1.5 }, owner(), true), "err.trade.invalid", "décimal")
-	H.eq(TradeRules.validateOffer({ relics = { "a", "a" }, coins = 0 }, owner(), true), "err.trade.invalid", "doublon")
-	H.eq(TradeRules.validateOffer({ relics = { "zz" }, coins = 0 }, owner(), true), "err.trade.notOwned", "pas à lui")
-	H.eq(
-		TradeRules.validateOffer({ relics = { "b" }, coins = 0 }, owner(), true),
-		"err.trade.locked",
-		"en cours de vol"
-	)
-	H.eq(TradeRules.validateOffer({ relics = { "c" }, coins = 0 }, owner(), true), "err.trade.protected", "exigée")
-	H.eq(
-		TradeRules.validateOffer({ relics = { "d" }, coins = 0 }, owner(), false),
-		"err.trade.paidBlocked",
-		"politique"
-	)
-	H.eq(TradeRules.validateOffer({ relics = { "d" }, coins = 0 }, owner(), true), nil, "payée permise")
+	H.eq(TradeRules.validateOffer({ relics = { "a" } }, owner(), true), nil, "ok")
+	H.eq(TradeRules.validateOffer({ relics = { "a", "a" } }, owner(), true), "err.trade.invalid", "doublon")
+	H.eq(TradeRules.validateOffer({ relics = { "zz" } }, owner(), true), "err.trade.notOwned", "pas à lui")
+	H.eq(TradeRules.validateOffer({ relics = { "b" } }, owner(), true), "err.trade.locked", "en cours de vol")
+	H.eq(TradeRules.validateOffer({ relics = { "c" } }, owner(), true), "err.trade.protected", "exigée")
+	H.eq(TradeRules.validateOffer({ relics = { "d" } }, owner(), false), "err.trade.paidBlocked", "politique")
+	H.eq(TradeRules.validateOffer({ relics = { "d" } }, owner(), true), nil, "payée permise")
+	local many, big = {}, owner()
+	for i = 1, 31 do
+		many[i] = "m" .. i
+		big.relics["m" .. i] = {}
+	end
+	H.eq(TradeRules.validateOffer({ relics = many }, big, true), "err.trade.tooMany", "31 : trop")
+	table.remove(many)
+	H.eq(TradeRules.validateOffer({ relics = many }, big, true), nil, "30 : permis")
+	local stacks = TradeRules.stacks({
+		{ id = "1", itemId = "x" },
+		{ id = "2", itemId = "x", mutationId = "gold" },
+		{ id = "3", itemId = "x", reserve = true },
+	})
+	H.eq(#stacks, 2, "la mutation fait une autre case")
+	H.ok(stacks[1].ids[1] == "3" and stacks[1].ids[2] == "1", "la Réserve part d'abord")
+	H.ok(not TradeRules.inZone(0, 40), "pas au bord du Gouffre")
+	H.ok(TradeRules.inZone(0, 55), "dans le hall")
 	H.eq(TradeRules.validateOffer("x", owner(), true), "err.trade.invalid", "pas une table")
 	local young = owner()
 	young.playTime = 60
@@ -71,13 +76,44 @@ end)
 H.test("Échange : changer l'offre annule les confirmations", function()
 	local s = TradeRules.newSession(100)
 	H.ok(not TradeRules.confirm(s, 1, 106), "rien à échanger")
-	TradeRules.setOffer(s, 1, { relics = { "a" }, coins = 0 }, 100)
+	TradeRules.setOffer(s, 1, { relics = { "a" } }, 100)
 	H.ok(not TradeRules.confirm(s, 1, 103), "délai de 5 s")
 	H.ok(TradeRules.confirm(s, 1, 105), "après le délai")
 	H.ok(TradeRules.confirm(s, 2, 105), "l'autre")
 	H.ok(TradeRules.isReady(s), "prêt")
-	TradeRules.setOffer(s, 2, { relics = {}, coins = 1 }, 106)
+	TradeRules.setOffer(s, 2, { relics = {} }, 106)
 	H.ok(not TradeRules.isReady(s), "annulé par le changement")
+end)
+
+H.test("Échange : musée et Réserve, rien de perdu ni en double", function()
+	local relicsA = { a1 = { item = "x", slot = 1, mutation = "gold" }, a2 = { item = "y", slot = 2 } }
+	local reserveA = { { id = "r1", item = "z", paid = true, kept = true }, { id = "r2", item = "w" } }
+	local relicsB = { b1 = { item = "q", slot = 1 } }
+	local reserveB = {}
+	local n = 0
+	local function makeId()
+		n += 1
+		return "new" .. n
+	end
+	local moving = TradeRules.takeOut(relicsA, reserveA, { "a1", "r1", "absente" })
+	H.eq(#moving, 2, "deux parties, l'inconnue ignorée")
+	H.ok(relicsA.a1 == nil and relicsA.a2 ~= nil, "seule a1 quitte le musée")
+	H.ok(#reserveA == 1 and reserveA[1].id == "r2", "seule r1 quitte la Réserve")
+	-- une seule vitrine libre chez B : la deuxième relique va en Réserve
+	local free = { 2 }
+	local stored = TradeRules.putIn(relicsB, reserveB, moving, function()
+		return table.remove(free)
+	end, makeId)
+	H.eq(stored, 1, "une en Réserve")
+	H.ok(
+		relicsB.new1.item == "x" and relicsB.new1.mutation == "gold" and relicsB.new1.slot == 2,
+		"posée, mutation gardée"
+	)
+	H.ok(
+		reserveB[1].item == "z" and reserveB[1].paid == true and reserveB[1].kept == nil,
+		"en attente, marque payée gardée"
+	)
+	H.ok(relicsB.b1 ~= nil, "celle de B n'a pas bougé")
 end)
 
 H.test("Marché : prix encadré, taxe, expiration", function()
@@ -202,21 +238,29 @@ H.test("Échange : remotes et textes EN/FR présents", function()
 	for _, key in
 		{
 			"trade.button",
-			"trade.pick",
 			"trade.incoming",
+			"trade.title",
+			"trade.hint",
+			"trade.full",
+			"trade.none",
+			"trade.nothing",
+			"trade.gift",
+			"trade.waiting",
+			"err.trade.tooFar",
+			"err.trade.noAnswer",
 			"trade.accept",
 			"trade.decline",
 			"trade.mine",
 			"trade.theirs",
-			"trade.coins",
 			"trade.confirm",
 			"trade.wait",
 			"trade.confirmed",
 			"trade.cancel",
-			"trade.empty",
 			"err.trade.locked",
 			"err.trade.busy",
-			"err.trade.full",
+			"err.trade.partnerNew",
+			"err.trade.cooldown",
+			"ok.trade.sent",
 			"err.trade.declined",
 			"err.trade.cancelled",
 			"ok.trade.done",

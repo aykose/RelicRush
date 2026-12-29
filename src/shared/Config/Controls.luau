@@ -27,6 +27,7 @@ Controls.Prompt = {
 	move = Enum.KeyCode.ButtonX,
 	steal = Enum.KeyCode.ButtonX,
 	wingAltar = Enum.KeyCode.ButtonY,
+	trade = Enum.KeyCode.ButtonY, -- près d'un autre joueur ; X achète sur le tapis
 }
 
 return Controls

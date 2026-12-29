@@ -6,11 +6,12 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local ReserveRules = require(ReplicatedStorage.Shared.ReserveRules)
+local Pit = require(ReplicatedStorage.Shared.Config.Pit)
 local Social2 = require(ReplicatedStorage.Shared.Config.Social2)
 
 export type Offer = {
-	relics: { string }, -- identifiants (GUID) des reliques proposées
-	coins: number,
+	relics: { string }, -- identifiants (GUID) des reliques proposées, du musée ou de la Réserve
 }
 
 -- Vue minimale d'une sauvegarde : ce dont les règles ont besoin, rien de plus.
@@ -23,7 +24,6 @@ export type RelicView = {
 }
 
 export type Owner = {
-	coins: number,
 	playTime: number,
 	relics: { [string]: RelicView },
 }
@@ -48,16 +48,16 @@ function TradeRules.canTrade(owner: Owner): string?
 	return nil
 end
 
+-- Le bouton « Échanger » sert dans le hall et les musées, pas au-dessus du Gouffre (x, z : position au sol, Gouffre au centre).
+function TradeRules.inZone(x: number, z: number): boolean
+	local edge = Pit.Grid.radius * Pit.Grid.blockSize + Social2.Trade.pitMargin
+	return x * x + z * z > edge * edge
+end
+
 -- L'offre est-elle valide pour ce propriétaire ? `paidTradingAllowed` : PolicyService.IsPaidItemTradingAllowed du joueur ET de son partenaire.
 function TradeRules.validateOffer(offer: any, owner: Owner, paidTradingAllowed: boolean): string?
 	if type(offer) ~= "table" or type(offer.relics) ~= "table" then
 		return "err.trade.invalid"
-	end
-	if not isWholeNumber(offer.coins) then
-		return "err.trade.invalid"
-	end
-	if offer.coins > owner.coins then
-		return "err.trade.noCoins"
 	end
 	if #offer.relics > Social2.Trade.maxRelicsPerSide then
 		return "err.trade.tooMany"
@@ -90,7 +90,7 @@ end
 
 function TradeRules.newSession(now: number): Session
 	return {
-		offers = { { relics = {}, coins = 0 }, { relics = {}, coins = 0 } },
+		offers = { { relics = {} }, { relics = {} } },
 		confirmed = { false, false },
 		lockedUntil = now + Social2.Trade.confirmDelaySeconds,
 	}
@@ -108,7 +108,7 @@ function TradeRules.confirm(session: Session, side: number, now: number): boolea
 		return false
 	end
 	local a, b = session.offers[1], session.offers[2]
-	if #a.relics == 0 and a.coins == 0 and #b.relics == 0 and b.coins == 0 then
+	if #a.relics == 0 and #b.relics == 0 then
 		return false -- rien à échanger
 	end
 	session.confirmed[side] = true
@@ -117,6 +117,79 @@ end
 
 function TradeRules.isReady(session: Session): boolean
 	return session.confirmed[1] and session.confirmed[2]
+end
+
+-- Déplacement des reliques (2026-12-29) : musée ET Réserve. Fonctions pures sur les tables de la sauvegarde, sans yield.
+export type Moving = { item: string, mutation: string?, paid: boolean? }
+
+-- Retire de la sauvegarde les reliques désignées (déjà validées par validateOffer) et les rend dans l'ordre.
+function TradeRules.takeOut(
+	relics: { [string]: ReserveRules.Record },
+	reserve: { ReserveRules.Entry },
+	ids: { string }
+): { Moving }
+	local out: { Moving } = {}
+	for _, id in ids do
+		local record = relics[id]
+		if record ~= nil then
+			relics[id] = nil
+			table.insert(out, { item = record.item, mutation = record.mutation, paid = record.paid })
+		else
+			local entry = ReserveRules.take(reserve, id)
+			if entry ~= nil then
+				table.insert(out, { item = entry.item, mutation = entry.mutation, paid = entry.paid })
+			end
+		end
+	end
+	return out
+end
+
+-- Pose les reliques reçues : vitrine libre, sinon Réserve « en attente » (exposée seule dès qu'une vitrine se libère). Jamais perdue.
+-- Rend le nombre de reliques parties en Réserve.
+function TradeRules.putIn(
+	relics: { [string]: ReserveRules.Record },
+	reserve: { ReserveRules.Entry },
+	list: { Moving },
+	findSlot: () -> number?,
+	makeId: () -> string
+): number
+	local stored = 0
+	for _, entry in list do
+		local slot = findSlot()
+		if slot ~= nil then
+			relics[makeId()] = { item = entry.item, mutation = entry.mutation, slot = slot, paid = entry.paid }
+		else
+			table.insert(reserve, { id = makeId(), item = entry.item, mutation = entry.mutation, paid = entry.paid })
+			stored += 1
+		end
+	end
+	return stored
+end
+
+-- Reliques identiques (même relique, même mutation) regroupées en une seule case « x5 ». Les ids de la Réserve passent d'abord :
+-- on donne ce qui dort avant de vider une vitrine.
+export type Listed = { id: string, itemId: string, mutationId: string?, reserve: boolean? }
+export type Stack = { key: string, itemId: string, mutationId: string?, ids: { string } }
+
+function TradeRules.stacks(list: { Listed }): { Stack }
+	local byKey: { [string]: Stack } = {}
+	local out: { Stack } = {}
+	for pass = 1, 2 do
+		for _, entry in list do
+			if (entry.reserve == true) ~= (pass == 1) then
+				continue
+			end
+			local key = entry.itemId .. "|" .. (entry.mutationId or "")
+			local stack = byKey[key]
+			if stack == nil then
+				stack = { key = key, itemId = entry.itemId, mutationId = entry.mutationId, ids = {} }
+				byKey[key] = stack
+				table.insert(out, stack)
+			end
+			table.insert(stack.ids, entry.id)
+		end
+	end
+	return out
 end
 
 -- Marché --------------------------------------------------------------------------------------------------------------------------------

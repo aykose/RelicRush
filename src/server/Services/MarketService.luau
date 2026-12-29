@@ -181,7 +181,7 @@ local function handleList(player: Player, slot: any, price: any)
 		return
 	end
 	local refusal = TradeRules.canList(
-		{ coins = data.coins, playTime = DataService.getPlayTime(player) or data.playTime, relics = {} },
+		{ playTime = DataService.getPlayTime(player) or data.playTime, relics = {} },
 		countFor(player)
 	)
 	if refusal ~= nil then

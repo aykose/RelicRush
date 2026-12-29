@@ -18,7 +18,12 @@ Social2.Heist = {
 
 -- Échange direct et marché (refonte, section 9).
 Social2.Trade = {
-	maxRelicsPerSide = 4,
+	-- Reliques contre reliques, SANS pièces (choix du propriétaire, 2026-12-29 : avec des pièces on contournerait la taxe et les prix du Marché).
+	maxRelicsPerSide = 30, -- plusieurs contre une ; plafond technique, jamais atteint en vrai (choix du propriétaire)
+	inviteSeconds = 30, -- une invitation sans réponse disparaît
+	range = 9, -- studs : le bouton « Échanger » apparaît près de l'autre joueur
+	rangeTolerance = 9, -- marge côté serveur (ping, les deux joueurs bougent)
+	pitMargin = 8, -- studs autour du Gouffre où le bouton ne se montre pas (il gênerait pour creuser)
 	confirmDelaySeconds = 5, -- après un changement de l'offre, les deux doivent attendre avant de confirmer
 	minPlayTimeSeconds = 1800, -- 30 min de jeu cumulées pour échanger (anti-comptes jetables)
 	requestCooldownSeconds = 10,

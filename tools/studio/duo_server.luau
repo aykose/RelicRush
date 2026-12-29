@@ -1,5 +1,5 @@
 -- TEST À DEUX JOUEURS (Marché et Échange), 2026-12-22. Temporaire dans src : copier en src/server/TmpDuo.server.luau, copier duo_client.luau en
--- src/client/TmpDuo.client.luau, activer Features.market et Features.trade, puis en mode Edit (execute_luau) :
+-- src/client/TmpDuo.client.luau mettre Features.trade à true dans Settings LE TEMPS DU TEST (la fenêtre du joueur en a besoin), puis en mode Edit (execute_luau) :
 -- game:GetService("StudioTestService"):ExecuteMultiplayerTestAsync(2, "duo"). Supprimer les deux copies ensuite.
 local STS = game:GetService("StudioTestService")
 local okA, args = pcall(function()
@@ -251,9 +251,62 @@ local okRun, err = pcall(function()
 	end
 	-- ECHANGE
 	tot = total()
+	local Features = require(game.ReplicatedStorage.Shared.Config.Settings).Features
+	Features.trade = false
+	st(B).trade = nil
 	reset()
 	fire(A, "TradeRequest", B.UserId)
 	fire(B, "TradeRespond", true)
+	fire(A, "TradeOffer", {})
+	fire(A, "TradeConfirm")
+	check(
+		"INTERRUPTEUR COUPÉ : aucun message, aucun échange",
+		#st(A).notes == 0 and #st(B).notes == 0 and st(B).trade == nil
+	)
+	Features.trade = true
+	-- Trop loin (chacun dans son musée), puis côte à côte dans le hall
+	reset()
+	fire(A, "TradeRequest", B.UserId)
+	check("trop loin : refuse", last(A) == "err.trade.tooFar", last(A))
+	local function together()
+		H:Invoke("teleport", A, Vector3.new(0, 5, 75))
+		H:Invoke("teleport", B, Vector3.new(5, 5, 75))
+		task.wait(1.5)
+	end
+	together()
+	task.wait(11) -- TradeReady est revu toutes les 10 s
+	local function ui(p)
+		st(p).ui = nil
+		ev:FireClient(p, "_ui")
+		task.wait(0.7)
+		return st(p).ui or {}
+	end
+	check("pas de bouton pendant le tutoriel", ui(A).prompt == false)
+	A:SetAttribute("TutorialStep", 99)
+	B:SetAttribute("TutorialStep", 99)
+	task.wait(1) -- (échoue aussi pendant la Nuit des Voleurs, de hh:30 à hh:34 : le bouton est caché exprès)
+	check(
+		"bouton Echanger visible chez les deux",
+		ui(A).prompt == true and ui(B).prompt == true,
+		tostring(ui(A).prompt)
+	)
+	H:Invoke("teleport", A, Vector3.new(0, 5, 40))
+	H:Invoke("teleport", B, Vector3.new(5, 5, 40))
+	task.wait(1)
+	check("pas de bouton au bord du Gouffre", ui(A).prompt == false, tostring(ui(A).prompt))
+	together()
+	reset()
+	fire(A, "TradeRequest", B.UserId)
+	check("invitation envoyee", last(A) == "ok.trade.sent", last(A))
+	check("bandeau d'invitation chez B", ui(B).invite == true)
+	fire(B, "TradeRequest", A.UserId)
+	fire(A, "TradeRequest", B.UserId)
+	check("redemander tout de suite refuse", last(A) == "err.trade.cooldown", last(A))
+	fire(B, "TradeRespond", true)
+	check(
+		"fenetre ouverte chez les deux, bandeau ferme",
+		ui(A).window == true and ui(B).window == true and ui(B).invite == false
+	)
 	check("echange ouvert", type(st(A).trade) == "table" and type(st(B).trade) == "table", last(A))
 	local seenOwl = false
 	for _, x in (type(st(A).trade) == "table" and st(A).trade.myRelics or {}) do
@@ -264,22 +317,22 @@ local okRun, err = pcall(function()
 	check("unique absente de la liste d'echange", not seenOwl)
 	local _, owl = slotOf(A, "secret_owl")
 	reset()
-	fire(A, "TradeOffer", { owl }, 0)
+	fire(A, "TradeOffer", { owl })
 	check("echange d'une unique refuse", last(A) == "err.trade.unique", last(A))
 	local _, amp = slotOf(A, "art_amphora")
 	local _, oud = slotOf(B, "egypt_oudjat")
 	reset()
-	fire(B, "TradeOffer", { amp }, 0)
+	fire(B, "TradeOffer", { amp })
 	check("offrir la relique d'un autre refuse", last(B) == "err.trade.notOwned", last(B))
-	fire(A, "TradeOffer", { amp }, 0)
-	fire(B, "TradeOffer", { oud }, 0)
+	fire(A, "TradeOffer", { amp })
+	fire(B, "TradeOffer", { oud })
 	fire(A, "TradeConfirm")
 	check("confirmer trop tot : rien", type(st(A).trade) == "table" and st(A).trade.confirmed.me ~= true)
 	task.wait(5)
 	fire(A, "TradeConfirm")
-	fire(B, "TradeOffer", {}, 0)
+	fire(B, "TradeOffer", {})
 	check("changer l'offre annule la confirmation", type(st(A).trade) == "table" and st(A).trade.confirmed.me ~= true)
-	fire(B, "TradeOffer", { oud }, 0)
+	fire(B, "TradeOffer", { oud })
 	task.wait(5.2)
 	reset()
 	fire(A, "TradeConfirm")
@@ -295,6 +348,93 @@ local okRun, err = pcall(function()
 			and count(sb, "egypt_oudjat") == 0
 	)
 	check("total inchange apres tout", total() == tot, total() .. "/" .. tot)
+	-- RÉSERVE : A donne une relique rangée, B (musée plein) la reçoit en Réserve
+	local function open()
+		task.wait(10) -- délai entre deux invitations
+		together()
+		st(A).trade, st(B).trade = nil, nil
+		reset()
+		fire(A, "TradeRequest", B.UserId)
+		fire(B, "TradeRespond", true)
+		return type(st(A).trade) == "table"
+	end
+	H:Invoke("fillMuseum", A, "art_palette")
+	H:Invoke("fillMuseum", B, "art_palette")
+	H:Invoke("grantRelic", A, "egypt_ankh")
+	local stored
+	for _, x in snap(A).reserve do
+		if x.item == "egypt_ankh" then
+			stored = x.id
+		end
+	end
+	check("A a une relique en Reserve", stored ~= nil)
+	tot = total()
+	check("2e echange ouvert", open(), last(A))
+	fire(A, "TradeOffer", { stored })
+	task.wait(5.2)
+	fire(B, "TradeConfirm")
+	fire(A, "TradeConfirm")
+	task.wait(1)
+	local ma, ra = count(snap(A), "egypt_ankh")
+	local mb, rb = count(snap(B), "egypt_ankh")
+	check("Reserve vers Reserve (musee plein)", ma + ra == 0 and mb == 0 and rb == 1, `{ma} {ra} {mb} {rb} {last(A)}`)
+	check("total inchange (Reserve)", total() == tot, total() .. "/" .. tot)
+	check(
+		"Catalogue de B a jour a l'ecran",
+		string.find(tostring(B:GetAttribute("Codex")), "egypt_ankh", 1, true) ~= nil
+	)
+	-- PLUSIEURS CONTRE UNE : 25 reliques de A contre 1 de B
+	tot = total()
+	check("echange 25 contre 1 ouvert", open(), last(A))
+	local many = {}
+	for id, x in snap(A).relics do
+		if x.item == "art_palette" and #many < 25 then
+			table.insert(many, id)
+		end
+	end
+	for i = #many + 1, 25 do
+		H:Invoke("grantRelic", A, "art_palette")
+		tot += 1
+	end
+	for _, x in snap(A).reserve do
+		if x.item == "art_palette" and #many < 25 then
+			table.insert(many, x.id)
+		end
+	end
+	local one
+	for _, x in snap(B).reserve do
+		if x.item == "egypt_ankh" then
+			one = x.id
+		end
+	end
+	local pa = { count(snap(A), "art_palette") }
+	local pb = { count(snap(B), "art_palette") }
+	fire(A, "TradeOffer", many)
+	fire(B, "TradeOffer", { one })
+	local seen = ui(B)
+	check("B voit une case x25", seen.theirs == 1 and seen.count == "x25", `{seen.theirs} {seen.count}`)
+	task.wait(5)
+	fire(A, "TradeConfirm")
+	fire(B, "TradeConfirm")
+	task.wait(1)
+	local qa = { count(snap(A), "art_palette") }
+	local qb = { count(snap(B), "art_palette") }
+	check(
+		"25 parties, 25 arrivees",
+		pa[1] + pa[2] - qa[1] - qa[2] == 25 and qb[1] + qb[2] - pb[1] - pb[2] == 25,
+		`{#many} {last(A)}`
+	)
+	local oa, ob = count(snap(A), "egypt_ankh")
+	check("A recoit la seule de B", oa + ob == 1)
+	check("total inchange (25 contre 1)", total() == tot, total() .. "/" .. tot)
+	check("fenetre fermee apres l'echange", ui(A).window == false)
+	-- Départ en Fouille : l'échange se ferme chez les deux
+	check("3e echange ouvert", open(), last(A))
+	local before = A:GetAttribute("ExpeditionState")
+	A:SetAttribute("ExpeditionState", "inExpedition")
+	task.wait(1)
+	check("depart en Fouille : echange annule", last(B) == "err.trade.cancelled", last(B))
+	A:SetAttribute("ExpeditionState", before)
 end)
 if not okRun then
 	fails += 1

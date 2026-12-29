@@ -223,7 +223,7 @@ Settings.Features = {
 	pit = true,
 	-- Parrainage (refonte, section 8) : bouton « Inviter » et relique Rare pour le parrain et l'invité après 5 min de jeu ensemble (ReferralService).
 	referral = true,
-	-- Échange direct entre deux joueurs du serveur (refonte, section 9 ; TradeService + TradeUI). Testé à deux clients le 2026-12-22 (tools/studio/duo_server.luau) : fonctionne ; reste coupé, à activer sur décision du propriétaire.
+	-- Échange direct entre deux joueurs du serveur (refonte, section 9 ; TradeService + TradeUI). Refait et testé à deux clients le 2026-12-29 (tools/studio/duo_server.luau). COUPÉ jusqu'au 3 janvier : ni bouton, ni fenêtre, ni demande acceptée. Mettre true ce jour-là, puis publier.
 	trade = false,
 	-- Marché du serveur (MarketService + MarketUI). Activé le 2026-12-22 après le test à deux clients (tools/studio/duo_server.luau).
 	-- 2026-12-22 : branché à la Réserve (vente depuis la Réserve, acheteur au musée plein -> sa Réserve) ; achat en deux touchers.

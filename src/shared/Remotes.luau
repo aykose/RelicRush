@@ -78,11 +78,11 @@ Remotes.Names = {
 	-- Échange (refonte 2026-12-19). Le serveur revalide tout au moment de l'échange (atomique, sans yield).
 	TradeRequest = "TradeRequest", -- (targetUserId: number) proposer un échange
 	TradeRespond = "TradeRespond", -- (accept: boolean) répondre à la proposition reçue
-	TradeOffer = "TradeOffer", -- (relicIds: { string }, coins: number) changer son offre (annule les confirmations)
+	TradeOffer = "TradeOffer", -- (relicIds: { string }) changer son offre (annule les confirmations)
 	TradeConfirm = "TradeConfirm", -- () confirmer (refusé pendant le délai)
 	TradeCancel = "TradeCancel", -- () fermer l'échange
-	TradeIncoming = "TradeIncoming", -- (fromName: string, fromUserId: number) au joueur invité
-	TradeState = "TradeState", -- ({ partner, mine, theirs, myRelics, lockedUntil, confirmed }) aux deux joueurs ; nil = échange fermé
+	TradeIncoming = "TradeIncoming", -- (fromName: string, fromUserId: number, seconds: number) au joueur invité
+	TradeState = "TradeState", -- ({ partner, partnerUserId, mine, theirs, myRelics, readyAt, confirmed }) aux deux joueurs ; nil = échange fermé
 	-- Marché du serveur (refonte 2026-12-19). Le serveur revalide tout à l'achat.
 	MarketList = "MarketList", -- (slot: number, price: number) mettre en vente la relique de cette vitrine
 	MarketCancel = "MarketCancel", -- (listingId: string) retirer son annonce

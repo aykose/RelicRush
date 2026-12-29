@@ -108,6 +108,7 @@ CodeService.start()
 SecretService.start() -- Aile Secrète (2026-12-22)
 ReferralService.start()
 MarketService.start()
+TradeService.start() -- attribut TradeReady (rien si Settings.Features.trade est coupé)
 NewYearService.start()
 EventService.run() -- événements de serveur (Heure Dorée, météorites)
 
