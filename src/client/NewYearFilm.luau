@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 local StarterGui = game:GetService("StarterGui")
+local TextService = game:GetService("TextService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
@@ -288,6 +289,22 @@ local function buildScreen(): (ScreenGui, (number) -> ())
 			ColorSequenceKeypoint.new(1, base),
 		})
 	end
+	-- Largeur de chaque grand titre à 100 px, mesurée UNE seule fois. La relire à chaque image (TextBounds) faisait sauter le texte :
+	-- elle dépend de l'échelle qu'elle sert à calculer.
+	local widths: { [string]: number } = {}
+	for _, caption in Film.Captions do
+		if caption.kind == "date" then
+			task.spawn(function()
+				local words = spaced(text(caption.title))
+				local ok, bounds = pcall(function()
+					local params = Instance.new("GetTextBoundsParams")
+					params.Text, params.Font, params.Size, params.Width = words, title.FontFace, 100, 1e5
+					return TextService:GetTextBoundsAsync(params)
+				end)
+				widths[words] = if ok then bounds.X else nil
+			end)
+		end
+	end
 	local flash = not GuiService.ReducedMotionEnabled
 	local function draw(t: number)
 		black.BackgroundTransparency = 1 - FilmRules.black(t)
@@ -308,14 +325,12 @@ local function buildScreen(): (ScreenGui, (number) -> ())
 			return
 		end
 		local age = t - caption.from
-		local progress = age / (caption.to - caption.from)
 		if big then
 			title.Text = spaced(text(caption.title))
-			-- Il arrive trop grand, se pose, puis avance lentement.
-			local wide = title.TextBounds.X / titleScale.Scale -- largeur à 100 px
-			title.Size = UDim2.fromOffset(math.max(wide, 10), 110) -- le reflet balaie la largeur du mot
-			local fit = math.min(gui.AbsoluteSize.Y * TITLE_HEIGHT / 100, gui.AbsoluteSize.X * 0.84 / math.max(wide, 1))
-			titleScale.Scale = fit * (1 + 0.6 * math.exp(-age * 11) + 0.05 * progress)
+			-- Taille fixe : le texte apparaît en fondu, seul le reflet bouge.
+			local wide = widths[title.Text] or (utf8.len(title.Text) or 1) * 50 -- estimation tant que la mesure n'est pas arrivée
+			title.Size = UDim2.fromOffset(wide, 110) -- le reflet balaie la largeur du mot
+			titleScale.Scale = math.min(gui.AbsoluteSize.Y * TITLE_HEIGHT / 100, gui.AbsoluteSize.X * 0.84 / wide)
 			sweep(titleShine, age * 0.75 - 0.1, true)
 			local subKey = caption.sub
 			if subKey ~= nil then
@@ -328,7 +343,7 @@ local function buildScreen(): (ScreenGui, (number) -> ())
 			end
 		else
 			line.Text = text(caption.title)
-			lineScale.Scale = (if caption.kind == "whisper" then 1.12 else 1) * (0.97 + 0.05 * progress)
+			lineScale.Scale = if caption.kind == "whisper" then 1.12 else 1
 			sweep(lineShine, age * 0.4 - 0.1, false)
 		end
 	end
