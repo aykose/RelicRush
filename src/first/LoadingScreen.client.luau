@@ -16,7 +16,7 @@ local TweenService = game:GetService("TweenService")
 
 ReplicatedFirst:RemoveDefaultLoadingScreen()
 
-local MIN_SECONDS = 5 -- demande du propriétaire (2026-12-23) : le temps de lire le message bêta
+local MIN_SECONDS = 2 -- choix du propriétaire (2026-12-30, avant : 5) : un nouveau joueur entre plus vite dans le jeu
 local MAX_SECONDS = 8 -- après l'arrivée du jeu : on entre même si tout n'est pas chargé
 local WAIT_LOADED = 20 -- s : attente maximum de l'arrivée du jeu lui-même
 local FADE_SECONDS = 0.5

@@ -11,6 +11,7 @@ local Icons = require(ReplicatedStorage.Shared.Config.Icons)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local ToolRules = require(ReplicatedStorage.Shared.ToolRules)
+local Tutorial = require(ReplicatedStorage.Shared.Config.Tutorial)
 
 local DataService = require(script.Parent.DataService)
 
@@ -76,11 +77,26 @@ function HotbarService.holding(player: Player, kind: string): boolean
 	return tool ~= nil and tool.Parent == player.Character
 end
 
+-- Pendant le tutoriel, la pioche est déjà en main à l'apparition (2026-12-30) : un débutant qui touche un bloc le creuse tout de suite.
+-- Seulement à l'apparition : s'il la range ensuite, on respecte son choix (le message « Prends ta pioche en main » l'aide).
+local function equipForTutorial(player: Player)
+	local data = DataService.get(player)
+	if data == nil or Tutorial.Steps[data.tutorial.step] == nil then
+		return
+	end
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	local pickaxe = find(player, "pickaxe")
+	if humanoid ~= nil and pickaxe ~= nil and pickaxe.Parent ~= player.Character then
+		humanoid:EquipTool(pickaxe)
+	end
+end
+
 function HotbarService.init()
 	local function watch(player: Player)
 		local function spawned()
 			if player:WaitForChild("Backpack", 10) ~= nil then
 				HotbarService.refresh(player)
+				equipForTutorial(player)
 			end
 		end
 		player.CharacterAdded:Connect(spawned)
@@ -94,6 +110,7 @@ function HotbarService.init()
 	end
 	DataService.onLoaded(function(player)
 		HotbarService.refresh(player)
+		equipForTutorial(player)
 	end)
 end
 
