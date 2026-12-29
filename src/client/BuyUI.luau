@@ -21,6 +21,7 @@ local TARGET_LOCK = 0.3 -- la carte ne change pas de cible avant ce délai
 local TARGET_STICKY = 1.5 -- studs : on garde la cible actuelle tant qu'une autre n'est pas nettement plus proche
 local PRESS_DEBOUNCE = 0.25 -- secondes entre deux demandes d'achat (le serveur limite aussi)
 local TOAST_SECONDS = 2.5
+local HOTBAR_HEIGHT = 72 -- px : barre d'inventaire de Roblox (cases de 60)
 
 local Controls = require(ReplicatedStorage.Shared.Config.Controls)
 local BaseUI = require(script.Parent.BaseUI)
@@ -267,6 +268,7 @@ function BuyUI.start()
 	new("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }, toast)
 	-- Place du message : en expédition sous la flèche de guidage (le bas porte les boutons de combat) ; sinon au-dessus du bouton Acheter,
 	-- ou SUR la ligne du bouton quand la carte de la relique visée est affichée (jamais plus haut : le personnage est au centre).
+	local lift = 0
 	local function placeToast()
 		local inRun = player:GetAttribute("ExpeditionState") == "inExpedition"
 		-- Une fenêtre qui s'ouvre seule (explication de la Fouille, relique révélée...) passe un moment à la fois : le message ne se pose pas dessus.
@@ -277,10 +279,21 @@ function BuyUI.start()
 		toast.Position = if inRun
 			then UDim2.new(0.5, 0, 0, 118)
 			elseif overWindow then UDim2.new(0.5, 0, 0, 4)
-			elseif card.Visible then UDim2.new(0.5, 0, 1, -14)
-			else UDim2.new(0.5, 0, 1, -62)
+			elseif card.Visible then UDim2.new(0.5, 0, 1, -14 - lift)
+			else UDim2.new(0.5, 0, 1, -80) -- au-dessus de la barre d'inventaire de Roblox
 	end
-	card:GetPropertyChangedSignal("Visible"):Connect(placeToast)
+	-- Barre d'inventaire de Roblox : sur un grand écran la carte et le bouton se posent au-dessus ; sur téléphone il n'y a pas la place, la barre
+	-- s'efface tant que la carte est là (attribut local lu par HotbarUI).
+	local function placeCard()
+		lift = if gui.AbsoluteSize.Y >= 600 then HOTBAR_HEIGHT else 0
+		card.Position = UDim2.new(0.5, 0, 1, -66 - lift)
+		button.Position = UDim2.new(0.5, 0, 1, -16 - lift)
+		player:SetAttribute("BuyCardShown", card.Visible and lift == 0)
+		placeToast()
+	end
+	card:GetPropertyChangedSignal("Visible"):Connect(placeCard)
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeCard)
+	placeCard()
 	ScreenFlow.changed:Connect(placeToast)
 	BaseUI.panelsChanged:Connect(placeToast)
 	player:GetAttributeChangedSignal("ExpeditionState"):Connect(placeToast)
@@ -371,7 +384,7 @@ function BuyUI.start()
 		missingToken += 1
 		local token = missingToken
 		missing.Text = text("ui.missing", Format.number(math.max(0, targetPrice - coins())))
-		missing.Position = UDim2.new(0.5, 0, 1, -66 - card.AbsoluteSize.Y - 2)
+		missing.Position = UDim2.new(0.5, 0, 1, -66 - lift - card.AbsoluteSize.Y - 2)
 		missing.Visible = true
 		missing.Size = UDim2.fromOffset(170, 28)
 		TweenService:Create(

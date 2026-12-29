@@ -92,6 +92,7 @@ export type PlayerData = {
 	starterBought: boolean, -- le pack de départ (offre unique, Robux) a déjà été acheté ; jamais remis à faux
 	receipts: { string }, -- derniers reçus de produits Robux déjà versés (idempotence : jamais deux fois le même achat)
 	codex: { [string]: boolean }, -- Catalogue : items de relique déjà possédés une fois (id -> true), jamais retirés (ni vente, ni vol, ni Rebirth)
+	mutations: CodexRules.MutationCodex, -- Catalogue : reliques déjà possédées avec chaque mutation, jamais retirées (MuseumService.publishCodex)
 	extraVaults: number, -- coffres achetés en plus de ceux de départ (pass Coffres +3)
 	relics: { [string]: RelicRecord }, -- clé = GUID unique
 	playTime: number, -- secondes jouées cumulées
@@ -116,6 +117,7 @@ local TEMPLATE: PlayerData = {
 	rebirths = 0,
 	cosmetics = {},
 	codex = {},
+	mutations = {},
 	passes = {},
 	receipts = {},
 	starterBought = false,
@@ -398,6 +400,7 @@ local function sanitize(data: PlayerData)
 		CodexRules.discover(codex, entry.item)
 	end
 	data.codex = codex
+	data.mutations = CodexRules.cleanMutations(data.mutations)
 	local passes: { [string]: boolean } = {}
 	if type(data.passes) == "table" then
 		for id, owned in data.passes do

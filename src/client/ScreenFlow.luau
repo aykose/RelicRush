@@ -141,6 +141,16 @@ function ScreenFlow.block(): () -> ()
 	end
 end
 
+-- Un écran plein cadre est ouvert (départ ou fin de Fouille).
+function ScreenFlow.isBlocked(): boolean
+	return blocks > 0
+end
+
+-- Un moment qui prend le centre de l'écran (révélation, cadeau du jour...), pas un petit message du haut.
+function ScreenFlow.isCovering(): boolean
+	return busy and covering
+end
+
 function ScreenFlow.isBusy(): boolean
 	return busy
 end

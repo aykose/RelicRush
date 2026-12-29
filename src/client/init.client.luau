@@ -50,6 +50,7 @@ local HeistUI = require(script.HeistUI)
 local TombUI = require(script.TombUI)
 local PitView = require(script.PitView)
 local PickaxeView = require(script.PickaxeView)
+local HotbarUI = require(script.HotbarUI)
 local CombatFx = require(script.CombatFx)
 local WorkshopView = require(script.WorkshopView)
 local PitUI = require(script.PitUI)
@@ -99,6 +100,7 @@ RoomLights.start()
 HeistUI.start() -- Nuit des Voleurs (refonte 2026-12-19), actif si Settings.Features.heistNight
 TombUI.start() -- compte à rebours du Tombeau puis de l'Effondrement, actif si Settings.Features.pit
 PickaxeView.start() -- pioche en main et geste de creusage, pour tous les joueurs
+HotbarUI.start() -- barre d'inventaire de Roblox (pioche, dynamite)
 PitView.start() -- Gouffre (refonte), inactif tant que Settings.Features.pit est false
 WorkshopView.start() -- Atelier de restauration visible dans les musées (même interrupteur)
 PitUI.start()

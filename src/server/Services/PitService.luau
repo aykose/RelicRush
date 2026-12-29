@@ -34,6 +34,7 @@ local WingRules = require(ReplicatedStorage.Shared.WingRules)
 local BoostService = require(script.Parent.BoostService)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
+local HotbarService = require(script.Parent.HotbarService)
 local FragmentService = require(script.Parent.FragmentService)
 local FriendService = require(script.Parent.FriendService)
 local MuseumService = require(script.Parent.MuseumService)
@@ -185,6 +186,7 @@ local function publishMine(player: Player)
 		return
 	end
 	publishWorkshop(player, data)
+	HotbarService.refresh(player)
 	mineRemote:FireClient(player, {
 		site = playerSite(data.rebirths).id, -- les prix affichés suivent SON Site (le serveur facture avec le même)
 		pickaxe = data.pit.pickaxe,
@@ -785,6 +787,10 @@ local function handleHit(player: Player, x: any, y: any, z: any)
 	end
 	local key = PitRules.key(x, y, z)
 	if broken[key] or not PitRules.isExposed(broken, x, y, z) then
+		return
+	end
+	if not HotbarService.holding(player, "pickaxe") then
+		notifyRefusal(player, "pit.noPickaxe")
 		return
 	end
 	local block = PitRules.blockAt(site, seed, x, y, z, rubble[key])

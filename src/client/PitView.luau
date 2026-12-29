@@ -24,6 +24,7 @@ local ToolRules = require(ReplicatedStorage.Shared.ToolRules)
 local Controls = require(ReplicatedStorage.Shared.Config.Controls)
 local PitAudio = require(script.Parent.PitAudio)
 local Gamepad = require(script.Parent.Gamepad)
+local HotbarUI = require(script.Parent.HotbarUI)
 local PickaxeView = require(script.Parent.PickaxeView)
 local PitDecorView = require(script.Parent.PitDecorView)
 local BlockFx = require(script.Parent.BlockFx)
@@ -774,6 +775,14 @@ function PitView.start()
 		local tooFar = root ~= nil
 			and root:IsA("BasePart")
 			and (root.Position - part.Position).Magnitude > Pit.Grid.reach + Pit.Grid.reachTolerance
+		if not HotbarUI.holdingPickaxe() then
+			-- Mains vides : pas de geste ni de fissure ; le serveur répond « prends ta pioche ». Un clic au loin ne dit rien.
+			if not tooFar and now >= nextRefused then
+				nextRefused = now + 1.5
+				hitRemote:FireServer(x, y, z)
+			end
+			return
+		end
 		local contact = 0
 		if not tooFar then
 			contact = PickaxeView.hit(part.Position, pickaxeLevel) -- bloc trop dur : le geste part quand même, le message explique

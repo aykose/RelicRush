@@ -42,6 +42,7 @@ local FriendService = require(Services.FriendService)
 local PolicyService = require(Services.PolicyService)
 local MatchmakingService = require(Services.MatchmakingService)
 local PitService = require(Services.PitService)
+local HotbarService = require(Services.HotbarService)
 local FunnelService = require(Services.FunnelService)
 local MovementGuard = require(Services.MovementGuard)
 local ReferralService = require(Services.ReferralService)
@@ -83,6 +84,7 @@ ReferralService.init() -- parrainage (refonte 2026-12-19), Settings.Features.ref
 TradeService.init() -- échange direct (refonte 2026-12-19), Settings.Features.trade
 MarketService.init() -- marché du serveur (refonte 2026-12-19), Settings.Features.market
 ReserveService.init() -- Réserve du musée (2026-12-22)
+HotbarService.init() -- barre d'inventaire de Roblox : pioche et dynamite
 PitService.init() -- Gouffre (refonte 2026-12-19) : remotes branchés, inactif tant que Settings.Features.pit est false
 
 NewYearService.init() -- event du Nouvel An 2027 (Config/NewYear)

@@ -6,6 +6,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Codex = require(ReplicatedStorage.Shared.Config.Codex)
+local Mutations = require(ReplicatedStorage.Shared.Config.Mutations)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local SecretWing = require(ReplicatedStorage.Shared.Config.SecretWing)
 
@@ -89,6 +90,96 @@ function CodexRules.decode(text: any): Codex
 		end
 	end
 	return codex
+end
+
+-- MUTATIONS (2026-12-29) : on retient chaque COUPLE relique + mutation déjà possédé, jamais retiré. Le Catalogue s'en sert de filtre.
+local mutationById: { [string]: Mutations.Mutation } = {}
+for _, mutation in Mutations.List do
+	mutationById[mutation.id] = mutation
+end
+
+export type MutationCodex = { [string]: Codex } -- mutation -> reliques possédées avec elle
+
+local function note(found: MutationCodex, mutationId: any, itemId: any)
+	if type(mutationId) ~= "string" or type(itemId) ~= "string" then
+		return
+	end
+	if mutationById[mutationId] == nil or RelicInfo.getItem(itemId) == nil then
+		return
+	end
+	local items = found[mutationId]
+	if items == nil then
+		items = {}
+		found[mutationId] = items
+	end
+	items[itemId] = true
+end
+
+-- Copie propre de la sauvegarde : seulement les reliques et mutations connues de la config.
+function CodexRules.cleanMutations(raw: any): MutationCodex
+	local clean: MutationCodex = {}
+	if type(raw) == "table" then
+		for mutationId, items in raw do
+			if type(items) == "table" then
+				for itemId, owned in items do
+					if owned == true then
+						note(clean, mutationId, itemId)
+					end
+				end
+			end
+		end
+	end
+	return clean
+end
+
+-- Ajoute à `found` ces reliques (musée ou Réserve), pour celles qui portent une mutation.
+function CodexRules.discoverMutations(found: MutationCodex, records: { [any]: any })
+	for _, record in records do
+		note(found, record.mutation, record.item)
+	end
+end
+
+-- « Marble=a,b;Sand=c », trié : publié au client en attribut du joueur.
+function CodexRules.encodeMutations(found: MutationCodex): string
+	local parts = {}
+	for mutationId, items in found do
+		table.insert(parts, mutationId .. "=" .. CodexRules.encode(items))
+	end
+	table.sort(parts)
+	return table.concat(parts, ";")
+end
+
+function CodexRules.decodeMutations(value: any): MutationCodex
+	local found: MutationCodex = {}
+	if type(value) == "string" then
+		for mutationId, items in string.gmatch(value, "([^=;]+)=([^;]*)") do
+			found[mutationId] = CodexRules.decode(items)
+		end
+	end
+	return found
+end
+
+-- Choix du menu « Mutation » pour une Aile : les siennes, de la plus fréquente à la plus rare, puis celles d'événement déjà trouvées dans cette Aile.
+function CodexRules.mutationChoices(wingId: string, found: MutationCodex): { Mutations.Mutation }
+	local list: { Mutations.Mutation } = {}
+	for _, mutation in Mutations.List do
+		local listed = mutation.event == nil and (mutation.wing == nil or mutation.wing == wingId)
+		if not listed then
+			for itemId in found[mutation.id] or {} do
+				local item = RelicInfo.getItem(itemId)
+				if item ~= nil and item.wing == wingId then
+					listed = true
+				end
+			end
+		end
+		if listed then
+			table.insert(list, mutation)
+		end
+	end
+	table.sort(list, function(a: Mutations.Mutation, b: Mutations.Mutation): boolean
+		return a.order < b.order
+	end)
+	return list
 end
 
 return CodexRules

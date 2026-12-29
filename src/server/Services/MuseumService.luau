@@ -640,6 +640,10 @@ function MuseumService.publishCodex(player: Player)
 		return
 	end
 	player:SetAttribute("Codex", CodexRules.encode(data.codex))
+	-- Toute relique gagnée passe par ici (musée ou Réserve) : un seul endroit pour découvrir les mutations.
+	CodexRules.discoverMutations(data.mutations, data.relics)
+	CodexRules.discoverMutations(data.mutations, data.loot.reserve)
+	player:SetAttribute("CodexMutations", CodexRules.encodeMutations(data.mutations))
 	local bonuses = CodexRules.bonuses(data.codex)
 	for _, wing in Wings.List do
 		local previous = player:GetAttribute("CodexBonus_" .. wing.id)

@@ -11,12 +11,12 @@ Controls.Pad = {
 	buy = Enum.KeyCode.ButtonX,
 	power = Enum.KeyCode.ButtonR2,
 	dodge = Enum.KeyCode.ButtonB,
-	net = Enum.KeyCode.ButtonL1,
+	net = Enum.KeyCode.ButtonL2, -- L1 et R1 changent d'outil dans la barre d'inventaire de Roblox (2026-12-29)
 	home = Enum.KeyCode.DPadLeft,
 	upgrades = Enum.KeyCode.DPadRight,
 	bag = Enum.KeyCode.DPadUp,
 	deposit = Enum.KeyCode.DPadDown,
-	tutorialOk = Enum.KeyCode.ButtonR1, -- « Compris ! » dans la bulle du tutoriel
+	tutorialOk = Enum.KeyCode.ButtonY, -- « Compris ! » dans la bulle du tutoriel
 	closeMenu = Enum.KeyCode.ButtonB,
 }
 

@@ -300,6 +300,16 @@ local function take(player: Player, level: number): Digger?
 	return created
 end
 
+-- Niveau de la pioche tenue (barre d'inventaire, HotbarService), nil si elle est rangée. Vrai pour tous les joueurs : l'outil se réplique.
+local function heldLevel(player: Player): number?
+	local tool = player.Character and player.Character:FindFirstChildOfClass("Tool")
+	if tool == nil or tool:GetAttribute("ToolKind") ~= "pickaxe" then
+		return nil
+	end
+	local level = tool:GetAttribute("Level")
+	return if type(level) == "number" then level else 1
+end
+
 -- Pose d'une articulation à un instant du geste.
 local function angleAt(name: string, style: string, elapsed: number, duration: number): Vector3
 	local item = STYLES[style][name]
@@ -316,6 +326,12 @@ local function angleAt(name: string, style: string, elapsed: number, duration: n
 end
 
 local function begin(digger: Digger, style: string, duration: number)
+	if SwingRules.finished(os.clock() - digger.hitAt, digger.duration) then
+		-- La pioche était au repos dans la main : le geste repart de la pose normale du corps.
+		digger.startedAt = os.clock()
+		digger.angles = {}
+		digger.legs = 0
+	end
 	digger.style = style
 	digger.duration = duration
 	digger.hitAt = os.clock()
@@ -398,19 +414,30 @@ local function step(dt: number)
 	local now = os.clock()
 	local camera = Workspace.CurrentCamera
 	local eye = if camera ~= nil then camera.CFrame.Position else Vector3.zero
+	for _, player in Players:GetPlayers() do
+		local level = heldLevel(player)
+		if level ~= nil then
+			take(player, level)
+		end
+	end
 	for player, digger in diggers do
 		if player ~= localPlayer and now < digger.activeUntil and now - digger.hitAt >= digger.duration then
 			begin(digger, "dig", digDuration(digger.level))
 		end
 		local duration = digger.duration
 		local sinceHit = now - digger.hitAt
+		local idle = SwingRules.finished(sinceHit, duration)
 		if
 			digger.character ~= player.Character
 			or digger.character.Parent == nil
-			or SwingRules.finished(sinceHit, duration)
+			or (idle and heldLevel(player) == nil)
 		then
 			drop(player)
 			continue
+		end
+		if idle then
+			digger.trail.Enabled = false
+			continue -- tenue en main, sans geste
 		end
 		if player == localPlayer then
 			face(digger, dt)

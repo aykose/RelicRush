@@ -150,7 +150,7 @@ function CatalogueUI.start()
 		end
 		local tab = new("TextButton", {
 			LayoutOrder = wing.order,
-			Size = UDim2.fromOffset(if wing.enabled then 100 else 34, 30),
+			Size = UDim2.fromOffset(if wing.enabled then 92 else 34, 30),
 			TextSize = 14,
 			Text = if wing.enabled then text(wing.nameKey) else tostring(wing.order),
 		}, tabsRow)
@@ -245,8 +245,94 @@ function CatalogueUI.start()
 	})
 	BaseUI.fit(bonusLabel, 10) -- les indices peuvent être longs
 
-	local function refresh()
+	-- FILTRE « Mutation » (2026-12-29, demande du propriétaire) : un menu déroulant à côté des Ailes. Rien de choisi = le Catalogue normal ;
+	-- une mutation choisie = les mêmes cases, mais découvertes seulement si on a possédé la relique AVEC cette mutation.
+	local selectedMutation: string? = nil
+	local filterButton = new("TextButton", {
+		Name = "MutationFilter",
+		LayoutOrder = 1000,
+		Size = UDim2.fromOffset(104, 30),
+		TextSize = 14,
+		Text = "",
+	}, tabsRow)
+	BaseUI.fit(filterButton, 9)
+	local catcher = new("TextButton", { -- toucher à côté ferme le menu
+		Name = "MenuCatcher",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		AutoButtonColor = false,
+		Text = "",
+		ZIndex = 20,
+		Visible = false,
+	}, content)
+	local menu = new("Frame", {
+		Name = "MutationMenu",
+		Position = UDim2.fromOffset(330, 42),
+		Size = UDim2.fromOffset(190, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundColor3 = C.PARCH_DARK,
+		ZIndex = 21,
+	}, catcher)
+	new("UICorner", { CornerRadius = UDim.new(0, 12) }, menu)
+	BaseUI.brass(menu, 2)
+	new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, menu)
+	new("UIPadding", {
+		PaddingLeft = UDim.new(0, 6),
+		PaddingRight = UDim.new(0, 6),
+		PaddingTop = UDim.new(0, 6),
+		PaddingBottom = UDim.new(0, 8),
+	}, menu)
+
+	local refresh: () -> ()
+
+	local function fillMenu(choices: { any })
+		for _, child in menu:GetChildren() do
+			if child:IsA("GuiButton") then
+				child:Destroy()
+			end
+		end
+		local function option(order: number, id: string?, name: string, color: Color3?)
+			local row = new("TextButton", {
+				Name = "Option",
+				LayoutOrder = order,
+				Size = UDim2.new(1, 0, 0, 34),
+				TextSize = 16,
+				Text = name,
+				ZIndex = 22,
+			}, menu)
+			BaseUI.skinButton(row, if id == selectedMutation then "laiton" else "bois")
+			if color ~= nil then
+				local dot = new("Frame", {
+					AnchorPoint = Vector2.new(0, 0.5),
+					Position = UDim2.new(0, 10, 0.5, 0),
+					Size = UDim2.fromOffset(14, 14),
+					BackgroundColor3 = color,
+					ZIndex = 23,
+				}, row)
+				new("UICorner", { CornerRadius = UDim.new(1, 0) }, dot)
+				new("UIStroke", { Color = C.OUTLINE, Thickness = 2 }, dot)
+			end
+			row.Activated:Connect(function()
+				selectedMutation = id
+				catcher.Visible = false
+				refresh()
+			end)
+		end
+		option(0, nil, text("catalogue.mutation.none"), nil)
+		for index, mutation in choices do
+			option(index, mutation.id, text(mutation.nameKey), mutation.color)
+		end
+	end
+	filterButton.Activated:Connect(function()
+		catcher.Visible = not catcher.Visible
+	end)
+	catcher.Activated:Connect(function()
+		catcher.Visible = false
+	end)
+
+	function refresh()
 		local found = CodexRules.decode(player:GetAttribute("Codex"))
+		local mutated = CodexRules.decodeMutations(player:GetAttribute("CodexMutations"))
 		local wing
 		for _, candidate in tabList do
 			if candidate.id == selectedWing then
@@ -256,6 +342,26 @@ function CatalogueUI.start()
 		for id, tab in tabs do
 			BaseUI.skinButton(tab, if id == selectedWing then "laiton" else "bois")
 		end
+		-- L'Aile Secrète est faite de reliques uniques : pas de mutation, donc pas de filtre.
+		local choices = if wing ~= nil
+				and wing.enabled
+				and selectedWing ~= SecretWing.id
+			then CodexRules.mutationChoices(selectedWing, mutated)
+			else {}
+		local mutation = nil
+		for _, choice in choices do
+			if choice.id == selectedMutation then
+				mutation = choice
+			end
+		end
+		if mutation == nil then
+			selectedMutation = nil -- autre Aile : ses mutations sont différentes
+		end
+		filterButton.Visible = #choices > 0
+		filterButton.Text = (if mutation ~= nil then text(mutation.nameKey) else text("catalogue.mutation")) .. " ▼"
+		BaseUI.skinButton(filterButton, if mutation ~= nil then "violet" else "noyer")
+		fillMenu(choices)
+		local owned = if mutation ~= nil then mutated[mutation.id] or {} else found
 		local items = if wing ~= nil and wing.enabled then itemsOfWing(selectedWing, found) else {}
 		soonLabel.Visible = wing ~= nil and not wing.enabled
 		grid.Visible = wing ~= nil and wing.enabled
@@ -270,11 +376,12 @@ function CatalogueUI.start()
 		local secret = selectedWing == SecretWing.id
 		for index, item in items do
 			local rarity = rarityById[item.rarity]
-			local known = found[item.id] == true
+			local known = owned[item.id] == true
+			local named = known or found[item.id] == true -- relique connue, mais pas encore avec cette mutation : on lit son nom
 			if known then
 				discovered += 1
 			end
-			local color = rarity.color
+			local color = if mutation ~= nil then mutation.color else rarity.color
 			local cell = new("Frame", {
 				LayoutOrder = index,
 				BackgroundColor3 = C.WHITE,
@@ -311,7 +418,7 @@ function CatalogueUI.start()
 				TextColor3 = C.WHITE,
 				TextStrokeColor3 = C.OUTLINE,
 				TextStrokeTransparency = 0.2,
-				Text = if known then text(item.nameKey) else "???",
+				Text = if named then text(item.nameKey) else "???",
 			})
 			local hintKey = SecretWing.Hints[item.id]
 			local baseItem = if item.base ~= nil then RelicInfo.getItem(item.base) else nil
@@ -348,6 +455,12 @@ function CatalogueUI.start()
 			bonusLabel.Text = text("secret.touch")
 			return
 		end
+		if mutation ~= nil then
+			setLabel.Text = text("catalogue.mutation.found", text(mutation.nameKey), discovered, total)
+			fill.Size = UDim2.fromScale(discovered / math.max(1, total), 1)
+			bonusLabel.Text = text("catalogue.mutation.info", mutation.multiplier, string.format("%g", mutation.chance))
+			return
+		end
 		local inSet = discovered % Codex.setSize
 		setLabel.Text = text("catalogue.nextSet", inSet, Codex.setSize)
 		fill.Size = UDim2.fromScale(inSet / Codex.setSize, 1)
@@ -361,10 +474,12 @@ function CatalogueUI.start()
 	for id, tab in tabs do
 		tab.Activated:Connect(function()
 			selectedWing = id
+			catcher.Visible = false
 			refresh()
 		end)
 	end
 	local function open()
+		catcher.Visible = false
 		refresh()
 		dim.Visible = true
 	end
@@ -374,6 +489,11 @@ function CatalogueUI.start()
 		dim.Visible = false
 	end)
 	player:GetAttributeChangedSignal("Codex"):Connect(function()
+		if dim.Visible then
+			refresh()
+		end
+	end)
+	player:GetAttributeChangedSignal("CodexMutations"):Connect(function()
 		if dim.Visible then
 			refresh()
 		end
