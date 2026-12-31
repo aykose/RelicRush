@@ -19,4 +19,13 @@ Night.Odds = {
 -- Place du socle dans le repère du sol du musée (x à droite, z vers le fond) : près de l'entrée, à droite en sortant.
 Night.stand = Vector3.new(17, 0, -25)
 
+-- Notification Roblox « ta Gangue est prête », par langue : identifiants des textes créés dans le Creator Hub (Engagement > Notifications).
+-- Vide = ni demande au joueur, ni notification.
+Night.notifications = {
+	en = "00865a2d-5fbc-4c41-bbb6-b71810946d69",
+	fr = "6ab384cf-b9b6-1544-ad18-f52c7b834c19",
+	ru = "497be454-6f24-9a4e-b0e8-ef20fa923c6c",
+	pt = "370c715b-f939-ab43-afe6-ad070a21321c",
+} :: { [string]: string }
+
 return Night

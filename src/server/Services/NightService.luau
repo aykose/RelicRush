@@ -15,6 +15,7 @@ local CrateService = require(script.Parent.CrateService)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
 local MuseumService = require(script.Parent.MuseumService)
+local NightNotifier = require(script.Parent.NightNotifier)
 local PitService = require(script.Parent.PitService)
 local TutorialService = require(script.Parent.TutorialService)
 
@@ -60,14 +61,21 @@ local function open(player: Player, data: DataService.PlayerData)
 	AnalyticsHub.event(player, "NightOpened", data.night.opened)
 end
 
-local function handleAction(player: Player)
+local function handleAction(player: Player, action: any)
 	local clock = os.clock()
 	if clock - (lastAction[player] or -math.huge) < COOLDOWN then
 		return
 	end
 	lastAction[player] = clock
 	local data = DataService.get(player)
-	if data == nil or not unlocked(data) or not MuseumService.isInsideOwnMuseum(player) then
+	if data == nil or not unlocked(data) then
+		return
+	end
+	if action == "notify" then
+		NightNotifier.schedule(player, NightRules.readyAt(data.night))
+		return
+	end
+	if not MuseumService.isInsideOwnMuseum(player) then
 		return
 	end
 	local now = os.time()
@@ -75,6 +83,7 @@ local function handleAction(player: Player)
 	if phase == "empty" then
 		data.night.startedAt = now
 		publish(player)
+		NightNotifier.schedule(player, NightRules.readyAt(data.night))
 		AnalyticsHub.event(player, "NightPlaced", data.night.opened + 1)
 	elseif phase == "ready" then
 		open(player, data)
@@ -101,6 +110,7 @@ function NightService.init()
 	TutorialService.onFinished(publish) -- le socle se débloque à la fin du tutoriel
 	Players.PlayerRemoving:Connect(function(player)
 		lastAction[player] = nil
+		NightNotifier.forget(player)
 	end)
 end
 

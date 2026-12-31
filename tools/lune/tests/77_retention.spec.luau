@@ -220,3 +220,11 @@ H.test(
 		end
 	end
 )
+
+H.test("Notification de nuit : aucune langue, ou les quatre", function()
+	if next(Night.notifications) ~= nil then
+		for _, lang in { "en", "fr", "ru", "pt" } do
+			H.eq(type(Night.notifications[lang]), "string", lang)
+		end
+	end
+end)

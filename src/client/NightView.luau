@@ -4,6 +4,7 @@
 -- reste ; prête : elle brille et s'ouvre. À la toute première pose, une carte « À demain ! » dit ce qui attend le joueur.
 -- AFFICHAGE et intention (NightAction) : le serveur décide de tout (NightService). Dessiné pour son propriétaire seulement (performance mobile).
 
+local ExperienceNotificationService = game:GetService("ExperienceNotificationService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -285,6 +286,28 @@ local function buildCard(): (GuiObject, (boolean) -> ())
 		end
 end
 
+-- Fenêtre de Roblox « activer les notifications », après la pose. Roblox décide s'il la montre (13 ans et plus, une fois par 30 jours).
+local function askNotifications()
+	if next(Night.notifications) == nil then
+		return
+	end
+	local ok, can = pcall(function()
+		return ExperienceNotificationService:CanPromptOptInAsync()
+	end)
+	if not ok or not can then
+		return
+	end
+	ScreenFlow.show("notifications", function(done)
+		ExperienceNotificationService.OptInPromptClosed:Once(function()
+			Remotes.get(Remotes.Names.NightAction):FireServer("notify")
+			done()
+		end)
+		if not pcall(ExperienceNotificationService.PromptOptIn, ExperienceNotificationService) then
+			done()
+		end
+	end, { priority = ScreenFlow.Priority.welcome, cover = true })
+end
+
 function NightView.start()
 	if not Settings.Features.pit then
 		return
@@ -318,6 +341,7 @@ function NightView.start()
 					ScreenFlow.untilHidden(dim, done)
 				end, { priority = ScreenFlow.Priority.welcome, cover = true })
 			end
+			task.spawn(askNotifications) -- passe après la carte (ScreenFlow)
 		end
 		last = at
 		update()

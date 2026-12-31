@@ -16,6 +16,7 @@ local Gamepad = require(script.Parent.Gamepad)
 local Guide = require(script.Parent.Guide)
 local BagUI = require(script.Parent.BagUI)
 local DynamiteUI = require(script.Parent.DynamiteUI)
+local FavoritePrompt = require(script.Parent.FavoritePrompt)
 local PitAltarView = require(script.Parent.PitAltarView)
 local PitWingUI = require(script.Parent.PitWingUI)
 local ModelView = require(script.Parent.ModelView)
@@ -496,6 +497,9 @@ function PitUI.start()
 					spin:Disconnect()
 					holder:Destroy()
 					done()
+					if rarity.order >= 3 and reveal.at == nil then
+						FavoritePrompt.offer()
+					end
 				end)
 				out:Play()
 			end

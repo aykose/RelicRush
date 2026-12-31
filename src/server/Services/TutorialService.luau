@@ -180,6 +180,13 @@ local function handleHintSeen(player: Player, hintId: any, answer: any)
 		publish(player, data)
 		return
 	end
+	if hintId == Tutorial.favoriteId then -- favoris proposés (FavoritePrompt)
+		data.tutorial.seen[hintId] = true
+		publish(player, data)
+		local reply = if answer == "Success" then "added" else "refused"
+		AnalyticsHub.event(player, "FavoriteAsked", 1, { `Answer - {reply}` })
+		return
+	end
 	for _, hint in Tutorial.Hints do
 		if hint.id == hintId then
 			data.tutorial.seen[hintId] = true

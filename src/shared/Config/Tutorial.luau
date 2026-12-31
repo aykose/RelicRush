@@ -99,6 +99,7 @@ Tutorial.Hints = {
 	{ id = "rebirth", textKey = "hint.rebirth", trigger = "nearRebirth" },
 } :: { Hint }
 
+Tutorial.favoriteId = "favorite" -- « ajouter aux favoris » proposé, une seule fois par compte (client/FavoritePrompt)
 Tutorial.GiftSeconds = 0 -- la flèche du Gouffre apparaît dès la fin de la carte de bienvenue (8 s avant le 2026-12-31 : des joueurs partaient)
 Tutorial.SkipAfterSeconds = 20 -- « Passer » n'apparaît que si le joueur reste bloqué sur une étape
 Tutorial.GiftItem = "art_palette" -- la relique offerte à l'arrivée (une seule fois par compte)
