@@ -13,6 +13,9 @@ export type Context = {
 	rebirths: number,
 	seen: { [string]: boolean }, -- présentations déjà faites
 	bag: number, -- Gangues dans le sac
+	working: number, -- Gangues à l'Atelier : en attente, en cours ou prêtes
+	cards: boolean, -- une carte (relique trouvée...) est ouverte ou vient de l'être
+	toolsWait: number, -- secondes depuis que le joueur peut améliorer sa pioche
 	atHome: boolean, -- dans son musée
 	canBuyPickaxe: boolean,
 	giftReady: boolean,
@@ -23,6 +26,11 @@ local GuideRules = {}
 -- Débutant : le tutoriel est fini, les premiers objectifs ne le sont pas.
 function GuideRules.isBeginner(ctx: Context): boolean
 	return ctx.tutorialDone and ctx.rebirths == 0 and ctx.goal <= #Goals.List
+end
+
+-- L'objectif « Améliore ta pioche » est là et le joueur a les pièces.
+function GuideRules.toolsWanted(ctx: Context): boolean
+	return ctx.goal >= 2 and ctx.canBuyPickaxe
 end
 
 -- Ce bouton est-il utile maintenant ?
@@ -36,7 +44,9 @@ function GuideRules.isDue(id: string, ctx: Context): boolean
 	elseif id == "g_workshop" then
 		return ctx.bag >= 1 and ctx.atHome
 	elseif id == "g_tools" then
-		return ctx.goal >= 2 and ctx.canBuyPickaxe
+		return GuideRules.toolsWanted(ctx)
+			and not ctx.cards
+			and (ctx.working == 0 or ctx.toolsWait >= Guide.ToolsMaxWait)
 	elseif id == "g_gifts" then
 		return ctx.goal >= Guide.GiftGoal and ctx.giftReady
 	end
@@ -71,8 +81,8 @@ function GuideRules.isShown(id: string, ctx: Context): boolean
 end
 
 -- Rien dans le sac ni sur les tables pendant le premier objectif : le chemin au sol mène au Gouffre.
-function GuideRules.wantsPit(ctx: Context, working: number): boolean
-	return GuideRules.isBeginner(ctx) and ctx.goal == 1 and ctx.bag == 0 and working == 0
+function GuideRules.wantsPit(ctx: Context): boolean
+	return GuideRules.isBeginner(ctx) and ctx.goal == 1 and ctx.bag == 0 and ctx.working == 0
 end
 
 return GuideRules

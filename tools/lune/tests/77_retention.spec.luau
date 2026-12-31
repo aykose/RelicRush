@@ -149,6 +149,9 @@ local function ctx(changes)
 		rebirths = 0,
 		seen = {},
 		bag = 0,
+		working = 0,
+		cards = false,
+		toolsWait = 0,
 		atHome = false,
 		canBuyPickaxe = false,
 		giftReady = false,
@@ -170,6 +173,14 @@ H.test("Boutons présentés un par un, au bon moment", function()
 	H.eq(nextId({ bag = 2, seen = { g_bag = true } }), "g_home")
 	H.eq(nextId({ bag = 2, atHome = true, seen = { g_bag = true, g_home = true } }), "g_workshop")
 	H.eq(nextId({ goal = 2, canBuyPickaxe = true }), "g_tools")
+	H.eq(nextId({ goal = 2, canBuyPickaxe = true, working = 1 }), nil, "Outils attend la fin des restaurations")
+	H.eq(nextId({ goal = 2, canBuyPickaxe = true, cards = true }), nil, "Outils attend la fermeture des cartes")
+	H.eq(
+		nextId({ goal = 2, canBuyPickaxe = true, working = 1, toolsWait = Guide.ToolsMaxWait }),
+		"g_tools",
+		"jamais bloqué"
+	)
+	H.eq(GuideRules.isShown("g_tools", ctx({ goal = 2, canBuyPickaxe = true, working = 1 })), false)
 	H.eq(nextId({ goal = 2, giftReady = true }), nil)
 	H.eq(nextId({ goal = 3, giftReady = true }), "g_gifts")
 	H.eq(nextId({ bag = 3, tutorialDone = false }), nil, "jamais pendant le tutoriel")
@@ -191,7 +202,7 @@ H.test("Écran d'un débutant : seulement les boutons utiles ; ancien joueur : t
 	end
 	H.eq(GuideRules.isShown("g_bag", ctx({ bag = 1 })), true, "utile : affiché même si le voile attend")
 	H.eq(GuideRules.isShown("g_bag", ctx({ seen = { g_bag = true } })), true)
-	H.eq(GuideRules.wantsPit(ctx({}), 0), true)
-	H.eq(GuideRules.wantsPit(ctx({}), 1), false, "une relique se restaure : on ne le renvoie pas creuser")
-	H.eq(GuideRules.wantsPit(ctx({ goal = 3 }), 0), false)
+	H.eq(GuideRules.wantsPit(ctx({})), true)
+	H.eq(GuideRules.wantsPit(ctx({ working = 1 })), false, "une relique se restaure : on ne le renvoie pas creuser")
+	H.eq(GuideRules.wantsPit(ctx({ goal = 3 })), false)
 end)

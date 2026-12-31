@@ -38,6 +38,9 @@ local lit: { [string]: boolean } = {} -- déjà affiché pendant cette partie : 
 local touched: { [string]: boolean } = {} -- présenté pendant cette partie (le serveur répond un peu après)
 local mine: any = nil
 local giftReady = false
+local cardAt = -math.huge -- dernière fois qu'une carte était ouverte
+local toolsSince: number? = nil -- depuis quand la pioche peut être améliorée
+local CARD_GAP = 1.5 -- s : deux cartes de reliques peuvent se suivre
 
 local function text(key: string): string
 	return Locale.get(player.LocaleId, key)
@@ -96,6 +99,9 @@ local function context(): GuideRules.Context
 		rebirths = number("Rebirths"),
 		seen = seen,
 		bag = count("bag"),
+		working = count("queued") + count("restoring") + count("ready"),
+		cards = os.clock() - cardAt < CARD_GAP,
+		toolsWait = if toolsSince ~= nil then os.clock() - toolsSince else 0,
 		atHome = Guide.insideMuseum(),
 		canBuyPickaxe = canBuyPickaxe(),
 		giftReady = giftReady,
@@ -122,7 +128,7 @@ end
 
 -- Premier objectif, rien en cours : le chemin au sol mène au Gouffre (TutorialUI).
 function Guide.wantsPit(): boolean
-	return mine ~= nil and GuideRules.wantsPit(context(), count("queued") + count("restoring") + count("ready"))
+	return mine ~= nil and GuideRules.wantsPit(context())
 end
 
 local function onScreen(object: GuiObject): boolean
@@ -324,7 +330,15 @@ function Guide.start()
 	task.spawn(function()
 		while true do
 			task.wait(0.4)
+			if ScreenFlow.isBusy() then
+				cardAt = os.clock()
+			end
 			local ctx = context()
+			if not GuideRules.toolsWanted(ctx) then
+				toolsSince = nil
+			elseif toolsSince == nil then
+				toolsSince = os.clock()
+			end
 			refreshShown(ctx)
 			local entry = GuideRules.nextEntry(ctx)
 			local now = os.clock()

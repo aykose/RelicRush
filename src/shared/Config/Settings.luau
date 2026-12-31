@@ -238,12 +238,12 @@ Settings.Dev = {
 	studioFragments = 0, -- Fragments garantis au chargement du profil de test (Studio seulement ; mettre par exemple 2000 pour tester les caisses et la pitié sans jouer des expéditions)
 	studioTombAfterTutorial = false, -- Studio SEULEMENT : le Tombeau s'ouvre dès que le joueur finit le tutoriel (pour le tester sans creuser tout le fond)
 	studioPickaxe = 1, -- Studio SEULEMENT : niveau de pioche garanti au chargement du profil de test (1 = vrai début ; 12 = pioche max, Config/Tools)
-	studioRebirths = 10, -- niveau de Rebirth garanti au chargement du profil de test (Studio seulement) : 0 = vrai début de partie ; mettre 10 pour débloquer l'Aile Égypte et la voir en jeu
+	studioRebirths = 0, -- niveau de Rebirth garanti au chargement du profil de test (Studio seulement) : 0 = vrai début de partie ; mettre 10 pour débloquer l'Aile Égypte et la voir en jeu
 	studioAbsentDays = 0, -- Studio SEULEMENT : simule une absence de N jours au chargement du profil (dernière récompense quotidienne réclamée il y a N + 1 jours), pour tester le « Bon retour » ; 0 = aucune
 	startEvent = "", -- Studio SEULEMENT : id d'un événement de serveur à lancer dès le démarrage (« meteorShower », « goldenHour »), pour le voir sans attendre ; "" = aucun
 	startEventSeconds = 900, -- durée de cet événement de test (secondes)
 	startEventDelay = 0, -- attente avant son démarrage (secondes) : le temps de voir la scène AVANT le début
-	studioPlayTime = 3600, -- Studio SEULEMENT : temps de jeu cumulé garanti au chargement (secondes), pour tester l'Échange et le Marché (30 min minimum) ; 0 = vrai début
+	studioPlayTime = 0, -- Studio SEULEMENT : temps de jeu cumulé garanti au chargement (secondes), pour tester l'Échange et le Marché (30 min minimum) ; 0 = vrai début
 }
 
 -- Matchmaking par niveau de Rebirth (MatchmakingService) : un serveur = un palier (nombre d'Ailes débloquées).
