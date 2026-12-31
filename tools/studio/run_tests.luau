@@ -1970,6 +1970,26 @@ check("chaque texte anglais existe en français", missingInFr, 0)
 check("chaque texte français existe en anglais", missingInEn, 0)
 check("mêmes paramètres {n} dans les deux langues", paramMismatch, 0)
 check("aucun texte vide", emptyTexts, 0)
+for _, lang in { "ru", "pt" } do
+	local absent, wrong, extra = 0, 0, 0
+	for key, value in Locale.Strings.en do
+		local other = Locale.Strings[lang][key]
+		if other == nil or other == "" then
+			absent += 1
+		elseif placeholders(value) ~= placeholders(other) then
+			wrong += 1
+		end
+	end
+	for key in Locale.Strings[lang] do
+		if Locale.Strings.en[key] == nil then
+			extra += 1
+		end
+	end
+	check(`textes {lang} : aucun manquant`, absent, 0)
+	check(`textes {lang} : mêmes paramètres`, wrong, 0)
+	check(`textes {lang} : aucun en trop`, extra, 0)
+end
+check("majuscules cyrilliques et accents", Locale.upper("День ё ã"), "ДЕНЬ Ё Ã")
 
 section("Conformité : règles pures (PolicyRules)")
 local PolicyRules = require(RS.Shared.PolicyRules)

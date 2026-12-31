@@ -16,6 +16,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local EgyptUI = require(script.Parent.EgyptUI)
 local Icons = require(ReplicatedStorage.Shared.Config.Icons)
+local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local Sounds = require(ReplicatedStorage.Shared.Config.Sounds)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local Tutorial = require(ReplicatedStorage.Shared.Config.Tutorial)
@@ -639,7 +640,7 @@ function BaseUI.kicker(parent: Instance, props: { [string]: any }): TextLabel
 	props.Font = Enum.Font.FredokaOne
 	props.TextColor3 = props.TextColor3 or C.SEPIA
 	props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
-	props.Text = string.upper(props.Text or "")
+	props.Text = Locale.upper(props.Text or "")
 	return new("TextLabel", props, parent)
 end
 

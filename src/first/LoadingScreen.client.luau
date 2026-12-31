@@ -23,30 +23,60 @@ local FADE_SECONDS = 0.5
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
-local french = string.sub(string.lower(player.LocaleId), 1, 2) == "fr"
+local forced = if RunService:IsStudio() then ReplicatedStorage:GetAttribute("StudioLocale") else nil -- même essai que Config/Locale
+local lang = string.sub(string.lower(if type(forced) == "string" then forced else player.LocaleId), 1, 2)
 
-local TEXTS = {
-	loading = if french then "Chargement du musée..." else "Loading the museum...",
-	beta = if french then "BÊTA" else "BETA",
-	betaInfo = if french
-		then "Le jeu est en bêta. Un bug, une idée ? Dis-le-nous avec le bouton « Bug/Idée » de la Boutique ! Notre serveur communautaire est sur la page du jeu."
-		else "This game is in beta. Found a bug, got an idea? Use the “Bug/Idea” button in the Shop! Our community server is on the game's page.",
-	tips = if french
-		then {
-			"Plus tu creuses profond dans le Gouffre, plus les Gangues sont intéressantes.",
-			"Une Gangue cache une relique : restaure-la dans ton Atelier.",
-			"Les reliques rares rapportent beaucoup plus de pièces.",
-			"Fais un Rebirth pour un bonus de revenu permanent.",
-			"Complète un set du Catalogue pour gagner du revenu en plus.",
-		}
-		else {
+local ALL_TEXTS = {
+	en = {
+		loading = "Loading the museum...",
+		beta = "BETA",
+		betaInfo = "This game is in beta. Found a bug, got an idea? Use the “Bug/Idea” button in the Shop! Our community server is on the game's page.",
+		tips = {
 			"The deeper you dig in the Pit, the better the Gangues.",
 			"A Gangue hides a relic: restore it in your Workshop.",
 			"Rare relics earn far more coins.",
 			"Rebirth for a permanent income bonus.",
 			"Complete a Catalogue set for extra income.",
 		},
+	},
+	fr = {
+		loading = "Chargement du musée...",
+		beta = "BÊTA",
+		betaInfo = "Le jeu est en bêta. Un bug, une idée ? Dis-le-nous avec le bouton « Bug/Idée » de la Boutique ! Notre serveur communautaire est sur la page du jeu.",
+		tips = {
+			"Plus tu creuses profond dans le Gouffre, plus les Gangues sont intéressantes.",
+			"Une Gangue cache une relique : restaure-la dans ton Atelier.",
+			"Les reliques rares rapportent beaucoup plus de pièces.",
+			"Fais un Rebirth pour un bonus de revenu permanent.",
+			"Complète un set du Catalogue pour gagner du revenu en plus.",
+		},
+	},
+	ru = {
+		loading = "Загрузка музея...",
+		beta = "БЕТА",
+		betaInfo = "Игра в бета-версии. Нашёл баг, есть идея? Нажми кнопку «Баг/Идея» в Магазине! Наш сервер сообщества указан на странице игры.",
+		tips = {
+			"Чем глубже копаешь в Бездне, тем лучше Жеоды.",
+			"В Жеоде спрятана реликвия: восстанови её в Мастерской.",
+			"Редкие реликвии приносят намного больше монет.",
+			"Перерождение даёт постоянный бонус к доходу.",
+			"Собери набор в Каталоге и получай больше дохода.",
+		},
+	},
+	pt = {
+		loading = "Carregando o museu...",
+		beta = "BETA",
+		betaInfo = "O jogo está em beta. Achou um bug, teve uma ideia? Use o botão “Bug/Ideia” da Loja! Nosso servidor da comunidade está na página do jogo.",
+		tips = {
+			"Quanto mais fundo você cava no Abismo, melhores são os Geodos.",
+			"Um Geodo esconde uma relíquia: restaure-a na sua Oficina.",
+			"Relíquias raras rendem muito mais moedas.",
+			"Faça Rebirth para um bônus de renda permanente.",
+			"Complete um conjunto do Catálogo para ganhar mais renda.",
+		},
+	},
 }
+local TEXTS = (ALL_TEXTS :: any)[lang] or ALL_TEXTS.en
 
 local NAVY = Color3.fromRGB(11, 26, 46)
 local GOLD = Color3.fromRGB(236, 206, 132)

@@ -4,6 +4,7 @@
 
 local Remotes = require(game:GetService("ReplicatedStorage").Shared.Remotes)
 local BaseUI = require(script.BaseUI)
+local LocaleFont = require(script.LocaleFont)
 local ConveyorView = require(script.ConveyorView)
 local MuseumView = require(script.MuseumView)
 local CarryView = require(script.CarryView)
@@ -68,6 +69,7 @@ BaseUI.onPanelOpened(function(name)
 	Remotes.get(Remotes.Names.UiOpened):FireServer(name)
 end)
 
+LocaleFont.start() -- police des joueurs russes (2026-12-31), avant tous les écrans
 Gamepad.start() -- manette : menus navigables (2026-12-23), avant les écrans
 Music.start() -- musique de fond, pendant tout le jeu (2026-12-23)
 ConveyorView.start()

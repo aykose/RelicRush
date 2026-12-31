@@ -254,7 +254,7 @@ function DailyUI.start()
 				FontFace = ClassicUI.FontHeavy,
 				TextSize = if tall then 16 else 13,
 				TextColor3 = if special and not done then Color3.fromRGB(46, 28, 6) else C.TEXT,
-				Text = string.upper(text("daily.day", day)),
+				Text = Locale.upper(text("daily.day", day)),
 				ZIndex = 6,
 			}, plaque)
 			if special and not done then

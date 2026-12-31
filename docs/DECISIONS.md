@@ -1399,3 +1399,6 @@ Choix du propriétaire entre le masque et le sarcophage : le sarcophage.
 - 2026-12-31 (statistiques de la pub : 75 arrivés, 46 Gangues trouvées, 23 déposées) : TUTORIEL plus simple. Flèche du Gouffre dès la fin de la carte de
   bienvenue ; une seule consigne à la fois, plus grande, sans message entre deux étapes ; compteur 1/3 à 3/3 ; chevrons plus larges ; gros bouton
   « Aller au musée » pendant l'étape du dépôt seulement ; « Passer » après 20 s de blocage.
+- 2026-12-31 (demande du propriétaire, la pub amène surtout des joueurs russes et brésiliens) : jeu traduit en RUSSE et en PORTUGAIS DU BRÉSIL (`Config/LocaleRu`,
+  `Config/LocalePt`, écran de chargement compris). Tout nouveau texte s'écrit dans les 4 langues (les tests le vérifient). Russe : police Nunito, car Fredoka One n'a pas
+  le cyrillique (`LocaleFont`). Majuscules : `Locale.upper`, jamais `string.upper`. Voir une langue dans Studio : `ReplicatedStorage:SetAttribute("StudioLocale", "ru")` avant Play.

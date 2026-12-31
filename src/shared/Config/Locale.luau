@@ -1,6 +1,9 @@
 --!strict
 
--- Textes EN/FR. Aucune chaîne en dur dans l'UI : on passe par Locale.get(localeId, clé).
+-- Textes EN/FR (ici), RU et PT-BR (Config/LocaleRu et LocalePt). Aucune chaîne en dur dans l'UI : on passe par Locale.get(localeId, clé).
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Locale = {}
 
@@ -1061,11 +1064,37 @@ for lang, extra in require(script.Parent.LocaleRefonte) do
 	end
 end
 
+Locale.Strings.ru = require(script.Parent.LocaleRu)
+Locale.Strings.pt = require(script.Parent.LocalePt)
+
+-- Langue affichée (« ru », « pt »...) : celle du joueur si elle existe, sinon l'anglais.
+-- Studio seulement : ReplicatedStorage:SetAttribute("StudioLocale", "ru") avant Play pour voir le jeu dans une autre langue.
+function Locale.lang(localeId: string): string
+	local forced = if RunService:IsStudio() then ReplicatedStorage:GetAttribute("StudioLocale") else nil
+	local lang = string.lower(string.sub(if type(forced) == "string" then forced else localeId, 1, 2))
+	return if Locale.Strings[lang] ~= nil then lang else Locale.Default
+end
+
+-- Majuscules, accents et cyrillique compris (string.upper ne connaît que A à Z).
+function Locale.upper(value: string): string
+	local result = string.upper(value)
+	return (
+		string.gsub(result, "[\xC3\xD0\xD1][\x80-\xBF]", function(char)
+			local code = utf8.codepoint(char)
+			if (code >= 0xE0 and code <= 0xFE and code ~= 0xF7) or (code >= 0x430 and code <= 0x44F) then
+				return utf8.char(code - 32)
+			elseif code >= 0x450 and code <= 0x45F then
+				return utf8.char(code - 80)
+			end
+			return char
+		end)
+	)
+end
+
 -- localeId : valeur de Player.LocaleId (ex. "fr-fr"). Repli : langue par défaut, puis la clé elle-même.
 -- Les "{0}", "{1}"... sont remplacés par les arguments.
 function Locale.get(localeId: string, key: string, ...: any): string
-	local lang = string.lower(string.sub(localeId, 1, 2))
-	local strings = Locale.Strings[lang] or Locale.Strings[Locale.Default]
+	local strings = Locale.Strings[Locale.lang(localeId)]
 	local text = strings[key] or Locale.Strings[Locale.Default][key] or key
 	local args = { ... }
 	if #args == 0 then

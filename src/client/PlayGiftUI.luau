@@ -173,7 +173,7 @@ function PlayGiftUI.start()
 				FontFace = ClassicUI.FontHeavy,
 				TextSize = 13,
 				TextColor3 = C.WHITE,
-				Text = string.upper(text("playgift.minutes", step.minutes)),
+				Text = Locale.upper(text("playgift.minutes", step.minutes)),
 				ZIndex = 6,
 			}, plaque)
 			-- Élément (un seul par palier aujourd'hui ; s'il y en a plusieurs, côte à côte).
