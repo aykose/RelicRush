@@ -536,6 +536,49 @@ function PitRules.worldOffset(x: number, y: number, z: number): (number, number,
 	return x * size, -(y - 0.5) * size, z * size
 end
 
+-- Aucun décor entre la caméra et un joueur posé au bord à cet angle (degrés) ?
+function PitRules.startClear(degrees: number): boolean
+	for _, decor in Pit.Start.decor do
+		if math.abs((degrees - decor + 180) % 360 - 180) < Pit.Start.decorGap then
+			return false
+		end
+	end
+	return true
+end
+
+-- Angle (radians, depuis le centre) où poser un nouveau joueur sur le bord : du côté de son musée, là où il reste des blocs à creuser tout près.
+function PitRules.startAngle(broken: { [string]: boolean }, homeAngle: number): number
+	local r = Pit.Grid.radius
+	local best, bestCount = homeAngle, -1
+	for step = 0, 12 do
+		-- 0, +15°, -15°, +30°... : on s'éloigne de la direction du musée seulement si le bord y est déjà creusé ou caché par le décor.
+		local offset = math.ceil(step / 2) * math.rad(15) * (if step % 2 == 1 then 1 else -1)
+		local angle = homeAngle + offset
+		if not PitRules.startClear(math.deg(angle)) then
+			continue
+		end
+		local px, pz = math.cos(angle) * Pit.Start.radius, math.sin(angle) * Pit.Start.radius
+		local count = 0
+		for x = -r, r do
+			for z = -r, r do
+				if PitRules.inBounds(x, 1, z) and not broken[PitRules.key(x, 1, z)] then
+					local dx, dz = x * Pit.Grid.blockSize - px, z * Pit.Grid.blockSize - pz
+					if dx * dx + dz * dz <= Pit.Start.view * Pit.Start.view then
+						count += 1
+					end
+				end
+			end
+		end
+		if count >= Pit.Start.minBlocks then
+			return angle
+		end
+		if count > bestCount then
+			best, bestCount = angle, count
+		end
+	end
+	return best
+end
+
 -- Contrôle d'une config : poids positifs, raretés connues, couches croissantes. Rend (ok, raison).
 function PitRules.validate(): (boolean, string?)
 	for index, layer in Pit.Layers do

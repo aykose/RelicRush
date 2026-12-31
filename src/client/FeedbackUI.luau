@@ -19,6 +19,7 @@ local ConveyorView = require(script.Parent.ConveyorView)
 local RebirthUI = require(script.Parent.RebirthUI)
 local ScreenFlow = require(script.Parent.ScreenFlow)
 local CodexRules = require(ReplicatedStorage.Shared.CodexRules)
+local Goals = require(ReplicatedStorage.Shared.Config.Goals)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local RebirthRules = require(ReplicatedStorage.Shared.RebirthRules)
@@ -309,7 +310,10 @@ function FeedbackUI.start()
 			return
 		end
 		local coinsValue = player:GetAttribute("Coins")
-		if inExpedition() or not tutorialDone() or type(coinsValue) ~= "number" then
+		-- Un seul objectif à la fois : cette ligne attend la fin de ceux du début (GoalUI, 2026-12-31).
+		local goalStep = player:GetAttribute("GoalStep")
+		local starting = type(goalStep) ~= "number" or goalStep <= #Goals.List
+		if starting or inExpedition() or not tutorialDone() or type(coinsValue) ~= "number" then
 			goal.Visible = false
 			return
 		end
@@ -349,7 +353,7 @@ function FeedbackUI.start()
 		goal.Text = message
 		goal.Visible = true
 	end
-	for _, name in { "Coins", "Codex", "Rebirths", "TutorialStep", "ExpeditionState" } do
+	for _, name in { "Coins", "Codex", "Rebirths", "TutorialStep", "ExpeditionState", "GoalStep" } do
 		player:GetAttributeChangedSignal(name):Connect(refreshGoal)
 	end
 	refreshGoal()

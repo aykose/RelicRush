@@ -1,0 +1,141 @@
+--!nocheck
+-- Première relique ouverte sur place, objectifs des 10 premières minutes, Gangue de nuit (2026-12-31).
+local H = ...
+local PitData = H.shared("PitData")
+local PitRules = H.shared("PitRules")
+local Pit = H.shared("Config/Pit")
+local Goals = H.shared("Config/Goals")
+local GoalRules = H.shared("GoalRules")
+local Night = H.shared("Config/Night")
+local NightRules = H.shared("NightRules")
+local Icons = H.shared("Config/Icons")
+
+local function gangue(opened)
+	return {
+		item = "art_easel",
+		rarity = "Rare",
+		size = "medium",
+		state = "bag",
+		foundAt = 1,
+		order = 0,
+		opened = opened,
+	}
+end
+
+H.test("Première relique : portée au musée, prête sans restauration, jamais perdue", function()
+	local s = PitData.newState()
+	H.eq(PitData.addToBag(s, "a", gangue(true), 5), true)
+	H.eq(PitData.addToBag(s, "b", gangue(nil), 5), true)
+	H.eq(PitData.carried(s).item, "art_easel")
+	local loaded = PitData.sanitize(s) -- il quitte avant d'arriver au musée
+	H.eq(loaded.gangues.a.opened, true)
+	H.eq(loaded.gangues.a.state, "bag")
+	H.eq(PitData.deposit(loaded), 2)
+	H.eq(loaded.gangues.a.state, "ready")
+	H.eq(loaded.gangues.b.state, "queued", "une Gangue normale se restaure toujours")
+	H.eq(PitData.carried(loaded), nil)
+	H.eq(PitData.consume(loaded, "a") ~= nil, true)
+	H.eq(loaded.restored, 1)
+end)
+
+H.test("Départ au Gouffre : une place du bord avec des blocs à portée", function()
+	local function near(broken, angle)
+		local px, pz = math.cos(angle) * Pit.Start.radius, math.sin(angle) * Pit.Start.radius
+		local count = 0
+		for x = -Pit.Grid.radius, Pit.Grid.radius do
+			for z = -Pit.Grid.radius, Pit.Grid.radius do
+				if PitRules.inBounds(x, 1, z) and not broken[PitRules.key(x, 1, z)] then
+					local dx, dz = x * Pit.Grid.blockSize - px, z * Pit.Grid.blockSize - pz
+					count += if dx * dx + dz * dz <= Pit.Start.view ^ 2 then 1 else 0
+				end
+			end
+		end
+		return count
+	end
+	for degrees = 0, 345, 15 do
+		local angle = PitRules.startAngle({}, math.rad(degrees))
+		H.eq(near({}, angle) >= Pit.Start.minBlocks, true, "départ à " .. degrees)
+		H.eq(PitRules.startClear(math.deg(angle)), true, "décor devant la caméra, départ à " .. degrees)
+	end
+	-- Tout le côté est (x >= 5) est déjà creusé : on n'y pose personne.
+	local broken = {}
+	for x = 5, Pit.Grid.radius do
+		for z = -Pit.Grid.radius, Pit.Grid.radius do
+			broken[PitRules.key(x, 1, z)] = true
+		end
+	end
+	H.eq(near(broken, PitRules.startAngle(broken, 0)) >= Pit.Start.minBlocks, true)
+	H.eq(
+		type(PitRules.startAngle(
+			setmetatable({}, {
+				__index = function()
+					return true
+				end,
+			}),
+			0
+		)),
+		"number"
+	)
+end)
+
+local function facts(changes)
+	local f = { restored = 0, pickaxe = 1, rebirths = 0, crates = 0, nightPlaced = false }
+	for key, value in changes do
+		f[key] = value
+	end
+	return f
+end
+
+H.test("Objectifs : départ, ancien joueur, Rebirth, sauvegarde abîmée", function()
+	H.eq(GoalRules.firstOpen(facts({ restored = 1 })), 1)
+	H.eq(GoalRules.firstOpen(facts({ restored = 5, pickaxe = 3 })), 3, "objectifs déjà faits : passés sans cadeau")
+	H.eq(
+		GoalRules.firstOpen(facts({ restored = 50, pickaxe = 1, rebirths = 1, crates = 2, nightPlaced = true })),
+		GoalRules.finished
+	)
+	H.eq(GoalRules.progress(Goals.List[1], facts({ restored = 99 })), 3, "jamais 99 / 3")
+	H.eq(GoalRules.sanitize(nil).step, 0)
+	H.eq(GoalRules.sanitize({ step = 0 / 0 }).step, 0)
+	H.eq(GoalRules.sanitize({ step = 99 }).step, GoalRules.finished)
+end)
+
+H.test("Objectifs : chaque ligne est complète", function()
+	local kinds = { coins = true, dynamite = true, crate = true, fragments = true }
+	for _, goal in Goals.List do
+		H.eq(kinds[goal.reward.kind], true, goal.id)
+		H.eq(goal.reward.amount > 0 and goal.target > 0, true, goal.id)
+		H.eq(Icons.get(goal.icon) ~= Icons.get("star"), true, goal.id .. " : icône")
+		H.eq(GoalRules.isDone(goal, facts({})), false, goal.id .. " : pas fait au départ")
+		H.eq(
+			GoalRules.isDone(goal, facts({ restored = 99, pickaxe = 9, crates = 9, nightPlaced = true })),
+			true,
+			goal.id .. " : faisable"
+		)
+	end
+end)
+
+H.test("Gangue de nuit : phases, première Épique, horloge truquée", function()
+	local s = NightRules.newState()
+	H.eq(NightRules.phase(s, 1000), "empty")
+	H.eq(NightRules.readyAt(s), 0)
+	s.startedAt = 1000
+	local at = NightRules.readyAt(s)
+	H.eq(at, 1000 + Night.hours * 3600)
+	H.eq(NightRules.phase(s, at - 1), "sleeping")
+	H.eq(NightRules.phase(s, at), "ready")
+	H.eq(NightRules.rarity(s, 0), "Epic", "promise sur la carte")
+	s.opened = 1
+	H.eq(NightRules.rarity(s, 0), "Rare")
+	H.eq(NightRules.rarity(s, 0.9999), "Legendary")
+	local sum = 0
+	for _, entry in Night.Odds do
+		sum += entry.chance
+	end
+	H.eq(sum, 100)
+	H.eq(NightRules.sanitize({ startedAt = 9e9, opened = 2 }, 5000).startedAt, 5000, "jamais dans le futur")
+	H.eq(NightRules.sanitize("x", 5000).startedAt, 0)
+	local h, m = NightRules.timeLeft(7200, 0)
+	H.eq(h * 60 + m, 120)
+	h, m = NightRules.timeLeft(3599, 0)
+	H.eq(h * 60 + m, 60)
+end)

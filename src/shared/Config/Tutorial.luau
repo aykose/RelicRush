@@ -18,6 +18,7 @@ export type Hint = {
 	id: string,
 	textKey: string,
 	trigger: string, -- contexte détecté côté client (voir TutorialUI)
+	calm: boolean?, -- attend la fin des premiers objectifs (Config/Goals)
 }
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -91,8 +92,8 @@ if Settings.Features.pit then
 end
 
 Tutorial.Hints = {
-	{ id = "sell", textKey = "hint.sell", trigger = "sellable" },
-	{ id = "vault", textKey = "hint.vault", trigger = "secondRelic" },
+	{ id = "sell", textKey = "hint.sell", trigger = "sellable", calm = true },
+	{ id = "vault", textKey = "hint.vault", trigger = "secondRelic", calm = true },
 	{ id = "alarm", textKey = "hint.alarm", trigger = "playerNearby" },
 	{ id = "net", textKey = "hint.net", trigger = "beingRobbed" },
 	{ id = "rebirth", textKey = "hint.rebirth", trigger = "nearRebirth" },

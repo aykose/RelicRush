@@ -15,9 +15,10 @@ Où : create.roblox.com > Creations > Relic Rush > Analytics > **Funnel events**
 | NewYear | La Route de Minuit donne-t-elle envie ? | présent pendant l'event, fenêtre ouverte, paliers 1 à 5 pris |
 | DailyQuests | Les quêtes sont-elles faites ? | reçues, une finie, une réclamée, toutes réclamées |
 
-Événements en plus : `LeftGame` (minutes jouées, étape du tutoriel, lieu, Rebirth au moment du départ), `WindowOpened` (fenêtres découvertes), `RobuxItemTapped` (articles qui attirent), `TutorialSkipped`.
+Événements en plus : `LeftGame` (minutes jouées, étape du tutoriel, lieu, Rebirth au moment du départ), `WindowOpened` (fenêtres découvertes), `RobuxItemTapped` (articles qui attirent), `TutorialSkipped`, `GoalDone` (objectif réussi, champ « Goal - nom »), `NightPlaced` et `NightOpened` (Gangue de nuit : posée, ouverte ; la valeur est le numéro).
 
 - Limite Roblox : 10 entonnoirs. tous utilisés (accueil compris). Après l'event, retirer `NewYear` avant d'en ajouter un.
 - Depuis la version du 2026-12-31, l'étape « gift » passe toute seule : elle est égale à « welcome ». « Passer » n'apparaît qu'après 20 s : comparer avant et après cette date.
 - Ne jamais renuméroter une étape publiée : ajouter à la fin.
 - Une étape sautée est validée d'office par Roblox. « Passer » dans le tutoriel compte donc comme une étape faite : comparer avec `TutorialSkipped`.
+- Depuis la mise à jour « rétention » (codée le 2026-12-31) : la première Gangue est déjà ouverte, donc « déposer » et « révéler » arrivent ensemble. Comparer surtout « Gangue trouvée » → « déposée », puis `NightPlaced` → `NightOpened` (qui revient).

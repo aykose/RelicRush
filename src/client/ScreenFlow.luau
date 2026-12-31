@@ -243,7 +243,7 @@ schedule = function()
 end
 
 -- Range `element` dans la pile du haut (centré, sous les éléments d'ordre plus petit).
--- Ordres : 0 bravo / astuce du tutoriel, 1 bulle du tutoriel, 2 événement, 3 Nuit des Voleurs, 4 Tombeau, 5 retour d'achat, 6 messages.
+-- Ordres : -1 objectif du début (GoalUI), 0 bravo / astuce du tutoriel, 1 bulle du tutoriel, 2 événement, 3 Nuit des Voleurs, 4 Tombeau, 5 retour d'achat, 6 messages.
 function ScreenFlow.stack(element: GuiObject, order: number)
 	local gui = element:FindFirstAncestorOfClass("ScreenGui")
 	assert(gui ~= nil, "ScreenFlow.stack : l'élément doit être dans un ScreenGui")

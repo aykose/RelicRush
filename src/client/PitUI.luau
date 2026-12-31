@@ -338,6 +338,9 @@ function PitUI.start()
 		end
 		-- Un moment à la fois (ScreenFlow) : la carte attend qu'aucun autre écran ne soit au centre, et cache la pile du haut le temps qu'elle dure.
 		ScreenFlow.show("reveal", function(done)
+			if typeof(reveal.at) == "Vector3" then
+				WorkshopView.burstAt(reveal.at, reveal.itemId, reveal.mutationId) -- première relique : elle sort de la roche, puis la carte
+			end
 			-- Carte de révélation (refaite après le test en Play du 2026-12-19 : c'est LE moment fort du jeu) : rayons tournants à la couleur
 			-- de la rareté, la relique en 3D (ou une amphore), son nom, sa rareté, sa mutation et son revenu. Toucher la carte la ferme.
 			local holder = new("TextButton", {

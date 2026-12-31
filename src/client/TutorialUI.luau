@@ -9,6 +9,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Goals = require(ReplicatedStorage.Shared.Config.Goals)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local RebirthRules = require(ReplicatedStorage.Shared.RebirthRules)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
@@ -262,6 +263,22 @@ local function findTarget(stepId: string): BasePart?
 		return findMySpawn()
 	end
 	return dummy
+end
+
+-- Nouveau joueur posé au bord du Gouffre par le serveur (Pit.Start) : la caméra se met derrière lui, face aux blocs.
+local function lookAtPit()
+	local center = player:GetAttribute("StartLook")
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	local camera = workspace.CurrentCamera
+	if typeof(center) ~= "Vector3" or root == nil or not root:IsA("BasePart") or camera == nil then
+		return
+	end
+	local flat = Vector3.new(center.X - root.Position.X, 0, center.Z - root.Position.Z)
+	if flat.Magnitude < 1 then
+		return
+	end
+	local head = root.Position + Vector3.new(0, 2, 0)
+	camera.CFrame = CFrame.lookAt(head - flat.Unit * 11 + Vector3.new(0, 7, 0), head)
 end
 
 function TutorialUI.start()
@@ -591,10 +608,10 @@ function TutorialUI.start()
 		end
 		skip.Visible = not inRun and step.ack ~= true and os.clock() - shownAt >= Tutorial.SkipAfterSeconds
 		homeButton.Visible = step.id == "deposit"
-		-- Petit compteur au-dessus du texte : seulement les vraies actions du joueur (creuser 1/3, déposer 2/3, découvrir 3/3).
+		-- Petit compteur au-dessus du texte : seulement les vraies actions du joueur (creuser 1/2, exposer 2/2).
 		local position, total = 0, 0
 		for at, each in Tutorial.Steps do
-			if each.ack ~= true and each.completedBy ~= "gift" then
+			if each.ack ~= true and each.completedBy ~= "gift" and each.id ~= "reveal" then -- « reveal » se finit toute seule
 				total += 1
 				if at <= (index :: number) then
 					position += 1
@@ -651,6 +668,20 @@ function TutorialUI.start()
 	player:GetAttributeChangedSignal("TutorialDummy"):Connect(refreshDummy)
 	refresh()
 	refreshDummy()
+	player:GetAttributeChangedSignal("StartLook"):Connect(function()
+		-- Le personnage arrive un instant après l'attribut, puis Roblox remet parfois sa vue de départ (exactement 15° vers le bas, trop plate pour
+		-- voir les blocs) : on la corrige pendant 3 s, sans jamais toucher à une vue que le joueur a tournée.
+		task.wait(0.3)
+		lookAtPit()
+		for _ = 1, 27 do
+			task.wait(0.1)
+			local camera = workspace.CurrentCamera
+			if camera ~= nil and math.abs(math.deg(math.asin(camera.CFrame.LookVector.Y)) + 15) < 0.05 then
+				lookAtPit()
+			end
+		end
+	end)
+	lookAtPit()
 
 	-- Chemin au sol : une file de CHEVRONS (">") qui avancent vers la cible de l'étape, comme sur un tapis roulant.
 	-- Refait le 2026-12-20 (capture du propriétaire : « on doit voir la ligne qui guide ») : avant, barres très fines, dorées sur le parquet
@@ -939,8 +970,14 @@ function TutorialUI.start()
 		if player:GetAttribute("ExpeditionState") ~= nil then
 			return -- pas d'astuce du musée pendant une Fouille
 		end
+		-- Une astuce « calme » n'interrompt pas les premiers objectifs (GoalUI) ; le dernier, la Gangue de nuit, ne bloque rien.
+		local goalStep = player:GetAttribute("GoalStep")
+		local goalsBusy = type(goalStep) ~= "number" or goalStep < #Goals.List
 		for _, hint in Tutorial.Hints do
 			local check = TRIGGERS[hint.trigger]
+			if hint.calm and goalsBusy then
+				continue
+			end
 			if not seen[hint.id] and check ~= nil and check() then
 				showHint(hint.id, hint.textKey)
 				return
@@ -965,7 +1002,7 @@ function TutorialUI.start()
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 			if root ~= nil and root:IsA("BasePart") then
 				local offset = root.Position - target.Position
-				local near = Vector3.new(offset.X, 0, offset.Z).Magnitude < ARRIVED_PIT + (if atPit then 12 else 4)
+				local near = Vector3.new(offset.X, 0, offset.Z).Magnitude < ARRIVED_PIT + (if atPit then 12 else 6)
 				if near ~= atPit then
 					atPit = near
 					refresh()

@@ -31,11 +31,13 @@ end
 -- Relit les attributs d'un joueur et (re)crée ou retire sa relique portée.
 local function update(player: Player)
 	remove(player)
-	local itemId = player:GetAttribute("CarriedItemId")
+	-- Relique volée, sinon première relique trouvée au Gouffre, que son propriétaire rapporte au musée (PitService).
+	local stolen = type(player:GetAttribute("CarriedItemId")) == "string"
+	local itemId = player:GetAttribute(if stolen then "CarriedItemId" else "FoundItemId")
 	if type(itemId) ~= "string" then
 		return
 	end
-	local mutationId = player:GetAttribute("CarriedMutationId")
+	local mutationId = player:GetAttribute(if stolen then "CarriedMutationId" else "FoundMutationId")
 	local description = ConveyorView.describe({
 		itemId = itemId,
 		mutationId = if type(mutationId) == "string" then mutationId else nil,
@@ -59,12 +61,11 @@ local function update(player: Player)
 end
 
 local function watch(player: Player)
-	player:GetAttributeChangedSignal("CarriedItemId"):Connect(function()
-		update(player)
-	end)
-	player:GetAttributeChangedSignal("CarriedMutationId"):Connect(function()
-		update(player)
-	end)
+	for _, name in { "CarriedItemId", "CarriedMutationId", "FoundItemId", "FoundMutationId" } do
+		player:GetAttributeChangedSignal(name):Connect(function()
+			update(player)
+		end)
+	end
 	update(player)
 end
 

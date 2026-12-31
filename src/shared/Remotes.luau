@@ -43,6 +43,7 @@ Remotes.Names = {
 	SeasonClaim = "SeasonClaim", -- (track: "free" | "premium", tier: number) réclamer la récompense d'un palier du Pass de Saison (le serveur vérifie tout)
 	PlayGiftClaim = "PlayGiftClaim", -- () prendre le cadeau de jeu suivant (le serveur vérifie le temps joué aujourd'hui et l'ordre)
 	NewYearClaim = "NewYearClaim", -- () prendre le palier suivant de la Route de Minuit (le serveur vérifie les points et l'ordre)
+	NightAction = "NightAction", -- () poser ou ouvrir sa Gangue de nuit : le serveur sait lequel des deux (il vérifie le musée et l'heure)
 	CodeRedeem = "CodeRedeem", -- (code: string) utiliser un code cadeau (le serveur vérifie le code, la limite globale et une fois par joueur)
 	DailyClaim = "DailyClaim", -- () réclamer la récompense de connexion du jour (le serveur vérifie le jour UTC, le jour du cycle et que rien n'a déjà été réclamé)
 	QuestClaim = "QuestClaim", -- (index: number) réclamer la récompense d'une quête quotidienne terminée (le serveur vérifie l'indice, la progression et que rien n'a déjà été réclamé)

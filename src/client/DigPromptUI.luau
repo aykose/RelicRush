@@ -52,6 +52,15 @@ local function faceOf(prompt: ProximityPrompt): Face?
 			height = 0,
 		}
 	end
+	local night = prompt:GetAttribute("NightPrompt") -- Gangue de nuit (NightView) : la clé du geste, poser ou ouvrir
+	if type(night) == "string" then
+		return {
+			look = DigLooks.get("Classic"),
+			icon = "gangue",
+			label = Locale.get(player.LocaleId, night),
+			height = 0,
+		}
+	end
 	local kind = prompt:GetAttribute("Chest")
 	if type(kind) ~= "string" then
 		return nil

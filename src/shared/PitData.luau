@@ -25,6 +25,7 @@ export type Gangue = {
 	table: number?, -- table de restauration (état "restoring")
 	startedAt: number?,
 	duration: number?,
+	opened: boolean?, -- première Gangue du compte : déjà ouverte sur place, sa relique attend seulement d'être exposée au musée
 	paid: boolean?, -- sortie d'une dynamite payée : la relique sera marquée « payée » (échange bloqué si PolicyService l'interdit)
 }
 
@@ -127,6 +128,7 @@ function PitData.sanitize(raw: any): PitState
 					startedAt = nil,
 					duration = nil,
 					paid = if g.paid == true then true else nil,
+					opened = if g.opened == true then true else nil,
 				}
 				if state == "restoring" then
 					local tableIndex = wholeNumber(g.table, 0, 0, 1000) -- pas de plafond silencieux : une table inexistante renvoie dans la file
@@ -212,16 +214,26 @@ function PitData.addGift(state: PitState, id: string, gangue: Gangue): boolean
 	return true
 end
 
--- Dépôt au musée : tout le sac passe dans la file. Rend le nombre de Gangues déposées.
+-- Dépôt au musée : tout le sac passe dans la file. Rend le nombre de Gangues déposées. Une Gangue déjà ouverte n'a rien à restaurer : prête.
 function PitData.deposit(state: PitState): number
 	local n = 0
 	for _, g in state.gangues do
 		if g.state == "bag" then
-			g.state = "queued"
+			g.state = if g.opened then "ready" else "queued"
 			n += 1
 		end
 	end
 	return n
+end
+
+-- Relique déjà ouverte qui attend dans le sac (le joueur la porte jusqu'à son musée), ou nil.
+function PitData.carried(state: PitState): Gangue?
+	for _, g in state.gangues do
+		if g.state == "bag" and g.opened then
+			return g
+		end
+	end
+	return nil
 end
 
 -- Pose les Gangues de la file (les plus anciennes d'abord) sur les tables libres. `durationOf(gangue, isFirst)` donne la durée figée.

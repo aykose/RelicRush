@@ -1402,3 +1402,10 @@ Choix du propriétaire entre le masque et le sarcophage : le sarcophage.
 - 2026-12-31 (demande du propriétaire, la pub amène surtout des joueurs russes et brésiliens) : jeu traduit en RUSSE et en PORTUGAIS DU BRÉSIL (`Config/LocaleRu`,
   `Config/LocalePt`, écran de chargement compris). Tout nouveau texte s'écrit dans les 4 langues (les tests le vérifient). Russe : police Nunito, car Fredoka One n'a pas
   le cyrillique (`LocaleFont`). Majuscules : `Locale.upper`, jamais `string.upper`. Voir une langue dans Studio : `ReplicatedStorage:SetAttribute("StudioLocale", "ru")` avant Play.
+- 2026-12-31 (idées validées par le propriétaire : la moitié des arrivés de la pub partait avant une minute, et personne ne revenait) : RÉTENTION, trois ajouts.
+  (1) Départ au bord du Gouffre (`Pit.Start`, `PitRules.startAngle`), pas dans le musée ; la toute première Gangue s'ouvre SUR PLACE, relique Rare au moins, portée
+  au-dessus de la tête et exposée en entrant au musée, sans restauration (`gangue.opened`). Remplace la première Gangue Commune.
+  (2) Cinq objectifs après le tutoriel (`Config/Goals`, `GoalService`, `GoalUI`) : 3 reliques, pioche, 8 reliques, caisse, Gangue de nuit ; un cadeau à chaque fois.
+  Un ancien joueur passe sans cadeau ceux qu'il a déjà faits. Pendant ce temps : pas de ligne « Objectif » sous les pièces, pas d'astuce « calme » (`Tutorial.Hints`).
+  (3) Gangue de nuit (`Config/Night`, `NightService`, `NightView`) : socle à l'entrée du musée, s'ouvre 10 h après, même hors ligne. Première : Épique ; ensuite
+  Rare 70 %, Épique 26 %, Légendaire 4 %. À la première pose, carte « À demain ! » avec la caisse gratuite du jour 2. Pas de bouton à l'écran.

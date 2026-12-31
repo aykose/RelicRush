@@ -7,6 +7,7 @@
 -- relique apparaît au-dessus de la table, pour le propriétaire ET les visiteurs. Rien ici ne décide de quoi que ce soit : affichage seul.
 
 local HttpService = game:GetService("HttpService")
+local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -900,6 +901,49 @@ function WorkshopView.start()
 			warn("[WorkshopView] " .. tostring(err))
 		end
 	end)
+end
+
+local FIND_LIFT = 3.5 -- studs au-dessus du bloc cassé : au fond du trou, le personnage cachait tout
+
+-- Première relique d'un joueur (2026-12-31) : la roche se fissure et éclate LÀ où il a creusé, la relique monte. Attend jusqu'au moment de montrer la carte.
+function WorkshopView.burstAt(position: Vector3, itemId: string, mutationId: string?)
+	if root == nil then
+		return
+	end
+	local model = Instance.new("Model")
+	model.Name = "FirstFind"
+	model.Parent = root
+	local station = {
+		index = 0,
+		top = CFrame.new(position + Vector3.new(0, FIND_LIFT, 0)),
+		model = model,
+		label = Instance.new("TextLabel"), -- pas de barre ici : playReveal écrit dans le vide
+		fill = Instance.new("Frame"),
+	} :: any
+	local gangue = buildGangue(station, { id = itemId, k = 0, s = "medium", a = 0, d = 1 })
+	gangue.brush:Destroy()
+	-- Un nouveau joueur n'a encore aucun modèle en mémoire : on charge celui-ci, caché sous le bloc, pendant que la roche se fissure (1,5 s au plus).
+	local early =
+		part({ Name = "Early", Size = Vector3.one, CFrame = CFrame.new(position - Vector3.new(0, 8, 0)) }, model)
+	early:SetAttribute("ItemId", itemId)
+	ModelView.apply(early, itemId, GLOW, 0, 0.55, mutationId)
+	task.spawn(function()
+		local skin = early:WaitForChild("Skin", 1.5)
+		if skin ~= nil then
+			ContentProvider:PreloadAsync({ skin })
+		end
+		early:SetAttribute("Loaded", true)
+	end)
+	local started = os.clock()
+	while os.clock() - started < 0.5 or (os.clock() - started < 1.5 and early:GetAttribute("Loaded") ~= true) do
+		paint(gangue, math.min((os.clock() - started) / 0.5, 1))
+		RunService.RenderStepped:Wait()
+	end
+	task.spawn(function()
+		playReveal(station, gangue, { id = itemId, i = itemId, m = mutationId })
+		model:Destroy()
+	end)
+	task.wait(1.5)
 end
 
 -- Délai avant la carte de révélation (PitUI) : si le joueur est devant SON Atelier, il voit d'abord la croûte éclater et la relique

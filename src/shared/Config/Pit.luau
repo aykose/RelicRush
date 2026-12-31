@@ -535,4 +535,16 @@ Pit.GangueSizeByRarity = {
 	Secret = "huge",
 } :: { [string]: string }
 
+-- DÉBUT D'UN NOUVEAU JOUEUR (2026-12-31, statistiques de la pub : la moitié partait avant une minute) : il arrive au bord du Gouffre, pas dans son
+-- musée, et sa toute première Gangue s'ouvre SUR PLACE, avec une relique de cette rareté au moins.
+Pit.Start = {
+	radius = 37.5, -- studs du centre : sur le rebord, les blocs à portée de pioche
+	view = 9, -- studs : des blocs intacts à cette distance, sinon on cherche une autre place sur le bord
+	minBlocks = 4,
+	-- Décor posé juste derrière le bord (degrés autour du centre : caisses, chevalets, lanternes, autel) : à moins de decorGap, il cacherait la caméra.
+	decor = { 0, 8, 45, 90, 98, 135, 180, 188, 225, 260, 270, 280, 315 },
+	decorGap = 13,
+	firstRarity = "Rare",
+}
+
 return Pit

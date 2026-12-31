@@ -45,6 +45,7 @@ local RebirthRules = require(ReplicatedStorage.Shared.RebirthRules)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local QuestService = require(script.Parent.QuestService)
 local TutorialService = require(script.Parent.TutorialService)
+local MovementGuard = require(script.Parent.MovementGuard)
 local RelicFactory = require(script.Parent.RelicFactory)
 
 local PitService = {}
@@ -104,6 +105,7 @@ local lootRemote: RemoteEvent
 local mineRemote: RemoteEvent
 local revealRemote: RemoteEvent
 
+local CARRY_AFTER = 2.5 -- s : la relique apparaît au-dessus de la tête APRÈS avoir éclaté hors de la roche
 local ACTION_COOLDOWN = 0.5 -- secondes entre deux achats ou dépôts d'un même joueur
 local RARITY_FALLBACK = { "Secret", "Divine", "Mythic", "Legendary", "Epic", "Rare", "Uncommon", "Common" }
 
@@ -533,6 +535,33 @@ local function rollGangue(player: Player, rarityId: string, luck: number): PitDa
 	return nil
 end
 
+-- Relique tirée pour un cadeau (Gangue de nuit) : mêmes règles qu'une Gangue, rien n'est ajouté au sac.
+function PitService.rollRelic(player: Player, rarityId: string): PitData.Gangue?
+	return rollGangue(player, rarityId, 1)
+end
+
+-- Première relique, déjà ouverte, que le joueur rapporte au musée : dessinée au-dessus de sa tête (CarryView). Affichage seulement.
+local function publishCarried(player: Player)
+	local data = DataService.get(player)
+	local carried = data and PitData.carried(data.pit)
+	player:SetAttribute("FoundMutationId", if carried then carried.mutation else nil)
+	player:SetAttribute("FoundItemId", if carried then carried.item else nil)
+end
+
+-- La toute première Gangue du compte s'ouvre SUR PLACE (Pit.Start) : le joueur voit sa relique tout de suite, puis va l'exposer.
+local function openOnTheSpot(player: Player, gangue: PitData.Gangue, at: Vector3?)
+	gangue.opened = true
+	revealRemote:FireClient(player, {
+		itemId = gangue.item,
+		mutationId = gangue.mutation,
+		rarityId = gangue.rarity,
+		known = false,
+		titleKey = "pit.firstFound",
+		at = at, -- là où la roche éclate, avant la carte
+	})
+	task.delay(CARRY_AFTER, publishCarried, player)
+end
+
 local function columnKey(x: number, z: number): string
 	return x .. "," .. z
 end
@@ -540,8 +569,8 @@ end
 -- Dynamite achetée : butin additionné et annoncé une seule fois ; sac plein -> Atelier (jamais perdu) ; `force` : Gangue garantie sur ce bloc.
 type Blast = { earned: number, fragments: number, gangues: number, force: boolean }
 
--- Butin d'un bloc cassé pour ce joueur. Pièces et Fragments passent par leurs services : rien n'est écrit ici.
-local function reward(player: Player, block: PitRules.Block, blast: Blast?)
+-- Butin d'un bloc cassé pour ce joueur. Pièces et Fragments passent par leurs services : rien n'est écrit ici. `at` : centre du bloc.
+local function reward(player: Player, block: PitRules.Block, blast: Blast?, at: Vector3?)
 	local data = DataService.get(player)
 	if data == nil then
 		return
@@ -566,9 +595,13 @@ local function reward(player: Player, block: PitRules.Block, blast: Blast?)
 	if block.layerIndex >= Quests.deepLayerMin then
 		QuestService.onPitDeepBlock(player)
 	end
-	-- Tutoriel : la toute première Gangue d'un compte est garantie au premier bloc cassé (premier revenu avant 90 s, refonte section 12).
-	if loot.gangue == nil and data.pit.restored == 0 and PitData.total(data.pit) == 0 then
-		loot.gangue = { rarity = "Common", size = "small" }
+	-- La toute première Gangue d'un compte est garantie au premier bloc cassé, avec une belle relique (Pit.Start, 2026-12-31).
+	local first = blast == nil and data.pit.restored == 0 and PitData.total(data.pit) == 0
+	if first then
+		local found = if loot.gangue ~= nil then table.find(RARITY_FALLBACK, loot.gangue.rarity) else nil
+		if found == nil or found > (table.find(RARITY_FALLBACK, Pit.Start.firstRarity) :: number) then
+			loot.gangue = { rarity = Pit.Start.firstRarity, size = PitRules.sizeOf(Pit.Start.firstRarity) }
+		end
 	end
 	local capacity = ToolRules.capacity(data.pit.backpack, data.passes.bigBackpack == true)
 	local size: string? = nil
@@ -593,7 +626,11 @@ local function reward(player: Player, block: PitRules.Block, blast: Blast?)
 		else
 			local gangue = rollGangue(player, loot.gangue.rarity, luck)
 			if gangue ~= nil and PitData.addToBag(data.pit, HttpService:GenerateGUID(false), gangue, capacity) then
-				size = gangue.size
+				if first then
+					openOnTheSpot(player, gangue, at) -- pas de message « une Gangue ! » en plus : la roche éclate sous ses yeux
+				else
+					size = gangue.size
+				end
 				publishMine(player)
 				TutorialService.complete(player, "pit_gangue")
 				FunnelService.gangueFound(player)
@@ -835,11 +872,11 @@ local function handleHit(player: Player, x: any, y: any, z: any)
 		for userId in hitters do
 			local helper = Players:GetPlayerByUserId(userId)
 			if helper ~= nil then
-				reward(helper, block)
+				reward(helper, block, nil, center)
 			end
 		end
 	else
-		reward(player, block)
+		reward(player, block, nil, center)
 	end
 	-- Dynamite : les voisins sautent, leur butin va à celui qui l'a fait sauter.
 	if block.special ~= nil and block.special.blast > 0 then
@@ -848,7 +885,7 @@ local function handleHit(player: Player, x: any, y: any, z: any)
 			local plain = rubble[cellKey] -- lu AVANT breakAt, qui l'efface
 			if breakAt(cell[1], cell[2], cell[3]) then
 				table.insert(keys, cellKey)
-				reward(player, PitRules.blockAt(site, seed, cell[1], cell[2], cell[3], plain))
+				reward(player, PitRules.blockAt(site, seed, cell[1], cell[2], cell[3], plain), nil, center)
 			end
 		end
 	end
@@ -933,6 +970,7 @@ local function deposit(player: Player, data: DataService.PlayerData): boolean
 		TutorialService.complete(player, "pit_deposit")
 		FunnelService.deposited(player)
 		warnedFull[player] = nil
+		publishCarried(player)
 		publishMine(player)
 		return true
 	end
@@ -1017,7 +1055,7 @@ local function tickRestores()
 			-- restent dans le sac jusqu'au bouton « Tout raffiner » (retour du propriétaire, 2026-12-22 : « enlève vider son sac »).
 			if
 				PitData.count(data.pit, "bag") > 0
-				and TutorialService.currentStep(player) == "deposit"
+				and (TutorialService.currentStep(player) == "deposit" or PitData.carried(data.pit) ~= nil)
 				and MuseumService.isInsideOwnMuseum(player)
 			then
 				deposit(player, data)
@@ -1045,12 +1083,14 @@ local function tickRestores()
 						FunnelService.revealed(player)
 						local rarity = RelicInfo.getRarity(gangue.rarity)
 						AnalyticsHub.event(player, "PitRevealed", if rarity ~= nil then rarity.order else 0)
-						revealRemote:FireClient(player, {
-							itemId = gangue.item,
-							mutationId = gangue.mutation,
-							rarityId = gangue.rarity,
-							known = known,
-						})
+						if not gangue.opened then -- déjà vue au Gouffre : pas deux fois la même carte
+							revealRemote:FireClient(player, {
+								itemId = gangue.item,
+								mutationId = gangue.mutation,
+								rarityId = gangue.rarity,
+								known = known,
+							})
+						end
 						changed = true
 					end
 				end
@@ -1249,6 +1289,28 @@ function PitService.init()
 	end)
 end
 
+-- Un joueur qui n'a encore rien trouvé commence au bord du Gouffre, tourné vers lui, au lieu de traverser le hall (2026-12-31).
+local function startAtPit(player: Player, data: DataService.PlayerData)
+	if TutorialService.currentStep(player) == nil or data.pit.restored > 0 or PitData.total(data.pit) > 0 then
+		return
+	end
+	local character = player.Character or player.CharacterAdded:Wait()
+	local root = character:WaitForChild("HumanoidRootPart", 10)
+	task.wait(0.2) -- Roblox finit d'abord de poser le personnage dans son musée
+	if root == nil or not root:IsA("BasePart") or player.Character ~= character or DataService.get(player) ~= data then
+		return
+	end
+	local floor = MuseumService.getFloor(player)
+	local center = origin()
+	local toHome = if floor ~= nil then floor.Position - center else Vector3.xAxis
+	local angle = PitRules.startAngle(broken, math.atan2(toHome.Z, toHome.X))
+	local edge = center + Vector3.new(math.cos(angle), 0, math.sin(angle)) * Pit.Start.radius
+	local destination = CFrame.lookAt(edge, Vector3.new(center.X, edge.Y, center.Z)) + Vector3.new(0, 5, 0)
+	character:PivotTo(destination)
+	MovementGuard.noteTeleport(player, destination)
+	player:SetAttribute("StartLook", center) -- le client tourne sa caméra vers le Gouffre
+end
+
 function PitService.start()
 	if not enabled() then
 		return
@@ -1297,6 +1359,8 @@ function PitService.start()
 			end
 		end
 		refreshFreshSite()
+		publishCarried(player)
+		startAtPit(player, data)
 	end)
 	Players.PlayerRemoving:Connect(function()
 		task.defer(refreshFreshSite)

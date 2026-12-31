@@ -44,6 +44,8 @@ local MatchmakingService = require(Services.MatchmakingService)
 local PitService = require(Services.PitService)
 local HotbarService = require(Services.HotbarService)
 local FunnelService = require(Services.FunnelService)
+local GoalService = require(Services.GoalService)
+local NightService = require(Services.NightService)
 local MovementGuard = require(Services.MovementGuard)
 local ReferralService = require(Services.ReferralService)
 local TradeService = require(Services.TradeService)
@@ -87,6 +89,7 @@ ReserveService.init() -- Réserve du musée (2026-12-22)
 HotbarService.init() -- barre d'inventaire de Roblox : pioche et dynamite
 PitService.init() -- Gouffre (refonte 2026-12-19) : remotes branchés, inactif tant que Settings.Features.pit est false
 
+NightService.init() -- Gangue de nuit (Config/Night)
 NewYearService.init() -- event du Nouvel An 2027 (Config/NewYear)
 FunnelService.init() -- entonnoirs du tableau de bord (docs/FUNNELS.md) : après QuestService (les quêtes du jour sont déjà tirées)
 
@@ -103,6 +106,7 @@ ExpeditionLobbyService.start()
 ExpeditionService.start()
 CrateService.start()
 PitService.start()
+GoalService.start() -- objectifs des 10 premières minutes (Config/Goals)
 PlayGiftService.start()
 CodeService.start()
 SecretService.start() -- Aile Secrète (2026-12-22)
@@ -255,6 +259,9 @@ if game:GetService("RunService"):IsStudio() then
 				friend = FriendService.bonus(player),
 				income = EconomyService.getEffectiveIncome(player),
 			}
+		end,
+		nightReady = function(player: Player)
+			return NightService.debugReady(player)
 		end,
 		depositBag = function(player: Player)
 			return PitService.debugDeposit(player)
