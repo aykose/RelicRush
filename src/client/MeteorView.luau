@@ -1,6 +1,6 @@
 --!strict
 
--- Habillage de la « Pluie de météorites » : pendant l'événement, la COUPOLE de la Rotonde s'efface et laisse voir un CIEL ÉTOILÉ de nuit, avec des nébuleuses colorées, des étoiles qui scintillent et une
+-- Habillage de la « Pluie de météorites » : pendant l'événement, la COUPOLE de la Rotonde s'efface et laisse voir un CIEL ÉTOILÉ de nuit, avec des aurores colorées, des étoiles qui scintillent et une
 -- pluie de météorites. C'est de l'AFFICHAGE purement local, aucun effet sur le jeu (le x3 de chance est appliqué par le serveur) : il lit l'attribut de Workspace « ServerEvent » écrit par le serveur
 -- (EventService). Rien n'est créé hors de l'événement.
 --   * le dôme (pièces de Workspace.Rotunda.Shell et DomeBacking au-dessus du mur, y >= DOME_Y) devient invisible POUR CE JOUEUR (LocalTransparencyModifier) et ses lumières s'éteignent ;
@@ -17,6 +17,7 @@ local Workspace = game:GetService("Workspace")
 local EventClock = require(ReplicatedStorage.Shared.EventClock)
 local LightingMood = require(script.Parent.LightingMood)
 local NewYearRules = require(ReplicatedStorage.Shared.NewYearRules)
+local RelicModels = require(ReplicatedStorage.Shared.Config.RelicModels)
 local StyleCView = require(script.Parent.StyleCView)
 
 local MeteorView = {}
@@ -34,12 +35,22 @@ local COLORS = {
 }
 local FADE = TweenInfo.new(3, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
 
+local DOME_FADE = TweenInfo.new(1.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+
 local NIGHT = {
 	ClockTime = 0,
 	Brightness = 1.5,
 	Ambient = Color3.fromRGB(92, 104, 176),
 	OutdoorAmbient = Color3.fromRGB(84, 98, 168),
 	ExposureCompensation = 0.3,
+}
+
+local AURORAS = {
+	{ y = 205, z = -95, bend = 60, width = 70, a = Color3.fromRGB(70, 240, 170), b = Color3.fromRGB(60, 170, 240) },
+	{ y = 225, z = -45, bend = -70, width = 60, a = Color3.fromRGB(80, 220, 220), b = Color3.fromRGB(150, 100, 240) },
+	{ y = 240, z = 10, bend = 55, width = 75, a = Color3.fromRGB(100, 250, 160), b = Color3.fromRGB(90, 130, 250) },
+	{ y = 222, z = 60, bend = -60, width = 60, a = Color3.fromRGB(200, 110, 240), b = Color3.fromRGB(80, 220, 200) },
+	{ y = 205, z = 105, bend = 65, width = 65, a = Color3.fromRGB(80, 235, 190), b = Color3.fromRGB(120, 110, 250) },
 }
 
 local player = Players.LocalPlayer
@@ -79,60 +90,55 @@ local function container(): Folder
 	return created
 end
 
--- Pièces du dôme (une seule recherche par événement).
+-- La coupole se dissout ou réapparaît en fondu. 0 = fermée, 1 = ouverte.
+local domeOpen = Instance.new("NumberValue")
+domeOpen.Changed:Connect(function(value)
+	for _, part in hiddenParts do
+		part.LocalTransparencyModifier = value
+	end
+end)
+
 local function hideDome()
-	for _, part in StyleCView.domeParts() do
-		part.LocalTransparencyModifier = 1
-		table.insert(hiddenParts, part)
-	end
-	local rotunda = Workspace:FindFirstChild("Rotunda")
-	if rotunda == nil then
-		return
-	end
-	for _, name in { "Shell", "DomeBacking" } do
-		local group = rotunda:FindFirstChild(name)
-		if group ~= nil then
-			for _, descendant in group:GetDescendants() do
-				if
-					descendant:IsA("BasePart")
-					and descendant.Position.Y >= DOME_Y
-					and descendant.LocalTransparencyModifier < 1 -- déjà cachée par StyleCView : ne pas la faire réapparaître après
-				then
-					descendant.LocalTransparencyModifier = 1
-					table.insert(hiddenParts, descendant)
-				elseif descendant:IsA("Light") then
-					local holder = descendant.Parent
-					if
-						holder ~= nil
-						and holder:IsA("BasePart")
-						and holder.Position.Y >= DOME_Y
-						and descendant.Enabled
-					then
-						descendant.Enabled = false
-						table.insert(disabledLights, descendant)
+	if #hiddenParts == 0 then -- sinon : encore en train de se refermer, on la rouvre
+		hiddenParts = StyleCView.domeParts()
+		local rotunda = Workspace:FindFirstChild("Rotunda")
+		for _, name in { "Shell", "DomeBacking" } do
+			local group = rotunda and rotunda:FindFirstChild(name)
+			for _, item in if group ~= nil then group:GetDescendants() else {} do
+				local holder = if item:IsA("Light") then item.Parent else item
+				if holder == nil or not holder:IsA("BasePart") or holder.Position.Y < DOME_Y then
+					continue
+				end
+				if item:IsA("Light") then
+					if item.Enabled then
+						item.Enabled = false
+						table.insert(disabledLights, item)
 					end
+				elseif holder.LocalTransparencyModifier < 1 then -- déjà cachée par StyleCView : ne pas la faire réapparaître après
+					table.insert(hiddenParts, holder)
 				end
 			end
 		end
 	end
+	TweenService:Create(domeOpen, DOME_FADE, { Value = 1 }):Play()
 end
 
 local function showDome()
-	for _, part in hiddenParts do
-		if part.Parent ~= nil then
-			part.LocalTransparencyModifier = 0
+	local tween = TweenService:Create(domeOpen, DOME_FADE, { Value = 0 })
+	tween.Completed:Once(function(state)
+		if state ~= Enum.PlaybackState.Completed then
+			return
 		end
-	end
-	hiddenParts = {}
-	for _, light in disabledLights do
-		if light.Parent ~= nil then
+		hiddenParts = {}
+		for _, light in disabledLights do
 			light.Enabled = true
 		end
-	end
-	disabledLights = {}
+		disabledLights = {}
+	end)
+	tween:Play()
 end
 
--- Nébuleuses (gros nuages doux colorés, presque transparents) et étoiles qui scintillent, posées en hauteur au-dessus de la place.
+-- Aurores (rubans doux et colorés qui ondulent) et étoiles qui scintillent, posées en hauteur au-dessus de la place.
 local function buildSky()
 	local parent = container()
 	local function anchor(name: string, position: Vector3, size: number): Part
@@ -149,33 +155,43 @@ local function buildSky()
 		part.Parent = parent
 		return part
 	end
-	local clouds = {
-		{ Vector3.new(-95, 250, -60), Color3.fromRGB(70, 200, 210), Color3.fromRGB(70, 110, 230) },
-		{ Vector3.new(90, 265, 55), Color3.fromRGB(235, 90, 190), Color3.fromRGB(150, 70, 230) },
-		{ Vector3.new(10, 300, -10), Color3.fromRGB(110, 90, 240), Color3.fromRGB(60, 150, 235) },
-		{ Vector3.new(-30, 235, 110), Color3.fromRGB(255, 140, 120), Color3.fromRGB(210, 80, 170) },
-	}
-	for index, cloud in clouds do
-		local part = anchor("Nebula" .. index, cloud[1], 4)
-		local emitter = Instance.new("ParticleEmitter")
-		emitter.Texture = "rbxasset://textures/particles/smoke_main.dds"
-		emitter.Color = ColorSequence.new(cloud[2], cloud[3])
-		emitter.LightEmission = 0.7
-		emitter.LightInfluence = 0
-		emitter.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 120), NumberSequenceKeypoint.new(1, 170) })
-		emitter.Transparency = NumberSequence.new({
+	for index, ribbon in AURORAS do
+		local part = anchor("Aurora" .. index, Vector3.new(0, ribbon.y, ribbon.z), 1)
+		local left, right = Instance.new("Attachment"), Instance.new("Attachment")
+		left.Position = Vector3.new(-210, 0, 0)
+		right.Position = Vector3.new(210, 0, 0)
+		left.Orientation = Vector3.new(0, 0, 0)
+		left.Parent = part
+		right.Parent = part
+		local beam = Instance.new("Beam")
+		beam.Attachment0 = left
+		beam.Attachment1 = right
+		beam.CurveSize0 = ribbon.bend
+		beam.CurveSize1 = -ribbon.bend
+		beam.Width0 = ribbon.width * 1.5
+		beam.Width1 = ribbon.width * 1.5
+		beam.Segments = 16
+		beam.FaceCamera = true
+		beam.LightEmission = 1
+		beam.LightInfluence = 0
+		beam.Texture = RelicModels.auraImage -- halo doux étiré : bords fondus
+		beam.TextureMode = Enum.TextureMode.Stretch
+		beam.TextureLength = 1
+		beam.TextureSpeed = 0
+		beam.Color = ColorSequence.new(ribbon.a, ribbon.b)
+		beam.Transparency = NumberSequence.new({
 			NumberSequenceKeypoint.new(0, 1),
-			NumberSequenceKeypoint.new(0.25, 0.7),
-			NumberSequenceKeypoint.new(0.75, 0.7),
+			NumberSequenceKeypoint.new(0.3, 0.3),
+			NumberSequenceKeypoint.new(0.7, 0.3),
 			NumberSequenceKeypoint.new(1, 1),
 		})
-		emitter.Lifetime = NumberRange.new(34, 44)
-		emitter.Speed = NumberRange.new(0, 0)
-		emitter.Rate = 0.4
-		emitter.Rotation = NumberRange.new(0, 360)
-		emitter.RotSpeed = NumberRange.new(-1.5, 1.5)
-		emitter.Parent = part
-		emitter:Emit(7) -- le ciel est déjà garni dès le début
+		beam.Parent = part
+		-- Ondulation lente.
+		TweenService:Create(
+			beam,
+			TweenInfo.new(9 + index * 2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+			{ CurveSize0 = -ribbon.bend, CurveSize1 = ribbon.bend, Width0 = ribbon.width * 2.2 }
+		):Play()
 	end
 	-- Étoiles qui scintillent : des étincelles sur une grande sphère centrée sur la place (la moitié sous le sol ne se voit pas).
 	local sphere = anchor("Twinkle", Vector3.new(0, 0, 0), 520)
@@ -261,7 +277,7 @@ local function launch()
 end
 
 local function meteorLoop()
-	if running or not meteorsOn() then
+	if running or not meteorsOn() or #hiddenParts == 0 then
 		return
 	end
 	running = true
@@ -311,49 +327,74 @@ local function turnOn()
 			effect.Enabled = false
 		end
 	end
-	hideDome()
-	buildSky()
-	meteorLoop()
+	if folder == nil then
+		buildSky()
+	end
+	-- La nuit tombe d'abord : sinon l'image des reflets (Look.sky) se voit 2 s à la place du ciel.
+	task.delay(FADE.Time, function()
+		if mode == "on" then
+			hideDome()
+			meteorLoop()
+		end
+	end)
 end
 
--- Retire les éléments locaux (dôme, nébuleuses, météorites). `restoreLighting` : rend aussi l'éclairage d'origine (pas pendant une expédition : LightingMood s'en charge).
+-- Retire le ciel. `restoreLighting` : la coupole se referme d'abord, puis le jour revient (pas pendant une expédition : LightingMood s'en charge).
 local function turnOff(restoreLighting: boolean, newMode: string)
 	mode = newMode
 	showDome()
-	LightingMood.setDaylight(true)
-	if folder ~= nil then
-		folder:Destroy()
-		folder = nil
-	end
-	active = 0
-	if restoreLighting then
-		local saved = restLighting
-		if saved ~= nil then
-			TweenService:Create(Lighting, FADE, saved):Play()
+	local function clear()
+		LightingMood.setDaylight(true)
+		if folder ~= nil then
+			folder:Destroy()
+			folder = nil
 		end
-		local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
-		if atmosphere ~= nil and restAtmosphere.Density ~= nil then
-			TweenService:Create(atmosphere, FADE, restAtmosphere):Play()
-		end
-		local sky = Lighting:FindFirstChildOfClass("Sky")
-		if sky ~= nil and restStars ~= nil then
-			sky.StarCount = restStars
-		end
-		for _, effect in Lighting:GetChildren() do
-			if effect:IsA("SunRaysEffect") then
-				effect.Enabled = true
+		active = 0
+		if restoreLighting then
+			local saved = restLighting
+			if saved ~= nil then
+				TweenService:Create(Lighting, FADE, saved):Play()
+			end
+			local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
+			if atmosphere ~= nil and restAtmosphere.Density ~= nil then
+				TweenService:Create(atmosphere, FADE, restAtmosphere):Play()
+			end
+			local sky = Lighting:FindFirstChildOfClass("Sky")
+			if sky ~= nil and restStars ~= nil then
+				sky.StarCount = restStars
+			end
+			for _, effect in Lighting:GetChildren() do
+				if effect:IsA("SunRaysEffect") then
+					effect.Enabled = true
+				end
 			end
 		end
+		if newMode == "off" then
+			restLighting = nil
+			restAtmosphere = {}
+			restStars = nil
+		end
 	end
-	if newMode == "off" then
-		restLighting = nil
-		restAtmosphere = {}
-		restStars = nil
+	if not restoreLighting then
+		clear()
+		return
 	end
+	task.delay(DOME_FADE.Time + 0.1, function()
+		if mode == newMode then -- un autre ciel a pu commencer entre-temps
+			clear()
+		elseif mode == "suspended" then -- parti en Fouille pendant le fondu
+			restoreLighting = false
+			clear()
+		end
+	end)
 end
 
 -- Décide de l'état selon l'événement en cours et la présence du joueur en expédition.
 local function sync()
+	-- Arrivé pendant l'événement : la coupole se pose après (jusqu'à 25 s) et refermerait le ciel.
+	if not StyleCView.domePlaced then
+		return
+	end
 	if eventActive() then
 		if inExpedition() then
 			if mode == "on" then
@@ -383,6 +424,10 @@ local function sync()
 	end
 end
 
+function MeteorView.isOpen(): boolean
+	return mode == "on"
+end
+
 -- L'event du Nouvel An commence et finit à l'heure, sans attribut : NewYearView redemande l'état.
 function MeteorView.refresh()
 	sync()
@@ -391,7 +436,12 @@ end
 function MeteorView.start()
 	Workspace:GetAttributeChangedSignal("ServerEvent"):Connect(sync)
 	player:GetAttributeChangedSignal("ExpeditionState"):Connect(sync)
-	sync()
+	task.spawn(function()
+		while not StyleCView.domePlaced do
+			task.wait(0.5)
+		end
+		sync()
+	end)
 end
 
 return MeteorView

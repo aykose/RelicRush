@@ -10,6 +10,7 @@ local TweenService = game:GetService("TweenService")
 
 local BaseUI = require(script.Parent.BaseUI)
 local ClassicUI = require(script.Parent.ClassicUI)
+local Guide = require(script.Parent.Guide)
 local ModelView = require(script.Parent.ModelView)
 local NewYearFilm = require(script.Parent.NewYearFilm)
 local NewYearShow = require(script.Parent.NewYearShow)
@@ -96,6 +97,97 @@ function NewYearUI.status(): { ready: boolean, detail: string, call: boolean? }?
 	}
 end
 
+-- « L'event est lancé ! » : un message à fermer, une seule fois par joueur, après le film (ou à l'arrivée). Un débutant l'a quand son bouton
+-- « Cadeaux » apparaît : c'est là que sont les récompenses.
+local function announce(gui: ScreenGui)
+	local dim = new("TextButton", {
+		Name = "Launch",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = C.BACKDROP,
+		BackgroundTransparency = 0.25,
+		AutoButtonColor = false,
+		Text = "",
+		Visible = false,
+	}, gui)
+	local _, content, closeButton = ClassicUI.window(dim, {
+		width = 540,
+		height = 346,
+		title = text("newYear.launch.title"),
+		icon = "clock",
+	})
+	for index, row in
+		{
+			{ "star", text("newYear.launch.luck", tostring(NewYear.luckMultiplier)) },
+			{ "coin", text("newYear.launch.income", math.floor((NewYear.incomeMultiplier - 1) * 100 + 0.5)) },
+			{ "gift", text("newYear.launch.gifts", #NewYear.Tiers) },
+			{ "clock", text("newYear.launch.clock") },
+		}
+	do
+		local y = 34 + (index - 1) * 48
+		BaseUI.icon(content, row[1], {
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.fromOffset(34, y),
+			Size = UDim2.fromOffset(42, 42),
+		})
+		BaseUI.fit(
+			new("TextLabel", {
+				AnchorPoint = Vector2.new(0, 0.5),
+				Position = UDim2.fromOffset(88, y),
+				Size = UDim2.new(1, -112, 0, 44),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.FredokaOne,
+				TextSize = 19,
+				TextColor3 = C.TEXT,
+				TextWrapped = true,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Text = row[2],
+			}, content),
+			13
+		)
+	end
+	local ok = new("TextButton", {
+		Name = "Ok",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -14),
+		Size = UDim2.fromOffset(240, 54),
+		TextSize = 24,
+		Text = text("tutorial.start"),
+	}, content)
+	BaseUI.skinButton(ok, "vert")
+	local function close()
+		dim.Visible = false
+	end
+	ok.Activated:Connect(close)
+	closeButton.Activated:Connect(close)
+
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			local raw = player:GetAttribute("TutorialSeen")
+			if type(raw) == "string" and table.find(string.split(raw, ","), NewYear.id) ~= nil then
+				return
+			end
+			if
+				type(raw) == "string"
+				and NewYearRules.isOn(EventClock.now())
+				and Guide.shown("g_gifts")
+				and player:GetAttribute("Film") == nil
+				and player:GetAttribute("ExpeditionState") == nil
+				and not BaseUI.anyPanelOpen()
+			then
+				ScreenFlow.show("newYear", function(done)
+					dim.Visible = true
+					ScreenFlow.untilHidden(dim, function()
+						Remotes.get(Remotes.Names.TutorialHintSeen):FireServer(NewYear.id)
+						done()
+					end)
+				end, { priority = ScreenFlow.Priority.welcome, cover = true })
+				return
+			end
+		end
+	end)
+end
+
 function NewYearUI.start()
 	local playerGui = player:WaitForChild("PlayerGui")
 	local gui = new("ScreenGui", {
@@ -106,6 +198,7 @@ function NewYearUI.start()
 		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
 	}, playerGui)
 	BaseUI.hideInExpedition(gui)
+	announce(gui)
 	-- FENÊTRE ---------------------------------------------------------------------------------------------------------------------
 	local dim = new("TextButton", {
 		Name = "Dim",

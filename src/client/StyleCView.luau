@@ -16,6 +16,7 @@ local StyleC = require(ReplicatedStorage.Shared.Config.StyleC)
 
 local player = Players.LocalPlayer
 local StyleCView = {}
+StyleCView.domePlaced = false -- MeteorView attend la coupole avant d'ouvrir le ciel
 
 -- Pièces teintées par le jeu : pas de texture, la couleur de la pièce d'origine suffit
 local TINTED = { b_panneau = true, b_dalle = true, g_bloc1 = true, g_bloc2 = true, g_bloc3 = true }
@@ -748,6 +749,7 @@ local function rotunda()
 	end
 	sp("r_ocul", CFrame.new())
 	sp("r_lustre", CFrame.new())
+	StyleCView.domePlaced = true
 	for _, p in R.Decor.Benches:GetDescendants() do
 		if p:IsA("BasePart") and math.abs(p.Size.X - 11.4) < 0.1 and p.Size.Y < 1 then
 			sp("r_banc", CFrame.new(p.Position.X, 0.65, p.Position.Z) * p.CFrame.Rotation, 1, true)
@@ -1352,6 +1354,8 @@ function StyleCView.start()
 		end
 		if not missing.r then
 			safe("rotonde", rotunda)
+		else
+			StyleCView.domePlaced = true -- l'ancienne coupole reste
 		end
 		safe("blocs", blocks)
 		safe("tapis", follow, workspace:WaitForChild("Conveyor"), pitSpecs)

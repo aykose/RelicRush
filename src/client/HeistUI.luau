@@ -11,6 +11,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local BaseUI = require(script.Parent.BaseUI)
+local MeteorView = require(script.Parent.MeteorView)
 local NewYearTeaser = require(script.Parent.NewYearTeaser)
 local ScreenFlow = require(script.Parent.ScreenFlow)
 local EventClock = require(ReplicatedStorage.Shared.EventClock)
@@ -107,8 +108,13 @@ function HeistUI.start()
 			return
 		end
 		wasActive = active
+		-- Ciel ouvert (météorites, Nouvel An) : il fait déjà nuit, assombrir encore rendait le musée presque noir.
 		local goal = if active
-			then { Brightness = -0.12, Saturation = -0.25, TintColor = Color3.fromRGB(170, 185, 255) }
+			then {
+				Brightness = if MeteorView.isOpen() then 0 else -0.12,
+				Saturation = -0.25,
+				TintColor = Color3.fromRGB(170, 185, 255),
+			}
 			else { Brightness = 0, Saturation = 0, TintColor = Color3.new(1, 1, 1) }
 		TweenService:Create(mood, TweenInfo.new(2.5, Enum.EasingStyle.Sine), goal):Play()
 		if active then

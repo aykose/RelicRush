@@ -1,8 +1,8 @@
 --!strict
 
--- Ciel de l'event du Nouvel An (Config/NewYear) : la coupole reste ouverte sur la nuit (MeteorView), avec des aurores, une neige légère et des
+-- Ciel de l'event du Nouvel An (Config/NewYear) : la coupole reste ouverte sur la nuit (MeteorView), avec ses aurores, une neige légère et des
 -- feux d'artifice au loin. À minuit : grand bouquet, puis tirs réguliers. Purement local, rien pendant une Fouille.
--- Léger pour les téléphones : 5 rubans, un émetteur de neige, au plus MAX_ROCKETS fusées à la fois.
+-- Léger pour les téléphones : un émetteur de neige, au plus MAX_ROCKETS fusées à la fois.
 -- À minuit, les fusées partent du Gouffre et d'autres tombent du ciel dans le Grand Hall (panneau géant et explosion : NewYearShow).
 
 local Players = game:GetService("Players")
@@ -32,13 +32,6 @@ local COLORS = {
 	Color3.fromRGB(120, 240, 160),
 	Color3.fromRGB(255, 255, 255),
 }
-local AURORAS = {
-	{ y = 205, z = -95, bend = 60, width = 70, a = Color3.fromRGB(70, 240, 170), b = Color3.fromRGB(60, 170, 240) },
-	{ y = 225, z = -45, bend = -70, width = 60, a = Color3.fromRGB(80, 220, 220), b = Color3.fromRGB(150, 100, 240) },
-	{ y = 240, z = 10, bend = 55, width = 75, a = Color3.fromRGB(100, 250, 160), b = Color3.fromRGB(90, 130, 250) },
-	{ y = 222, z = 60, bend = -60, width = 60, a = Color3.fromRGB(200, 110, 240), b = Color3.fromRGB(80, 220, 200) },
-	{ y = 205, z = 105, bend = 65, width = 65, a = Color3.fromRGB(80, 235, 190), b = Color3.fromRGB(120, 110, 250) },
-}
 
 local player = Players.LocalPlayer
 local folder: Folder? = nil
@@ -62,44 +55,6 @@ end
 local function build(): Folder
 	local created = Instance.new("Folder")
 	created.Name = "NewYearSky" -- local à ce client
-	for index, ribbon in AURORAS do
-		local part = anchor("Aurora" .. index, Vector3.new(0, ribbon.y, ribbon.z), Vector3.one, created)
-		local left, right = Instance.new("Attachment"), Instance.new("Attachment")
-		left.Position = Vector3.new(-210, 0, 0)
-		right.Position = Vector3.new(210, 0, 0)
-		left.Orientation = Vector3.new(0, 0, 0)
-		left.Parent = part
-		right.Parent = part
-		local beam = Instance.new("Beam")
-		beam.Attachment0 = left
-		beam.Attachment1 = right
-		beam.CurveSize0 = ribbon.bend
-		beam.CurveSize1 = -ribbon.bend
-		beam.Width0 = ribbon.width
-		beam.Width1 = ribbon.width
-		beam.Segments = 16
-		beam.FaceCamera = true
-		beam.LightEmission = 1
-		beam.LightInfluence = 0
-		beam.Texture = RelicModels.auraImage -- halo doux étiré : bords fondus
-		beam.TextureMode = Enum.TextureMode.Stretch
-		beam.TextureLength = 1
-		beam.TextureSpeed = 0
-		beam.Color = ColorSequence.new(ribbon.a, ribbon.b)
-		beam.Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 1),
-			NumberSequenceKeypoint.new(0.3, 0.6),
-			NumberSequenceKeypoint.new(0.7, 0.6),
-			NumberSequenceKeypoint.new(1, 1),
-		})
-		beam.Parent = part
-		-- Ondulation lente.
-		TweenService:Create(
-			beam,
-			TweenInfo.new(9 + index * 2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-			{ CurveSize0 = -ribbon.bend, CurveSize1 = ribbon.bend, Width0 = ribbon.width * 1.5 }
-		):Play()
-	end
 	local cloud = anchor("Snow", Vector3.new(0, 112, 0), Vector3.new(170, 1, 170), created)
 	local snow = Instance.new("ParticleEmitter")
 	snow.Texture = RelicModels.auraImage -- flocon rond et doux
@@ -298,8 +253,11 @@ function NewYearView.start()
 				end
 				if show == nil then
 					exploded = 0
-					launchFar()
-					wait = 5 + math.random() * 4
+					-- Au loin seulement pendant un compte à rebours : le reste de l'event garde le ciel, sans explosions.
+					if NewYearRules.nextShow(now, NewYear.countdownSeconds) ~= nil then
+						launchFar()
+						wait = 5 + math.random() * 4
+					end
 					-- Ne jamais dormir par-dessus minuit.
 					local nextShow = NewYearRules.nextShow(now, 15)
 					if nextShow ~= nil then

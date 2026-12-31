@@ -73,6 +73,11 @@ return {
 		["newYear.days"] = "{0} d {1} h",
 		["newYear.clockBonus"] = "+10% income forever",
 		["newYear.teaser"] = "NEW YEAR EVENT",
+		["newYear.launch.title"] = "THE EVENT IS ON!",
+		["newYear.launch.luck"] = "Luck x{0}: more rare relics on the belt!",
+		["newYear.launch.income"] = "+{0}% income, all event long",
+		["newYear.launch.gifts"] = "Play to earn points: {0} rewards wait in Gifts",
+		["newYear.launch.clock"] = "The last one: the Midnight Clock, +10% income forever",
 		-- Première relique, objectifs et Gangue de nuit (2026-12-31)
 		["pit.firstFound"] = "YOU FOUND A RELIC!",
 		["goal.title"] = "Goal {0} / {1}",
@@ -554,6 +559,11 @@ return {
 		["newYear.days"] = "{0} j {1} h",
 		["newYear.clockBonus"] = "+10 % de revenu à vie",
 		["newYear.teaser"] = "EVENT DU NOUVEL AN",
+		["newYear.launch.title"] = "L'EVENT EST LANCÉ !",
+		["newYear.launch.luck"] = "Chance x{0} : plus de reliques rares sur le tapis !",
+		["newYear.launch.income"] = "+{0} % de revenu pendant tout l'event",
+		["newYear.launch.gifts"] = "Joue et gagne des points : {0} récompenses dans Cadeaux",
+		["newYear.launch.clock"] = "La dernière : l'Horloge de Minuit, +10 % de revenu à vie",
 		-- Première relique, objectifs et Gangue de nuit (2026-12-31)
 		["pit.firstFound"] = "TU AS TROUVÉ UNE RELIQUE !",
 		["goal.title"] = "Objectif {0} / {1}",

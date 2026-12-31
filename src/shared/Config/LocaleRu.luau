@@ -585,6 +585,11 @@ return {
 	["newYear.days"] = "{0} д {1} ч",
 	["newYear.clockBonus"] = "+10% навсегда",
 	["newYear.teaser"] = "СОБЫТИЕ НОВОГО ГОДА",
+	["newYear.launch.title"] = "СОБЫТИЕ НАЧАЛОСЬ!",
+	["newYear.launch.luck"] = "Удача x{0}: больше редких реликвий на ленте!",
+	["newYear.launch.income"] = "+{0}% дохода на всё событие",
+	["newYear.launch.gifts"] = "Играй и копи очки: {0} наград в «Подарках»",
+	["newYear.launch.clock"] = "Последняя: Полночные часы, +10% дохода навсегда",
 	-- Première relique, objectifs et Gangue de nuit (2026-12-31)
 	["pit.firstFound"] = "ТЫ НАШЁЛ РЕЛИКВИЮ!",
 	["goal.title"] = "Цель {0} / {1}",

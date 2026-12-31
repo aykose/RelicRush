@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Guide = require(ReplicatedStorage.Shared.Config.Guide)
+local NewYear = require(ReplicatedStorage.Shared.Config.NewYear)
 local Tutorial = require(ReplicatedStorage.Shared.Config.Tutorial)
 local DataService = require(script.Parent.DataService)
 local AnalyticsHub = require(script.Parent.AnalyticsHub)
@@ -172,6 +173,11 @@ end
 local function handleHintSeen(player: Player, hintId: any, answer: any)
 	local data = DataService.get(player)
 	if data == nil or type(hintId) ~= "string" or data.tutorial.seen[hintId] then
+		return
+	end
+	if hintId == NewYear.id then -- message de lancement de l'event (NewYearUI)
+		data.tutorial.seen[hintId] = true
+		publish(player, data)
 		return
 	end
 	for _, hint in Tutorial.Hints do

@@ -585,6 +585,11 @@ return {
 	["newYear.days"] = "{0} d {1} h",
 	["newYear.clockBonus"] = "+10% para sempre",
 	["newYear.teaser"] = "EVENTO DE ANO NOVO",
+	["newYear.launch.title"] = "O EVENTO COMEÇOU!",
+	["newYear.launch.luck"] = "Sorte x{0}: mais relíquias raras na esteira!",
+	["newYear.launch.income"] = "+{0}% de renda durante todo o evento",
+	["newYear.launch.gifts"] = "Jogue e ganhe pontos: {0} prêmios em Presentes",
+	["newYear.launch.clock"] = "O último: o Relógio Meia-Noite, +10% de renda para sempre",
 	-- Première relique, objectifs et Gangue de nuit (2026-12-31)
 	["pit.firstFound"] = "VOCÊ ACHOU UMA RELÍQUIA!",
 	["goal.title"] = "Meta {0} / {1}",

@@ -20,7 +20,9 @@ One style, one kit, the same checks for every screen. These rules come from
 ## 1. Non-negotiable
 
 - **Text**: never a raw string. `Locale.get(player.LocaleId, key, ...)`; add the key in EN and FR
-  (`Config/LocaleRefonte.luau` for new work). Check the FR text fits: it is ~20 % longer.
+  (`Config/LocaleRefonte.luau` for new work). Also RU (`LocaleRu`) and PT (`LocalePt`). Every new
+  or changed text is LOOKED AT in the 4 languages, phone size, before saying it is done (owner's rule):
+  `ReplicatedStorage:SetAttribute("StudioLocale", "ru")` before Play. FR, RU and PT are ~20 % longer.
 - **Server decides**: the UI shows state and sends intents (RemoteEvent). Timers count down from a
   server time (`Workspace:GetServerTimeNow()` + an end time sent by the server), never a local clock.
 - **Icons**: `Icons.get(name)` from `Config/Icons.luau` only. No `rbxassetid://` in a screen.
