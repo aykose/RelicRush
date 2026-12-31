@@ -72,6 +72,12 @@ H.test("Nouvel An : minuit et grande soirée", function()
 	H.eq(Rules.showAt(paris + NewYear.showSeconds), nil)
 	H.eq(Rules.nextShow(paris - 30, 60), paris)
 	H.eq(Rules.nextShow(paris - 61, 60), nil)
+	-- Petit panneau du Grand Hall : les 24 h d'avant, puis il laisse la place au grand compte à rebours.
+	H.eq(Rules.teaserLeft(paris - 86401), nil)
+	H.eq(Rules.teaserLeft(paris - 86400), 86400)
+	H.eq(Rules.teaserLeft(paris - NewYear.countdownSeconds - 1), NewYear.countdownSeconds + 1)
+	H.eq(Rules.teaserLeft(paris - NewYear.countdownSeconds), nil)
+	H.eq(Rules.teaserLeft(paris + 10), nil)
 	for _, at in NewYear.Shows do
 		H.ok(Rules.skyOn(at), "le ciel du spectacle est là")
 		H.eq(at % 3600, 0, "heure pile")

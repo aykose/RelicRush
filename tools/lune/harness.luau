@@ -69,6 +69,12 @@ local services = {
 			error("harness: ReplicatedStorage." .. tostring(key) .. " inconnu", 2)
 		end,
 	}),
+	-- Locale demande seulement si l'on est dans Studio (langue forcée pour les tests) : ici, non.
+	RunService = {
+		IsStudio = function()
+			return false
+		end,
+	},
 }
 
 local fakeGame = {

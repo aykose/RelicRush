@@ -584,6 +584,7 @@ return {
 	["newYear.graceIn"] = "Награды исчезнут через {0}",
 	["newYear.days"] = "{0} д {1} ч",
 	["newYear.clockBonus"] = "+10% навсегда",
+	["newYear.teaser"] = "СОБЫТИЕ НОВОГО ГОДА",
 	["newYear.countdown"] = "2027 уже близко!",
 	["newYear.greeting"] = "С НОВЫМ 2027 ГОДОМ!",
 	["newYear.sign"] = "С НОВЫМ\n2027 ГОДОМ!",

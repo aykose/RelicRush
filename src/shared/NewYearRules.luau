@@ -139,6 +139,12 @@ function NewYearRules.nextShow(now: number, within: number): number?
 	return nil
 end
 
+-- Petit panneau du Grand Hall : secondes avant le premier minuit. nil hors des 24 h d'avant, et dès que le grand compte à rebours commence.
+function NewYearRules.teaserLeft(now: number): number?
+	local left = math.ceil(NewYear.Shows[1] - now)
+	return if left > NewYear.countdownSeconds and left <= 86400 then left else nil
+end
+
 -- Tombeaux scellés : des 10 minutes d'avant jusqu'à la fin du film.
 function NewYearRules.tombsSealed(now: number): boolean
 	if NewYearRules.nextShow(now, NewYear.tombSealSeconds) ~= nil then

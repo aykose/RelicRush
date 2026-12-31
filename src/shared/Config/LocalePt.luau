@@ -584,6 +584,7 @@ return {
 	["newYear.graceIn"] = "As recompensas fecham em {0}",
 	["newYear.days"] = "{0} d {1} h",
 	["newYear.clockBonus"] = "+10% para sempre",
+	["newYear.teaser"] = "EVENTO DE ANO NOVO",
 	["newYear.countdown"] = "2027 está chegando!",
 	["newYear.greeting"] = "FELIZ ANO NOVO 2027!",
 	["newYear.sign"] = "FELIZ ANO\nNOVO 2027!",
