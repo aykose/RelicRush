@@ -20,10 +20,18 @@ local player = Players.LocalPlayer
 
 local POSITION = Vector3.new(0, 33, 0) -- au-dessus du Gouffre, plus bas que le panneau de minuit
 local SIZE = UDim2.fromScale(46, 14) -- en studs
+local COLORS = ColorSequence.new(Color3.fromRGB(150, 90, 230), Color3.fromRGB(84, 42, 150))
 
-local function build(): (Part, TextLabel)
+-- Sert aussi au panneau de la Nuit des Voleurs (HeistUI).
+function NewYearTeaser.build(
+	name: string,
+	titleKey: string,
+	position: Vector3,
+	size: UDim2,
+	colors: ColorSequence
+): (Part, TextLabel)
 	local part = new("Part", {
-		Name = "NewYearTeaser",
+		Name = name,
 		Anchored = true,
 		CanCollide = false,
 		CanQuery = false,
@@ -31,9 +39,9 @@ local function build(): (Part, TextLabel)
 		CastShadow = false,
 		Transparency = 1,
 		Size = Vector3.one,
-		Position = POSITION,
+		Position = position,
 	})
-	local gui = new("BillboardGui", { Size = SIZE, LightInfluence = 0, MaxDistance = 300 }, part)
+	local gui = new("BillboardGui", { Size = size, LightInfluence = 0, MaxDistance = 300 }, part)
 	local plate = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
@@ -42,7 +50,7 @@ local function build(): (Part, TextLabel)
 	}, gui)
 	new("UICorner", { CornerRadius = UDim.new(0.25, 0) }, plate)
 	new("UIGradient", {
-		Color = ColorSequence.new(Color3.fromRGB(150, 90, 230), Color3.fromRGB(84, 42, 150)),
+		Color = colors,
 		Rotation = 90,
 	}, plate)
 	new("UIStroke", { Color = ClassicUI.Theme.frame, Thickness = 2 }, plate)
@@ -59,7 +67,7 @@ local function build(): (Part, TextLabel)
 			TextStrokeTransparency = 0.2,
 		}, plate)
 	end
-	line(0.08, 0.33, ClassicUI.Theme.frame).Text = Locale.get(player.LocaleId, "newYear.teaser")
+	line(0.08, 0.33, ClassicUI.Theme.frame).Text = Locale.get(player.LocaleId, titleKey)
 	local timer = line(0.42, 0.52, BaseUI.Colors.WHITE)
 	part.Parent = Workspace
 	return part, timer
@@ -78,7 +86,7 @@ function NewYearTeaser.start()
 				end
 			else
 				if part == nil then
-					part, timer = build()
+					part, timer = NewYearTeaser.build("NewYearTeaser", "newYear.teaser", POSITION, SIZE, COLORS)
 				end
 				local label = timer :: TextLabel
 				label.Text = string.format("%d:%02d:%02d", left // 3600, left % 3600 // 60, left % 60)

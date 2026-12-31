@@ -1416,3 +1416,6 @@ Choix du propriétaire entre le masque et le sarcophage : le sarcophage.
   ni pendant la Nuit des Voleurs ou une Fouille. Un débutant ne voit pas un bouton avant qu'il serve ; Amis et Dynamite à l'objectif 3, quêtes à l'objectif 4.
   La fenêtre du cadeau du jour ne s'ouvre plus seule dans la partie du tutoriel. Téléphone : une seule ligne d'ambiance en haut (Nuit des Voleurs > Tombeau >
   Ferveur > événement, `ScreenFlow`). Chevrons vers le Gouffre pendant le premier objectif si le joueur n'a rien en cours.
+- 2026-12-31 (demande du propriétaire : le bandeau de la Nuit des Voleurs encombrait l'écran) : 5 min avant (au lieu de 10), l'annonce est un panneau
+  au-dessus du Gouffre, rien à l'écran. À 1 min, puis au début : message de 6 s, ensuite une pastille avec le temps. Ni la Nuit ni son annonce ne doivent
+  tomber entre le grand compte à rebours et la fin du bonus de minuit : garanti par les horaires, vérifié par un test.

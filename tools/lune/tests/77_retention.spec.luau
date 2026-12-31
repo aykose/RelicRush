@@ -206,3 +206,17 @@ H.test("Écran d'un débutant : seulement les boutons utiles ; ancien joueur : t
 	H.eq(GuideRules.wantsPit(ctx({ working = 1 })), false, "une relique se restaure : on ne le renvoie pas creuser")
 	H.eq(GuideRules.wantsPit(ctx({ goal = 3 })), false)
 end)
+
+H.test(
+	"La Nuit des Voleurs et son annonce ne croisent jamais le compte à rebours, le film ni le bonus du Nouvel An",
+	function()
+		local NewYear = H.shared("Config/NewYear")
+		local HeistRules = H.shared("HeistRules")
+		for _, at in NewYear.Shows do
+			for now = at - NewYear.countdownSeconds, at + NewYear.showSeconds, 5 do
+				local phase = HeistRules.phase(now)
+				H.eq(phase.active or phase.startsIn <= 300, false, "à " .. now - at .. " s de minuit")
+			end
+		end
+	end
+)
