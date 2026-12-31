@@ -18,5 +18,6 @@ Où : create.roblox.com > Creations > Relic Rush > Analytics > **Funnel events**
 Événements en plus : `LeftGame` (minutes jouées, étape du tutoriel, lieu, Rebirth au moment du départ), `WindowOpened` (fenêtres découvertes), `RobuxItemTapped` (articles qui attirent), `TutorialSkipped`.
 
 - Limite Roblox : 10 entonnoirs. tous utilisés (accueil compris). Après l'event, retirer `NewYear` avant d'en ajouter un.
+- Depuis la version du 2026-12-31, l'étape « gift » passe toute seule : elle est égale à « welcome ». « Passer » n'apparaît qu'après 20 s : comparer avant et après cette date.
 - Ne jamais renuméroter une étape publiée : ajouter à la fin.
 - Une étape sautée est validée d'office par Roblox. « Passer » dans le tutoriel compte donc comme une étape faite : comparer avec `TutorialSkipped`.

@@ -17,7 +17,9 @@ export type Tier = {
 local NewYear = {}
 
 NewYear.id = "ny2027"
-NewYear.startsAt = 1798671600 -- jeudi 31 décembre 2026, 0 h (Paris)
+-- Tout se débloque à la FIN du film de minuit (Paris), jamais avant (demande du propriétaire, 2026-12-31) : 1er janvier 2027, 0 h 01 min 45 s.
+-- Avant : seulement le compte à rebours, le spectacle et le film (NewYearRules.skyOn). Doit rester égal à Shows[1] + bonusDelay (testé).
+NewYear.startsAt = 1798758105
 NewYear.endsAt = 1799622000 -- lundi 11 janvier 2027, 0 h (Paris) : le dimanche 10 est joué en entier
 NewYear.graceSeconds = 3 * 86400 -- après la fin : plus de points ni de boosts, mais les paliers atteints se prennent encore
 
@@ -27,8 +29,8 @@ NewYear.luckMultiplier = 1.5 -- chance du tapis (additive avec les potions et le
 NewYear.friendBonusPerFriend = 0.2
 NewYear.friendBonusMax = 1
 
--- Grande soirée : un événement de serveur toutes les 20 min, le 31 de 18 h à 1 h (Paris).
-NewYear.eveningStartsAt = 1798736400
+-- Grande soirée : un événement de serveur toutes les 20 min, de la fin du film à 1 h (Paris).
+NewYear.eveningStartsAt = NewYear.startsAt
 NewYear.eveningEndsAt = 1798761600
 NewYear.eveningInterval = 1200
 

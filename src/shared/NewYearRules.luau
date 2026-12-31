@@ -56,6 +56,14 @@ function NewYearRules.isOn(now: number): boolean
 	return NewYearRules.phase(now) == "on"
 end
 
+-- Décor de l'event (ciel ouvert, neige, feux d'artifice) : pendant l'event, mais aussi du compte à rebours à la fin du premier film,
+-- quand rien n'est encore débloqué.
+function NewYearRules.skyOn(now: number): boolean
+	return NewYearRules.isOn(now)
+		or NewYearRules.showAt(now) ~= nil
+		or NewYearRules.nextShow(now, NewYear.countdownSeconds) ~= nil
+end
+
 -- BOOSTS --------------------------------------------------------------------------------------------------------------------------
 function NewYearRules.incomeMultiplier(now: number): number
 	return if NewYearRules.isOn(now) then NewYear.incomeMultiplier else 1

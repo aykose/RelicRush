@@ -1394,3 +1394,8 @@ Choix du propriétaire entre le masque et le sarcophage : le sarcophage.
   sans pièces (elles contourneraient la taxe et les prix du Marché) ; autant de reliques qu'on veut (30 par côté, plafond technique) ; on l'ouvre en
   s'approchant d'un joueur (touche T), dans le hall et les musées, jamais au bord du Gouffre ni pendant la Nuit des Voleurs. Aucun bouton de plus à l'écran.
   La Réserve s'échange aussi, et sert quand le musée est plein. Donner sans rien recevoir : le bouton prévient.
+- 2026-12-31 (demande du propriétaire) : l'EVENT DU NOUVEL AN se débloque à la fin du film de minuit (Paris), jamais avant : boosts, points, paliers et
+  grande soirée (`NewYear.startsAt`). Avant : seulement le compte à rebours (10 min), le spectacle et le film (`NewYearRules.skyOn`).
+- 2026-12-31 (statistiques de la pub : 75 arrivés, 46 Gangues trouvées, 23 déposées) : TUTORIEL plus simple. Flèche du Gouffre dès la fin de la carte de
+  bienvenue ; une seule consigne à la fois, plus grande, sans message entre deux étapes ; compteur 1/3 à 3/3 ; chevrons plus larges ; gros bouton
+  « Aller au musée » pendant l'étape du dépôt seulement ; « Passer » après 20 s de blocage.

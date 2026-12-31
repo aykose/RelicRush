@@ -282,7 +282,7 @@ function TutorialUI.start()
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
 	}, gui)
-	new("UISizeConstraint", { MaxSize = Vector2.new(330, math.huge) }, column)
+	new("UISizeConstraint", { MaxSize = Vector2.new(390, math.huge) }, column)
 	ScreenFlow.stack(column, 1) -- pile du haut (ScreenFlow) : les bandeaux (événement, Nuit des Voleurs, Tombeau) se rangent dessous
 	new("UIListLayout", {
 		Padding = UDim.new(0, 6),
@@ -309,7 +309,7 @@ function TutorialUI.start()
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
 		Font = Enum.Font.FredokaOne,
-		TextSize = 16,
+		TextSize = 20,
 		TextColor3 = COLOR_TEXT,
 		TextWrapped = true,
 		RichText = true,
@@ -464,7 +464,27 @@ function TutorialUI.start()
 	}, column)
 	BaseUI.skinButton(ackButton, "vert")
 
-	-- « Passer » : petit, discret, mais toujours là (un joueur coincé n'est jamais bloqué).
+	-- Étape du dépôt : un GROS bouton sous la consigne, le même geste que le bouton « Musée » du HUD (2026-12-31 : la moitié des joueurs
+	-- trouvaient une Gangue et ne la rapportaient jamais). Entrer dans son musée vide le sac.
+	local homeButton = new("TextButton", {
+		Name = "TutorialHome",
+		LayoutOrder = 2,
+		Size = UDim2.fromOffset(280, 56),
+		Font = Enum.Font.FredokaOne,
+		TextSize = 22,
+		Text = text("workshop.goHome"),
+		Visible = false,
+	}, column)
+	BaseUI.skinButton(homeButton, "vert")
+	BaseUI.buttonIcon(homeButton, "museum", 38, -112)
+	BaseUI.insetText(homeButton, 40)
+	BaseUI.aura(homeButton, true)
+	homeButton.Activated:Connect(function()
+		Remotes.get(Remotes.Names.GoHome):FireServer()
+	end)
+
+	-- « Passer » : petit, discret, seulement quand le joueur reste bloqué (Tutorial.SkipAfterSeconds). Avant, il était là tout de suite, sous la
+	-- consigne : des joueurs passaient le dépôt, puis attendaient une relique qui ne venait pas.
 	local skippedFlag = false -- vrai juste après « Passer l'étape » : pas de félicitation pour une étape sautée
 	local skip = new("TextButton", {
 		LayoutOrder = 3,
@@ -507,6 +527,9 @@ function TutorialUI.start()
 	local currentStepId: string? = nil
 	local currentStep: Tutorial.Step? = nil
 	local lastIndex: number? = nil
+	local shownStepId: string? = nil -- étape affichée, et depuis quand (bouton « Passer »)
+	local shownAt = 0
+	local atPit = false -- au bord du Gouffre : la consigne passe de « suis les flèches » à « creuse »
 	local function refresh()
 		local index = player:GetAttribute("TutorialStep")
 		if type(index) == "number" then
@@ -544,11 +567,16 @@ function TutorialUI.start()
 		end
 		currentStepId = step.id
 		currentStep = step
+		if shownStepId ~= step.id then
+			shownStepId = step.id
+			shownAt = os.clock()
+		end
 		local riftHint = player:GetAttribute("TutorialRiftHint") -- message d'aide écrit par le serveur pendant la Faille d'entraînement
 		local message = text(
 			if step.id == "steal" and player:GetAttribute("TutorialCarry") == true
 				then "tutorial.deliver"
 				elseif step.id == "riftRun" and type(riftHint) == "string" then riftHint
+				elseif step.id == "dig" and not atPit then "tutorial.dig.go"
 				else Gamepad.textKey(step.textKey)
 		)
 		-- Pendant la Faille d'entraînement : la bulle descend en bas au centre (le haut porte la barre du gardien, la flèche « Vers le boss » et le temps) et « Passer » disparaît
@@ -561,10 +589,21 @@ function TutorialUI.start()
 		else
 			column.AnchorPoint = Vector2.new(0.5, 0) -- la pile du haut (ScreenFlow) le place
 		end
-		skip.Visible = not inRun and step.ack ~= true -- « Compris ! » suffit
-		-- Petit compteur d'étapes au-dessus du texte.
-		label.Text =
-			`<font size="12" color="#80622F">{text("tutorial.progress", index :: number, #Tutorial.Steps)}</font>\n{message}`
+		skip.Visible = not inRun and step.ack ~= true and os.clock() - shownAt >= Tutorial.SkipAfterSeconds
+		homeButton.Visible = step.id == "deposit"
+		-- Petit compteur au-dessus du texte : seulement les vraies actions du joueur (creuser 1/3, déposer 2/3, découvrir 3/3).
+		local position, total = 0, 0
+		for at, each in Tutorial.Steps do
+			if each.ack ~= true and each.completedBy ~= "gift" then
+				total += 1
+				if at <= (index :: number) then
+					position += 1
+				end
+			end
+		end
+		label.Text = if step.ack == true or position == 0
+			then message
+			else `<font size="14" color="#FFD98A">{text("tutorial.progress", position, total)}</font>\n{message}`
 		local isCard = step.card == true
 		-- Un écran de la file (relique révélée, retour d'achat, bravo...) est à l'écran : la bulle attend sa fin (une chose à la fois).
 		local waiting = ScreenFlow.isBusy()
@@ -618,8 +657,8 @@ function TutorialUI.start()
 	-- doré et transparentes à 70 % près du joueur, en ligne droite à travers les murs. Maintenant : chevrons épais et clairs, posés le long
 	-- du chemin calculé par PathfindingService (ligne droite seulement si aucun chemin n'est trouvé). Pièces locales réutilisées.
 	local CHEVRONS = 26
-	local SPACING = 4 -- studs entre deux chevrons
-	local SPEED = 4 -- studs par seconde
+	local SPACING = 5 -- studs entre deux chevrons
+	local SPEED = 6 -- studs par seconde
 	local ARRIVED = 7 -- studs : arrivé, plus de chemin
 	local ARRIVED_PIT = 34 -- le Gouffre : arrivé au bord (la cible est son centre)
 	local chevronFolder = new("Folder", { Name = "TutorialPath" })
@@ -633,7 +672,7 @@ function TutorialUI.start()
 			CastShadow = false,
 			Material = Enum.Material.Neon,
 			Color = COLOR_PATH,
-			Size = Vector3.new(0.7, 0.12, 2.6),
+			Size = Vector3.new(1, 0.12, 3.8),
 			Transparency = 1,
 		}, chevronFolder)
 	end
@@ -792,11 +831,11 @@ function TutorialUI.start()
 			local transparency = 0.05 + 0.95 * (1 - fade)
 			pair.left.CFrame = CFrame.new(center)
 				* yaw.Rotation
-				* CFrame.new(-0.8, 0, 0.95)
+				* CFrame.new(-1.2, 0, 1.4)
 				* CFrame.Angles(0, math.rad(-40), 0)
 			pair.right.CFrame = CFrame.new(center)
 				* yaw.Rotation
-				* CFrame.new(0.8, 0, 0.95)
+				* CFrame.new(1.2, 0, 1.4)
 				* CFrame.Angles(0, math.rad(40), 0)
 			pair.left.Transparency = transparency
 			pair.right.Transparency = transparency
@@ -922,6 +961,28 @@ function TutorialUI.start()
 			return
 		end
 		local target = findTarget(stepId)
+		if stepId == "dig" and target ~= nil then
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			if root ~= nil and root:IsA("BasePart") then
+				local offset = root.Position - target.Position
+				local near = Vector3.new(offset.X, 0, offset.Z).Magnitude < ARRIVED_PIT + (if atPit then 12 else 4)
+				if near ~= atPit then
+					atPit = near
+					refresh()
+				end
+			end
+		end
+		local step = currentStep
+		if
+			not skip.Visible
+			and column.Visible
+			and step ~= nil
+			and step.ack ~= true
+			and step.id ~= "riftRun"
+			and os.clock() - shownAt >= Tutorial.SkipAfterSeconds
+		then
+			refresh()
+		end
 		if arrow.Adornee ~= target then
 			arrow.Adornee = target
 		end

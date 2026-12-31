@@ -17,7 +17,8 @@ H.test("Nouvel An : dates et boosts", function()
 	H.eq(Rules.phase(NewYear.startsAt), "on")
 	H.eq(Rules.phase(NewYear.endsAt), "grace")
 	H.eq(Rules.phase(NewYear.endsAt + NewYear.graceSeconds), "over")
-	H.eq((NewYear.endsAt - NewYear.startsAt) / 86400, 11, "du 31 au 10 inclus")
+	H.eq(NewYear.startsAt, NewYear.Shows[1] + NewYear.bonusDelay, "se débloque à la fin du film de minuit")
+	H.eq(NewYear.endsAt - NewYear.Shows[1], 10 * 86400, "du 1er au 10 inclus")
 	H.eq(Rules.incomeMultiplier(ON), 1.25)
 	H.eq(Rules.incomeMultiplier(NewYear.endsAt), 1, "plus rien après la fin")
 	H.eq(Rules.luckMultiplier(ON), 1.5)
@@ -72,8 +73,23 @@ H.test("Nouvel An : minuit et grande soirée", function()
 	H.eq(Rules.nextShow(paris - 30, 60), paris)
 	H.eq(Rules.nextShow(paris - 61, 60), nil)
 	for _, at in NewYear.Shows do
-		H.ok(Rules.isOn(at), "pendant l'event")
+		H.ok(Rules.skyOn(at), "le ciel du spectacle est là")
 		H.eq(at % 3600, 0, "heure pile")
+	end
+	-- Avant la fin du film de minuit : le spectacle, mais ni boosts, ni points, ni paliers.
+	H.eq(Rules.skyOn(paris - NewYear.countdownSeconds - 1), false, "rien avant le compte à rebours")
+	H.eq(Rules.skyOn(paris - NewYear.countdownSeconds), true, "compte à rebours")
+	for _, now in { paris - 6 * 3600, paris - 1, paris, paris + NewYear.filmDelay, paris + NewYear.bonusDelay - 1 } do
+		H.eq(Rules.isOn(now), false)
+		H.eq(Rules.incomeMultiplier(now), 1)
+		H.eq(Rules.luckMultiplier(now), 1)
+		H.eq(Rules.friendBonus(now), nil)
+		H.eq(Rules.addPoints(Rules.newState(), "quest", now), false)
+		H.eq(Rules.claimable({ points = 1e4, claimed = 0, step = 0 }, now), nil)
+		H.eq(Rules.eventInterval(now, 3600), 3600)
+	end
+	for second = paris - NewYear.countdownSeconds, paris + NewYear.showSeconds + 60 do
+		H.ok(Rules.skyOn(second), "aucun trou dans le ciel")
 	end
 	H.eq(Rules.eventInterval(NewYear.eveningStartsAt, 3600), 1200)
 	H.eq(Rules.eventInterval(NewYear.eveningEndsAt, 3600), 3600)

@@ -52,17 +52,13 @@ Tutorial.Steps = {
 -- Refonte 2026-12-19 (docs/REFONTE_2026-12-19.md, section 12) : avec le Gouffre, les 90 premières secondes deviennent « creuse, trouve, dépose, découvre ».
 -- Les étapes du tapis (achat) et du vol (la Nuit des Voleurs ne dure que 4 min par heure) disparaissent ; la Faille d'entraînement reste (c'est le Tombeau).
 -- Validées par le SERVEUR (PitService) : première Gangue dans le sac, dépôt au musée, première révélation.
+-- 2026-12-31 (statistiques : 75 arrivés, 46 Gangues trouvées, 23 déposées) : une seule consigne à la fois et aucun message entre deux étapes. L'étape « gift »
+-- passe toute seule (GiftSeconds) mais RESTE dans la liste : les profils et l'entonnoir comptent par numéro.
 Tutorial.PitSteps = {
 	{ id = "welcome", textKey = "tutorial.welcome.goal", completedBy = "ack_welcome", ack = true, card = true },
-	{ id = "gift", textKey = "tutorial.gift", completedBy = "gift", doneKey = "tutorial.done.gift" },
-	{ id = "dig", textKey = "tutorial.dig", completedBy = "pit_gangue", target = "pit", doneKey = "tutorial.done.dig" },
-	{
-		id = "deposit",
-		textKey = "tutorial.deposit",
-		completedBy = "pit_deposit",
-		target = "home",
-		doneKey = "tutorial.done.deposit",
-	},
+	{ id = "gift", textKey = "tutorial.gift", completedBy = "gift" },
+	{ id = "dig", textKey = "tutorial.dig", completedBy = "pit_gangue", target = "pit" },
+	{ id = "deposit", textKey = "tutorial.deposit", completedBy = "pit_deposit", target = "home" },
 	{ id = "reveal", textKey = "tutorial.reveal", completedBy = "pit_reveal", doneKey = "tutorial.done.reveal" },
 	{
 		id = "rift",
@@ -102,7 +98,8 @@ Tutorial.Hints = {
 	{ id = "rebirth", textKey = "hint.rebirth", trigger = "nearRebirth" },
 } :: { Hint }
 
-Tutorial.GiftSeconds = 8 -- secondes pendant lesquelles on montre la relique offerte avant de passer à l'achat
+Tutorial.GiftSeconds = 0 -- la flèche du Gouffre apparaît dès la fin de la carte de bienvenue (8 s avant le 2026-12-31 : des joueurs partaient)
+Tutorial.SkipAfterSeconds = 20 -- « Passer » n'apparaît que si le joueur reste bloqué sur une étape
 Tutorial.GiftItem = "art_palette" -- la relique offerte à l'arrivée (une seule fois par compte)
 Tutorial.PedestalItem = "art_easel" -- relique commune posée sur le socle d'entraînement (celle qu'on vole)
 Tutorial.StealReward = 500 -- pièces offertes à la fin du vol d'entraînement (une seule fois par compte)

@@ -60,7 +60,7 @@ end
 
 -- Le ciel est ouvert pendant la pluie de météorites, et tout le temps pendant l'event du Nouvel An (NewYearView ajoute le reste).
 local function eventActive(): boolean
-	return meteorsOn() or NewYearRules.isOn(EventClock.now())
+	return meteorsOn() or NewYearRules.skyOn(EventClock.now())
 end
 
 local function inExpedition(): boolean

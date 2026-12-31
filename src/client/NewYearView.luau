@@ -274,7 +274,7 @@ local function setBed(level: number)
 end
 
 local function visible(now: number): boolean
-	return NewYearRules.isOn(now) and player:GetAttribute("ExpeditionState") ~= "inExpedition"
+	return NewYearRules.skyOn(now) and player:GetAttribute("ExpeditionState") ~= "inExpedition"
 end
 
 function NewYearView.start()
