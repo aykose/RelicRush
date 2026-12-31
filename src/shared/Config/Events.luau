@@ -2,7 +2,7 @@
 
 -- Événements de serveur (brief : « toutes les 30 min », passé à UNE HEURE le 2026-11-15) : DONNÉES seulement. Un événement s'applique à TOUS les joueurs du serveur (aucun avantage de concurrence), dure quelques minutes et
 -- est annoncé par une bannière (client/EventUI). Ajouter un événement = ajouter une ligne ; la logique (server/EventService) ne change pas.
---   * Heure Dorée : revenu x2 (versé au tick de revenu, jamais au revenu hors ligne ni dans la valeur des packs/récompenses) ;
+--   * Heure Dorée : revenu x2 (versé au tick de revenu, jamais au revenu hors ligne ni dans la valeur des packs/récompenses) ; habillage client : client/GoldenHourView ;
 --   * Pluie de météorites : chance de rareté du tapis x3 (additive avec les potions : x3 + x2 = x4, plafond de Config/Boosts) ; habillage client : client/MeteorView ;
 --   * Cambriolage général (vols sans délai de protection) : PAS activé, il change les règles anti-grief du vol : décision à prendre avant (enabled = false).
 
