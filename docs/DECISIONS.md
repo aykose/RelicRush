@@ -1409,3 +1409,9 @@ Choix du propriétaire entre le masque et le sarcophage : le sarcophage.
   Un ancien joueur passe sans cadeau ceux qu'il a déjà faits. Pendant ce temps : pas de ligne « Objectif » sous les pièces, pas d'astuce « calme » (`Tutorial.Hints`).
   (3) Gangue de nuit (`Config/Night`, `NightService`, `NightView`) : socle à l'entrée du musée, s'ouvre 10 h après, même hors ligne. Première : Épique ; ensuite
   Rare 70 %, Épique 26 %, Légendaire 4 %. À la première pose, carte « À demain ! » avec la caisse gratuite du jour 2. Pas de bouton à l'écran.
+- 2026-12-31 (demande du propriétaire : « rien n'explique les boutons », sans rallonger le tutoriel ni charger le téléphone) : BOUTONS PRÉSENTÉS UN PAR UN
+  (`Config/Guide`, `GuideRules`, `client/Guide`). Voile sombre, vrai bouton éclairé, une phrase ; toucher le bouton fait son action. Ordre : Sac, Musée, Atelier,
+  Outils, Cadeaux, chacun quand il devient utile. « Plus tard » après 3 s, fermeture seule après 25 s. Une fois par compte ; jamais après un Rebirth ou les 5 objectifs,
+  ni pendant la Nuit des Voleurs ou une Fouille. Un débutant ne voit pas un bouton avant qu'il serve ; Amis et Dynamite à l'objectif 3, quêtes à l'objectif 4.
+  La fenêtre du cadeau du jour ne s'ouvre plus seule dans la partie du tutoriel. Téléphone : une seule ligne d'ambiance en haut (Nuit des Voleurs > Tombeau >
+  Ferveur > événement, `ScreenFlow`). Chevrons vers le Gouffre pendant le premier objectif si le joueur n'a rien en cours.

@@ -21,6 +21,7 @@ local Tutorial = require(ReplicatedStorage.Shared.Config.Tutorial)
 local Controls = require(ReplicatedStorage.Shared.Config.Controls)
 local BaseUI = require(script.Parent.BaseUI)
 local Gamepad = require(script.Parent.Gamepad)
+local Guide = require(script.Parent.Guide)
 local MuseumView = require(script.Parent.MuseumView)
 local ScreenFlow = require(script.Parent.ScreenFlow)
 
@@ -687,6 +688,7 @@ function TutorialUI.start()
 	-- Refait le 2026-12-20 (capture du propriétaire : « on doit voir la ligne qui guide ») : avant, barres très fines, dorées sur le parquet
 	-- doré et transparentes à 70 % près du joueur, en ligne droite à travers les murs. Maintenant : chevrons épais et clairs, posés le long
 	-- du chemin calculé par PathfindingService (ligne droite seulement si aucun chemin n'est trouvé). Pièces locales réutilisées.
+	local toPit = false -- tutoriel fini, premier objectif : le chemin mène encore au Gouffre (Guide)
 	local CHEVRONS = 26
 	local SPACING = 5 -- studs entre deux chevrons
 	local SPEED = 6 -- studs par seconde
@@ -775,7 +777,7 @@ function TutorialUI.start()
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		if
-			currentStepId == nil
+			(currentStepId == nil and not toPit)
 			or target == nil
 			or not target:IsA("BasePart")
 			or root == nil
@@ -993,8 +995,13 @@ function TutorialUI.start()
 			return
 		end
 		elapsed = 0
-		local stepId = currentStepId
+		toPit = currentStepId == nil and Guide.wantsPit()
+		local stepId = currentStepId or (if toPit then "dig" else nil)
 		if stepId == nil then
+			if arrow.Enabled then
+				arrow.Adornee = nil
+				arrow.Enabled = false
+			end
 			return
 		end
 		local target = findTarget(stepId)

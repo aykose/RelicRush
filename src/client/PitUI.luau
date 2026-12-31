@@ -13,6 +13,7 @@ local Workspace = game:GetService("Workspace")
 local Controls = require(ReplicatedStorage.Shared.Config.Controls)
 local BaseUI = require(script.Parent.BaseUI)
 local Gamepad = require(script.Parent.Gamepad)
+local Guide = require(script.Parent.Guide)
 local BagUI = require(script.Parent.BagUI)
 local DynamiteUI = require(script.Parent.DynamiteUI)
 local PitAltarView = require(script.Parent.PitAltarView)
@@ -154,14 +155,26 @@ function PitUI.start()
 	player:GetAttributeChangedSignal("PitFriendBonus"):Connect(updateFriendChip)
 	updateFriendChip()
 
-	local upgradesButton = BaseUI.roundButton(
+	local upgrades = BaseUI.roundButton(
 		column,
 		{ name = "Upgrades", kind = "laiton", icon = "pick", label = text("hud.tools"), position = at(1, 1) }
-	).button
+	)
+	local upgradesButton = upgrades.button
 	local workshop = BaseUI.roundButton(
 		column,
 		{ name = "Workshop", kind = "vert", icon = "brush", label = text("hud.workshop"), position = at(1, 2) }
 	)
+	-- Un débutant ne voit que les boutons déjà présentés (Guide).
+	Guide.register("g_bag", bagButton)
+	Guide.register("g_tools", upgradesButton)
+	Guide.register("g_workshop", workshop.button)
+	local function updateGuided()
+		bagRound.cell.Visible = Guide.shown("g_bag")
+		upgrades.cell.Visible = Guide.shown("g_tools")
+		workshop.cell.Visible = Guide.shown("g_workshop")
+	end
+	Guide.changed:Connect(updateGuided)
+	updateGuided()
 	-- Sélecteur d'Aile : plus de bouton ici (2026-12-22, « trop de boutons »), un autel au bord du Gouffre l'ouvre.
 	PitWingUI.start()
 	PitAltarView.start()
@@ -207,12 +220,13 @@ function PitUI.start()
 				ready += 1
 			end
 		end
+		Guide.update(mine)
 		BagUI.update(mine.gangues or {})
 		WorkshopUI.update(mine, siteId)
 		DynamiteUI.update(mine.dynamite)
 		local owned = DynamiteUI.owned()
 		dynamite.setBadge(if owned > 0 then tostring(owned) else nil, C.BRASS_DARK)
-		dynamite.cell.Visible = BaseUI.tutorialDone() and DynamiteUI.nearPit() and DynamiteUI.useful()
+		dynamite.cell.Visible = Guide.shown("dynamite") and DynamiteUI.nearPit() and DynamiteUI.useful()
 		PitWingUI.update(mine.lootWing, mine.wingReadyAt)
 		local capacity = mine.capacity or ToolRules.capacity(mine.backpack, false)
 		bagRound.setBadge(`{bag}/{capacity}`, if bag >= capacity then nil else C.BRASS_DARK)
@@ -453,11 +467,14 @@ function PitUI.start()
 			if income ~= nil then
 				line(6, text("restore.income", Format.number(income)), C.GOLD_LIGHT, 26)
 			end
+			if reveal.at ~= nil then
+				line(7, text("pit.firstNext"), C.SEPIA, 46) -- la première seulement : les suivantes passent par l'Atelier
+			end
 			BaseUI.play(if rarity.order >= 5 then "epic" elseif rarity.order >= 3 then "rare" else "reward")
 			local spin = RunService.RenderStepped:Connect(function(dt: number)
 				rays.Rotation = (rays.Rotation + dt * 40) % 360
 			end)
-			local height = if mutation ~= nil then 400 else 370
+			local height = (if mutation ~= nil then 400 else 370) + (if reveal.at ~= nil then 50 else 0)
 			-- Petit écran (téléphone en paysage, ~380 px de haut) : la carte se réduit pour tenir entière.
 			local screen = gui.AbsoluteSize
 			new(
@@ -484,7 +501,10 @@ function PitUI.start()
 			end
 			holder.Activated:Connect(close)
 			-- Les raretés élevées restent plus longtemps à l'écran.
-			task.delay(if rarity.order >= 5 then 5 elseif rarity.order >= 3 then 3.8 else 2.8, close)
+			task.delay(
+				if rarity.order >= 5 or reveal.at ~= nil then 5 elseif rarity.order >= 3 then 3.8 else 2.8,
+				close
+			)
 		end, { priority = ScreenFlow.Priority.reveal, cover = true })
 	end)
 end

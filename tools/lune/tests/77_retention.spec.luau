@@ -139,3 +139,59 @@ H.test("Gangue de nuit : phases, première Épique, horloge truquée", function(
 	h, m = NightRules.timeLeft(3599, 0)
 	H.eq(h * 60 + m, 60)
 end)
+
+local Guide = H.shared("Config/Guide")
+local GuideRules = H.shared("GuideRules")
+local function ctx(changes)
+	local c = {
+		tutorialDone = true,
+		goal = 1,
+		rebirths = 0,
+		seen = {},
+		bag = 0,
+		atHome = false,
+		canBuyPickaxe = false,
+		giftReady = false,
+	}
+	for key, value in changes do
+		c[key] = value
+	end
+	return c
+end
+local function nextId(changes)
+	local entry = GuideRules.nextEntry(ctx(changes))
+	return if entry ~= nil then entry.id else nil
+end
+
+H.test("Boutons présentés un par un, au bon moment", function()
+	H.eq(nextId({}), nil, "rien d'utile : aucun voile")
+	H.eq(nextId({ bag = 1 }), "g_bag")
+	H.eq(nextId({ bag = 1, seen = { g_bag = true } }), nil, "une seule Gangue : on ne renvoie pas au musée")
+	H.eq(nextId({ bag = 2, seen = { g_bag = true } }), "g_home")
+	H.eq(nextId({ bag = 2, atHome = true, seen = { g_bag = true, g_home = true } }), "g_workshop")
+	H.eq(nextId({ goal = 2, canBuyPickaxe = true }), "g_tools")
+	H.eq(nextId({ goal = 2, giftReady = true }), nil)
+	H.eq(nextId({ goal = 3, giftReady = true }), "g_gifts")
+	H.eq(nextId({ bag = 3, tutorialDone = false }), nil, "jamais pendant le tutoriel")
+	H.eq(nextId({ bag = 3, rebirths = 1 }), nil, "jamais un ancien joueur")
+	H.eq(nextId({ bag = 3, goal = #Goals.List + 1 }), nil)
+end)
+
+H.test("Écran d'un débutant : seulement les boutons utiles ; ancien joueur : tous", function()
+	local all = { "friends", "quests", "dynamite" }
+	for _, entry in Guide.List do
+		table.insert(all, entry.id)
+	end
+	for _, id in all do
+		H.eq(GuideRules.isShown(id, ctx({})), false, id .. " : débutant")
+		H.eq(GuideRules.isShown(id, ctx({ goal = 0 })), false, id .. " : pas encore chargé")
+		H.eq(GuideRules.isShown(id, ctx({ tutorialDone = false })), false, id .. " : tutoriel")
+		H.eq(GuideRules.isShown(id, ctx({ rebirths = 1 })), true, id .. " : Rebirth")
+		H.eq(GuideRules.isShown(id, ctx({ goal = #Goals.List + 1 })), true, id .. " : objectifs finis")
+	end
+	H.eq(GuideRules.isShown("g_bag", ctx({ bag = 1 })), true, "utile : affiché même si le voile attend")
+	H.eq(GuideRules.isShown("g_bag", ctx({ seen = { g_bag = true } })), true)
+	H.eq(GuideRules.wantsPit(ctx({}), 0), true)
+	H.eq(GuideRules.wantsPit(ctx({}), 1), false, "une relique se restaure : on ne le renvoie pas creuser")
+	H.eq(GuideRules.wantsPit(ctx({ goal = 3 }), 0), false)
+end)

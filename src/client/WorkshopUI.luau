@@ -8,6 +8,7 @@ local Workspace = game:GetService("Workspace")
 
 local BaseUI = require(script.Parent.BaseUI)
 local ClassicUI = require(script.Parent.ClassicUI)
+local Guide = require(script.Parent.Guide)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local PitRules = require(ReplicatedStorage.Shared.PitRules)
@@ -64,22 +65,7 @@ local function count(state: string): number
 end
 
 -- Le joueur est-il dans son musée ? Seulement pour choisir quoi afficher : le serveur refait le test.
-local function insideMuseum(): boolean
-	local character = player.Character
-	local root = character and character:FindFirstChild("HumanoidRootPart")
-	local museums = Workspace:FindFirstChild("Museums")
-	if museums == nil or root == nil or not root:IsA("BasePart") then
-		return false
-	end
-	for _, museum in museums:GetChildren() do
-		local floor = museum:FindFirstChild("Floor")
-		if museum:GetAttribute("OwnerUserId") == player.UserId and floor ~= nil and floor:IsA("BasePart") then
-			local offset = floor.CFrame:PointToObjectSpace(root.Position)
-			return math.abs(offset.X) <= floor.Size.X / 2 and math.abs(offset.Z) <= floor.Size.Z / 2 and offset.Y >= -14
-		end
-	end
-	return false
-end
+local insideMuseum = Guide.insideMuseum
 
 local function tablePrice(): number?
 	if mine == nil then

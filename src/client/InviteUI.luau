@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SocialService = game:GetService("SocialService")
 
 local BaseUI = require(script.Parent.BaseUI)
+local Guide = require(script.Parent.Guide)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local ReferralRules = require(ReplicatedStorage.Shared.ReferralRules)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
@@ -38,6 +39,12 @@ function InviteUI.start()
 		icon = "friends",
 		label = Locale.get(player.LocaleId, "hud.friends"),
 	}).button
+
+	local function updateGuided()
+		holder.Visible = Guide.shown("friends") -- pas pour un débutant
+	end
+	Guide.changed:Connect(updateGuided)
+	updateGuided()
 
 	button.Activated:Connect(function()
 		local options = Instance.new("ExperienceInviteOptions")

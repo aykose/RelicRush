@@ -192,13 +192,36 @@ local function topRow(): (number?, number, number)
 	return GuiService.TopbarInset.Min.X + SIDE_GAP, hud.AbsolutePosition.X - SIDE_GAP, hudGui.AbsolutePosition.Y
 end
 
+-- Téléphone : UNE seule ligne d'ambiance à la fois (2026-12-31, demande du propriétaire : écran trop chargé). La plus urgente gagne ; les messages,
+-- l'objectif et la file du Tombeau (bouton « Partir ») ne sont pas concernés.
+local AMBIENT: { [number]: number } = { [3] = 4, [4] = 3, [4.2] = 2, [2] = 1 } -- Nuit des Voleurs, Tombeau, Ferveur, événement
+local function hiddenOnPhone(): { [number]: boolean }
+	local hidden: { [number]: boolean } = {}
+	local best: number? = nil
+	for index, item in stacked do
+		local rank = AMBIENT[item.order]
+		if rank ~= nil and item.gui.AbsoluteSize.X < PHONE_WIDTH and onScreen(item) then
+			if best == nil then
+				best = index
+			elseif rank > AMBIENT[stacked[best].order] then
+				hidden[best] = true
+				best = index
+			else
+				hidden[index] = true
+			end
+		end
+	end
+	return hidden
+end
+
 layout = function()
 	local heights = {}
 	local top = 0
 	local widest = 0
+	local hidden = hiddenOnPhone()
 	for index, item in stacked do
 		local free = item.element:GetAttribute("FlowFree") == true
-		heights[index] = if not free and onScreen(item) then item.element.AbsoluteSize.Y else 0
+		heights[index] = if not free and not hidden[index] and onScreen(item) then item.element.AbsoluteSize.Y else 0
 		if heights[index] > 0 then
 			widest = math.max(widest, item.element.AbsoluteSize.X)
 		end
@@ -213,7 +236,11 @@ layout = function()
 	local positions = PopupRules.stack(heights, top + TOP, STACK_GAP)
 	for index, item in stacked do
 		if item.element:GetAttribute("FlowFree") ~= true then
-			local y = if covering or blocks > 0 then OFF_SCREEN else positions[index] - item.gui.AbsolutePosition.Y
+			local y = if covering
+					or blocks > 0
+					or hidden[index]
+				then OFF_SCREEN
+				else positions[index] - item.gui.AbsolutePosition.Y
 			-- Téléphone : la pile glisse à gauche, sinon elle passe sur la ligne « Objectif » de la colonne de droite.
 			local shift = if item.gui.AbsoluteSize.X < PHONE_WIDTH then PHONE_SHIFT else 0
 			if inRow and left ~= nil then

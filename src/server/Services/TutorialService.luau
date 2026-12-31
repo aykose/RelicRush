@@ -9,6 +9,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Guide = require(ReplicatedStorage.Shared.Config.Guide)
 local Tutorial = require(ReplicatedStorage.Shared.Config.Tutorial)
 local DataService = require(script.Parent.DataService)
 local AnalyticsHub = require(script.Parent.AnalyticsHub)
@@ -168,7 +169,7 @@ local function handleAction(player: Player, action: any)
 end
 
 -- Une astuce a été affichée : seul un identifiant de la config est retenu (le client ne peut rien inventer ni grossir le profil).
-local function handleHintSeen(player: Player, hintId: any)
+local function handleHintSeen(player: Player, hintId: any, answer: any)
 	local data = DataService.get(player)
 	if data == nil or type(hintId) ~= "string" or data.tutorial.seen[hintId] then
 		return
@@ -180,6 +181,28 @@ local function handleHintSeen(player: Player, hintId: any)
 			return
 		end
 	end
+	-- Bouton présenté (Config/Guide) : touché, « Plus tard » ou sans réponse.
+	for index, entry in Guide.List do
+		if entry.id == hintId then
+			data.tutorial.seen[hintId] = true
+			publish(player, data)
+			local reply = if answer == "touched" or answer == "later" then answer else "timeout"
+			AnalyticsHub.event(player, "GuideShown", index, { `Button - {hintId}`, `Answer - {reply}` })
+			return
+		end
+	end
+end
+
+-- Un ancien joueur connaît déjà ses boutons : aucune présentation (GoalService).
+function TutorialService.skipGuide(player: Player)
+	local data = DataService.get(player)
+	if data == nil then
+		return
+	end
+	for _, entry in Guide.List do
+		data.tutorial.seen[entry.id] = true
+	end
+	publish(player, data)
 end
 
 -- À appeler après Remotes.create() et après MuseumService.init().

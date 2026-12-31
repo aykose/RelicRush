@@ -17,6 +17,7 @@ local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
 local FragmentService = require(script.Parent.FragmentService)
 local PitService = require(script.Parent.PitService)
+local TutorialService = require(script.Parent.TutorialService)
 
 local GoalService = {}
 
@@ -56,6 +57,9 @@ local function update(player: Player)
 	local facts = factsOf(data)
 	if data.goals.step == 0 then
 		data.goals.step = GoalRules.firstOpen(facts)
+		if data.goals.step > 1 then
+			TutorialService.skipGuide(player)
+		end
 	end
 	local goal = Goals.List[data.goals.step]
 	if

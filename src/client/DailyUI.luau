@@ -386,8 +386,12 @@ function DailyUI.start()
 	-- Elle se déclenche tout de suite à la fin du tutoriel (après un court délai, le temps du message de fin), et la boucle ci-dessous
 	-- sert de filet (récompense qui devient disponible plus tard). Le compte à rebours et le passage de minuit sont suivis
 	-- toutes les 30 s pendant que la fenêtre est ouverte.
+	-- Pas pendant la partie où il fait le tutoriel (2026-12-31) : le bouton « Cadeaux » lui sera présenté au bon moment (Guide).
 	local autoOpened = false
 	local function tryAutoOpen()
+		if number("TutorialStep", 1) <= #Tutorial.Steps and player:GetAttribute("TutorialStep") ~= nil then
+			autoOpened = true
+		end
 		-- Jamais par-dessus une autre fenêtre ouverte (capture du propriétaire, 2026-12-20 : le cadeau couvrait la page Améliorations) :
 		-- on réessaie quand elle se ferme (BaseUI.panelsChanged).
 		if

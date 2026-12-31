@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Controls = require(ReplicatedStorage.Shared.Config.Controls)
 local BaseUI = require(script.Parent.BaseUI)
 local Gamepad = require(script.Parent.Gamepad)
+local Guide = require(script.Parent.Guide)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
@@ -36,6 +37,14 @@ function HomeUI.start()
 		icon = "museum",
 		label = Locale.get(player.LocaleId, "hud.museum"),
 	}).button
+
+	-- Un débutant le découvre quand il a de quoi rentrer (Guide).
+	Guide.register("g_home", button)
+	local function updateGuided()
+		holder.Visible = Guide.shown("g_home")
+	end
+	Guide.changed:Connect(updateGuided)
+	updateGuided()
 
 	local remote = Remotes.get(Remotes.Names.GoHome)
 	local function goHome()

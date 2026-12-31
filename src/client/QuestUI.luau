@@ -10,13 +10,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local BaseUI = require(script.Parent.BaseUI)
+local Guide = require(script.Parent.Guide)
 local DailyRules = require(ReplicatedStorage.Shared.DailyRules)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 local Quests = require(ReplicatedStorage.Shared.Config.Quests)
 local QuestRules = require(ReplicatedStorage.Shared.QuestRules)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
-local Tutorial = require(ReplicatedStorage.Shared.Config.Tutorial)
 
 local C = BaseUI.Colors
 local new = BaseUI.new
@@ -370,7 +370,7 @@ function QuestUI.start()
 	end)
 	local function refreshBadge()
 		-- Pas pendant le tutoriel : un nouveau joueur n'a qu'une chose à faire à la fois.
-		badgeButton.Visible = QuestUI.hasClaimable() and not dim.Visible and number("TutorialStep", 1) > #Tutorial.Steps
+		badgeButton.Visible = QuestUI.hasClaimable() and not dim.Visible and Guide.shown("quests")
 	end
 	local function open()
 		dim.Visible = true
@@ -379,6 +379,7 @@ function QuestUI.start()
 	end
 	badgeButton.Activated:Connect(open)
 	dim:GetPropertyChangedSignal("Visible"):Connect(refreshBadge)
+	Guide.changed:Connect(refreshBadge)
 	-- Enregistrement auprès de BaseUI (ouverture par plaque, les autres boutons du HUD se cachent pendant que la fenêtre est ouverte). Bouton fantôme : aucun bouton de HUD pour les quêtes.
 	local hudProxy = new("TextButton", { Name = "QuestHudProxy", Visible = false, Size = UDim2.fromOffset(0, 0) }, gui)
 	BaseUI.bindPanel("quests", dim, hudProxy, open)

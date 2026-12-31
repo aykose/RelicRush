@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BaseUI = require(script.Parent.BaseUI)
 local ClassicUI = require(script.Parent.ClassicUI)
 local DailyUI = require(script.Parent.DailyUI)
+local Guide = require(script.Parent.Guide)
 local NewYearUI = require(script.Parent.NewYearUI)
 local PlayGiftUI = require(script.Parent.PlayGiftUI)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
@@ -150,7 +151,8 @@ function GiftsUI.start()
 				call = call or status.call == true
 			end
 		end
-		holder.Visible = BaseUI.tutorialDone() and not BaseUI.anyPanelOpen()
+		Guide.setGiftReady(count > 0)
+		holder.Visible = Guide.shown("g_gifts") and not BaseUI.anyPanelOpen()
 		local key = if count > 0 then count elseif call then 0.5 else 0
 		if key ~= shownCount then
 			shownCount = key
@@ -172,6 +174,8 @@ function GiftsUI.start()
 	local proxy = new("TextButton", { Name = "GiftsHudProxy", Visible = false, Size = UDim2.fromOffset(0, 0) }, gui)
 	BaseUI.bindPanel("gifts", dim, proxy, open)
 	BaseUI.panelsChanged:Connect(refreshButton)
+	Guide.register("g_gifts", round.button)
+	Guide.changed:Connect(refreshButton)
 	player:GetAttributeChangedSignal("TutorialStep"):Connect(refreshButton)
 	task.spawn(function()
 		while gui.Parent ~= nil do
