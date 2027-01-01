@@ -7,6 +7,7 @@
 -- La FORME (couche, bloc spécial) vient de la graine publique (SeededRandom) ; le BUTIN est tiré par le serveur avec un vrai hasard (rollLoot).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Pit = require(ReplicatedStorage.Shared.Config.Pit)
 local Relics = require(ReplicatedStorage.Shared.Config.Relics)
@@ -57,7 +58,8 @@ function PitRules.getSite(siteId: any): Pit.Site?
 		return nil
 	end
 	local site = sitesById[siteId]
-	if site == nil or not site.enabled then
+	-- Studio : un Site coupé se regarde avant sa sortie (DevHooks « pitSite »).
+	if site == nil or not (site.enabled or RunService:IsStudio()) then
 		return nil
 	end
 	return site

@@ -50,6 +50,7 @@ export type DecorPlacement = {
 	wall: boolean?,
 	y: number?, -- hauteur sous la surface pour une pièce `wall` (négatif)
 	fire: boolean?,
+	glow: Color3?, -- petite lumière devant la pièce (sans elle, elle est noire la nuit)
 }
 
 -- Porte du Tombeau (étape 5d) : matières du cadre et du sceau fermé, et une pièce 3D posée à plat sur le sceau (cachée quand il s'ouvre).
@@ -430,7 +431,41 @@ Pit.Sites = {
 				Enum.Material.Foil, -- le Noyau scintille (2026-12-23 ; avant : Neon, un aplat sans relief)
 			},
 			surfaces = { "soft", "soft", "hard", "hard", "hard", "hard", "hard" },
-			decor = {}, -- Aile 3 pas encore faite : décor à venir avec ses modèles
+			-- Temple avalé par la jungle : serpents à plumes et totems face à face, fleurs de chaque côté, lianes qui retombent du bord.
+			decor = {
+				{
+					kit = "Aztec",
+					piece = "serpent",
+					radius = 43,
+					angles = { 90, 270 },
+					scale = 1,
+					glow = Color3.fromRGB(255, 225, 170),
+				},
+				{
+					kit = "Aztec",
+					piece = "totem",
+					radius = 43,
+					angles = { 0, 180 },
+					scale = 0.95,
+					glow = Color3.fromRGB(255, 225, 170),
+				},
+				{
+					kit = "Aztec",
+					piece = "jungle",
+					radius = 43,
+					angles = { 8, 82, 98, 172, 188, 262, 278, 352 },
+					scale = 1,
+				},
+				{
+					kit = "Aztec",
+					piece = "lianes",
+					radius = 37.8,
+					angles = { 15, 45, 75, 105, 135, 165, 195, 225, 255, 285, 315, 345 },
+					scale = 1,
+					wall = true,
+					y = -1.5,
+				},
+			},
 			door = {
 				frameMaterial = Enum.Material.Cobblestone,
 				frameColor = Color3.fromRGB(110, 120, 100),

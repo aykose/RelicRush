@@ -74,6 +74,20 @@ local function addFire(piece: BasePart, light: Color3)
 	PitAudio.attachLoop("fire", top)
 end
 
+-- Lumière douce devant une pièce, au-dessus de sa mi-hauteur.
+local function addGlow(piece: BasePart, color: Color3)
+	local point = Instance.new("Attachment")
+	point.Name = "Glow"
+	point.Position = Vector3.new(0, piece.Size.Y * 0.15, -piece.Size.Z / 2 - 2.5)
+	point.Parent = piece
+	local glow = Instance.new("PointLight")
+	glow.Color = color
+	glow.Range = 14
+	glow.Brightness = 1.2
+	glow.Shadows = false
+	glow.Parent = point
+end
+
 local function place(current: Pit.Site, placement: Pit.DecorPlacement, origin: Vector3, holder: Folder, ticket: number)
 	local resolved = PitDecorKit.resolve(placement.kit, placement.piece)
 	if resolved == nil then
@@ -120,6 +134,9 @@ local function place(current: Pit.Site, placement: Pit.DecorPlacement, origin: V
 		if placement.fire == true then
 			addFire(piece, current.look.light)
 		end
+		if placement.glow ~= nil then
+			addGlow(piece, placement.glow)
+		end
 	end
 end
 
@@ -148,13 +165,16 @@ function PitDecorView.setSite(current: Pit.Site, origin: Vector3)
 	builtFor = current.id
 	build += 1
 	local ticket = build
-	if folder ~= nil then
-		folder:Destroy()
+	-- Toujours le MÊME dossier : StyleCView le suit, un nouveau dossier resterait sans habillage.
+	local holder = folder
+	if holder == nil or holder.Parent == nil then
+		holder = Instance.new("Folder")
+		holder.Name = "PitSiteDecor"
+		holder.Parent = Workspace
+		folder = holder
+	else
+		holder:ClearAllChildren()
 	end
-	local holder = Instance.new("Folder")
-	holder.Name = "PitSiteDecor"
-	holder.Parent = Workspace
-	folder = holder
 	setLanterns(current.look.hideLanterns ~= true)
 	for _, placement in current.look.decor do
 		task.spawn(place, current, placement, origin, holder, ticket)

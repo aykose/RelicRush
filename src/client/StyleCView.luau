@@ -961,6 +961,10 @@ local function pitSpecs(p)
 		return { { "g_bord", CFrame.lookAt(Vector3.new(pos.X, 0.05, pos.Z), Vector3.new(0, 0.05, 0)) } }
 	elseif nm == "LanternPost" then
 		return { { "g_lanterne", CFrame.new(pos.X, 0.3, pos.Z), 1, true } }
+	elseif StyleC.Pieces["z_" .. nm] then -- Gouffre aztèque (kit « Aztec » de PitDecorKit)
+		local body = StyleC.Pieces["z_" .. nm].meshes[1]
+		local k = s.X / body.size.X
+		return { { "z_" .. nm, p.CFrame * CFrame.new(-body.off * k), k, true } }
 	elseif CLA[nm] or SAME[nm] then
 		if nm == "brazier" then
 			return {} -- une lanterne est déjà à cette place
@@ -1111,9 +1115,18 @@ local function extras(d)
 	elseif d.Name == "TombDoor" then
 		local f = d:WaitForChild("Frame", 5)
 		if f then
-			local v = sp("g_tombe", bottom(f), f.Size.X / 12)
+			local lid, v = nil, nil
 			task.spawn(function()
 				while d.Parent do
+					local wanted = if d:GetAttribute("Site") == "Aztec" and StyleC.Pieces.z_tombe
+						then "z_tombe"
+						else "g_tombe"
+					if wanted ~= lid then
+						if v then
+							v.destroy()
+						end
+						lid, v = wanted, sp(wanted, bottom(f), f.Size.X / 12)
+					end
 					v.place(bottom(f))
 					for _, p in d:GetChildren() do
 						if p:IsA("BasePart") then
@@ -1122,7 +1135,9 @@ local function extras(d)
 					end
 					task.wait(1)
 				end
-				v.destroy()
+				if v then
+					v.destroy()
+				end
 			end)
 		end
 	end

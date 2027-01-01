@@ -384,6 +384,7 @@ local function dressDoor()
 		return
 	end
 	doorDressedFor = site.id
+	model:SetAttribute("Site", site.id) -- couvercle en style C (StyleCView)
 	doorDress += 1
 	local ticket = doorDress
 	local look = site.look.door
