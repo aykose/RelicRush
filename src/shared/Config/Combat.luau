@@ -145,10 +145,27 @@ local curator: BossDef = {
 	summonCount = 3,
 }
 
+-- Le Serpent à plumes : gardien de la Fouille AZTÈQUE (l'œil du teaser du 16 janvier). Aile des Rebirths 1 à 9 : entre le Conservateur et Anubis.
+local serpent: BossDef = {
+	id = "serpent",
+	nameKey = "combat.boss.serpent",
+	health = 210,
+	speed = 7,
+	phases = { 1 },
+	attacks = {
+		{ id = "slam", telegraph = 1.25, damage = 19, radius = 9, cooldown = 5 }, -- coup de tête
+		{ id = "sweep", telegraph = 1.05, damage = 13, radius = 13, cooldown = 7 }, -- coup de queue
+		{ id = "summon", telegraph = 1.5, damage = 0, radius = 0, cooldown = 14 }, -- appelle des éclaireurs jaguars
+	},
+	summonType = "jaguarScout",
+	summonCount = 3,
+}
+
 -- Tous les boss, par identifiant (BossAI lit celui de l'ennemi qu'il pilote ; Digs.bossId en désigne un).
 Combat.Bosses = {
 	[Combat.Boss.id] = Combat.Boss,
 	[curator.id] = curator,
+	[serpent.id] = serpent,
 } :: { [string]: BossDef }
 
 -- Chaque boss est AUSSI un ennemi de la liste (même réplication, même détection de coups, mêmes dégâts reçus) : seul son comportement diffère (BossAI).
@@ -218,6 +235,57 @@ table.insert(Combat.Enemies, {
 	color = Color3.fromRGB(236, 232, 224),
 })
 
+-- Ennemis de la Fouille AZTÈQUE : des guerriers jaguars, du petit éclaireur au garde en armure.
+table.insert(Combat.Enemies, {
+	id = serpent.id,
+	nameKey = serpent.nameKey,
+	health = serpent.health,
+	speed = serpent.speed,
+	damage = 0,
+	attackRange = 0,
+	attackInterval = 0,
+	windup = 0,
+	size = Vector3.new(7, 12, 6),
+	color = Color3.fromRGB(47, 158, 110),
+	boss = true,
+})
+table.insert(Combat.Enemies, {
+	id = "jaguarScout",
+	nameKey = "combat.enemy.jaguarScout",
+	health = 33,
+	speed = 13,
+	damage = 6,
+	attackRange = 3,
+	attackInterval = 1.25,
+	windup = 0.55,
+	size = Vector3.new(1.7, 2.8, 1.7),
+	color = Color3.fromRGB(242, 169, 58),
+})
+table.insert(Combat.Enemies, {
+	id = "jaguarWarrior",
+	nameKey = "combat.enemy.jaguarWarrior",
+	health = 79,
+	speed = 8,
+	damage = 12,
+	attackRange = 4,
+	attackInterval = 1.8,
+	windup = 0.6,
+	size = Vector3.new(2.6, 5.8, 1.8),
+	color = Color3.fromRGB(242, 169, 58),
+})
+table.insert(Combat.Enemies, {
+	id = "jaguarGuard",
+	nameKey = "combat.enemy.jaguarGuard",
+	health = 142,
+	speed = 5.8,
+	damage = 19,
+	attackRange = 5,
+	attackInterval = 2.4,
+	windup = 0.9,
+	size = Vector3.new(3.4, 7.6, 2.4),
+	color = Color3.fromRGB(52, 50, 74),
+})
+
 -- Difficulté selon le nombre de joueurs : points de vie multipliés par (1 + hpPerExtraPlayer x (joueurs - 1)), nombre d'ennemis et dégâts idem.
 Combat.Scaling = {
 	hpPerExtraPlayer = 0.9, -- 0,75 -> 0,9 le 2026-12-23 : le coup circulaire de chacun touche tout le monde
@@ -243,6 +311,12 @@ Combat.ClassicWaves = {
 } :: { { { type: string, count: number } } }
 Combat.ClassicTutorialWaves = {
 	{ { type = "bust", count = 2 } },
+} :: { { { type: string, count: number } } }
+
+Combat.AztecWaves = {
+	{ { type = "jaguarScout", count = 6 }, { type = "jaguarWarrior", count = 2 }, { type = "jaguarGuard", count = 1 } },
+	{ { type = "jaguarScout", count = 3 }, { type = "jaguarWarrior", count = 2 } },
+	{ { type = "jaguarScout", count = 4 }, { type = "jaguarWarrior", count = 2 }, { type = "jaguarGuard", count = 1 } },
 } :: { { { type: string, count: number } } }
 
 Combat.TutorialWaves = {

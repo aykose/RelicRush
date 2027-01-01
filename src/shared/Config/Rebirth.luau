@@ -43,6 +43,8 @@ export type Chapter = {
 	last: number, -- dernier niveau (fin de chapitre)
 }
 
+local Wings = require(game:GetService("ReplicatedStorage").Shared.Config.Wings)
+
 local Rebirth = {}
 
 Rebirth.Chapters = {
@@ -80,6 +82,21 @@ Rebirth.Levels = {
 		wingSet = { wing = "Egypt", count = 8 },
 	},
 } :: { Level }
+
+-- Aile Aztèque ouverte (Wings.aztecOpen) : ces Rebirths du chapitre 1 demandent ses reliques (le reste, pièces comprises, ne change pas).
+Rebirth.AztecRelics = {
+	[2] = { "art_great_wave", "aztec_jaguar" },
+	[3] = { "aztec_eagle_helmet" },
+	[4] = { "aztec_turquoise_mask", "aztec_butterfly" },
+	[8] = { "aztec_sun_stone", "aztec_jade_mask" },
+	[9] = { "aztec_templo_mayor" },
+} :: { [number]: { string } }
+if Wings.aztecOpen then
+	for level, relics in Rebirth.AztecRelics do
+		Rebirth.Levels[level].relics = relics
+	end
+	Rebirth.Levels[10].rarities = { "Secret" } -- en plus du reste : une Secrète de n'importe quelle Aile (demande du propriétaire, 2027-01-01)
+end
 
 -- Relique spéciale offerte en gagnant ce Rebirth.
 Rebirth.BonusRelics = {

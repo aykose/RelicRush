@@ -45,7 +45,7 @@ RelicModels.Meshes = {
 	},
 	aztec_butterfly = {
 		mesh = "rbxassetid://99500432687222",
-		size = Vector3.new(0.9890, 1.0000, 0.3908),
+		size = Vector3.new(0.9890, 1.0000, 0.3907),
 		texture = "rbxassetid://95832167477908",
 	},
 	aztec_cacao = {
@@ -65,7 +65,7 @@ RelicModels.Meshes = {
 	},
 	aztec_drum = {
 		mesh = "rbxassetid://122249384587340",
-		size = Vector3.new(0.6914, 1.0000, 0.6990),
+		size = Vector3.new(0.6915, 1.0000, 0.6991),
 		texture = "rbxassetid://79582760660261",
 	},
 	aztec_eagle_helmet = {
@@ -80,7 +80,7 @@ RelicModels.Meshes = {
 	},
 	aztec_frog = {
 		mesh = "rbxassetid://105504867126682",
-		size = Vector3.new(0.9900, 0.7751, 1.0000),
+		size = Vector3.new(0.9900, 0.7750, 1.0000),
 		texture = "rbxassetid://94224420660417",
 	},
 	aztec_headdress = {
@@ -95,22 +95,22 @@ RelicModels.Meshes = {
 	},
 	aztec_jaguar_throne = {
 		mesh = "rbxassetid://78226101778935",
-		size = Vector3.new(0.6657, 1.0000, 0.8716),
+		size = Vector3.new(0.6656, 1.0000, 0.8716),
 		texture = "rbxassetid://87541598426858",
 	},
 	aztec_jaguar = {
 		mesh = "rbxassetid://122297144207432",
-		size = Vector3.new(0.6477, 1.0000, 0.8745),
+		size = Vector3.new(0.6477, 1.0000, 0.8744),
 		texture = "rbxassetid://133420064824455",
 	},
 	aztec_macuahuitl = {
 		mesh = "rbxassetid://131783347394157",
-		size = Vector3.new(0.5826, 1.0000, 0.4143),
+		size = Vector3.new(0.5827, 1.0000, 0.4143),
 		texture = "rbxassetid://96968797108413",
 	},
 	aztec_maize = {
 		mesh = "rbxassetid://122212616767425",
-		size = Vector3.new(0.8856, 1.0000, 0.8923),
+		size = Vector3.new(0.8857, 1.0000, 0.8923),
 		texture = "rbxassetid://138446845963130",
 	},
 	aztec_mirror = {
@@ -419,6 +419,11 @@ RelicModels.Meshes = {
 		mesh = "rbxassetid://97848793333407",
 		size = Vector3.new(0.4434, 1.0000, 0.3990),
 		color = Color3.fromRGB(242, 190, 58),
+	},
+	special_calendar = {
+		mesh = "rbxassetid://92996985994010",
+		size = Vector3.new(0.7965, 1.0000, 0.3786),
+		texture = "rbxassetid://117871219602005",
 	},
 	-- « La Relique du Conservateur » (Rebirth 20, 2026-12-28) : statue en or du boss de la Fouille Classique.
 	special_curator = {

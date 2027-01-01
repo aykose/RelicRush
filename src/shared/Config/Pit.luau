@@ -86,6 +86,8 @@ export type Site = {
 	look: Look,
 }
 
+local Wings = require(game:GetService("ReplicatedStorage").Shared.Config.Wings)
+
 local Pit = {}
 
 Pit.Grid = {
@@ -397,9 +399,9 @@ Pit.Sites = {
 		},
 	},
 	{
-		id = "Aztec", -- Aile 3 proposée (refonte, section 10) : reliques à créer avant de l'activer
+		id = "Aztec",
 		wing = "Aztec",
-		enabled = false,
+		enabled = Wings.aztecOpen,
 		healthScale = 1, -- aussi facile que le Classique : un seul joueur avec l'Aile suffit pour l'afficher (PitRules.siteForPlayers)
 		coinScale = 1,
 		nameKeys = {

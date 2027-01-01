@@ -16,6 +16,7 @@ local TweenService = game:GetService("TweenService")
 local BaseUI = require(script.Parent.BaseUI)
 local RebirthGains = require(script.Parent.RebirthGains)
 local ConveyorView = require(script.Parent.ConveyorView)
+local PitWingUI = require(script.Parent.PitWingUI)
 local RebirthUI = require(script.Parent.RebirthUI)
 local ScreenFlow = require(script.Parent.ScreenFlow)
 local CodexRules = require(ReplicatedStorage.Shared.CodexRules)
@@ -338,8 +339,12 @@ function FeedbackUI.start()
 			end
 		end
 		-- Bug du 2026-12-22 : « Rebirth disponible » s'affichait avec les pièces seulement, alors qu'une relique exigée manquait.
-		local relicsReady = coins >= threshold and RebirthRules.evaluate(RebirthUI.readAllRecords(), rebirths).ok
-		if coins >= threshold and relicsReady then
+		local evaluation = RebirthRules.evaluate(RebirthUI.readAllRecords(), rebirths)
+		local relicsReady = coins >= threshold and evaluation.ok
+		local otherWing = RebirthRules.wingToChoose(evaluation, PitWingUI.current(), rebirths)
+		if otherWing ~= nil then
+			message = text("ui.goal.wing", PitWingUI.wingName(otherWing))
+		elseif coins >= threshold and relicsReady then
 			message = text("ui.goal.rebirthReady")
 		elseif coins >= threshold then
 			message = text("ui.goal.rebirthRelics")
@@ -356,6 +361,7 @@ function FeedbackUI.start()
 	for _, name in { "Coins", "Codex", "Rebirths", "TutorialStep", "ExpeditionState", "GoalStep" } do
 		player:GetAttributeChangedSignal(name):Connect(refreshGoal)
 	end
+	PitWingUI.changed:Connect(refreshGoal)
 	refreshGoal()
 
 	-- Achat refusé faute de pièces : un raccourci vers les packs de pièces, au moment où le joueur en a envie (jamais pendant le tutoriel ni en expédition, au plus une fois par 2 minutes).

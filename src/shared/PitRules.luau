@@ -82,8 +82,12 @@ end
 -- Exception (01/01/2027) : un Site pas plus dur que le Classique (healthScale 1) s'affiche dès qu'UN joueur a atteint son Aile.
 function PitRules.siteForPlayers(wingIds: { string }): Pit.Site
 	local orderOf: { [string]: number } = {}
+	local rank = 0
 	for _, wing in Wings.List do
-		orderOf[wing.id] = wing.order
+		if wing.enabled then -- une Aile coupée ne décale pas la moyenne
+			rank += 1
+			orderOf[wing.id] = rank
+		end
 	end
 	local total, count, highest = 0, 0, 1
 	for _, id in wingIds do

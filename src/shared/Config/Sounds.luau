@@ -130,6 +130,7 @@ Sounds.ByNotify = {
 	["run.bossOpen"] = "boss",
 	["run.piece"] = "piece",
 	["run.piece.Egypt"] = "piece", -- morceau du Sarcophage d'or (2026-12-21 : le message d'Égypte était muet)
+	["run.piece.Aztec"] = "piece",
 	["run.treasure"] = "chest",
 	["run.puzzle.solved"] = "chest",
 } :: { [string]: string }

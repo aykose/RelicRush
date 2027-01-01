@@ -6,6 +6,7 @@
 -- `enabled = false` : la Fouille est listée mais jamais jouable (contenu pas encore prêt).
 
 local Combat = require(script.Parent.Combat)
+local Wings = require(script.Parent.Wings)
 
 export type Wave = { { type: string, count: number } }
 
@@ -66,6 +67,32 @@ Digs.List = {
 			reservedKey = "ok.painting.reserved",
 			endKey = "end.painting",
 			endReserveKey = "end.paintingReserve",
+		},
+	},
+	{
+		id = "Aztec",
+		wing = "Aztec",
+		nameKey = "dig.aztec",
+		tombNameKey = "tomb.aztec",
+		enabled = Wings.aztecOpen,
+		variant = "aztec",
+		tutorialVariant = "tutorial",
+		arenaPrefix = "Labyrinth_", -- les arènes d'Égypte, rhabillées par StyleCView (attribut Look) : une arène prise l'est pour les deux Fouilles
+		arenas = Combat.Expedition.arenas,
+		bossId = "serpent",
+		waves = Combat.AztecWaves,
+		tutorialWaves = Combat.TutorialWaves,
+		tutorial = false,
+		-- « Le Calendrier d'or » (choix du propriétaire, 2027-01-01) : 3 morceaux
+		reward = {
+			item = "special_calendar",
+			mutationWing = "Aztec",
+			mutationLuck = 5,
+			pieceKey = "run.piece.Aztec",
+			placedKey = "ok.digRelic.Aztec.placed",
+			reservedKey = "ok.digRelic.Aztec.reserved",
+			endKey = "end.digRelic.Aztec",
+			endReserveKey = "end.digRelic.Aztec.reserve",
 		},
 	},
 	{

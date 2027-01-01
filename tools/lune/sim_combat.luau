@@ -19,7 +19,7 @@ local PROFILES = {
 	{ id = "moyen", see = 0.5, react = 0.35, power = 1.5 },
 	{ id = "bon", see = 0.8, react = 0.25, power = 0.3 },
 }
-local ROOMS = { Classic = { 80, 70 }, Egypt = { 50, 50 } }
+local ROOMS = { Classic = { 80, 70 }, Egypt = { 50, 50 }, Aztec = { 50, 50 } }
 local defs = {}
 for _, def in Combat.Enemies do
 	defs[def.id] = def

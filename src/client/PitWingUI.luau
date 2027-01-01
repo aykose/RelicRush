@@ -79,12 +79,13 @@ local function render()
 			child:Destroy()
 		end
 	end
+	local tileWidth = math.min(TILE_W, (WIDTH - 72 - GAP * (#list - 1)) / #list) -- 3 Ailes et plus : tuiles plus étroites
 	for index, wingId in list do
 		local mine = wingId == current
 		local tile = new("Frame", {
 			Name = "Wing_" .. wingId,
 			LayoutOrder = index,
-			Size = UDim2.fromOffset(TILE_W, TILE_H),
+			Size = UDim2.fromOffset(tileWidth, TILE_H),
 			BackgroundColor3 = if mine then C.LAPIS_LIGHT else C.PARCH_LIGHT,
 		}, holder)
 		new("UICorner", { CornerRadius = UDim.new(0, 12) }, tile)

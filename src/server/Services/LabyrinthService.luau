@@ -128,6 +128,7 @@ function LabyrinthService.claim(dig: Digs.Dig): (Model?, string)
 		local model = root:FindFirstChild(key)
 		if model ~= nil and model:IsA("Model") and not used[key] then
 			used[key] = true
+			model:SetAttribute("Look", dig.id) -- l'habillage posé par les clients (StyleCView)
 			return model, key
 		end
 	end
@@ -257,12 +258,13 @@ end
 
 -- Habille un morceau du tableau de son modèle 3D (le Part reste le support : position, lueur, invite à maintenir) ; en cas d'échec de chargement, le Part doré simple reste visible.
 -- Le modèle est un enfant « PieceSkin » du support : ExpeditionService le détruit quand le morceau est ramassé.
--- Habillage d'un morceau. "painting" : un éclat du tableau (Fouille Classique). "sarcophagus" : un cartouche d'or (Égypte), le maillage de la
+-- Habillage d'un morceau. "painting" : un éclat du tableau (Fouille Classique). "calendar" : comme "sarcophagus", remplacé par x_piece chez le client. "sarcophagus" : un cartouche d'or (Égypte), le maillage de la
 -- relique « Cartouche » en métal doré, debout : sa lueur dépasse de sa cachette. Sans maillage chargé, la pièce de base reste visible.
 local function dressPiece(part: BasePart, style: string?)
 	local meshId: string
 	local size: Vector3
-	if style == "sarcophagus" then
+	local golden = style == "sarcophagus" or style == "calendar"
+	if golden then
 		local cartouche = RelicModels.Meshes.egypt_cartouche
 		meshId, size = cartouche.mesh, cartouche.size * 2.1 -- assez petit pour tenir derrière une urne
 	else
@@ -281,7 +283,7 @@ local function dressPiece(part: BasePart, style: string?)
 	skin.CanCollide = false
 	skin.CanQuery = false
 	skin.CanTouch = false
-	if style == "sarcophagus" then
+	if golden then
 		skin.Color = Color3.fromRGB(242, 190, 58)
 		skin.Material = Enum.Material.Metal
 	else

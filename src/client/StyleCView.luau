@@ -13,6 +13,7 @@ local Workspace = game:GetService("Workspace")
 
 local EnemyModels = require(ReplicatedStorage.Shared.Config.EnemyModels)
 local StyleC = require(ReplicatedStorage.Shared.Config.StyleC)
+local Wings = require(ReplicatedStorage.Shared.Config.Wings)
 
 local player = Players.LocalPlayer
 local StyleCView = {}
@@ -127,12 +128,24 @@ local function dropFlame(f)
 end
 
 local dressed = {}
-local function classic(p)
+local function labOf(p)
 	local a = p:FindFirstAncestorWhichIsA("Model")
 	while a and a.Parent and a.Parent.Name ~= "Labyrinths" do
 		a = a.Parent
 	end
+	return a
+end
+local function classic(p)
+	local a = labOf(p)
 	return a ~= nil and string.sub(a.Name, 1, 16) == "LabyrinthClassic"
+end
+local function aztec(p)
+	local a = labOf(p)
+	return a ~= nil and a:GetAttribute("Look") == "Aztec"
+end
+-- Fouille aztèque : les arènes d'Égypte, avec la pièce « x_<nom> » de mêmes mesures
+local function themed(name, isAztec)
+	return if isAztec and StyleC.Pieces["x_" .. name] then "x_" .. name else name
 end
 local function hide(p)
 	p.LocalTransparencyModifier = 1
@@ -245,6 +258,8 @@ local function specs(p)
 		return { { "pillar", CFrame.new(pos.X, pos.Y - s.Y / 2, pos.Z) } }
 	elseif n == "Lamp" then
 		return { { "lamp", p.CFrame } }
+	elseif n == "PieceSkin" and aztec(p) and StyleC.Pieces.x_piece then
+		return { { "x_piece", p.CFrame * CFrame.new(0, -0.75, 0), 0.75 } }
 	elseif n == "PieceSkin" then
 		return { { "sarcoRoyal", CFrame.new(pos - Vector3.new(0, 1.1, 0)) * p.CFrame.Rotation, 0.24 } }
 	elseif n == "Door" then
@@ -383,7 +398,10 @@ local function dress(p)
 	if list == nil or dressed[p] then
 		return
 	end
+	local isAztec = aztec(p)
 	for _, s in list do
+		s.shadow = SHADOW[s[1]] or s[1] == "pillar"
+		s[1] = themed(s[1], isAztec)
 		if #proto(s[1]) == 0 then
 			return -- modèle absent : on garde la pièce d'origine
 		end
@@ -408,6 +426,9 @@ local function dress(p)
 		end
 	end
 	local function update()
+		if dressed[p] ~= entry then
+			return -- salle rhabillée pour une autre Fouille
+		end
 		local t = p.Transparency
 		if
 			(p.Name == "Ceiling" or string.sub(p.Name, 1, 4) == "Lamp")
@@ -426,7 +447,7 @@ local function dress(p)
 		if entry.parts == nil then
 			entry.parts = {}
 			for _, s in list do
-				table.insert(entry.parts, spawnPiece(s[1], s[2], s[3], SHADOW[s[1]] or s[1] == "pillar"))
+				table.insert(entry.parts, spawnPiece(s[1], s[2], s[3], s.shadow))
 			end
 			if string.sub(p.Name, 1, 4) == "Wall" or p.Name == "Ceiling" then
 				table.insert(entry.parts, core(p))
@@ -443,14 +464,14 @@ local function dress(p)
 			s.fade(t)
 		end
 	end
-	entry.update = update
+	entry.update, entry.clear = update, clear
 	update()
 	if p.Name == "FrameTop" and entry.parts then
 		moving[p] = { entry = entry, rel = p.CFrame:ToObjectSpace(list[1][2]) }
 	end
 	p:GetPropertyChangedSignal("Transparency"):Connect(update)
 	p.AncestryChanged:Connect(function()
-		if not p:IsDescendantOf(workspace) then
+		if not p:IsDescendantOf(workspace) and dressed[p] == entry then
 			clear()
 			dressed[p] = nil
 		end
@@ -481,7 +502,12 @@ local function bossRoom(room)
 	if floor == nil then
 		return
 	end
-	bossRooms[room] = true
+	local placed = {} -- pièces et lampes de cette voûte : retirées si l'arène change de Fouille
+	bossRooms[room] = placed
+	local isAztec = aztec(floor)
+	local function put(name, ...)
+		table.insert(placed, spawnPiece(themed(name, isAztec), ...))
+	end
 	for _, piece in room:GetChildren() do
 		if
 			(piece.Name == "Ceiling" or string.sub(piece.Name, 1, 4) == "Lamp")
@@ -535,17 +561,17 @@ local function bossRoom(room)
 	end
 	for _, dir in { Vector3.xAxis, -Vector3.xAxis, Vector3.zAxis, -Vector3.zAxis } do
 		local base = CFrame.lookAlong(c + dir * 25 + Vector3.new(0, 15.6, 0), -dir)
-		spawnPiece("vault", base * CFrame.new(-12.5, 0, 0))
-		spawnPiece("vault", base * CFrame.new(12.5, 0, 0))
+		put("vault", base * CFrame.new(-12.5, 0, 0))
+		put("vault", base * CFrame.new(12.5, 0, 0))
 	end
 	for _, x in { -12.5, 12.5 } do
 		for _, z in { -12.5, 12.5 } do
-			spawnPiece("ceil", CFrame.new(c + Vector3.new(x, 28.5, z)))
+			put("ceil", CFrame.new(c + Vector3.new(x, 28.5, z)))
 		end
 	end
-	spawnPiece("sun", CFrame.lookAlong(c + Vector3.new(0, 16.4, -23.4), Vector3.zAxis))
-	spawnPiece("pedestal", CFrame.new(c + Vector3.new(0, 0, -20.4)), 1, true)
-	spawnPiece("sarcoRoyal", CFrame.lookAlong(c + Vector3.new(0, 2.6, -20.4), Vector3.zAxis), 1, true)
+	put("sun", CFrame.lookAlong(c + Vector3.new(0, 16.4, -23.4), Vector3.zAxis))
+	put("pedestal", CFrame.new(c + Vector3.new(0, 0, -20.4)), 1, true)
+	put("sarcoRoyal", CFrame.lookAlong(c + Vector3.new(0, 2.6, -20.4), Vector3.zAxis), 1, true)
 	local function lamp(at, color, bright, range)
 		local h = Instance.new("Part")
 		h.Anchored, h.CanCollide, h.CanQuery, h.Transparency, h.Size = true, false, false, 1, Vector3.one
@@ -554,21 +580,48 @@ local function bossRoom(room)
 		l.Color, l.Brightness, l.Range = color, bright, range
 		l.Parent = h
 		h.Parent = root
+		table.insert(placed, {
+			destroy = function()
+				h:Destroy()
+			end,
+		})
 	end
+	local side = if isAztec then Color3.fromRGB(92, 242, 140) else Color3.fromRGB(60, 230, 215)
 	lamp(Vector3.new(0, 21, -15), Color3.fromRGB(255, 205, 130), 0.7, 30)
 	lamp(Vector3.new(0, 19, 6), Color3.fromRGB(255, 214, 160), 0.45, 40)
 	lamp(Vector3.new(0, 9, -15), Color3.fromRGB(255, 220, 150), 0.4, 16)
-	lamp(Vector3.new(-18, 20, 14), Color3.fromRGB(60, 230, 215), 0.5, 30)
-	lamp(Vector3.new(18, 20, 14), Color3.fromRGB(60, 230, 215), 0.5, 30)
+	lamp(Vector3.new(-18, 20, 14), side, 0.5, 30)
+	lamp(Vector3.new(18, 20, 14), side, 0.5, 30)
 end
 
 -- Labyrinthe : on habille celui où se trouve le joueur
 local current
+local looks = {} -- arène -> habillage posé (les arènes d'Égypte servent aussi à la Fouille aztèque)
+local function undress(lab)
+	for p, entry in dressed do
+		if entry.clear and p:IsDescendantOf(lab) then
+			entry.clear()
+			dressed[p] = nil
+		end
+	end
+	for room, placed in bossRooms do
+		if room:IsDescendantOf(lab) then
+			for _, piece in placed do
+				piece.destroy()
+			end
+			bossRooms[room] = nil
+		end
+	end
+end
 local function dressLab(lab)
-	if current == lab then
+	local look = lab:GetAttribute("Look") or ""
+	if current == lab and looks[lab] == look then
 		return
 	end
-	current = lab
+	if looks[lab] ~= nil and looks[lab] ~= look then
+		undress(lab)
+	end
+	current, looks[lab] = lab, look
 	local n, list = 0, lab:GetDescendants()
 	local origin = player.Character and player.Character:GetPivot().Position or Vector3.zero
 	local far = {}
@@ -611,15 +664,34 @@ local LOOK = {
 	armor = { body = "c_armor", arms = { [1] = "c_armorL", [-1] = "c_armorR" }, pivot = Vector3.new(1.3, 3.8, 0) },
 	statue = { body = "c_statue", arms = { [1] = "c_statueL", [-1] = "c_statueR" }, pivot = Vector3.new(1.45, 5.45, 0) },
 	curator = { body = "c_curator", arms = { [1] = "c_cane", [-1] = "c_framearm" }, pivot = Vector3.new(2.0, 10.3, 0) },
+	-- Temple du Serpent : la tête du boss se lève et frappe comme un bras
+	serpent = { body = "zb_corps", arms = { [1] = "zb_tete" }, pivot = Vector3.new(0, 5.17, 1.23) },
+	jaguarScout = { body = "zp_petit" },
+	jaguarWarrior = {
+		body = "zj_corps",
+		arms = { [1] = "zj_arme", [-1] = "zj_bouclier" },
+		pivot = Vector3.new(1, 3.62, 0),
+	},
+	jaguarGuard = {
+		body = "zk_corps",
+		arms = { [1] = "zk_arme", [-1] = "zk_bouclier" },
+		pivot = Vector3.new(1.45, 4.63, 0),
+	},
 	anubis = { body = "boss", arms = { [1] = "bossBlade", [-1] = "bossFlame" }, pivot = Vector3.new(4.3, 13.2, 0) },
 }
-local byMesh = {}
-for id in LOOK do
+-- L'ennemi et le bras que dessine une pièce d'EnemyView (attributs posés par lui : deux ennemis peuvent partager un maillage de support)
+local function infoOf(p)
+	local id, side = p:GetAttribute("Enemy"), p:GetAttribute("Side")
 	local def = EnemyModels[id]
-	byMesh[def.body.mesh] = { id = id }
-	for _, arm in def.arms do
-		byMesh[arm.mesh] = { id = id, arm = arm, scale = def.scale }
+	if LOOK[id] == nil or def == nil then
+		return nil
 	end
+	for _, arm in def.arms do
+		if arm.side == side then
+			return { id = id, arm = arm, scale = def.scale }
+		end
+	end
+	return { id = id }
 end
 local bodies, arms = {}, {}
 local function watch(folder)
@@ -635,7 +707,7 @@ local function watch(folder)
 		if p.Name ~= "EnemyMesh" then
 			return
 		end
-		local info = byMesh[p.MeshId]
+		local info = infoOf(p)
 		if info == nil then
 			return
 		end
@@ -1429,12 +1501,20 @@ function StyleCView.start()
 
 	-- Pièces des Fouilles : préparées ensuite, pour ne pas s'arrêter en pleine partie
 	task.spawn(function()
+		local function later(name) -- Aile aztèque fermée : rien à charger
+			return not Wings.aztecOpen and string.match(name, "^[xz]") ~= nil
+		end
 		for name in StyleC.Pieces do
-			proto(name)
+			if not later(name) then
+				proto(name)
+			end
 		end
 		-- textures des monstres d'avance : sinon ils sont gris quelques secondes à la première rencontre
 		local samples = {}
 		local function want(name)
+			if later(name) then
+				return
+			end
 			for _, item in proto(name) do
 				table.insert(samples, item[1])
 			end

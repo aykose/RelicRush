@@ -9,9 +9,9 @@ H.test("Aile du Gouffre : meilleure par défaut, choix gardé s'il est débloqu�
 	H.eq(WingRules.best(10), "Egypt", "Rebirth 10 : Égypte")
 	H.eq(WingRules.lootWing(nil, 10), "Egypt", "sans choix : la meilleure")
 	H.eq(WingRules.lootWing("Classic", 10), "Classic", "choix Classique gardé")
-	H.eq(WingRules.lootWing("Egypt", 3), "Classic", "choix plus débloqué (Rebirth plus bas) : la meilleure")
+	H.eq(WingRules.lootWing("Egypt", 3), WingRules.best(3), "choix plus débloqué (Rebirth plus bas) : la meilleure")
 	H.eq(WingRules.lootWing("Prehistory", 99), "Egypt", "Aile désactivée : la meilleure")
-	H.eq(#WingRules.unlocked(10), 2, "deux Ailes débloquées")
+	H.eq(#WingRules.unlocked(10), if WingRules.get("Aztec").enabled then 3 else 2, "Ailes débloquées")
 	H.eq(WingRules.unlocked(10)[1], "Classic", "dans l'ordre")
 end)
 

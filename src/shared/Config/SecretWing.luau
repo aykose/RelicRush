@@ -39,6 +39,7 @@ SecretWing.Hints = {
 	secret_seed = "secret.hint.seed",
 	special_painting = "secret.hint.painting",
 	special_sarcophagus = "secret.hint.sarcophagus",
+	special_calendar = "secret.hint.calendar",
 	special_curator = "secret.hint.curator",
 } :: { [string]: string }
 

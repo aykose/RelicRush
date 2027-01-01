@@ -40,10 +40,10 @@ H.test("Config du Gouffre valide", function()
 	H.eq(PitRules.columnCount(), 253, "colonnes d'un disque de rayon 9 (6 -> 9 le 2026-12-21)")
 end)
 
-H.test("Sites : Aztèque désactivé, Classique et Égypte actifs", function()
+H.test("Sites : Classique et Égypte actifs, Aztèque selon son interrupteur", function()
 	H.ok(PitRules.getSite("Classic") ~= nil, "Classique")
 	H.ok(PitRules.getSite("Egypt") ~= nil, "Égypte")
-	H.ok(PitRules.getSite("Aztec") == nil, "Aztèque pas encore")
+	H.eq(PitRules.getSite("Aztec") ~= nil, H.shared("Config/Wings").aztecOpen, "Aztèque")
 	H.ok(PitRules.getSite(42) == nil, "type refusé")
 end)
 
@@ -216,36 +216,36 @@ end)
 
 H.test("Site du Gouffre : moyenne des Ailes des joueurs, égalité vers le bas", function()
 	local PitRules = H.shared("PitRules")
+	local aztec = H.shared("WingRules").get("Aztec")
+	local wasOpen = aztec.enabled
+	aztec.enabled = false -- la règle de la moyenne seule (l'Aztèque a son test plus bas)
 	H.eq(PitRules.siteForPlayers({}).id, "Classic", "personne : Classique")
 	H.eq(PitRules.siteForPlayers({ "Egypt", "Egypt" }).id, "Egypt", "tous Égypte")
 	H.eq(PitRules.siteForPlayers({ "Classic", "Egypt" }).id, "Classic", "1 et 2 : égalité, vers le bas")
 	H.eq(PitRules.siteForPlayers({ "Classic", "Egypt", "Egypt" }).id, "Egypt", "moyenne 1,67 : Égypte")
 	H.eq(PitRules.siteForPlayers({ "Classic", "Classic", "Egypt" }).id, "Classic", "moyenne 1,33 : Classique")
-	H.eq(
-		PitRules.siteForPlayers({ "Aztec", "Aztec" }).id,
-		"Egypt",
-		"Site Aztèque désactivé : le plus haut actif en dessous"
-	)
+	H.eq(PitRules.siteForPlayers({ "Aztec", "Aztec" }).id, "Classic", "Aile Aztèque coupée : elle ne compte pas")
+	aztec.enabled = wasOpen
 end)
 
 H.test("Site facile (Aztèque) : un seul joueur avec l'Aile suffit, jamais sans lui", function()
 	local PitRules = H.shared("PitRules")
 	local Wings = H.shared("Config/Wings")
-	local site, aztec, egypt
+	local site, aztec
 	for _, s in Pit.Sites do
 		site = if s.id == "Aztec" then s else site
 	end
 	for _, w in Wings.List do
 		aztec = if w.id == "Aztec" then w else aztec
-		egypt = if w.id == "Egypt" then w else egypt
 	end
-	local enabled, a, e = site.enabled, aztec.order, egypt.order
-	site.enabled, aztec.order, egypt.order = true, 2, 3 -- comme à la sortie : l'Aztèque avant l'Égypte
+	H.eq(site.enabled, aztec.enabled, "un seul interrupteur")
+	local enabled = site.enabled
+	site.enabled, aztec.enabled = true, true -- comme à la sortie
 	local one = PitRules.siteForPlayers({ "Classic", "Classic", "Classic", "Classic", "Aztec" }).id
 	local none = PitRules.siteForPlayers({ "Classic", "Classic" }).id
 	local all = PitRules.siteForPlayers({ "Egypt", "Egypt" }).id
 	local mixed = PitRules.siteForPlayers({ "Classic", "Classic", "Classic", "Egypt" }).id
-	site.enabled, aztec.order, egypt.order = enabled, a, e
+	site.enabled, aztec.enabled = enabled, enabled
 	H.eq(one, "Aztec", "1 joueur sur 5")
 	H.eq(none, "Classic", "personne n'a l'Aile")
 	H.eq(all, "Egypt", "tous en Égypte : Égypte")
@@ -304,7 +304,7 @@ H.test("Tombeau : Fouille de l'Aile, compte à rebours de l'équipe", function()
 	local ExpeditionRules = H.shared("ExpeditionRules")
 	H.eq((DigRules.tombDigFor("Classic") :: any).id, "Classic", "Classique")
 	H.eq((DigRules.tombDigFor("Egypt") :: any).id, "Egypt", "Égypte")
-	H.eq((DigRules.tombDigFor("Aztec") :: any).id, "Classic", "Aile sans Fouille : repli Classique")
+	H.eq((DigRules.tombDigFor("Prehistory") :: any).id, "Classic", "Aile sans Fouille : repli Classique")
 	H.eq(ExpeditionRules.queueLeft(100, 100), 20, "20 s au départ")
 	H.eq(ExpeditionRules.queueLeft(100, 112.5), 8, "arrondi au-dessus")
 	H.eq(ExpeditionRules.queueLeft(100, 200), 0, "jamais négatif")

@@ -44,6 +44,23 @@ DigLooks.List = {
 		mapLine = Color3.fromRGB(75, 36, 19),
 		mapHall = Color3.fromRGB(185, 140, 91),
 	},
+	-- Pierre à pans coupés, rouge et jade
+	Aztec = {
+		power = "dig_macuahuitl",
+		dodge = "dig_sandal",
+		boss = "dig_serpent",
+		relic = "dig_calendar",
+		buttonRadius = 0.18,
+		buttonTop = Color3.fromRGB(70, 190, 140),
+		buttonBottom = Color3.fromRGB(26, 104, 74),
+		buttonRim = Color3.fromRGB(14, 62, 46),
+		outline = Color3.fromRGB(10, 36, 28),
+		cardBack = Color3.fromRGB(194, 58, 53),
+		cardStripe = Color3.fromRGB(112, 24, 28),
+		mapRadius = 0.12,
+		mapLine = Color3.fromRGB(30, 58, 46),
+		mapHall = Color3.fromRGB(154, 156, 126),
+	},
 	Egypt = {
 		power = "dig_khopesh",
 		dodge = "dig_sandal",

@@ -36,13 +36,17 @@ H.test("Mutations : couples découverts, publiés et relus", function()
 end)
 
 H.test("Mutations : sauvegarde nettoyée", function()
-	local clean = CodexRules.cleanMutations({ Marble = { [classic] = true, inconnue = true }, Sand = true, x = { [classic] = true } })
+	local clean = CodexRules.cleanMutations({
+		Marble = { [classic] = true, inconnue = true },
+		Sand = true,
+		x = { [classic] = true },
+	})
 	H.eq(CodexRules.encodeMutations(clean), "Marble=" .. classic, "seuls les couples connus restent")
 	H.eq(next(CodexRules.cleanMutations(nil)), nil, "ancienne sauvegarde sans le champ")
 end)
 
 H.test("Mutations : choix du menu par Aile", function()
-	for _, wing in { "Classic", "Egypt" } do
+	for _, wing in { "Classic", "Aztec", "Egypt" } do
 		local list = CodexRules.mutationChoices(wing, {})
 		H.eq(#list, 4, "4 mutations")
 		H.ok(list[1].chance > list[4].chance, "de la plus fréquente à la plus rare")

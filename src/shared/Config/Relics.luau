@@ -25,6 +25,8 @@ export type Item = {
 	obtainable: boolean?, -- false : ne tombe jamais sur le tapis ni en caisse (récompense spéciale, ex. Rebirth 30)
 }
 
+local Wings = require(game:GetService("ReplicatedStorage").Shared.Config.Wings)
+
 local Relics = {}
 
 Relics.Rarities = {
@@ -427,5 +429,16 @@ Relics.Items = {
 		obtainable = false,
 	},
 } :: { Item }
+
+-- « Le Calendrier d'or » (relique de la Fouille aztèque) : absent du Catalogue tant que l'Aile est secrète.
+if Wings.aztecOpen then
+	table.insert(Relics.Items, {
+		id = "special_calendar",
+		wing = "Special",
+		rarity = "Epic",
+		nameKey = "relic.special_calendar",
+		obtainable = false,
+	})
+end
 
 return Relics

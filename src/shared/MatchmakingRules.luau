@@ -19,11 +19,11 @@ export type Room = {
 	code: string?, -- code d'accès d'un serveur réservé (nil = serveur public, joint par JobId)
 }
 
--- Palier d'un niveau de Rebirth : nombre d'Ailes ACTIVES débloquées (au moins 1).
+-- Palier d'un niveau de Rebirth : nombre d'Ailes ACTIVES débloquées (au moins 1), sans celles qui gardent les mêmes serveurs (Aztèque).
 function MatchmakingRules.bracketFor(rebirths: number): number
 	local count = 0
 	for _, wing in Wings.List do
-		if WingRules.isUnlocked(wing.id, rebirths) then
+		if not wing.sameServers and WingRules.isUnlocked(wing.id, rebirths) then
 			count += 1
 		end
 	end

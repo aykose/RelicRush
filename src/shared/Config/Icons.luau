@@ -54,6 +54,9 @@ Icons.Ids = {
 	-- Fouilles (2026-12-27, tools/blender/ui_icons_digs.py) : une version par Fouille, choisie par Config/DigLooks.
 	dig_sword = "rbxassetid://96528712615187",
 	dig_khopesh = "rbxassetid://103580198569705",
+	dig_macuahuitl = "rbxassetid://116626925531230",
+	dig_serpent = "rbxassetid://120686365543549",
+	dig_calendar = "rbxassetid://112871623594716",
 	dig_boot = "rbxassetid://127637075560740",
 	dig_sandal = "rbxassetid://139405258968564",
 	dig_ghost = "rbxassetid://119591902887550",

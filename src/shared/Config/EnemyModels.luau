@@ -186,4 +186,29 @@ local EnemyModels: { [string]: EnemyModel } = {
 	},
 }
 
+-- Fouille AZTÈQUE : mêmes supports que la Classique (ils portent l'animation, invisibles) ; StyleCView pose dessus les guerriers jaguars et le serpent.
+local armor, statue, bust, curator = EnemyModels.armor, EnemyModels.statue, EnemyModels.bust, EnemyModels.curator
+EnemyModels.jaguarScout = { scale = 2.3, body = bust.body, arms = {}, texture = bust.texture, raise = 0, stride = 0 }
+EnemyModels.jaguarWarrior =
+	{ scale = 4.5, body = armor.body, arms = armor.arms, texture = armor.texture, raise = 1.5, stride = 0.35 }
+EnemyModels.jaguarGuard =
+	{ scale = 6.1, body = statue.body, arms = statue.arms, texture = statue.texture, raise = 1.4, stride = 0.25 }
+-- Le serpent n'a qu'un « bras » : son cou, qui se dresse à l'annonce et s'abat.
+EnemyModels.serpent = {
+	scale = 7.6,
+	body = curator.body,
+	arms = {
+		{
+			mesh = curator.arms[1].mesh,
+			size = curator.arms[1].size,
+			rel = Vector3.new(0, 0.2, 0),
+			pivot = Vector3.zero,
+			side = 1,
+		},
+	},
+	texture = curator.texture,
+	raise = 0.5,
+	stride = 0.07,
+}
+
 return EnemyModels

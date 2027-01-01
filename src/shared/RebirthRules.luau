@@ -10,6 +10,7 @@ local RebirthConfig = require(ReplicatedStorage.Shared.Config.Rebirth)
 local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local Relics = require(ReplicatedStorage.Shared.Config.Relics)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
+local WingRules = require(ReplicatedStorage.Shared.WingRules)
 local Wings = require(ReplicatedStorage.Shared.Config.Wings)
 
 local RebirthRules = {}
@@ -356,6 +357,24 @@ function RebirthRules.isRequiredItem(itemId: string, currentLevel: number): bool
 		end
 	end
 	return false
+end
+
+-- Aile à choisir pour trouver ce qui manque au prochain Rebirth, nil si l'Aile actuelle convient (ou si l'autre n'est pas débloquée).
+function RebirthRules.wingToChoose(evaluation: Evaluation, currentWing: string, rebirths: number): string?
+	local wanted: string? = nil
+	for _, entry in evaluation.items do
+		local item = if entry.item ~= nil and not entry.have then RelicInfo.getItem(entry.item) else nil
+		if item ~= nil then
+			if item.wing == currentWing then
+				return nil -- il reste quelque chose à trouver ici
+			end
+			wanted = wanted or item.wing
+		end
+	end
+	if wanted == nil and evaluation.setHave < evaluation.setNeed then
+		wanted = evaluation.setWing
+	end
+	return if wanted ~= nil and wanted ~= currentWing and WingRules.isUnlocked(wanted, rebirths) then wanted else nil
 end
 
 -- Aile débloquée en gagnant ce niveau de Rebirth (hors Égypte, dès le départ), nil sinon.

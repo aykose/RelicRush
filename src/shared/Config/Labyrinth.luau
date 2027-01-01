@@ -145,11 +145,12 @@ export type Variant = {
 	openRooms: boolean?,
 	pieces: number?, -- morceaux de la relique de la Fouille cachés par expédition ; nil = aucun
 	-- Où les cacher : derrière un meuble (HidingProps), dans les salles à fouiller en Classique ; en Égypte (labyrinthe tiré d'une graine), un morceau par
-	-- salle de passage, d'abord hors du chemin du boss (LabyrinthRules.pieceRoomIds). `pieceStyle` : l'allure du morceau ("painting" ou "sarcophagus").
+	-- salle de passage, d'abord hors du chemin du boss (LabyrinthRules.pieceRoomIds). `pieceStyle` : l'allure du morceau ("painting", "sarcophagus" ou "calendar").
 	pieceStyle: string?,
 }
 Labyrinth.Variants = {
 	normal = { maze = Labyrinth.Maze, optional = Labyrinth.Optional, pieces = 3, pieceStyle = "sarcophagus" },
+	aztec = { maze = Labyrinth.Maze, optional = Labyrinth.Optional, pieces = 3, pieceStyle = "calendar" },
 	tutorial = { maze = Labyrinth.TutorialMaze, optional = {} :: { string } },
 	classic = {
 		maze = Labyrinth.ClassicMaze,

@@ -140,6 +140,8 @@ local function makeVisual(
 		end
 		local mesh = template:Clone()
 		mesh.Name = "EnemyMesh"
+		mesh:SetAttribute("Enemy", string.sub(view.part.Name, 7)) -- « Enemy_<type> » : StyleCView pose son modèle dessus
+		mesh:SetAttribute("Side", side)
 		mesh.Size = size
 		mesh.TextureID = texture
 		mesh.Color = WHITE
