@@ -228,6 +228,30 @@ H.test("Site du Gouffre : moyenne des Ailes des joueurs, égalité vers le bas",
 	)
 end)
 
+H.test("Site facile (Aztèque) : un seul joueur avec l'Aile suffit, jamais sans lui", function()
+	local PitRules = H.shared("PitRules")
+	local Wings = H.shared("Config/Wings")
+	local site, aztec, egypt
+	for _, s in Pit.Sites do
+		site = if s.id == "Aztec" then s else site
+	end
+	for _, w in Wings.List do
+		aztec = if w.id == "Aztec" then w else aztec
+		egypt = if w.id == "Egypt" then w else egypt
+	end
+	local enabled, a, e = site.enabled, aztec.order, egypt.order
+	site.enabled, aztec.order, egypt.order = true, 2, 3 -- comme à la sortie : l'Aztèque avant l'Égypte
+	local one = PitRules.siteForPlayers({ "Classic", "Classic", "Classic", "Classic", "Aztec" }).id
+	local none = PitRules.siteForPlayers({ "Classic", "Classic" }).id
+	local all = PitRules.siteForPlayers({ "Egypt", "Egypt" }).id
+	local mixed = PitRules.siteForPlayers({ "Classic", "Classic", "Classic", "Egypt" }).id
+	site.enabled, aztec.order, egypt.order = enabled, a, e
+	H.eq(one, "Aztec", "1 joueur sur 5")
+	H.eq(none, "Classic", "personne n'a l'Aile")
+	H.eq(all, "Egypt", "tous en Égypte : Égypte")
+	H.eq(mixed, "Aztec", "un Égyptien chez les débutants : jamais les blocs x45")
+end)
+
 H.test("Tombeau : seuil selon les joueurs, annonce, ouverture forcée après 1 h, puits central", function()
 	local PitRules = H.shared("PitRules")
 	local near = function(a, b)

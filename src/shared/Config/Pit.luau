@@ -400,8 +400,8 @@ Pit.Sites = {
 		id = "Aztec", -- Aile 3 proposée (refonte, section 10) : reliques à créer avant de l'activer
 		wing = "Aztec",
 		enabled = false,
-		healthScale = 1800,
-		coinScale = 1800,
+		healthScale = 1, -- aussi facile que le Classique : un seul joueur avec l'Aile suffit pour l'afficher (PitRules.siteForPlayers)
+		coinScale = 1,
 		nameKeys = {
 			"pit.aztec.1",
 			"pit.aztec.2",

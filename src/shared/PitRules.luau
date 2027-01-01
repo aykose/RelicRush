@@ -79,17 +79,19 @@ end
 -- arrondie au plus proche, et vers le bas en cas d'égalité (on protège les débutants : un Site trop dur, c'est des blocs 45 fois plus solides).
 -- Le matchmaking regroupe déjà par palier ; la moyenne règle les serveurs mélangés (un ami d'un autre palier, un Rebirth en pleine partie).
 -- `wingIds` : la meilleure Aile de chaque joueur. Renvoie le Site actif dont l'Aile a le rang le plus haut sans dépasser la moyenne.
+-- Exception (01/01/2027) : un Site pas plus dur que le Classique (healthScale 1) s'affiche dès qu'UN joueur a atteint son Aile.
 function PitRules.siteForPlayers(wingIds: { string }): Pit.Site
 	local orderOf: { [string]: number } = {}
 	for _, wing in Wings.List do
 		orderOf[wing.id] = wing.order
 	end
-	local total, count = 0, 0
+	local total, count, highest = 0, 0, 1
 	for _, id in wingIds do
 		local order = orderOf[id]
 		if order ~= nil then
 			total += order
 			count += 1
+			highest = math.max(highest, order)
 		end
 	end
 	local target = if count > 0 then math.ceil(total / count - 0.5) else 1
@@ -97,7 +99,8 @@ function PitRules.siteForPlayers(wingIds: { string }): Pit.Site
 	local bestOrder = -math.huge
 	for _, candidate in Pit.Sites do
 		local order = orderOf[candidate.wing]
-		if candidate.enabled and order ~= nil and order <= target and order > bestOrder then
+		local limit = if candidate.healthScale <= 1 then highest else target
+		if candidate.enabled and order ~= nil and order <= limit and order > bestOrder then
 			best, bestOrder = candidate, order
 		end
 	end
