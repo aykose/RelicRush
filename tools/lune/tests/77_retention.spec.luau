@@ -88,15 +88,26 @@ end
 
 H.test("Objectifs : départ, ancien joueur, Rebirth, sauvegarde abîmée", function()
 	H.eq(GoalRules.firstOpen(facts({ restored = 1 })), 1)
-	H.eq(GoalRules.firstOpen(facts({ restored = 5, pickaxe = 3 })), 3, "objectifs déjà faits : passés sans cadeau")
+	H.eq(GoalRules.firstOpen(facts({ restored = 5, pickaxe = 3 })), 4, "objectifs déjà faits : passés sans cadeau")
 	H.eq(
 		GoalRules.firstOpen(facts({ restored = 50, pickaxe = 1, rebirths = 1, crates = 2, nightPlaced = true })),
 		GoalRules.finished
 	)
-	H.eq(GoalRules.progress(Goals.List[1], facts({ restored = 99 })), 3, "jamais 99 / 3")
+	H.eq(GoalRules.progress(Goals.List[2], facts({ restored = 99 })), 3, "jamais 99 / 3")
 	H.eq(GoalRules.sanitize(nil).step, 0)
 	H.eq(GoalRules.sanitize({ step = 0 / 0 }).step, 0)
 	H.eq(GoalRules.sanitize({ step = 99 }).step, GoalRules.finished)
+	-- Gangue de nuit passée en premier : une vieille sauvegarde (sans `order`) garde son objectif, une seule fois.
+	H.eq(GoalRules.newState().order, nil, "Reconcile ne doit pas marquer une vieille sauvegarde")
+	H.eq(GoalRules.sanitize({ step = 0 }).step, 0)
+	local moved = GoalRules.sanitize({ step = 2 })
+	H.eq(Goals.List[moved.step].id, "pickaxe")
+	H.eq(GoalRules.sanitize(moved).step, moved.step, "jamais décalée deux fois")
+	H.eq(GoalRules.sanitize({ step = 6 }).step, GoalRules.finished)
+	-- Ignorée, elle ne bloque pas la suite ; posée, elle est réussie et non passée.
+	H.eq(GoalRules.isSkipped(Goals.List[1], facts({ restored = 2 })), false)
+	H.eq(GoalRules.isSkipped(Goals.List[1], facts({ restored = 3 })), true)
+	H.eq(GoalRules.isSkipped(Goals.List[1], facts({ restored = 3, nightPlaced = true })), false)
 end)
 
 H.test("Objectifs : chaque ligne est complète", function()
@@ -123,7 +134,7 @@ H.test("Gangue de nuit : phases, première Épique, horloge truquée", function(
 	H.eq(at, 1000 + Night.hours * 3600)
 	H.eq(NightRules.phase(s, at - 1), "sleeping")
 	H.eq(NightRules.phase(s, at), "ready")
-	H.eq(NightRules.rarity(s, 0), "Epic", "promise sur la carte")
+	H.eq(NightRules.rarity(s, 0), "Epic", "promise dans le message de la pose")
 	s.opened = 1
 	H.eq(NightRules.rarity(s, 0), "Rare")
 	H.eq(NightRules.rarity(s, 0.9999), "Legendary")
@@ -172,17 +183,17 @@ H.test("Boutons présentés un par un, au bon moment", function()
 	H.eq(nextId({ bag = 1, seen = { g_bag = true } }), nil, "une seule Gangue : on ne renvoie pas au musée")
 	H.eq(nextId({ bag = 2, seen = { g_bag = true } }), "g_home")
 	H.eq(nextId({ bag = 2, atHome = true, seen = { g_bag = true, g_home = true } }), "g_workshop")
-	H.eq(nextId({ goal = 2, canBuyPickaxe = true }), "g_tools")
-	H.eq(nextId({ goal = 2, canBuyPickaxe = true, working = 1 }), nil, "Outils attend la fin des restaurations")
-	H.eq(nextId({ goal = 2, canBuyPickaxe = true, cards = true }), nil, "Outils attend la fermeture des cartes")
+	H.eq(nextId({ goal = 3, canBuyPickaxe = true }), "g_tools")
+	H.eq(nextId({ goal = 3, canBuyPickaxe = true, working = 1 }), nil, "Outils attend la fin des restaurations")
+	H.eq(nextId({ goal = 3, canBuyPickaxe = true, cards = true }), nil, "Outils attend la fermeture des cartes")
 	H.eq(
-		nextId({ goal = 2, canBuyPickaxe = true, working = 1, toolsWait = Guide.ToolsMaxWait }),
+		nextId({ goal = 3, canBuyPickaxe = true, working = 1, toolsWait = Guide.ToolsMaxWait }),
 		"g_tools",
 		"jamais bloqué"
 	)
-	H.eq(GuideRules.isShown("g_tools", ctx({ goal = 2, canBuyPickaxe = true, working = 1 })), false)
-	H.eq(nextId({ goal = 2, giftReady = true }), nil)
-	H.eq(nextId({ goal = 3, giftReady = true }), "g_gifts")
+	H.eq(GuideRules.isShown("g_tools", ctx({ goal = 3, canBuyPickaxe = true, working = 1 })), false)
+	H.eq(nextId({ goal = 3, giftReady = true }), nil)
+	H.eq(nextId({ goal = 4, giftReady = true }), "g_gifts")
 	H.eq(nextId({ bag = 3, tutorialDone = false }), nil, "jamais pendant le tutoriel")
 	H.eq(nextId({ bag = 3, rebirths = 1 }), nil, "jamais un ancien joueur")
 	H.eq(nextId({ bag = 3, goal = #Goals.List + 1 }), nil)
@@ -202,8 +213,14 @@ H.test("Écran d'un débutant : seulement les boutons utiles ; ancien joueur : t
 	end
 	H.eq(GuideRules.isShown("g_bag", ctx({ bag = 1 })), true, "utile : affiché même si le voile attend")
 	H.eq(GuideRules.isShown("g_bag", ctx({ seen = { g_bag = true } })), true)
-	H.eq(GuideRules.wantsPit(ctx({})), true)
-	H.eq(GuideRules.wantsPit(ctx({ working = 1 })), false, "une relique se restaure : on ne le renvoie pas creuser")
+	H.eq(GuideRules.wantsNight(ctx({})), true)
+	H.eq(GuideRules.wantsPit(ctx({})), false, "d'abord la Gangue de nuit")
+	H.eq(GuideRules.wantsPit(ctx({ goal = 2 })), true)
+	H.eq(
+		GuideRules.wantsPit(ctx({ goal = 2, working = 1 })),
+		false,
+		"une relique se restaure : on ne le renvoie pas creuser"
+	)
 	H.eq(GuideRules.wantsPit(ctx({ goal = 3 })), false)
 end)
 

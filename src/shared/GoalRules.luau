@@ -6,7 +6,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Goals = require(ReplicatedStorage.Shared.Config.Goals)
 
-export type State = { step: number } -- 0 = jamais commencé, #Goals.List + 1 = tout est fini
+export type State = {
+	step: number, -- 0 = jamais commencé, #Goals.List + 1 = tout est fini
+	order: number?, -- version de l'ordre de Goals.List, écrite par sanitize. Absente de newState : sinon Reconcile la donnerait aux vieilles sauvegardes
+}
 
 export type Facts = {
 	restored: number, -- Gangues restaurées dans la vie du compte
@@ -20,6 +23,8 @@ local GoalRules = {}
 
 GoalRules.finished = #Goals.List + 1
 
+local ORDER = 2 -- 2 (2027-01-01) : la Gangue de nuit passe de la 5e à la 1re place
+
 function GoalRules.newState(): State
 	return { step = 0 }
 end
@@ -27,9 +32,12 @@ end
 function GoalRules.sanitize(raw: any): State
 	local step = if type(raw) == "table" then raw.step else nil
 	if type(step) ~= "number" or step ~= step then
-		return GoalRules.newState()
+		return { step = 0, order = ORDER }
 	end
-	return { step = math.clamp(math.floor(step), 0, GoalRules.finished) }
+	if raw.order ~= ORDER and step >= 1 then
+		step += 1 -- même objectif qu'avant, à sa nouvelle place : aucun cadeau en double
+	end
+	return { step = math.clamp(math.floor(step), 0, GoalRules.finished), order = ORDER }
 end
 
 -- Avancement d'un objectif, jamais plus que sa cible.
@@ -51,10 +59,15 @@ function GoalRules.isDone(goal: Goals.Goal, facts: Facts): boolean
 	return GoalRules.progress(goal, facts) >= goal.target
 end
 
+-- Laissé de côté : le joueur a continué sans le faire (Goal.skipAt).
+function GoalRules.isSkipped(goal: Goals.Goal, facts: Facts): boolean
+	return goal.skipAt ~= nil and facts.restored >= goal.skipAt and not GoalRules.isDone(goal, facts)
+end
+
 -- Premier objectif au début : ceux qu'un ancien joueur a déjà faits sont passés SANS cadeau (sinon il recevrait tout d'un coup).
 function GoalRules.firstOpen(facts: Facts): number
 	for index, goal in Goals.List do
-		if not GoalRules.isDone(goal, facts) then
+		if not GoalRules.isDone(goal, facts) and not GoalRules.isSkipped(goal, facts) then
 			return index
 		end
 	end

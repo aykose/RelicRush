@@ -7,7 +7,7 @@ local Night = {}
 
 Night.hours = 10 -- posée le soir, prête le lendemain matin
 
-Night.firstRarity = "Epic" -- la toute première : promise sur la carte « À demain », donc garantie
+Night.firstRarity = "Epic" -- la toute première : promise dans le message de la pose (night.placedFirst), donc garantie
 
 -- Les suivantes : tirage du serveur À L'OUVERTURE, en pourcentage (somme 100).
 Night.Odds = {

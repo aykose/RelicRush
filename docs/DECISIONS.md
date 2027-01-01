@@ -1408,17 +1408,18 @@ Choix du propriétaire entre le masque et le sarcophage : le sarcophage.
 - 2026-12-31 (idées validées par le propriétaire : la moitié des arrivés de la pub partait avant une minute, et personne ne revenait) : RÉTENTION, trois ajouts.
   (1) Départ au bord du Gouffre (`Pit.Start`, `PitRules.startAngle`), pas dans le musée ; la toute première Gangue s'ouvre SUR PLACE, relique Rare au moins, portée
   au-dessus de la tête et exposée en entrant au musée, sans restauration (`gangue.opened`). Remplace la première Gangue Commune.
-  (2) Cinq objectifs après le tutoriel (`Config/Goals`, `GoalService`, `GoalUI`) : 3 reliques, pioche, 8 reliques, caisse, Gangue de nuit ; un cadeau à chaque fois.
+  (2) Cinq objectifs après le tutoriel (`Config/Goals`, `GoalService`, `GoalUI`) : Gangue de nuit, 3 reliques, pioche, 8 reliques, caisse ; un cadeau à chaque fois.
+  2027-01-01 : la Gangue de nuit passe de la 5e à la 1re place (17 tutoriels finis, 1 seule pose). Ignorée, elle est passée à 3 reliques. Vieilles sauvegardes : `GoalRules.sanitize`.
   Un ancien joueur passe sans cadeau ceux qu'il a déjà faits. Pendant ce temps : pas de ligne « Objectif » sous les pièces, pas d'astuce « calme » (`Tutorial.Hints`).
   (3) Gangue de nuit (`Config/Night`, `NightService`, `NightView`) : socle à l'entrée du musée, s'ouvre 10 h après, même hors ligne. Première : Épique ; ensuite
-  Rare 70 %, Épique 26 %, Légendaire 4 %. À la première pose, carte « À demain ! » avec la caisse gratuite du jour 2. Pas de bouton à l'écran.
+  Rare 70 %, Épique 26 %, Légendaire 4 %. À la pose, un message court (« Elle s'ouvre dans 10 h… »), pas de carte « À demain ! » (sa demande, 2027-01-01). Pas de bouton à l'écran.
 - 2026-12-31 (demande du propriétaire : « rien n'explique les boutons », sans rallonger le tutoriel ni charger le téléphone) : BOUTONS PRÉSENTÉS UN PAR UN
   (`Config/Guide`, `GuideRules`, `client/Guide`). Voile sombre, vrai bouton éclairé, une phrase ; toucher le bouton fait son action. Ordre : Sac, Musée, Atelier,
   Outils, Cadeaux, chacun quand il devient utile (Outils attend que toutes les reliques soient restaurées et leurs
   cartes fermées, 60 s au plus). « Plus tard » après 3 s, fermeture seule après 25 s. Une fois par compte ; jamais après un Rebirth ou les 5 objectifs,
-  ni pendant la Nuit des Voleurs ou une Fouille. Un débutant ne voit pas un bouton avant qu'il serve ; Amis et Dynamite à l'objectif 3, quêtes à l'objectif 4.
+  ni pendant la Nuit des Voleurs ou une Fouille. Un débutant ne voit pas un bouton avant qu'il serve ; Amis et Dynamite à l'objectif 4, quêtes à l'objectif 5.
   La fenêtre du cadeau du jour ne s'ouvre plus seule dans la partie du tutoriel. Téléphone : une seule ligne d'ambiance en haut (Nuit des Voleurs > Tombeau >
-  Ferveur > événement, `ScreenFlow`). Chevrons vers le Gouffre pendant le premier objectif si le joueur n'a rien en cours.
+  Ferveur > événement, `ScreenFlow`). Chevrons vers le socle de la Gangue de nuit pendant le 1er objectif, puis vers le Gouffre pendant le 2e si le joueur n'a rien en cours.
 - 2026-12-31 (demande du propriétaire : le bandeau de la Nuit des Voleurs encombrait l'écran) : 5 min avant (au lieu de 10), l'annonce est un panneau
   au-dessus du Gouffre, rien à l'écran. À 1 min, puis au début : message de 6 s, ensuite une pastille avec le temps. Ni la Nuit ni son annonce ne doivent
   tomber entre le grand compte à rebours et la fin du bonus de minuit : garanti par les horaires, vérifié par un test.

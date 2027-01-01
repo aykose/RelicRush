@@ -30,7 +30,7 @@ end
 
 -- L'objectif « Améliore ta pioche » est là et le joueur a les pièces.
 function GuideRules.toolsWanted(ctx: Context): boolean
-	return ctx.goal >= 2 and ctx.canBuyPickaxe
+	return ctx.goal >= 3 and ctx.canBuyPickaxe
 end
 
 -- Ce bouton est-il utile maintenant ?
@@ -80,9 +80,14 @@ function GuideRules.isShown(id: string, ctx: Context): boolean
 	return ctx.seen[id] == true or GuideRules.isDue(id, ctx)
 end
 
--- Rien dans le sac ni sur les tables pendant le premier objectif : le chemin au sol mène au Gouffre.
+-- Premier objectif, la Gangue de nuit : le chemin au sol mène à son socle.
+function GuideRules.wantsNight(ctx: Context): boolean
+	return GuideRules.isBeginner(ctx) and ctx.goal == 1
+end
+
+-- Rien dans le sac ni sur les tables pendant l'objectif « 3 reliques » : le chemin au sol mène au Gouffre.
 function GuideRules.wantsPit(ctx: Context): boolean
-	return GuideRules.isBeginner(ctx) and ctx.goal == 1 and ctx.bag == 0 and ctx.working == 0
+	return GuideRules.isBeginner(ctx) and ctx.goal == 2 and ctx.bag == 0 and ctx.working == 0
 end
 
 return GuideRules

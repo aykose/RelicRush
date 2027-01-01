@@ -132,7 +132,11 @@ function GoalUI.start()
 		local step = number("GoalStep")
 		local progress = number("GoalProgress")
 		if lastStep ~= nil and lastStep > 0 and step == lastStep + 1 then
-			waiting = Goals.List[lastStep]
+			local passed = Goals.List[lastStep]
+			-- La Gangue de nuit peut être passée sans être posée (Goal.skipAt) : rien à fêter.
+			if passed.measure ~= "night" or number("NightReadyAt") > 0 then
+				waiting = passed
+			end
 		end
 		lastStep = step
 		local done = waiting

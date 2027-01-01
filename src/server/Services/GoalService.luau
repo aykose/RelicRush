@@ -62,6 +62,10 @@ local function update(player: Player)
 		end
 	end
 	local goal = Goals.List[data.goals.step]
+	if goal ~= nil and GoalRules.isSkipped(goal, facts) then
+		data.goals.step += 1
+		goal = Goals.List[data.goals.step]
+	end
 	if
 		goal ~= nil
 		and GoalRules.isDone(goal, facts)

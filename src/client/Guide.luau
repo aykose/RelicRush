@@ -126,9 +126,13 @@ function Guide.setGiftReady(ready: boolean)
 	giftReady = ready
 end
 
--- Premier objectif, rien en cours : le chemin au sol mène au Gouffre (TutorialUI).
-function Guide.wantsPit(): boolean
-	return mine ~= nil and GuideRules.wantsPit(context())
+-- Où mène le chemin au sol après le tutoriel (TutorialUI) : "night" (socle de la Gangue de nuit), "dig" (Gouffre) ou nil.
+function Guide.pathStep(): string?
+	if mine == nil then
+		return nil
+	end
+	local ctx = context()
+	return if GuideRules.wantsNight(ctx) then "night" elseif GuideRules.wantsPit(ctx) then "dig" else nil
 end
 
 local function onScreen(object: GuiObject): boolean

@@ -6,6 +6,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Night = require(ReplicatedStorage.Shared.Config.Night)
 local NightRules = require(ReplicatedStorage.Shared.NightRules)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
@@ -84,6 +85,8 @@ local function handleAction(player: Player, action: any)
 		data.night.startedAt = now
 		publish(player)
 		NightNotifier.schedule(player, NightRules.readyAt(data.night))
+		Remotes.get(Remotes.Names.Notify)
+			:FireClient(player, if data.night.opened == 0 then "night.placedFirst" else "night.empty", Night.hours)
 		AnalyticsHub.event(player, "NightPlaced", data.night.opened + 1)
 	elseif phase == "ready" then
 		open(player, data)

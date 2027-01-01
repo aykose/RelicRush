@@ -25,10 +25,10 @@ Guide.HomeBag = 2 -- Gangues dans le sac avant de proposer de rentrer : juste ce
 -- Outils : attend que toutes les reliques soient restaurées et leurs cartes fermées (2026-12-31, demande du propriétaire). Un joueur qui remplit
 -- l'Atelier sans arrêt l'a quand même après ce délai : son objectif lui demande d'améliorer sa pioche.
 Guide.ToolsMaxWait = 60
-Guide.GiftGoal = 3 -- numéro de l'objectif (Config/Goals) à partir duquel on présente les cadeaux
+Guide.GiftGoal = 4 -- numéro de l'objectif (Config/Goals) à partir duquel on présente les cadeaux
 
 -- Boutons sans présentation : ils apparaissent à cet objectif (rien de tout cela n'aide un débutant).
-Guide.Later = { friends = 3, dynamite = 3, quests = 4 } :: { [string]: number }
+Guide.Later = { friends = 4, dynamite = 4, quests = 5 } :: { [string]: number }
 
 Guide.SettleSeconds = 1.2 -- la situation doit durer un peu : jamais au milieu d'un message
 Guide.PauseSeconds = 4 -- entre deux présentations

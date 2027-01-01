@@ -252,7 +252,10 @@ local function findTarget(stepId: string): BasePart?
 			return if plate ~= nil and plate:IsA("BasePart") then plate else nil
 		end
 	end
-	if stepId == "gift" then
+	if stepId == "night" then
+		local stand = workspace:FindFirstChild("NightStand")
+		return if Guide.insideMuseum() and stand ~= nil and stand:IsA("Model") then stand.PrimaryPart else findMySpawn()
+	elseif stepId == "gift" then
 		return findMyFirstPedestal()
 	elseif stepId == "buy" then
 		local conveyor = workspace:FindFirstChild("Conveyor")
@@ -688,7 +691,7 @@ function TutorialUI.start()
 	-- Refait le 2026-12-20 (capture du propriétaire : « on doit voir la ligne qui guide ») : avant, barres très fines, dorées sur le parquet
 	-- doré et transparentes à 70 % près du joueur, en ligne droite à travers les murs. Maintenant : chevrons épais et clairs, posés le long
 	-- du chemin calculé par PathfindingService (ligne droite seulement si aucun chemin n'est trouvé). Pièces locales réutilisées.
-	local toPit = false -- tutoriel fini, premier objectif : le chemin mène encore au Gouffre (Guide)
+	local guideStep: string? = nil -- tutoriel fini, premiers objectifs : où mène encore le chemin (Guide.pathStep)
 	local CHEVRONS = 26
 	local SPACING = 5 -- studs entre deux chevrons
 	local SPEED = 6 -- studs par seconde
@@ -777,7 +780,7 @@ function TutorialUI.start()
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		if
-			(currentStepId == nil and not toPit)
+			(currentStepId == nil and guideStep == nil)
 			or target == nil
 			or not target:IsA("BasePart")
 			or root == nil
@@ -972,9 +975,9 @@ function TutorialUI.start()
 		if player:GetAttribute("ExpeditionState") ~= nil then
 			return -- pas d'astuce du musée pendant une Fouille
 		end
-		-- Une astuce « calme » n'interrompt pas les premiers objectifs (GoalUI) ; le dernier, la Gangue de nuit, ne bloque rien.
+		-- Une astuce « calme » n'interrompt pas les premiers objectifs (GoalUI).
 		local goalStep = player:GetAttribute("GoalStep")
-		local goalsBusy = type(goalStep) ~= "number" or goalStep < #Goals.List
+		local goalsBusy = type(goalStep) ~= "number" or goalStep <= #Goals.List
 		for _, hint in Tutorial.Hints do
 			local check = TRIGGERS[hint.trigger]
 			if hint.calm and goalsBusy then
@@ -995,8 +998,8 @@ function TutorialUI.start()
 			return
 		end
 		elapsed = 0
-		toPit = currentStepId == nil and Guide.wantsPit()
-		local stepId = currentStepId or (if toPit then "dig" else nil)
+		guideStep = if currentStepId == nil then Guide.pathStep() else nil
+		local stepId = currentStepId or guideStep
 		if stepId == nil then
 			if arrow.Enabled then
 				arrow.Adornee = nil
@@ -1030,7 +1033,7 @@ function TutorialUI.start()
 		if arrow.Adornee ~= target then
 			arrow.Adornee = target
 		end
-		arrow.Enabled = target ~= nil
+		arrow.Enabled = target ~= nil and stepId ~= "night" -- le socle a déjà son panneau
 		arrow.StudsOffset = Vector3.new(0, 6 + math.sin(os.clock() * 4) * 0.8, 0)
 	end)
 end

@@ -2,7 +2,8 @@
 
 -- Objectifs des 10 premières minutes (2026-12-31, statistiques de la pub : un joueur sur dix restait 5 minutes). Après le tutoriel, UN but à la fois
 -- en haut de l'écran, chacun donne un cadeau. DONNÉES seulement : règles dans shared/GoalRules, versement dans GoalService, affichage dans GoalUI.
--- La sauvegarde garde le NUMÉRO de l'objectif : on ajoute à la fin, on ne change jamais l'ordre. Valeurs PROVISOIRES.
+-- La sauvegarde garde le NUMÉRO de l'objectif : on ajoute à la fin. Changer l'ordre = convertir les sauvegardes (GoalRules.sanitize) et décaler
+-- les numéros de Config/Guide et GuideRules. Valeurs PROVISOIRES.
 
 export type Reward = {
 	kind: string, -- "coins", "dynamite", "crate" (caisse basique) ou "fragments"
@@ -17,11 +18,22 @@ export type Goal = {
 	icon: string,
 	action: string, -- toucher le bandeau : "home" (aller au musée), "panel:nom" (ouvrir une fenêtre) ou "" (rien)
 	reward: Reward,
+	skipAt: number?, -- reliques restaurées à partir desquelles on passe au suivant sans cadeau : un but ignoré ne bloque pas les autres
 }
 
 local Goals = {}
 
 Goals.List = {
+	{
+		id = "night",
+		measure = "night",
+		target = 1,
+		textKey = "goal.night",
+		icon = "gangue",
+		action = "home",
+		reward = { kind = "coins", amount = 500 },
+		skipAt = 3,
+	},
 	{
 		id = "relics3",
 		measure = "restored",
@@ -57,15 +69,6 @@ Goals.List = {
 		icon = "chest",
 		action = "panel:crates",
 		reward = { kind = "fragments", amount = 25 },
-	},
-	{
-		id = "night",
-		measure = "night",
-		target = 1,
-		textKey = "goal.night",
-		icon = "gangue",
-		action = "home",
-		reward = { kind = "coins", amount = 2_000 },
 	},
 } :: { Goal }
 
