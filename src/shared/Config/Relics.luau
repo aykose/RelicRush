@@ -18,7 +18,7 @@ export type Item = {
 	wing: string,
 	rarity: string,
 	nameKey: string,
-	unique: boolean?, -- relique de l'Aile Secrète donnée une seule fois par compte : ni vente, ni vol, ni échange, gardée au Rebirth
+	unique: boolean?, -- relique de l'Aile Secrète donnée une seule fois par compte : ni vente, ni vol (échange permis), gardée au Rebirth
 	base: string?, -- VARIANTE secrète de cette relique de base : la remplace très rarement au tirage (SecretRules.rollVariant)
 	income: number?, -- revenu propre, à la place de celui de la rareté (Aile Secrète : très peu)
 	event: boolean?, -- relique d'un event : cachée du Catalogue tant que le joueur ne l'a pas (elle ne se regagne plus)

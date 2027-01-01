@@ -53,7 +53,7 @@ function RelicInfo.getItemRarity(itemId: string): Relics.Rarity?
 	return if item then raritiesById[item.rarity] else nil
 end
 
--- Relique unique de l'Aile Secrète : ni vente, ni vol, ni échange, gardée au Rebirth (elle ne se regagne pas).
+-- Relique unique de l'Aile Secrète : ni vente, ni vol, gardée au Rebirth (elle ne se regagne pas). L'échange est permis.
 function RelicInfo.isUnique(itemId: string): boolean
 	local item = itemsById[itemId]
 	return item ~= nil and item.unique == true

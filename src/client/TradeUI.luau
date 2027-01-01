@@ -20,6 +20,7 @@ local Controls = require(ReplicatedStorage.Shared.Config.Controls)
 local Format = require(ReplicatedStorage.Shared.Format)
 local HeistRules = require(ReplicatedStorage.Shared.HeistRules)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
+local RebirthRules = require(ReplicatedStorage.Shared.RebirthRules)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
 local Social2 = require(ReplicatedStorage.Shared.Config.Social2)
@@ -480,7 +481,11 @@ function TradeUI.start()
 				say(text("trade.full", Social2.Trade.maxRelicsPerSide))
 				return
 			end
-			sayName(stack)
+			if RebirthRules.isRequiredItem(stack.itemId, tonumber(player:GetAttribute("Rebirths")) or 0) then
+				say(text("err.trade.protected")) -- permis (choix du propriétaire), mais on prévient
+			else
+				sayName(stack)
+			end
 			table.insert(offered, stack.ids[1])
 			send()
 		end

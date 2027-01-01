@@ -1,5 +1,5 @@
 --!nocheck
--- Aile Secrète : reliques uniques (jamais vendues, volées, échangées ni perdues), Aile finie, variantes, sauvegarde, textes.
+-- Aile Secrète : reliques uniques (jamais vendues, volées ni perdues ; échange permis), Aile finie, variantes, sauvegarde, textes.
 local H = ...
 
 local SecretWing = H.shared("Config/SecretWing")
@@ -7,7 +7,6 @@ local SecretRules = H.shared("SecretRules")
 local Relics = H.shared("Config/Relics")
 local RelicInfo = H.shared("RelicInfo")
 local RebirthRules = H.shared("RebirthRules")
-local TradeRules = H.shared("TradeRules")
 local CodexRules = H.shared("CodexRules")
 local WingRules = H.shared("WingRules")
 local Locale = H.shared("Config/Locale")
@@ -55,12 +54,6 @@ end)
 H.test("Aile Secrète : une relique unique ne se perd pas", function()
 	H.eq(RelicInfo.getSellPrice("secret_key"), nil, "ne se vend pas")
 	H.ok(RebirthRules.isKept("secret_key", 5), "gardée au Rebirth")
-	local owner = { coins = 0, playTime = 1e9, relics = { a = { unique = true } } }
-	H.eq(
-		TradeRules.validateOffer({ relics = { "a" }, coins = 0 }, owner, true),
-		"err.trade.unique",
-		"ne s'échange pas"
-	)
 end)
 
 H.test("Aile Secrète : Aile finie à 100 %", function()

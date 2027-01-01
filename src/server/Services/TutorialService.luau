@@ -175,7 +175,7 @@ local function handleHintSeen(player: Player, hintId: any, answer: any)
 	if data == nil or type(hintId) ~= "string" or data.tutorial.seen[hintId] then
 		return
 	end
-	if hintId == NewYear.id then -- message de lancement de l'event (NewYearUI)
+	if hintId == NewYear.id or hintId == Tutorial.tradeNewsId then -- lancement de l'event (NewYearUI), actu de l'échange (NewsUI)
 		data.tutorial.seen[hintId] = true
 		publish(player, data)
 		return

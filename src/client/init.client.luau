@@ -48,6 +48,7 @@ local NewYearTeaser = require(script.NewYearTeaser)
 local NewYearView = require(script.NewYearView)
 local VipTagView = require(script.VipTagView)
 local PaintingView = require(script.PaintingView)
+local NewsUI = require(script.NewsUI)
 local WelcomeBackUI = require(script.WelcomeBackUI)
 local PlatesView = require(script.PlatesView)
 local LightingMood = require(script.LightingMood)
@@ -134,6 +135,7 @@ NewYearTeaser.start()
 VipTagView.start()
 PaintingView.start()
 WelcomeBackUI.start()
+NewsUI.start() -- « l'échange est là », Settings.Features.trade
 Guide.start() -- présentation des boutons, un par un (Config/Guide)
 GoalUI.start() -- objectifs des 10 premières minutes, puis « ta Gangue de nuit est prête »
 NightView.start() -- socle de la Gangue de nuit, dans son musée

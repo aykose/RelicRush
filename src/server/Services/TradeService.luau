@@ -15,8 +15,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local CodexRules = require(ReplicatedStorage.Shared.CodexRules)
-local RebirthRules = require(ReplicatedStorage.Shared.RebirthRules)
-local RelicInfo = require(ReplicatedStorage.Shared.RelicInfo)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local ReserveRules = require(ReplicatedStorage.Shared.ReserveRules)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
@@ -73,15 +71,12 @@ local function owner(player: Player): TradeRules.Owner?
 		relics[id] = {
 			slot = record.slot,
 			locked = MuseumService.isLocked(id),
-			unique = RelicInfo.isUnique(record.item),
-			protected = RebirthRules.isRequiredItem(record.item, data.rebirths),
 			paid = record.paid == true, -- sortie d'une caisse payée (CrateService) : bloquée si PolicyService l'interdit
 		}
 	end
 	for _, entry in data.loot.reserve do
 		if entry.id ~= nil then
-			-- Les reliques exigées par la Renommée ne comptent que dans le musée : la Réserve n'est jamais protégée (comme au Marché).
-			relics[entry.id] = { unique = RelicInfo.isUnique(entry.item), paid = entry.paid == true }
+			relics[entry.id] = { paid = entry.paid == true }
 		end
 	end
 	return { playTime = DataService.getPlayTime(player) or data.playTime, relics = relics }
@@ -127,17 +122,13 @@ local function publish(trade: Trade)
 	local paid = paidAllowed(trade.players[1], trade.players[2])
 	for side, player in trade.players do
 		local other = trade.players[3 - side]
-		-- Seulement ce qui peut vraiment partir : ni unique, ni exigée, ni en cours de vol, ni payée si la politique l'interdit.
+		-- Seulement ce qui peut vraiment partir : ni en cours de vol, ni payée si la politique l'interdit.
 		local data, view = DataService.get(player), owner(player)
 		local myRelics = {}
 		if data ~= nil and view ~= nil then
 			for id, relic in view.relics do
 				local record = find(data, id)
-				if
-					record ~= nil
-					and not (relic.unique or relic.protected or relic.locked)
-					and (paid or not relic.paid)
-				then
+				if record ~= nil and not relic.locked and (paid or not relic.paid) then
 					table.insert(myRelics, {
 						id = id,
 						itemId = record.item,

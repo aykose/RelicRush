@@ -25,7 +25,7 @@ Social2.Trade = {
 	rangeTolerance = 9, -- marge côté serveur (ping, les deux joueurs bougent)
 	pitMargin = 8, -- studs autour du Gouffre où le bouton ne se montre pas (il gênerait pour creuser)
 	confirmDelaySeconds = 5, -- après un changement de l'offre, les deux doivent attendre avant de confirmer
-	minPlayTimeSeconds = 1800, -- 30 min de jeu cumulées pour échanger (anti-comptes jetables)
+	minPlayTimeSeconds = 600, -- 10 min de jeu cumulées pour échanger (anti-comptes jetables ; 30 avant le 2027-01-01)
 	requestCooldownSeconds = 10,
 	historySize = 20,
 }

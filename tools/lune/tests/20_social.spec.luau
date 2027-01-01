@@ -36,7 +36,6 @@ local function owner()
 		relics = {
 			a = {},
 			b = { slot = 3, locked = true },
-			c = { protected = true },
 			d = { paid = true },
 		},
 	}
@@ -47,7 +46,6 @@ H.test("Échange : validation de l'offre", function()
 	H.eq(TradeRules.validateOffer({ relics = { "a", "a" } }, owner(), true), "err.trade.invalid", "doublon")
 	H.eq(TradeRules.validateOffer({ relics = { "zz" } }, owner(), true), "err.trade.notOwned", "pas à lui")
 	H.eq(TradeRules.validateOffer({ relics = { "b" } }, owner(), true), "err.trade.locked", "en cours de vol")
-	H.eq(TradeRules.validateOffer({ relics = { "c" } }, owner(), true), "err.trade.protected", "exigée")
 	H.eq(TradeRules.validateOffer({ relics = { "d" } }, owner(), false), "err.trade.paidBlocked", "politique")
 	H.eq(TradeRules.validateOffer({ relics = { "d" } }, owner(), true), nil, "payée permise")
 	local many, big = {}, owner()
@@ -237,6 +235,8 @@ H.test("Échange : remotes et textes EN/FR présents", function()
 	end
 	for _, key in
 		{
+			"news.trade.title",
+			"news.trade.body",
 			"trade.button",
 			"trade.incoming",
 			"trade.title",

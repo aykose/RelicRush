@@ -1394,6 +1394,9 @@ Choix du propriétaire entre le masque et le sarcophage : le sarcophage.
   sans pièces (elles contourneraient la taxe et les prix du Marché) ; autant de reliques qu'on veut (30 par côté, plafond technique) ; on l'ouvre en
   s'approchant d'un joueur (touche T), dans le hall et les musées, jamais au bord du Gouffre ni pendant la Nuit des Voleurs. Aucun bouton de plus à l'écran.
   La Réserve s'échange aussi, et sert quand le musée est plein. Donner sans rien recevoir : le bouton prévient.
+  Modifié le 2027-01-01 (choix du propriétaire) : 10 min de jeu au lieu de 30 ; les reliques UNIQUES et celles exigées au prochain Rebirth
+  s'échangent (la fenêtre prévient pour les exigées) ; toujours refusées : en cours de vol, et payées si Roblox l'interdit à l'un des deux.
+  Actu « L'échange est là ! » (`NewsUI`) : une fois par compte, dès que le joueur peut échanger.
 - 2026-12-31 (demande du propriétaire) : l'EVENT DU NOUVEL AN se débloque à la fin du film de minuit (Paris), jamais avant : boosts, points, paliers et
   grande soirée (`NewYear.startsAt`). Avant : seulement le compte à rebours (10 min), le spectacle et le film (`NewYearRules.skyOn`).
 - 2026-12-31 (statistiques de la pub : 75 arrivés, 46 Gangues trouvées, 23 déposées) : TUTORIEL plus simple. Flèche du Gouffre dès la fin de la carte de

@@ -314,11 +314,11 @@ local okRun, err = pcall(function()
 			seenOwl = true
 		end
 	end
-	check("unique absente de la liste d'echange", not seenOwl)
+	check("unique dans la liste d'echange", seenOwl)
 	local _, owl = slotOf(A, "secret_owl")
 	reset()
 	fire(A, "TradeOffer", { owl })
-	check("echange d'une unique refuse", last(A) == "err.trade.unique", last(A))
+	check("unique acceptee dans l'offre", #st(A).trade.mine == 1 and st(A).trade.mine[1].id == owl, last(A))
 	local _, amp = slotOf(A, "art_amphora")
 	local _, oud = slotOf(B, "egypt_oudjat")
 	reset()
