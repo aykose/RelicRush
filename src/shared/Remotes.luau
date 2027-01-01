@@ -84,6 +84,11 @@ Remotes.Names = {
 	TradeCancel = "TradeCancel", -- () fermer l'échange
 	TradeIncoming = "TradeIncoming", -- (fromName: string, fromUserId: number, seconds: number) au joueur invité
 	TradeState = "TradeState", -- ({ partner, partnerUserId, mine, theirs, myRelics, readyAt, confirmed }) aux deux joueurs ; nil = échange fermé
+	-- Clubs (2027-01-01). Le serveur revalide tout dans le Club sauvegardé.
+	ClubAction = "ClubAction", -- (action, ...) "create" (nom, tag, ouvert), "join" (id), "leave", "kick" (userId), "setOpen" (ouvert), "invite" (userId), "claim", "list"
+	ClubState = "ClubState", -- ({ id, name, tag, owner, open, members = { { userId, blocks, joined } }, blocks, claimed, claimable, endsAt }) son Club ; nil = aucun
+	ClubList = "ClubList", -- ({ { id, name, tag, members, blocks } }) Clubs ouverts, réponse à "list"
+	ClubInvite = "ClubInvite", -- (clubId, name, tag, fromName, seconds) au joueur invité
 	-- Marché du serveur (refonte 2026-12-19). Le serveur revalide tout à l'achat.
 	MarketList = "MarketList", -- (slot: number, price: number) mettre en vente la relique de cette vitrine
 	MarketCancel = "MarketCancel", -- (listingId: string) retirer son annonce

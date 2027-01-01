@@ -7,6 +7,8 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local ClubBanner = require(script.Parent.ClubBanner)
+local LocaleFont = require(script.Parent.LocaleFont)
 local Locale = require(ReplicatedStorage.Shared.Config.Locale)
 
 local VipTagView = {}
@@ -25,6 +27,9 @@ end
 -- Titre d'event (attribut « EventTitle », NewYearService), au-dessus de la plaque VIP.
 local TITLE_NAME = "EventTitleTag"
 local TITLE_COLOR = Color3.fromRGB(196, 160, 255)
+
+local CLUB_NAME = "ClubTag" -- tag de son Club (attributs « ClubTag » et « ClubName », ClubService), le plus haut
+local FIRST_HEIGHT, STEP = 2.8, 0.8 -- studs : les plaques se suivent sans trou
 
 local function removeTag(character: Model?, name: string)
 	if character == nil then
@@ -60,6 +65,7 @@ local function addTag(character: Model, name: string, text: string, height: numb
 	label.TextStrokeColor3 = GOLD_DARK
 	label.TextStrokeTransparency = 0.25
 	label.Text = text
+	LocaleFont.playerText(label)
 	label.Parent = gui
 	gui.Parent = head
 end
@@ -70,26 +76,35 @@ local function refresh(player: Player)
 	if character == nil then
 		return
 	end
-	if player:GetAttribute("Pass_vip") == true then
-		addTag(character, TAG_NAME, tagText(), 2.8, GOLD)
-	else
-		removeTag(character, TAG_NAME)
+	local height = FIRST_HEIGHT
+	local function show(name: string, text: string?, color: Color3)
+		removeTag(character, name)
+		if text ~= nil then
+			addTag(character, name, text, height, color)
+			height += STEP
+		end
 	end
+	show(TAG_NAME, if player:GetAttribute("Pass_vip") == true then tagText() else nil, GOLD)
 	local title = player:GetAttribute("EventTitle")
-	if type(title) == "string" then
-		addTag(character, TITLE_NAME, Locale.get(localPlayer.LocaleId, "cosmetic." .. title), 3.6, TITLE_COLOR)
+	show(
+		TITLE_NAME,
+		if type(title) == "string" then Locale.get(localPlayer.LocaleId, "cosmetic." .. title) else nil,
+		TITLE_COLOR
+	)
+	local tag, club = player:GetAttribute("ClubTag"), player:GetAttribute("ClubName")
+	if type(tag) == "string" and type(club) == "string" then
+		show(CLUB_NAME, `[{tag}]`, ClubBanner.textColor(club, tag))
 	else
-		removeTag(character, TITLE_NAME)
+		show(CLUB_NAME, nil, GOLD)
 	end
 end
 
 local function watch(player: Player)
-	player:GetAttributeChangedSignal("Pass_vip"):Connect(function()
-		refresh(player)
-	end)
-	player:GetAttributeChangedSignal("EventTitle"):Connect(function()
-		refresh(player)
-	end)
+	for _, name in { "Pass_vip", "EventTitle", "ClubTag" } do
+		player:GetAttributeChangedSignal(name):Connect(function()
+			refresh(player)
+		end)
+	end
 	player.CharacterAdded:Connect(function(character)
 		-- La tête peut arriver après le personnage : on attend un court instant, puis on pose la plaque.
 		character:WaitForChild("Head", 5)

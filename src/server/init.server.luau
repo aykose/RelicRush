@@ -36,6 +36,7 @@ local DailyService = require(Services.DailyService)
 local PlayGiftService = require(Services.PlayGiftService)
 local SecretService = require(script.Services.SecretService)
 local CodeService = require(Services.CodeService)
+local ClubService = require(Services.ClubService)
 local QuestService = require(Services.QuestService)
 local EventService = require(Services.EventService)
 local FriendService = require(Services.FriendService)
@@ -74,6 +75,7 @@ SeasonService.init()
 DailyService.init()
 PlayGiftService.init() -- cadeaux de jeu (2026-12-21) : après DailyService (même versement)
 CodeService.init() -- codes cadeaux (2026-12-22) : après DailyService et CrateService
+ClubService.init() -- Clubs (2027-01-01), Settings.Features.clubs : après DailyService (même versement)
 QuestService.init()
 FriendService.init()
 FriendService.onChanged(function(player)
@@ -109,6 +111,7 @@ PitService.start()
 GoalService.start() -- objectifs des 10 premières minutes (Config/Goals)
 PlayGiftService.start()
 CodeService.start()
+ClubService.start()
 SecretService.start() -- Aile Secrète (2026-12-22)
 ReferralService.start()
 MarketService.start()
@@ -259,6 +262,13 @@ if game:GetService("RunService"):IsStudio() then
 				friend = FriendService.bonus(player),
 				income = EconomyService.getEffectiveIncome(player),
 			}
+		end,
+		-- Clubs : compte `count` blocs cassés pour son Club, puis sauvegarde tout de suite.
+		clubBlocks = function(player: Player, count: number)
+			for _ = 1, count do
+				ClubService.blockBroken(player)
+			end
+			ClubService.debugSync()
 		end,
 		nightReady = function(player: Player)
 			return NightService.debugReady(player)

@@ -30,6 +30,13 @@ local function watch(root: Instance)
 	end
 end
 
+-- Texte de joueur (nom ou tag de Club) : il peut être en russe chez n'importe qui.
+function LocaleFont.playerText(label: TextLabel)
+	if string.find(label.Text, "[\208\209]") ~= nil then -- premier octet des lettres cyrilliques
+		label.FontFace = CYRILLIC
+	end
+end
+
 -- À appeler avant les autres modules d'interface.
 function LocaleFont.start()
 	local player = Players.LocalPlayer

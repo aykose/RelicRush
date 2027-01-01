@@ -17,7 +17,7 @@ Le jeu a été refondu le 2026-12-19 (`docs/REFONTE_2026-12-19.md`). Les section
 - **Rebirth** : on garde Épique et plus du Rebirth 1 au 4, Légendaire et plus ensuite.
 - **Mutations** : par Aile (`Config/Mutations`), mêmes chances et multiplicateurs que le brief.
 - **Ailes** : Classique et Égypte jouables, Aile Secrète ; la 3e reste à faire.
-- **Marché** actif ; **échange direct** codé mais coupé ; **Clubs** : règles seulement.
+- **Marché** actif ; **échange direct** codé mais coupé ; **Clubs** codés mais coupés (`Features.clubs`, 10 janvier).
 - **Où lire** : `docs/README.md` dit quels documents sont à jour et lesquels sont des archives.
 
 ## Règles non négociables (architecture)

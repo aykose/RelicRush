@@ -32,6 +32,7 @@ local Tools = require(ReplicatedStorage.Shared.Config.Tools)
 local WingRules = require(ReplicatedStorage.Shared.WingRules)
 
 local BoostService = require(script.Parent.BoostService)
+local ClubService = require(script.Parent.ClubService)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
 local HotbarService = require(script.Parent.HotbarService)
@@ -500,9 +501,9 @@ local function friendNearby(player: Player): boolean
 	return false
 end
 
--- Chance de Gangue due à la compagnie (Clubs : à brancher quand ClubService existera).
+-- Chance de Gangue due à la compagnie : un membre de son Club creuse aussi, un ami est tout près.
 local function companyLuck(player: Player): number
-	return ClubRules.companyLuck(false, friendNearby(player))
+	return ClubRules.companyLuck(ClubService.clubmateDigging(player), friendNearby(player))
 end
 
 -- Tire la relique d'une Gangue dont la rareté est déjà tirée (PitRules.rollLoot) : une relique de cette rareté dans l'Aile du joueur.
@@ -592,6 +593,7 @@ local function reward(player: Player, block: PitRules.Block, blast: Blast?, at: 
 	data.pit.blocks += 1
 	QuestService.onPitBlock(player)
 	FunnelService.blockBroken(player)
+	ClubService.blockBroken(player)
 	if block.layerIndex >= Quests.deepLayerMin then
 		QuestService.onPitDeepBlock(player)
 	end

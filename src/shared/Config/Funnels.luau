@@ -50,6 +50,7 @@ Funnels.Steps = {
 Funnels.Windows = {
 	bag = true,
 	catalogue = true,
+	club = true,
 	codes = true,
 	crates = true,
 	daily = true,

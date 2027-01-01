@@ -22,6 +22,7 @@ local NewYearRules = require(ReplicatedStorage.Shared.NewYearRules)
 local PlayGiftRules = require(ReplicatedStorage.Shared.PlayGiftRules)
 local GoalRules = require(ReplicatedStorage.Shared.GoalRules)
 local NightRules = require(ReplicatedStorage.Shared.NightRules)
+local ClubRules = require(ReplicatedStorage.Shared.ClubRules)
 local CodeRules = require(ReplicatedStorage.Shared.CodeRules)
 local SecretRules = require(ReplicatedStorage.Shared.SecretRules)
 local PitData = require(ReplicatedStorage.Shared.PitData)
@@ -89,6 +90,7 @@ export type PlayerData = {
 	newYear: NewYearRules.State, -- event du Nouvel An 2027 (NewYearPoints et NewYearService) ; gardé ensuite pour le bonus de l'Horloge
 	goals: GoalRules.State, -- objectifs des 10 premières minutes (GoalService est le seul à l'écrire)
 	night: NightRules.State, -- Gangue de nuit (NightService est le seul à l'écrire)
+	club: ClubRules.PlayerState, -- son Club et les coffres de la semaine déjà pris (ClubService est le seul à l'écrire)
 	codes: { [string]: boolean }, -- codes cadeaux déjà utilisés (CodeService est le seul à l'écrire), jamais retirés
 	daily: DailyRules.State, -- récompense de connexion : jour du cycle à réclamer et dernier jour UTC réclamé (DailyService est le seul à l'écrire)
 	quests: QuestRules.State, -- quêtes quotidiennes : jour du tirage, 3 quêtes (progression, objectif figé, réclamée) et bonus du jour (QuestService est le seul à l'écrire)
@@ -132,6 +134,7 @@ local TEMPLATE: PlayerData = {
 	newYear = NewYearRules.newState(),
 	goals = GoalRules.newState(),
 	night = NightRules.newState(),
+	club = ClubRules.newState(),
 	codes = {},
 	quests = QuestRules.newState(),
 	tutorial = { step = 1, giftGiven = false, rewardGiven = false, seen = {} },
@@ -469,6 +472,7 @@ local function sanitize(data: PlayerData)
 	data.newYear = NewYearRules.sanitize(data.newYear)
 	data.goals = GoalRules.sanitize(data.goals)
 	data.night = NightRules.sanitize(data.night, os.time())
+	data.club = ClubRules.sanitize(data.club, ClubRules.weekNumber(os.time()))
 	local rawDaily: any = if type(data.daily) == "table" then data.daily else {}
 	data.daily = {
 		next = math.max(1, cleanNumber(rawDaily.next, 1, DailyReward.cycleLength)),

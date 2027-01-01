@@ -10,7 +10,7 @@ Demandé par le propriétaire le 2026-12-27. Rythme : **une mise à jour chaque 
 | jeudi 31 décembre | **Event Nouvel An** (jusqu'au dimanche 10 janvier) | boosts, Route de Minuit, film de minuit ; à publier le 30 ; publié avec les corrections du 27/12 |
 | **dimanche 3 janvier** | **Échange entre joueurs** (date ANNONCÉE dans le film de minuit : elle ne peut plus glisser) | déjà codé et testé à deux, coupé ; fenêtre à refaire au nouveau style ; test à deux joueurs |
 | à partir du mardi 29 décembre | **Pub** : 10 € par jour, 10 jours (avancée le 28/12, pour que l'event tombe pendant) | le propriétaire envoie les chiffres, Claude les analyse |
-| **dimanche 10 janvier** | **Les Clubs** (date ANNONCÉE dans le film) | équipes de 30 max, objectif de la semaine, bonus quand on joue ensemble (Fouilles) ; seules les règles pures existent (`ClubRules`) ; corrections vues avec la pub |
+| **dimanche 10 janvier** | **Les Clubs** (date ANNONCÉE dans le film) | équipes de 30 max, objectif de la semaine, bonus quand on joue ensemble (Fouilles) ; codés le 01/01, à allumer ce jour-là (`Features.clubs = true`) ; corrections vues avec la pub |
 | samedi 16 janvier | **Aile Aztèque** (le film montre seulement l'œil et la date : ne pas dire que c'est une Aile) | site du Gouffre, reliques, mutations, Tombeau, gardien, relique spéciale |
 | samedi 23 janvier | **Event 2** (idée : la Grande Ruée, à valider) | objectif commun du serveur : blocs cassés ensemble, récompense pour tous |
 | samedi 30 janvier | Petite mise à jour | équilibrage et corrections d'après les statistiques, codes |
@@ -28,4 +28,3 @@ Faits le 28 décembre, avancés avec les pubs : `docs/FUNNELS.md`. Reste celui d
 ## À décider
 - Rebirth demandé par l'Aile Aztèque : au Rebirth 20, presque aucun joueur arrivé avec la pub ne la verra en janvier.
 - Contenu des events 2 et 3.
-- Clubs : contenu exact des bonus et de l'objectif (avec `/conseil`).

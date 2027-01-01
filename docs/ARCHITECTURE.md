@@ -37,7 +37,7 @@ des RemoteEvents de `src/shared/Remotes.luau` : aucun nom n'est écrit en dur ai
 | Boutique et conformité | `MonetizationService`, `PolicyService` | `ProductRules`, `PolicyRules`, `Config/Products` |
 | Mesures | `AnalyticsHub` | service d'analyse intégré de Roblox |
 
-`ClubRules` existe et est testé, mais les Clubs n'ont pas encore de service.
+Clubs : `ClubRules` (règles), `ClubStore` (DataStores), `ClubService` (serveur), `ClubUI` et `ClubBanner` (écran) ; coupés par `Features.clubs`.
 
 ## Flux principal : du bloc à la vitrine
 

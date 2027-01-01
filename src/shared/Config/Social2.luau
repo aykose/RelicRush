@@ -3,6 +3,8 @@
 -- Données des systèmes sociaux de la refonte (2026-12-19) : Nuit des Voleurs, Échange et marché, parrainage, Clubs.
 -- Aucune logique ici (voir HeistRules, TradeRules, ReferralRules, ClubRules). Valeurs PROVISOIRES.
 
+local DailyReward = require(game:GetService("ReplicatedStorage").Shared.Config.DailyReward)
+
 local Social2 = {}
 
 -- Nuit des Voleurs (refonte, section 7) : le vol n'est permis que pendant cette fenêtre. Calée sur l'heure UTC, donc la même sur TOUS les serveurs
@@ -47,14 +49,20 @@ Social2.Referral = {
 	newPlayerMaxPlayTime = 600, -- l'invité doit être nouveau (moins de 10 min de jeu avant cette session)
 }
 
--- Clubs (guildes légères, refonte section 8).
+-- Clubs (choix du propriétaire, 2027-01-01 : nom libre, le chef ouvre ou ferme son Club, 2 500 pièces, trois coffres par semaine).
 Social2.Clubs = {
-	maxMembers = 20,
+	maxMembers = 30,
 	nameMin = 3,
 	nameMax = 16,
 	tagLength = 3, -- tag affiché au-dessus de la tête, ex. [RLC]
-	createPrice = 25_000, -- pièces (puits)
-	weeklyGoalBlocks = 20_000, -- blocs cassés en commun par semaine pour le coffre de Club
+	createPrice = 2_500, -- pièces
+	-- Coffres de la semaine : blocs cassés ENSEMBLE, du lundi au dimanche (UTC). Petits nombres : deux ou trois joueurs ouvrent le premier.
+	Tiers = {
+		{ blocks = 300, parts = { { kind = "fragments", count = 25 } } },
+		{ blocks = 1_500, parts = { { kind = "crate", count = 1 } } },
+		{ blocks = 5_000, parts = { { kind = "crate", count = 2 }, { kind = "fragments", count = 50 } } },
+	} :: { { blocks: number, parts: { DailyReward.Part } } },
+	minOwnBlocks = 30, -- blocs cassés soi-même dans la semaine pour avoir droit aux coffres
 	nearbyLuckBonus = 0.05, -- +5 % de chance si un autre membre creuse dans le même Gouffre
 	friendNearbyLuckBonus = 0.1, -- +10 % de chance si un AMI creuse à moins de friendNearbyRadius studs
 	friendNearbyRadius = 30,
