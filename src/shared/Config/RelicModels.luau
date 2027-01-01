@@ -38,6 +38,126 @@ RelicModels.auraScale = 1.5 -- taille de l'aura par rapport à la taille d'affic
 RelicModels.canvasColor = Color3.fromRGB(242, 230, 208) -- toile sans peinture : ivoire (palette Classique)
 
 RelicModels.Meshes = {
+	aztec_ball_ring = {
+		mesh = "rbxassetid://126333868899467",
+		size = Vector3.new(0.8066, 1.0000, 0.5378),
+		texture = "rbxassetid://123156212321991",
+	},
+	aztec_butterfly = {
+		mesh = "rbxassetid://99500432687222",
+		size = Vector3.new(0.9890, 1.0000, 0.3908),
+		texture = "rbxassetid://95832167477908",
+	},
+	aztec_cacao = {
+		mesh = "rbxassetid://77014769900628",
+		size = Vector3.new(1.0000, 0.7751, 0.7119),
+		texture = "rbxassetid://99987991359310",
+	},
+	aztec_censer = {
+		mesh = "rbxassetid://94865222858828",
+		size = Vector3.new(0.5766, 1.0000, 0.5833),
+		texture = "rbxassetid://117696355097105",
+	},
+	aztec_codex = {
+		mesh = "rbxassetid://102308596953298",
+		size = Vector3.new(1.0000, 0.7525, 0.4549),
+		texture = "rbxassetid://111651523998284",
+	},
+	aztec_drum = {
+		mesh = "rbxassetid://122249384587340",
+		size = Vector3.new(0.6914, 1.0000, 0.6990),
+		texture = "rbxassetid://79582760660261",
+	},
+	aztec_eagle_helmet = {
+		mesh = "rbxassetid://103334171164672",
+		size = Vector3.new(0.8593, 1.0000, 0.7285),
+		texture = "rbxassetid://82980445668353",
+	},
+	aztec_fifth_sun = {
+		mesh = "rbxassetid://134482534450082",
+		size = Vector3.new(0.7397, 1.0000, 0.4552),
+		texture = "rbxassetid://103335591333037",
+	},
+	aztec_frog = {
+		mesh = "rbxassetid://105504867126682",
+		size = Vector3.new(0.9900, 0.7751, 1.0000),
+		texture = "rbxassetid://94224420660417",
+	},
+	aztec_headdress = {
+		mesh = "rbxassetid://131754485629462",
+		size = Vector3.new(1.0000, 0.8940, 0.3324),
+		texture = "rbxassetid://81933855422957",
+	},
+	aztec_jade_mask = {
+		mesh = "rbxassetid://85579066271500",
+		size = Vector3.new(0.9495, 1.0000, 0.4959),
+		texture = "rbxassetid://101138704890733",
+	},
+	aztec_jaguar_throne = {
+		mesh = "rbxassetid://78226101778935",
+		size = Vector3.new(0.6657, 1.0000, 0.8716),
+		texture = "rbxassetid://87541598426858",
+	},
+	aztec_jaguar = {
+		mesh = "rbxassetid://122297144207432",
+		size = Vector3.new(0.6477, 1.0000, 0.8745),
+		texture = "rbxassetid://133420064824455",
+	},
+	aztec_macuahuitl = {
+		mesh = "rbxassetid://131783347394157",
+		size = Vector3.new(0.5826, 1.0000, 0.4143),
+		texture = "rbxassetid://96968797108413",
+	},
+	aztec_maize = {
+		mesh = "rbxassetid://122212616767425",
+		size = Vector3.new(0.8856, 1.0000, 0.8923),
+		texture = "rbxassetid://138446845963130",
+	},
+	aztec_mirror = {
+		mesh = "rbxassetid://122059064757091",
+		size = Vector3.new(0.6645, 1.0000, 0.3942),
+		texture = "rbxassetid://75778281803129",
+	},
+	aztec_ocarina = {
+		mesh = "rbxassetid://71418917442213",
+		size = Vector3.new(0.7553, 0.9338, 1.0000),
+		texture = "rbxassetid://117747603528835",
+	},
+	aztec_quetzalcoatl = {
+		mesh = "rbxassetid://98867998474949",
+		size = Vector3.new(0.7965, 1.0000, 0.7559),
+		texture = "rbxassetid://118968302232192",
+	},
+	aztec_shield = {
+		mesh = "rbxassetid://72904747568305",
+		size = Vector3.new(0.7539, 1.0000, 0.3593),
+		texture = "rbxassetid://80048178468713",
+	},
+	aztec_sun_stone = {
+		mesh = "rbxassetid://82777503061503",
+		size = Vector3.new(0.8629, 1.0000, 0.3928),
+		texture = "rbxassetid://80638937223076",
+	},
+	aztec_templo_mayor = {
+		mesh = "rbxassetid://94183574266418",
+		size = Vector3.new(0.8288, 0.8005, 1.0000),
+		texture = "rbxassetid://88695430446663",
+	},
+	aztec_tlaloc = {
+		mesh = "rbxassetid://71228502189761",
+		size = Vector3.new(0.7880, 1.0000, 0.4949),
+		texture = "rbxassetid://117938521685185",
+	},
+	aztec_turquoise_mask = {
+		mesh = "rbxassetid://84362011822812",
+		size = Vector3.new(0.6611, 1.0000, 0.7180),
+		texture = "rbxassetid://103941594783049",
+	},
+	aztec_twin_serpent = {
+		mesh = "rbxassetid://107628006026519",
+		size = Vector3.new(1.0000, 0.6510, 0.2683),
+		texture = "rbxassetid://129800482117577",
+	},
 	-- v4 (2026-12-20) : un maillage par relique, d'après les brouillons en Parts (tools/blender/relics4_from_parts.py).
 	art_amphora = {
 		mesh = "rbxassetid://106114856165458",

@@ -547,6 +547,7 @@ Pit.WingAltar = {
 	emblemStuds = 2.8, -- plus grande dimension de l'emblème
 	emblems = {
 		Classic = { relic = "art_plaster_bust", light = Color3.fromRGB(255, 200, 140) },
+		Aztec = { relic = "aztec_sun_stone", light = Color3.fromRGB(92, 242, 172) },
 		Egypt = { relic = "egypt_mask_tut", light = Color3.fromRGB(255, 205, 80) },
 	} :: { [string]: { relic: string, light: Color3 } },
 }
