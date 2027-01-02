@@ -24,6 +24,7 @@ local HealthService = require(script.Parent.HealthService)
 local LabyrinthService = require(script.Parent.LabyrinthService)
 local MovementGuard = require(script.Parent.MovementGuard)
 local MuseumService = require(script.Parent.MuseumService)
+local Temple = require(ReplicatedStorage.Shared.Config.Temple)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
 type Run = {
@@ -54,6 +55,8 @@ type Run = {
 	piecesTotal: number, -- morceaux cachés dans cette expédition (3 en Classique et en Égypte, 0 en entraînement)
 	pieceKey: string, -- message d'un morceau trouvé, propre à la Fouille (Digs.reward.pieceKey)
 	trap: { roomId: string, active: boolean, nextAt: number, hurt: { [Player]: boolean } }?, -- salle piégée (nil s'il n'y en a pas)
+	taken: { [string]: boolean }, -- salles dont le morceau est pris (Temple du Serpent : il ouvre la suite)
+	gauntlet: { at: number?, hurt: { [Player]: boolean }, shots: { { at: number, center: Vector3, who: { Player } } } }?, -- couloir piégé ; `at` : départ du rocher
 	puzzle: { roomId: string, solved: boolean, announced: boolean }?, -- énigme d'équipe (mode B) : elle doit être résolue pour ouvrir le boss
 	rng: Random, -- tirages du serveur (dalles)
 	tutorial: boolean, -- Faille d'ENTRAÎNEMENT : labyrinthe simplifié, vagues et vie réduites, messages d'aide (attribut TutorialRiftHint)
@@ -132,11 +135,11 @@ end
 local function spawnPoint(run: Run, roomId: string): Vector3
 	local bounds = LabyrinthRules.roomBounds(run.layout, roomId, run.origin, ROOM_MARGIN)
 	local fallback =
-		Vector3.new((bounds.minX + bounds.maxX) / 2, run.origin.Y, bounds.minZ + (bounds.maxZ - bounds.minZ) * 0.2)
+		Vector3.new((bounds.minX + bounds.maxX) / 2, bounds.floorY, bounds.minZ + (bounds.maxZ - bounds.minZ) * 0.2)
 	for _ = 1, 8 do
 		local world = Vector3.new(
 			bounds.minX + math.random() * (bounds.maxX - bounds.minX),
-			run.origin.Y,
+			bounds.floorY,
 			bounds.minZ + math.random() * (bounds.maxZ - bounds.minZ) * 0.7
 		)
 		local far = true
@@ -269,6 +272,21 @@ local function allCombatCleared(run: Run): boolean
 	return true
 end
 
+-- Le boss est-il accessible ? Temple du Serpent : il faut aussi le morceau de chaque salle.
+local function isBossReady(run: Run): boolean
+	if not allCombatCleared(run) then
+		return false
+	end
+	if run.layout.pieceGates then
+		for id, room in run.layout.rooms do
+			if room.pieceSpots ~= nil and not run.taken[id] then
+				return false
+			end
+		end
+	end
+	return true
+end
+
 -- Une porte du plan est OUVERTE sauf : celles du boss tant que toutes les salles de combat ne sont pas vaincues (et pendant le combat contre lui), et celles de la
 -- salle de combat en cours (on ne fuit pas un combat, et personne ne vient en aide de l'extérieur avant la fin).
 local function shouldBeOpen(run: Run, idA: string, idB: string): boolean
@@ -279,7 +297,14 @@ local function shouldBeOpen(run: Run, idA: string, idB: string): boolean
 		then ((idA == bossDoor[1] and idB == bossDoor[2]) or (idA == bossDoor[2] and idB == bossDoor[1]))
 		else (idA == bossId or idB == bossId)
 	if isBossDoor then
-		if run.bossSpawned or not allCombatCleared(run) then
+		if run.bossSpawned or not isBossReady(run) then
+			return false
+		end
+	end
+	if run.layout.pieceGates then
+		local a, b = run.layout.rooms[idA], run.layout.rooms[idB]
+		local first = if a.row < b.row then a else b
+		if a.row ~= b.row and first.pieceSpots ~= nil and not run.taken[first.id] then
 			return false
 		end
 	end
@@ -298,6 +323,10 @@ local function refreshDoors(run: Run)
 			LabyrinthService.setDoor(run.labyrinth, run.layout, door[1], door[2], true)
 		else
 			local center = LabyrinthRules.doorCenter(run.layout, door[1], door[2], run.origin)
+			local own = Temple.Doors[LabyrinthRules.corridorName(run.layout, door[1], door[2])]
+			if run.layout.pieceGates and own ~= nil then
+				center = run.origin + own.p
+			end
 			local blocked = false
 			for _, player in run.players do
 				local root = getRoot(player)
@@ -336,6 +365,9 @@ local function sendMap(run: Run)
 			cl = run.roomState[id] == "cleared"
 				or (run.puzzle ~= nil and run.puzzle.solved and run.puzzle.roomId == id),
 			ex = passages,
+			-- Salle à étage : sa place exacte, pour poser le point du joueur
+			at = if room.center ~= nil then run.origin + room.center else nil,
+			size = room.size,
 		})
 	end
 	local boss = run.layout.rooms[run.layout.bossId]
@@ -452,6 +484,8 @@ local function startRun(groupId: string, players: { Player })
 		piecesTotal = 0,
 		pieceKey = if dig.reward ~= nil then dig.reward.pieceKey else "run.piece",
 		trap = nil,
+		taken = {},
+		gauntlet = nil,
 		rng = Random.new(),
 		tutorial = tutorial,
 		waves = waves,
@@ -473,7 +507,10 @@ local function startRun(groupId: string, players: { Player })
 			HealthService.enter(player, groupId)
 			run.characters[player] = player.Character
 			local offset = (position - (#present + 1) / 2) * ENTRY_SPACING
-			teleport(player, CFrame.new(startCenter + Vector3.new(offset, 3, layout.roomSize.Z / 4)))
+			teleport(
+				player,
+				CFrame.new(startCenter + Vector3.new(offset, 3, LabyrinthRules.roomSize(layout, layout.startId).Z / 4))
+			)
 		end
 		-- Coffres et dalles des salles cachées : posés ici, détruits avec le labyrinthe à la fin ; chaque coffre s'ouvre par une invite que le SERVEUR contrôle.
 		local props = LabyrinthService.populate(model, layout, origin, run.rng, variant.pieces or 0, variant.pieceStyle)
@@ -518,6 +555,9 @@ local function startRun(groupId: string, players: { Player })
 		if #props.tiles > 0 then
 			run.trap = { roomId = props.tiles[1].roomId, active = false, nextAt = 0, hurt = {} }
 		end
+		if props.gauntlet ~= nil then
+			run.gauntlet = { at = nil, hurt = {}, shots = {} }
+		end
 		if #props.plates > 0 then
 			run.puzzle = { roomId = props.plates[1].roomId, solved = false, announced = false }
 		end
@@ -555,7 +595,7 @@ local function roomOf(run: Run, player: Player): string?
 	if root == nil or not HealthService.isTargetable(player) then
 		return nil
 	end
-	if math.abs(root.Position.Y - run.origin.Y) > ROOM_HEIGHT_TOLERANCE then
+	if not run.layout.pieceGates and math.abs(root.Position.Y - run.origin.Y) > ROOM_HEIGHT_TOLERANCE then
 		return nil -- au-dessus ou sous le décor : pas dans une salle
 	end
 	return LabyrinthRules.roomAt(run.layout, root.Position, run.origin)
@@ -565,7 +605,7 @@ end
 -- soient vaincues (sa porte est fermée jusque-là) : un joueur trouvé dans sa salle avant (téléportation, mur franchi) ne déclenche rien et est ramené au départ.
 local function isRoomUnlocked(run: Run, roomId: string): boolean
 	if run.layout.rooms[roomId].kind == "boss" then
-		return allCombatCleared(run)
+		return isBossReady(run)
 	end
 	return true
 end
@@ -580,8 +620,8 @@ openChest = function(run: Run, chest: LabyrinthService.Chest, player: Player)
 		return
 	end
 	local config = (Labyrinth.Chests :: any)[chest.kind]
-	if config == nil then
-		return
+	if config == nil or run.roomState[chest.roomId] == "idle" or run.roomState[chest.roomId] == "active" then
+		return -- salle encore gardée : pas de morceau
 	end
 	chest.opened = true -- avant tout le reste : deux joueurs qui déclenchent ensemble ne comptent qu'une fois
 	chest.prompt.Enabled = false
@@ -597,6 +637,16 @@ openChest = function(run: Run, chest: LabyrinthService.Chest, player: Player)
 	local isPiece = chest.kind == "piece"
 	if isPiece then
 		run.piecesFound += 1
+		run.taken[chest.roomId] = true
+		run.mapDirty = true
+		local gauntlet, props = run.gauntlet, run.props
+		if gauntlet ~= nil and props ~= nil and props.gauntlet ~= nil and props.gauntlet.roomId == chest.roomId then
+			gauntlet.at = workspace:GetServerTimeNow() + Temple.Gauntlet.boulderDelay
+			props.gauntlet.boulder:SetAttribute("RollAt", gauntlet.at) -- le rocher se réveille
+			for _, member in run.players do
+				notify(member, "run.boulder")
+			end
+		end
 		for _, member in run.players do
 			member:SetAttribute("ExpeditionPiecesFound", run.piecesFound)
 		end
@@ -667,6 +717,70 @@ local function updatePuzzle(run: Run)
 	end
 	run.mapDirty = true
 	refreshDoors(run)
+end
+
+-- Couloir piégé (Config/Temple.Gauntlet), à 10 Hz. Le serveur lit lui-même la position des joueurs ; les clients dessinent flèches et rocher d'après les
+-- attributs FireAt et RollAt (heure du serveur).
+local function updateGauntlet(run: Run)
+	local state, props = run.gauntlet, run.props
+	if state == nil or props == nil or props.gauntlet == nil or run.ended then
+		return
+	end
+	local g = Temple.Gauntlet
+	local now = workspace:GetServerTimeNow()
+	local half = g.plateSize / 2
+	local present: { [Player]: Vector3 } = {}
+	for _, player in run.players do
+		local root = getRoot(player)
+		if root ~= nil and roomOf(run, player) == props.gauntlet.roomId then
+			present[player] = root.Position
+		end
+	end
+	for _, plate in props.gauntlet.plates do
+		if now >= plate.armedAt then
+			local who: { Player } = {}
+			for player, position in present do
+				if
+					math.abs(position.X - plate.center.X) <= half
+					and math.abs(position.Z - plate.center.Z) <= half
+					and position.Y - plate.center.Y <= 4.2 -- on peut sauter par-dessus
+				then
+					table.insert(who, player)
+				end
+			end
+			if #who > 0 then
+				plate.armedAt = now + g.rearm
+				plate.part:SetAttribute("FireAt", now + g.arrowDelay)
+				table.insert(state.shots, { at = now + g.arrowDelay, center = plate.center, who = who })
+			end
+		end
+	end
+	for index = #state.shots, 1, -1 do
+		local shot = state.shots[index]
+		if now >= shot.at then
+			table.remove(state.shots, index)
+			for player, position in present do
+				-- Celui qui a marché dessus, et tout équipier resté dans la rangée.
+				if table.find(shot.who, player) ~= nil or math.abs(position.Z - shot.center.Z) <= half then
+					HealthService.damage(player, g.arrowDamage)
+				end
+			end
+		end
+	end
+	local at = state.at
+	if at ~= nil and now >= at then
+		local travelled = Temple.boulderTravel(now - at)
+		local z = run.origin.Z + g.boulderFrom + travelled
+		for player, position in present do
+			if not state.hurt[player] and math.abs(position.Z - z) <= g.boulderRadius then
+				state.hurt[player] = true -- il ne passe qu'une fois sur chacun
+				HealthService.damage(player, g.boulderDamage)
+			end
+		end
+		if travelled >= g.boulderTo - g.boulderFrom then
+			state.at = nil
+		end
+	end
 end
 
 local function updateTrap(run: Run)
@@ -750,7 +864,7 @@ local function engageRoom(run: Run, roomId: string, now: number): boolean
 	end
 	-- Salle du boss : Anubis apparaît dans sa moitié nord. S'il ne peut pas apparaître, l'expédition est annulée sans coût (jamais une fausse victoire).
 	local center = LabyrinthRules.roomCenter(run.layout, roomId, run.origin)
-	local point = center + Vector3.new(0, 0, -run.layout.roomSize.Z * 0.25)
+	local point = center + Vector3.new(0, 0, -LabyrinthRules.roomSize(run.layout, roomId).Z * 0.25)
 	if EnemyService.spawn(run.groupId, run.bossId, point) == nil then
 		return false
 	end
@@ -760,6 +874,17 @@ local function engageRoom(run: Run, roomId: string, now: number): boolean
 	publishRun(run)
 	setHint(run, "tutorial.run.boss")
 	return true
+end
+
+-- Temple du Serpent : la flèche mène à la prochaine salle à finir (rien une fois dedans : on cherche).
+local function templeWaypoint(run: Run, cell: string?): Vector3?
+	for _, id in run.layout.order do
+		local room = run.layout.rooms[id]
+		if room.entry ~= nil and not run.taken[id] then
+			return if cell == id then nil else run.origin + room.entry
+		end
+	end
+	return nil
 end
 
 local function tickRun(run: Run)
@@ -826,7 +951,7 @@ local function tickRun(run: Run)
 						player,
 						CFrame.new(
 							LabyrinthRules.roomCenter(run.layout, run.layout.startId, run.origin)
-								+ Vector3.new(0, 3, run.layout.roomSize.Z / 4)
+								+ Vector3.new(0, 3, LabyrinthRules.roomSize(run.layout, run.layout.startId).Z / 4)
 						)
 					)
 				end
@@ -849,6 +974,11 @@ local function tickRun(run: Run)
 			run.mapDirty = true
 			run.activeRoom = nil
 			EnemyService.setBounds(run.groupId, nil)
+			for _, chest in if run.props ~= nil then run.props.chests else {} do
+				if chest.roomId == active and not chest.opened then
+					chest.prompt.Enabled = true -- le morceau gardé peut être pris
+				end
+			end
 			for _, player in run.players do
 				notify(player, "run.roomCleared")
 				-- Aucune régénération : les PV ne reviennent pas à la fin d'une salle (Combat.Player.roomClearHealFraction = 0 ; remettre une part ici pour soigner de nouveau).
@@ -863,7 +993,7 @@ local function tickRun(run: Run)
 	refreshDoors(run)
 
 	-- Tous les combats vaincus : la carte révèle le boss et une flèche guide chaque joueur vers la prochaine cellule du chemin (calculée ici, par le serveur).
-	if not run.bossRevealed and allCombatCleared(run) then
+	if not run.bossRevealed and isBossReady(run) then
 		run.bossRevealed = true
 		for _, member in run.players do
 			notify(member, "run.bossOpen")
@@ -885,6 +1015,9 @@ local function tickRun(run: Run)
 			if nextId ~= nil then
 				waypoint = LabyrinthRules.roomCenter(run.layout, nextId, run.origin) + Vector3.new(0, 3, 0)
 			end
+		end
+		if run.layout.pieceGates and not run.bossSpawned then
+			waypoint = templeWaypoint(run, cell)
 		end
 		if player:GetAttribute("ExpeditionHint") ~= waypoint then
 			player:SetAttribute("ExpeditionHint", waypoint)
@@ -1010,6 +1143,12 @@ function ExpeditionService.start()
 					local ok, err = pcall(updatePuzzle, run)
 					if not ok then
 						warn(`[ExpeditionService] énigme de {groupId} : {err}`)
+					end
+				end
+				if run.gauntlet ~= nil then
+					local ok, err = pcall(updateGauntlet, run)
+					if not ok then
+						warn(`[ExpeditionService] couloir piégé de {groupId} : {err}`)
 					end
 				end
 				if run.trap ~= nil then

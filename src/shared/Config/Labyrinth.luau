@@ -22,6 +22,7 @@ Labyrinth.RoomKinds = {
 	{ id = "treasure", nameKey = "labyrinth.room.treasure", optional = true },
 	{ id = "trap", nameKey = "labyrinth.room.trap", optional = true },
 	{ id = "search", nameKey = "labyrinth.room.search", optional = false }, -- salle SANS ennemis à fouiller (Fouille Classique : morceaux du tableau cachés dedans)
+	{ id = "gauntlet", nameKey = "labyrinth.room.gauntlet", optional = false }, -- couloir piégé du Temple du Serpent (Config/Temple.Gauntlet)
 	{ id = "puzzle", nameKey = "labyrinth.room.puzzle", optional = true }, -- énigme d'équipe : 2 dalles à allumer en même temps (Labyrinth.Puzzle) ; elle ouvre le boss
 } :: { RoomKind }
 
@@ -66,13 +67,25 @@ Labyrinth.ClassicMaze = {
 	maxAttempts = 1,
 }
 
-export type PlanRoom = { col: number, row: number, kind: string, combatIndex: number? }
+export type PlanRoom = {
+	col: number,
+	row: number,
+	kind: string,
+	combatIndex: number?,
+	-- Salle à sa propre place (Temple du Serpent : des étages). Sans ces champs, la salle est à sa case de la grille.
+	center: Vector3?, -- depuis l'origine de l'arène ; y = son sol
+	size: Vector3?,
+	entry: Vector3?, -- où mène la flèche tant que la salle n'est pas finie
+	pieceSpots: { Vector3 }?, -- cachettes de SON morceau (depuis son centre), une tirée au hasard
+	pillars: { { number } }?,
+}
 export type Plan = {
 	rooms: { PlanRoom },
 	doors: { { { number } } }, -- paires { { col, rangée }, { col, rangée } } de cellules voisines
 	start: { number },
 	boss: { number },
 	bossDoor: { { number } }, -- le passage fermé par le tableau (une paire de cellules)
+	pieceGates: boolean?, -- une salle ne s'ouvre qu'avec le morceau de la salle d'avant (Temple du Serpent)
 }
 export type Geometry = { roomSize: Vector3, gap: number, pillars: { { number } } }
 
@@ -127,6 +140,80 @@ Labyrinth.ClassicTutorialPlan = {
 	bossDoor = Labyrinth.ClassicPlan.bossDoor,
 } :: Plan
 
+-- TEMPLE DU SERPENT (2027-01-01) : une pyramide, une salle par étage, dans l'ordre. Aucune énigme. Murs, pièges et décor : Config/Temple.
+Labyrinth.TempleMaze = {
+	cols = 2,
+	rows = 5,
+	minSolutionLength = 5,
+	combatRooms = 1,
+	combatPositions = {} :: { number },
+	extraLoops = 0,
+	maxAttempts = 1,
+}
+
+Labyrinth.TemplePlan = {
+	rooms = {
+		{ col = 0, row = 0, kind = "start", center = Vector3.new(0, 0, 7), size = Vector3.new(180, 16, 106) },
+		{
+			col = 0,
+			row = 1,
+			kind = "search",
+			center = Vector3.new(0, 0, -75),
+			size = Vector3.new(112, 15, 42),
+			entry = Vector3.new(40, 3, -46),
+			pieceSpots = {
+				Vector3.new(50, 0, -17.5),
+				Vector3.new(-50, 0, -17.5),
+				Vector3.new(27, 0, -18.8),
+				Vector3.new(-27, 0, -18.8),
+				Vector3.new(8, 0, -17.6),
+				Vector3.new(-53, 0, 3),
+				Vector3.new(53, 0, 3),
+			},
+		},
+		{
+			col = 0,
+			row = 2,
+			kind = "gauntlet",
+			center = Vector3.new(-46, 18, -135),
+			size = Vector3.new(16, 16, 90),
+			entry = Vector3.new(-46, 21, -78),
+			pieceSpots = { Vector3.new(0, 2.4, -21) },
+		},
+		{ col = 1, row = 2, kind = "treasure", center = Vector3.new(44, 18, -108), size = Vector3.new(20, 15, 36) }, -- facultative
+		{
+			col = 0,
+			row = 3,
+			kind = "combat",
+			combatIndex = 1,
+			center = Vector3.new(0, 36, -157),
+			size = Vector3.new(60, 15, 62),
+			entry = Vector3.new(-24, 39, -116),
+			pieceSpots = { Vector3.new(0, 2.7, -25) },
+			pillars = { { -15, -14 }, { 15, -14 }, { -15, 14 }, { 15, 14 } },
+		},
+		{
+			col = 0,
+			row = 4,
+			kind = "boss",
+			center = Vector3.new(0, 54, -157),
+			size = Vector3.new(62, 40, 64),
+			entry = Vector3.new(0, 39, -94),
+		},
+	},
+	doors = {
+		{ { 0, 0 }, { 0, 1 } },
+		{ { 0, 1 }, { 0, 2 } },
+		{ { 0, 2 }, { 1, 2 } },
+		{ { 0, 2 }, { 0, 3 } },
+		{ { 0, 3 }, { 0, 4 } },
+	},
+	start = { 0, 0 },
+	boss = { 0, 4 },
+	bossDoor = { { 0, 3 }, { 0, 4 } },
+	pieceGates = true,
+} :: Plan
+
 -- Salles plus grandes que celles d'Égypte et passages très larges ; aucun pilier (les obstacles viennent du décor, pas de la logique).
 Labyrinth.ClassicGeometry = {
 	roomSize = Vector3.new(80, 18, 70),
@@ -150,7 +237,14 @@ export type Variant = {
 }
 Labyrinth.Variants = {
 	normal = { maze = Labyrinth.Maze, optional = Labyrinth.Optional, pieces = 3, pieceStyle = "sarcophagus" },
-	aztec = { maze = Labyrinth.Maze, optional = Labyrinth.Optional, pieces = 3, pieceStyle = "calendar" },
+	aztec = {
+		maze = Labyrinth.TempleMaze,
+		optional = {} :: { string },
+		plan = Labyrinth.TemplePlan,
+		geometry = { roomSize = Vector3.new(60, 16, 62), gap = 10, pillars = {} :: { { number } } },
+		pieces = 3,
+		pieceStyle = "calendar",
+	},
 	tutorial = { maze = Labyrinth.TutorialMaze, optional = {} :: { string } },
 	classic = {
 		maze = Labyrinth.ClassicMaze,

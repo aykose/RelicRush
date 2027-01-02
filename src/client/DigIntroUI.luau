@@ -132,7 +132,7 @@ function DigIntroUI.start()
 		end
 		local look = DigLooks.get(dig.id)
 		title.Text = text("digIntro." .. dig.id .. ".title")
-		for index, iconName in { look.relic, "question", look.boss } do
+		for index, iconName in { look.relic, look.middle or "question", look.boss } do
 			steps[index].icon.Image = Icons.get(iconName)
 			steps[index].label.Text = text("digIntro." .. dig.id .. "." .. index)
 		end

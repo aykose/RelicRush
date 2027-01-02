@@ -11,6 +11,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local AztecRig = require(script.Parent.AztecRig)
+local EnemyView = require(script.Parent.EnemyView)
 local EnemyModels = require(ReplicatedStorage.Shared.Config.EnemyModels)
 local StyleC = require(ReplicatedStorage.Shared.Config.StyleC)
 local Wings = require(ReplicatedStorage.Shared.Config.Wings)
@@ -21,6 +23,16 @@ StyleCView.domePlaced = false -- MeteorView attend la coupole avant d'ouvrir le 
 
 -- Pièces teintées par le jeu : pas de texture, la couleur de la pièce d'origine suffit
 local TINTED = { b_panneau = true, b_dalle = true, g_bloc1 = true, g_bloc2 = true, g_bloc3 = true }
+-- Feuillages du Temple : matière mate, sinon les feuilles brillent comme du plastique
+local LEAFY = {
+	t_arbre = true,
+	t_fromager = true,
+	t_buisson = true,
+	t_touffe = true,
+	t_fougere = true,
+	t_fleurs = true,
+	t_liane = true,
+}
 local protos, building = {}, {}
 
 local function build(name)
@@ -34,7 +46,10 @@ local function build(name)
 		part.Size = d.size
 		part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch = true, false, false, false
 		part.Color = Color3.new(1, 1, 1)
-		part.Material = if name == "c_floor" then Enum.Material.Wood else Enum.Material.SmoothPlastic
+		part.Material = if name == "c_floor"
+			then Enum.Material.Wood
+			elseif LEAFY[name] then Enum.Material.Fabric
+			else Enum.Material.SmoothPlastic
 		if d.mat == 2 then
 			part.Material, part.Color, part.CastShadow = Enum.Material.Neon, d.color, false
 		else
@@ -664,19 +679,6 @@ local LOOK = {
 	armor = { body = "c_armor", arms = { [1] = "c_armorL", [-1] = "c_armorR" }, pivot = Vector3.new(1.3, 3.8, 0) },
 	statue = { body = "c_statue", arms = { [1] = "c_statueL", [-1] = "c_statueR" }, pivot = Vector3.new(1.45, 5.45, 0) },
 	curator = { body = "c_curator", arms = { [1] = "c_cane", [-1] = "c_framearm" }, pivot = Vector3.new(2.0, 10.3, 0) },
-	-- Temple du Serpent : la tête du boss se lève et frappe comme un bras
-	serpent = { body = "zb_corps", arms = { [1] = "zb_tete" }, pivot = Vector3.new(0, 5.17, 1.23) },
-	jaguarScout = { body = "zp_petit" },
-	jaguarWarrior = {
-		body = "zj_corps",
-		arms = { [1] = "zj_arme", [-1] = "zj_bouclier" },
-		pivot = Vector3.new(1, 3.62, 0),
-	},
-	jaguarGuard = {
-		body = "zk_corps",
-		arms = { [1] = "zk_arme", [-1] = "zk_bouclier" },
-		pivot = Vector3.new(1.45, 4.63, 0),
-	},
 	anubis = { body = "boss", arms = { [1] = "bossBlade", [-1] = "bossFlame" }, pivot = Vector3.new(4.3, 13.2, 0) },
 }
 -- L'ennemi et le bras que dessine une pièce d'EnemyView (attributs posés par lui : deux ennemis peuvent partager un maillage de support)
@@ -694,17 +696,38 @@ local function infoOf(p)
 	return { id = id }
 end
 local bodies, arms = {}, {}
+local rigs = {} -- monstres articulés du Temple du Serpent
+local function addRig(p, id)
+	hide(p)
+	local model = Instance.new("Model")
+	model.Name = "StyleC_" .. id
+	model.Parent = root
+	local rig = AztecRig.new(id, math.random() * 6)
+	local away, list = CFrame.new(0, -500, 0), {} -- hors de vue jusqu'à la première pose
+	for i, name in rig.names do
+		list[i] = spawnPiece(name, away, AztecRig.scaleOf(id, i), true, model)
+	end
+	rigs[p] = { rig = rig, list = list, model = model }
+end
 local function watch(folder)
 	local function add(p)
 		if p:IsA("Highlight") then
-			for src, e in bodies do
-				if p.Adornee == src then
-					p.Adornee = e.model
-				end
+			local e = bodies[p.Adornee] or rigs[p.Adornee]
+			if e then
+				p.Adornee = e.model
 			end
 			return
 		end
 		if p.Name ~= "EnemyMesh" then
+			return
+		end
+		local id = p:GetAttribute("Enemy")
+		if AztecRig.has(id) then
+			if p:GetAttribute("Side") == 0 then
+				addRig(p, id)
+			else
+				hide(p)
+			end
 			return
 		end
 		local info = infoOf(p)
@@ -1285,6 +1308,25 @@ function StyleCView.domeParts()
 	return list
 end
 
+-- Télécharge d'avance, toutes en même temps, les pièces dont le nom commence par l'un de ces préfixes (sinon elles arrivent une par une).
+function StyleCView.warm(prefixes)
+	local textures = {}
+	for name, piece in StyleC.Pieces do
+		for _, prefix in prefixes do
+			if string.sub(name, 1, #prefix) == prefix and protos[name] == nil and not building[name] then
+				table.insert(textures, piece.texture)
+				task.spawn(proto, name)
+			end
+		end
+	end
+	if #textures > 0 then
+		task.spawn(ContentProvider.PreloadAsync, ContentProvider, textures)
+	end
+end
+
+-- Pour les décors posés ailleurs (TempleView) ; addFlame et dropFlame : flammes animées ici.
+StyleCView.spawn, StyleCView.addFlame, StyleCView.dropFlame = spawnPiece, addFlame, dropFlame
+
 function StyleCView.start()
 	task.spawn(function()
 		while true do
@@ -1315,7 +1357,7 @@ function StyleCView.start()
 		watch(workspace:WaitForChild("EnemyVisuals"))
 	end)
 
-	RunService:BindToRenderStep("StyleCMoves", Enum.RenderPriority.Last.Value, function()
+	RunService:BindToRenderStep("StyleCMoves", Enum.RenderPriority.Last.Value, function(dt)
 		local now = os.clock()
 		for p, m in moving do
 			if p.Parent == nil or m.entry.parts == nil then
@@ -1336,6 +1378,26 @@ function StyleCView.start()
 			for i, e in f.a.list do
 				e[1].Size = f.sizes[i] * Vector3.new(w, h, w)
 				e[1].CFrame = cf * CFrame.new(e[2].Position * Vector3.new(w, h, w))
+			end
+		end
+		for p, e in rigs do
+			local pose = EnemyView.poses[p]
+			if p.Parent == nil then
+				e.model:Destroy()
+				rigs[p] = nil
+			elseif pose then
+				local fade, tint = p.Transparency, p.Color
+				for i, cf in e.rig.step(pose, math.min(dt, 0.1)) do
+					local piece = e.list[i]
+					piece.place(cf)
+					if fade ~= e.fade then
+						piece.fade(fade)
+					end
+					if tint ~= e.tint then
+						piece.tint(tint)
+					end
+				end
+				e.fade, e.tint = fade, tint
 			end
 		end
 		for p, e in bodies do

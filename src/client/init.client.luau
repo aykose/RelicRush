@@ -70,6 +70,7 @@ local MarketUI = require(script.MarketUI)
 local Gamepad = require(script.Gamepad)
 local Music = require(script.Music)
 local StyleCView = require(script.StyleCView)
+local TempleView = require(script.TempleView)
 
 -- Mesure : quelles fenêtres les joueurs ouvrent (entonnoirs, docs/FUNNELS.md).
 BaseUI.onPanelOpened(function(name)
@@ -92,6 +93,7 @@ SecurityUI.start()
 RebirthUI.start()
 TutorialUI.start()
 EnemyView.start()
+TempleView.start() -- le Temple du Serpent (Fouille aztèque)
 StyleCView.start() -- décor sculpté (2026-12-27), par-dessus les pièces d'origine
 CombatFx.start() -- gestes d'attaque et impacts des Fouilles
 CombatUI.start()

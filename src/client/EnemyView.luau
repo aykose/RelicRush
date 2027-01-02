@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
+local AztecRig = require(script.Parent.AztecRig)
 local DigKit = require(script.Parent.DigKit)
 local Combat = require(ReplicatedStorage.Shared.Config.Combat)
 local EnemyModels = require(ReplicatedStorage.Shared.Config.EnemyModels)
@@ -81,6 +82,8 @@ type View = {
 }
 
 local EnemyView = {}
+-- État du geste de chaque ennemi, rangé par pièce de corps : les monstres articulés (AztecRig, posés par StyleCView) le lisent à chaque image.
+EnemyView.poses = setmetatable({} :: { [MeshPart]: AztecRig.State }, { __mode = "k" }) :: { [MeshPart]: AztecRig.State }
 
 local defs: { [string]: Combat.EnemyType } = {}
 for _, def in Combat.Enemies do
@@ -443,8 +446,18 @@ local function animate(view: View, dt: number)
 	feet += view.pushDir * DEATH_PUSH * size * (1 - (1 - dead) * (1 - dead))
 	local away = if view.pushDir.Magnitude > 0.1 then view.pushDir else -view.part.CFrame.LookVector
 	feet *= CFrame.fromAxisAngle(UP:Cross(away).Unit, tilt)
+	local facing = view.part.CFrame.Rotation
+	EnemyView.poses[body.part] = {
+		feet = feet * facing,
+		ground = CFrame.new(position + view.push - Vector3.new(0, view.height / 2, 0)) * facing,
+		speed = speed,
+		walk = view.walk,
+		swing = swing,
+		dead = dead,
+		rise = rise * view.height,
+	}
 	local bodyCFrame = feet
-		* view.part.CFrame.Rotation
+		* facing
 		* CFrame.new(0, 0, lunge * size)
 		* CFrame.Angles(lean, twist, roll)
 		* CFrame.new(0, body.part.Size.Y / 2 + lift, 0)

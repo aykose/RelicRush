@@ -20,7 +20,7 @@ local MazeMapUI = {}
 local player = Players.LocalPlayer
 local new = BaseUI.new
 
-type MapCell = { c: number, r: number, k: string, cl: boolean, ex: { { any } } } -- ex : { colonne, rangée, porte encore fermée ? }
+type MapCell = { c: number, r: number, k: string, cl: boolean, ex: { { any } }, at: Vector3?, size: Vector3? } -- at, size : salle à étage ; ex : { colonne, rangée, porte encore fermée ? }
 type MapData = {
 	cols: number,
 	rows: number,
@@ -145,7 +145,7 @@ function MazeMapUI.start()
 		TextColor3 = Color3.fromRGB(255, 216, 96),
 		Text = "▲",
 	}, 5)
-	local _, hintStroke = DigKit.text(arrowHolder, {
+	local hintLabel, hintStroke = DigKit.text(arrowHolder, {
 		Position = UDim2.fromOffset(0, 68),
 		Size = UDim2.new(1, 0, 0, 24),
 		TextSize = 21,
@@ -326,11 +326,16 @@ function MazeMapUI.start()
 			and type(payload.cells) == "table"
 		then
 			data = payload :: MapData
+			-- Temple à étages : la flèche mène d'abord à la salle suivante
+			local staged = payload.cells[1] ~= nil and payload.cells[1].at ~= nil
+			hintLabel.Text =
+				text(if staged and payload.boss == nil then "labyrinth.hint.next" else "labyrinth.hint.boss")
 			redraw()
 		end
 	end)
 
 	local accumulator = 0
+	local placed = Vector2.zero -- dernier point du joueur dans un temple à étages
 	RunService.Heartbeat:Connect(function(dt)
 		accumulator += dt
 		if accumulator < 0.1 then
@@ -362,6 +367,21 @@ function MazeMapUI.start()
 		if map ~= nil and frame.Visible then
 			local col = (root.Position.X - map.ox) / map.pitchX
 			local row = -(root.Position.Z - map.oz) / map.pitchZ
+			for _, cell in map.cells do
+				local middle, size = cell.at, cell.size
+				if middle ~= nil and size ~= nil then
+					-- Temple à étages : la salle où il est, sinon la dernière
+					local off = root.Position - middle
+					local inside = math.abs(off.X) <= size.X / 2
+						and math.abs(off.Z) <= size.Z / 2
+						and off.Y >= -3
+						and off.Y <= size.Y
+					if inside then
+						placed = Vector2.new(cell.c + off.X / size.X * 0.7, cell.r - off.Z / size.Z * 0.7)
+					end
+					col, row = placed.X, placed.Y
+				end
+			end
 			local at = center(col, row)
 			marker.Position = UDim2.fromOffset(at.X, at.Y)
 			marker.Visible = col >= -0.6 and col <= map.cols - 0.4 and row >= -0.6 and row <= map.rows - 0.4

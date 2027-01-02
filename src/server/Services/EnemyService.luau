@@ -79,6 +79,7 @@ local function insideBounds(bounds: Bounds?, position: Vector3): boolean
 			and position.X <= bounds.maxX + 5
 			and position.Z >= bounds.minZ - 5
 			and position.Z <= bounds.maxZ + 5
+			and math.abs(position.Y - bounds.floorY) <= 30 -- pas ceux d'un autre étage
 		)
 end
 
@@ -240,7 +241,15 @@ function EnemyService.spawn(groupId: string, enemyTypeId: string, position: Vect
 		id = id,
 		typeIndex = typeIndex,
 		def = def,
-		position = clampToBounds(group.bounds, Vector3.new(position.X, group.floorY + def.size.Y / 2, position.Z)),
+		-- Sol de la salle où ils sont confinés (le Temple du Serpent a des étages), sinon celui de l'arène
+		position = clampToBounds(
+			group.bounds,
+			Vector3.new(
+				position.X,
+				(if group.bounds ~= nil then group.bounds.floorY else group.floorY) + def.size.Y / 2,
+				position.Z
+			)
+		),
 		yaw = 0,
 		health = health,
 		maxHealth = health,

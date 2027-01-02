@@ -50,13 +50,35 @@ function LightingMood.start()
 	end
 
 	-- Au retour, on rend TOUT l'éclairage du musée (l'heure aussi : une pluie de météorites a pu finir pendant la Fouille).
-	local function apply(dig: boolean)
-		TweenService:Create(Lighting, FADE, if dig then Look.dig else Look.hub):Play()
+	local air = Lighting:FindFirstChildOfClass("Atmosphere")
+	local indoorAir: { [string]: any } = {}
+	for property in Look.templeAir do
+		indoorAir[property] = if air ~= nil then (air :: any)[property] else nil
+	end
+	local outside = false
+
+	local function apply(dig: boolean, temple: boolean)
+		TweenService:Create(Lighting, FADE, if temple then Look.temple elseif dig then Look.dig else Look.hub):Play()
+		if temple ~= outside then
+			outside = temple
+			LightingMood.setDaylight(not temple) -- le décor reflété du musée laisse la place au vrai ciel
+			local sky = Lighting:FindFirstChildOfClass("Sky")
+			if sky ~= nil and temple then
+				for _, side in { "Bk", "Dn", "Ft", "Lf", "Rt", "Up" } do
+					(sky :: any)["Skybox" .. side] = Look.templeSky:format(string.lower(side))
+				end
+			end
+			if air ~= nil then
+				TweenService:Create(air, FADE, if temple then Look.templeAir else indoorAir):Play()
+			end
+		end
 		if bloom ~= nil then
 			TweenService:Create(bloom, FADE, { Intensity = if dig then Look.digBloom else Look.hubBloom }):Play()
 		end
 		if grade ~= nil then
-			TweenService:Create(grade, FADE, if dig then Look.digGrade else Look.hubGrade):Play()
+			TweenService
+				:Create(grade, FADE, if temple then Look.templeGrade elseif dig then Look.digGrade else Look.hubGrade)
+				:Play()
 		end
 		for _, effect in Lighting:GetChildren() do
 			if effect:IsA("SunRaysEffect") then
@@ -66,9 +88,18 @@ function LightingMood.start()
 	end
 
 	local function update()
-		apply(player:GetAttribute("ExpeditionState") == "inExpedition")
+		local dig = player:GetAttribute("ExpeditionState") == "inExpedition"
+		-- `ExpeditionDig` s'efface à la fin, avant les cartes : on reste dehors tant qu'on est dans le temple.
+		local temple = dig
+			and (
+				player:GetAttribute("ExpeditionDig") == "Aztec"
+				or (outside and player:GetAttribute("ExpeditionEnding") == true)
+			)
+		apply(dig, temple)
 	end
-	player:GetAttributeChangedSignal("ExpeditionState"):Connect(update)
+	for _, name in { "ExpeditionState", "ExpeditionDig", "ExpeditionEnding" } do
+		player:GetAttributeChangedSignal(name):Connect(update)
+	end
 	update()
 end
 

@@ -20,6 +20,12 @@ export type Room = {
 	row: number,
 	main: boolean, -- sur le chemin le plus court départ -> boss
 	combatIndex: number?, -- rang parmi les salles de combat sur ce chemin (1 = la plus proche du départ) : sert à choisir la vague
+	-- Salle à sa propre place (étages), voir Labyrinth.PlanRoom
+	center: Vector3?,
+	size: Vector3?,
+	entry: Vector3?,
+	pieceSpots: { Vector3 }?,
+	pillars: { { number } }?,
 }
 
 export type Layout = {
@@ -34,11 +40,12 @@ export type Layout = {
 	gap: number,
 	pillars: { { number } },
 	openRooms: boolean, -- les salles ne se referment pas pendant un combat
+	pieceGates: boolean?, -- une salle ne s'ouvre qu'avec le morceau de la salle d'avant
 	bossDoor: { string }?, -- plan fixe : la paire de salles que ferme le tableau (nil = toutes les portes du boss, comme en Égypte)
 }
 
 export type Obstacle = { x: number, z: number, r: number } -- cercle interdit aux ennemis (pilier)
-export type Bounds = { minX: number, maxX: number, minZ: number, maxZ: number, obstacles: { Obstacle } }
+export type Bounds = { minX: number, maxX: number, minZ: number, maxZ: number, floorY: number, obstacles: { Obstacle } }
 
 local LabyrinthRules = {}
 
@@ -308,6 +315,7 @@ local function fixedLayout(seed: number, variant: Labyrinth.Variant): Layout
 		gap = if geometry ~= nil then geometry.gap else Labyrinth.Layout.gap,
 		pillars = if geometry ~= nil then geometry.pillars else Labyrinth.Layout.pillars,
 		openRooms = variant.openRooms == true,
+		pieceGates = plan.pieceGates,
 		bossDoor = nil,
 	}
 	local idAt: { [string]: string } = {}
@@ -328,6 +336,11 @@ local function fixedLayout(seed: number, variant: Labyrinth.Variant): Layout
 			row = entry.row,
 			main = false,
 			combatIndex = entry.combatIndex,
+			center = entry.center,
+			size = entry.size,
+			entry = entry.entry,
+			pieceSpots = entry.pieceSpots,
+			pillars = entry.pillars,
 		}
 		table.insert(layout.order, id)
 	end
@@ -402,7 +415,8 @@ local function validateFixed(layout: Layout, variant: Labyrinth.Variant): (boole
 		end
 		cells[cell] = true
 	end
-	if total ~= maze.cols * maze.rows then
+	-- Une pyramide n'a pas de salle à chaque case
+	if not layout.pieceGates and total ~= maze.cols * maze.rows then
 		return false, "toutes les cellules de la grille doivent exister"
 	end
 	if counts.start ~= 1 or counts.boss ~= 1 then
@@ -622,6 +636,9 @@ end
 -- colonnes vers l'est (+X).
 function LabyrinthRules.roomCenter(layout: Layout, id: string, origin: Vector3): Vector3
 	local room = layout.rooms[id]
+	if room.center ~= nil then
+		return origin + room.center
+	end
 	local pitchX, pitchZ = LabyrinthRules.pitch(layout)
 	return origin + Vector3.new(room.col * pitchX, 0, -room.row * pitchZ)
 end
@@ -631,12 +648,24 @@ function LabyrinthRules.doorCenter(layout: Layout, a: string, b: string, origin:
 	return (LabyrinthRules.roomCenter(layout, a, origin) + LabyrinthRules.roomCenter(layout, b, origin)) / 2
 end
 
--- Salle dont le rectangle contient la position (ignore la hauteur), ou nil dans un couloir / hors du plan. Sert à savoir quelle salle est « active ».
+-- Taille d'une salle : la sienne, sinon celle de la grille.
+function LabyrinthRules.roomSize(layout: Layout, id: string): Vector3
+	return layout.rooms[id].size or layout.roomSize
+end
+
+local FLOOR_MARGIN = 3 -- studs : tolérance sous le sol d'une salle à étage
+
+-- Salle dont le rectangle contient la position (la hauteur ne compte que pour une salle à étage), ou nil dans un couloir / hors du plan. Sert à savoir quelle salle est « active ».
 function LabyrinthRules.roomAt(layout: Layout, position: Vector3, origin: Vector3): string?
-	local half = layout.roomSize / 2
-	for id in layout.rooms do
+	for id, room in layout.rooms do
+		local half = LabyrinthRules.roomSize(layout, id) / 2
 		local center = LabyrinthRules.roomCenter(layout, id, origin)
-		if math.abs(position.X - center.X) <= half.X and math.abs(position.Z - center.Z) <= half.Z then
+		local up = position.Y - center.Y
+		if
+			math.abs(position.X - center.X) <= half.X
+			and math.abs(position.Z - center.Z) <= half.Z
+			and (room.size == nil or (up >= -FLOOR_MARGIN and up <= room.size.Y))
+		then
 			return id
 		end
 	end
@@ -660,11 +689,11 @@ end
 -- Rectangle intérieur d'une salle (monde, plan XZ), réduit de `margin` : là où les ennemis de la salle ont le droit d'être, avec ses piliers comme obstacles.
 function LabyrinthRules.roomBounds(layout: Layout, id: string, origin: Vector3, margin: number): Bounds
 	local center = LabyrinthRules.roomCenter(layout, id, origin)
-	local half = layout.roomSize / 2
+	local half = LabyrinthRules.roomSize(layout, id) / 2
 	local obstacles: { Obstacle } = {}
 	local kind = layout.rooms[id].kind
 	if kind == "combat" or kind == "boss" then
-		for _, offset in layout.pillars do
+		for _, offset in layout.rooms[id].pillars or layout.pillars do
 			table.insert(
 				obstacles,
 				{ x = center.X + offset[1], z = center.Z + offset[2], r = Labyrinth.Layout.pillarKeepOut }
@@ -673,6 +702,7 @@ function LabyrinthRules.roomBounds(layout: Layout, id: string, origin: Vector3, 
 	end
 	return {
 		obstacles = obstacles,
+		floorY = center.Y,
 		minX = center.X - half.X + margin,
 		maxX = center.X + half.X - margin,
 		minZ = center.Z - half.Z + margin,

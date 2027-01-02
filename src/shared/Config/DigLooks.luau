@@ -9,6 +9,7 @@ export type DigLook = {
 	dodge: string,
 	boss: string,
 	relic: string,
+	middle: string?, -- 2e image de l'écran d'accueil ; absente : un point d'interrogation
 	-- Boutons de combat : « sceau » rond (1) ou pierre carrée aux coins ronds (0.3)
 	buttonRadius: number,
 	buttonTop: Color3,
@@ -48,6 +49,7 @@ DigLooks.List = {
 	Aztec = {
 		power = "dig_macuahuitl",
 		dodge = "dig_sandal",
+		middle = "dig_sandal", -- « cours ! »
 		boss = "dig_serpent",
 		relic = "dig_calendar",
 		buttonRadius = 0.18,

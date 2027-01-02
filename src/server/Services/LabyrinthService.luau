@@ -15,6 +15,8 @@ local ExpeditionDecor = require(ReplicatedStorage.Shared.Config.ExpeditionDecor)
 local Labyrinth = require(ReplicatedStorage.Shared.Config.Labyrinth)
 local LabyrinthRules = require(ReplicatedStorage.Shared.LabyrinthRules)
 local RelicModels = require(ReplicatedStorage.Shared.Config.RelicModels)
+local Temple = require(ReplicatedStorage.Shared.Config.Temple)
+local TempleBuilder = require(script.Parent.TempleBuilder)
 
 local OPEN_TRANSPARENCY = 0.85
 local PAINTING_SECONDS = 1.6 -- le grand tableau de la Fouille Classique coulisse dans le sol en ce temps
@@ -29,7 +31,10 @@ export type Tile = {
 }
 -- Dalle de l'énigme d'équipe (mode B) : allumée jusqu'à `litUntil` (os.clock) après le passage d'un joueur.
 export type Plate = { roomId: string, part: BasePart, center: Vector3, litUntil: number }
-export type Props = { chests: { Chest }, tiles: { Tile }, plates: { Plate } }
+-- Dalle rouge du couloir piégé : `armedAt` (os.clock) = quand elle peut resservir. Le client lit l'attribut FireAt de la pièce.
+export type ArrowPlate = { part: BasePart, center: Vector3, armedAt: number }
+export type Gauntlet = { roomId: string, plates: { ArrowPlate }, boulder: BasePart }
+export type Props = { chests: { Chest }, tiles: { Tile }, plates: { Plate }, gauntlet: Gauntlet? }
 
 local TILE_COLORS = {
 	idle = { Color3.fromRGB(95, 78, 55), 0.55 },
@@ -126,6 +131,9 @@ function LabyrinthService.claim(dig: Digs.Dig): (Model?, string)
 	for index = 1, dig.arenas do
 		local key = dig.arenaPrefix .. index
 		local model = root:FindFirstChild(key)
+		if model == nil and dig.arenaPrefix == "Temple_" then
+			model = TempleBuilder.build(index)
+		end
 		if model ~= nil and model:IsA("Model") and not used[key] then
 			used[key] = true
 			model:SetAttribute("Look", dig.id) -- l'habillage posé par les clients (StyleCView)
@@ -316,6 +324,52 @@ local function hidingSpots(roomModel: Instance, center: Vector3, roomSize: Vecto
 	return spots
 end
 
+-- Couloir piégé : `redPerRow` dalles rouges par rangée, jamais les mêmes que la rangée d'avant (il faut zigzaguer), et le rocher qui attend au fond.
+local function buildGauntlet(roomId: string, origin: Vector3, rng: Random, parent: Instance): Gauntlet
+	local g = Temple.Gauntlet
+	local function part(name: string, size: Vector3, position: Vector3, color: Color3): Part
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.Size = size
+		p.Position = position
+		p.Color = color
+		p.Parent = parent
+		return p
+	end
+	local plates: { ArrowPlate } = {}
+	local before = ""
+	for _, z in g.rows do
+		local columns: { number } = {}
+		repeat
+			columns = LabyrinthRules.pickTiles(rng, g.redPerRow, #g.plates)
+			table.sort(columns)
+		until table.concat(columns, ",") ~= before
+		before = table.concat(columns, ",")
+		for _, column in columns do
+			local center = origin + Vector3.new(g.x + g.plates[column], g.floorY, z)
+			local plate = part(
+				"ArrowPlate",
+				Vector3.new(g.plateSize, 0.5, g.plateSize),
+				center + Vector3.new(0, 0.02, 0),
+				Color3.fromRGB(194, 58, 53)
+			)
+			table.insert(plates, { part = plate, center = center, armedAt = 0 })
+		end
+	end
+	local boulder = part(
+		"Boulder",
+		Vector3.one * g.boulderRadius * 2,
+		origin + Vector3.new(g.x, g.floorY + g.boulderRadius, g.boulderFrom),
+		Color3.fromRGB(140, 148, 130)
+	)
+	boulder.Shape = Enum.PartType.Ball
+	return { roomId = roomId, plates = plates, boulder = boulder }
+end
+
 -- Pose les accessoires de l'expédition dans les salles cachées : un coffre (avec son invite à maintenir) dans chaque salle cachée qui en a un, et les dalles
 -- de la salle piégée. Créés au départ, détruits à la libération (release) : le décor de base ne change pas.
 function LabyrinthService.populate(
@@ -328,8 +382,11 @@ function LabyrinthService.populate(
 ): Props
 	local container = Instance.new("Folder")
 	container.Name = "Props"
-	local props: Props = { chests = {}, tiles = {}, plates = {} }
+	local props: Props = { chests = {}, tiles = {}, plates = {}, gauntlet = nil }
 	for _, room in layout.rooms do
+		if room.kind == "gauntlet" then
+			props.gauntlet = buildGauntlet(room.id, origin, rng, container)
+		end
 		if room.kind == "puzzle" then
 			local center = LabyrinthRules.roomCenter(layout, room.id, origin)
 			local size = Labyrinth.Puzzle.plateSize
@@ -413,6 +470,16 @@ function LabyrinthService.populate(
 			local other = pick(index)
 			spots[index], spots[other] = spots[other], spots[index]
 		end
+		-- Temple du Serpent : un morceau par salle, à l'une de ses cachettes.
+		for _, id in layout.order do
+			local own = layout.rooms[id].pieceSpots
+			if own ~= nil then
+				table.insert(
+					spots,
+					{ roomId = id, position = LabyrinthRules.roomCenter(layout, id, origin) + own[pick(#own)] }
+				)
+			end
+		end
 		if #spots == 0 then
 			for _, roomId in LabyrinthRules.pieceRoomIds(layout, pieceCount, pick) do
 				local found = spotsOf(roomId)
@@ -451,6 +518,7 @@ function LabyrinthService.populate(
 			prompt.RequiresLineOfSight = false
 			prompt.KeyboardKeyCode = Enum.KeyCode.E
 			prompt:SetAttribute("Chest", "piece")
+			prompt.Enabled = layout.rooms[entry.roomId].kind ~= "combat" -- gardé : il se prend une fois la salle vaincue
 			prompt.Parent = part
 			table.insert(
 				props.chests,

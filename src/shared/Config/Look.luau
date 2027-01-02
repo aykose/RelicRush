@@ -38,6 +38,29 @@ local Look = {
 		EnvironmentSpecularScale = 0.35,
 		ExposureCompensation = 0.1,
 	} :: { [string]: any },
+	-- Temple du Serpent : plein jour dans la jungle, pierre gris-vert (maquettes validées par le propriétaire, 2027-01-01)
+	temple = {
+		ClockTime = 9.6,
+		GeographicLatitude = 24,
+		Brightness = 2.1,
+		Ambient = Color3.fromRGB(120, 108, 82),
+		OutdoorAmbient = Color3.fromRGB(150, 138, 104),
+		ColorShift_Top = Color3.fromRGB(40, 34, 12),
+		EnvironmentDiffuseScale = 0.1,
+		EnvironmentSpecularScale = 0.2,
+		ExposureCompensation = 0.05,
+		ShadowSoftness = 0.35,
+	} :: { [string]: any },
+	templeGrade = { Contrast = 0.08, Saturation = 0.12 },
+	templeSky = "rbxasset://textures/sky/sky512_%s.tex", -- le ciel bleu livré avec Roblox
+	templeAir = {
+		Density = 0.3,
+		Offset = 0.1,
+		Haze = 2,
+		Glare = 0,
+		Color = Color3.fromRGB(190, 212, 180),
+		Decay = Color3.fromRGB(120, 150, 110),
+	} :: { [string]: any },
 	digGrade = { Contrast = 0.14, Saturation = -0.04 },
 	digBloom = 0.3,
 
